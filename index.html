@@ -903,7 +903,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <button class="menu-card" type="button" data-open="travelBookView"><span class="icon" aria-hidden="true">📖</span><strong>Travel Book</strong><small data-trip-text="album">Àlbum del viatge</small></button>
           <button data-open="photosView" class="menu-card" type="button"><span class="icon" aria-hidden="true">📸</span><strong data-trip-text="photos">Fotos</strong><small data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
           <button class="menu-card" type="button" data-open="journalView"><span class="icon" aria-hidden="true">🎙️</span><strong data-trip-text="journal">Diari de viatge</strong><small data-trip-text="journalCopy">Records en veu i text</small></button>
-          <article class="menu-card menu-card-future" aria-disabled="true"><span class="icon" aria-hidden="true">🗺️</span><strong data-trip-text="maps">Mapes del record</strong><small data-trip-text="mapsCopy">Recorreguts · Properament</small></article>
+          <button class="menu-card" type="button" data-open="memoryMapView"><span class="icon" aria-hidden="true">🗺️</span><strong data-trip-text="maps">Mapes del record</strong><small>Mapa del viatge i per dies</small></button>
         </div>
       </section>
       <section id="tripHome" class="trip-home" aria-label="El viatge ara">
@@ -1835,6 +1835,19 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       </div>
     </div>
 
+    <div id="memoryMapView" class="hidden">
+      <button id="memoryMapBack" type="button" class="secondary">← Tornar</button>
+      <section class="card" aria-labelledby="memoryMapTitle">
+        <h2 id="memoryMapTitle">🗺️ Mapes del record</h2>
+        <p class="muted">Llocs de l’itinerari, les activitats i els allotjaments amb coordenades registrades. Les visites fetes només es marquen quan consten com a completades.</p>
+        <p id="memoryMapMessage" role="status" aria-live="polite"></p>
+        <label for="memoryMapDay">Veure el mapa de</label>
+        <select id="memoryMapDay" style="width:100%;padding:12px;border:1px solid #cac4d0;border-radius:12px;background:white;margin:8px 0 16px"><option value="all">Tot el viatge</option></select>
+        <div id="memoryMapCanvas"></div>
+        <div id="memoryMapPlaces" class="stack"></div>
+        <p class="muted">Esquema de punts geogràfics, no un mapa de carrers ni un recorregut GPS. Verd: lloc marcat com a fet; lila: previst; contorn daurat: ubicació aproximada. No es rastreja la teva posició.</p>
+      </section>
+    </div>
     <div id="journalView" class="hidden">
       <button id="tripJournalBack" type="button" class="secondary" data-trip-text="journalBack">Torna al viatge</button>
       <h2 data-trip-text="journal">Diari de viatge</h2>
@@ -1848,7 +1861,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <section class="travel-book-hero">
           <small>📖 Travel Book · Primera proposta</small>
           <h2 id="travelBookTitle">El teu viatge, convertit en record</h2>
-          <p>Freya ha construït una primera proposta creativa amb composicions editorials, collage, text i detalls decoratius. Encara és una proposta: després la podràs editar al teu gust.</p>
+          <p>Freya ha construït una primera proposta creativa amb composicions editorials, collage, text i detalls decoratius. Encara és una proposta: després la podràs editar al teu gust.</p><button type="button" class="secondary" data-open="memoryMapView">🗺️ Consulta el mapa del record</button>
         </section>
         <p id="travelBookMessage" class="message hidden" role="status" aria-live="polite"></p>
 
@@ -2883,7 +2896,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-journal-travel-book-v101';
+const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v102';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -2909,6 +2922,16 @@ const $=id=>document.getElementById(id),show=id=>$(id).classList.remove('hidden'
 function msg(id,text,error=false){const el=$(id);el.textContent=text;el.className='message'+(error?' error':'');text?show(id):hide(id)}
 function esc(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
 function isLondonTrip(value=trip){return value?.experience_key==='london-2026'}
+let memoryMapReturnView=null;
+async function loadMemoryMapView(){
+ if(!trip||isLondonTrip()||!session?.user?.id)return;
+ const id=trip.id,userId=session.user.id;
+ try{
+  const api=await loadTravelBookModule('trip-memory-map-ui.mjs');
+  if(trip?.id!==id||session?.user?.id!==userId||visibleAppView()!=='memoryMapView')return;
+  await api.showMemoryMap({db,trip,userId,isCurrent:(t,u)=>trip?.id===t&&session?.user?.id===u&&visibleAppView()==='memoryMapView'});
+ }catch(error){if(trip?.id===id&&session?.user?.id===userId&&visibleAppView()==='memoryMapView')$('memoryMapMessage').textContent=error?.message||'No s’ha pogut obrir el mapa';}
+}
 let travelBookProposalState=null,travelBookBatchRunning=false,travelBookSaveQueue=Promise.resolve(),travelBookReturnView='photosView';
 const travelBookPendingEdits=new Map();
 const travelBookModuleLoads=new Map();
@@ -6647,8 +6670,8 @@ function closeTripCurrency(){
   $(dashboard).querySelector('[data-open="tripCurrencyView"]')?.focus();
 }
 
-const APP_VIEWS=['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','dashboardView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','searchView','checklistView','flightsView','ticketsView','transportView','restaurantsView','parkingView','favoritesView','photosView','travelBookView','journalView','documentsView','expensesView','sharedExpensesView','weatherView','itineraryView','discoverView'];
-const GENERIC_ALLOWED_VIEWS=new Set(['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','checklistView','documentsView','photosView','travelBookView','journalView','itineraryView','parkingView','weatherView','sharedExpensesView']);
+const APP_VIEWS=['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','dashboardView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','searchView','checklistView','flightsView','ticketsView','transportView','restaurantsView','parkingView','favoritesView','photosView','travelBookView','journalView','memoryMapView','documentsView','expensesView','sharedExpensesView','weatherView','itineraryView','discoverView'];
+const GENERIC_ALLOWED_VIEWS=new Set(['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','checklistView','documentsView','photosView','travelBookView','journalView','memoryMapView','itineraryView','parkingView','weatherView','sharedExpensesView']);
 const LONDON_ALLOWED_VIEWS=new Set(APP_VIEWS.filter(id=>!['genericDashboardView','insightsView','genericModuleView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','sharedExpensesView'].includes(id)));
 function navigationViewIsValid(view,value=trip){
   if(['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(view))return true;
@@ -6699,7 +6722,7 @@ function setAppView(id){
   updateTripHomeClock();updateHomeClock();
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
   if(id==='documentsView')updateDocumentsBack();if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
-  if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
+  if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='memoryMapView')void loadMemoryMapView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
 }
 const FLIGHT_CHECK_KEY='freya-flight-checks-v1';
 function stopLondonFlightTimer(){
@@ -9975,6 +9998,7 @@ async function deleteItem(id,templateKey=''){if(!trip)return;if(connectionUnavai
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
   const fromBuild=!!b.closest('#buildView');
   if(b.dataset.open==='travelBookView')travelBookReturnView=visibleAppView();
+  if(b.dataset.open==='memoryMapView')memoryMapReturnView=visibleAppView();
   if(fromBuild&&['genericFlightsView','accommodationView','activitiesView','localTransportView','carRentalView'].includes(b.dataset.open))setOperationalReturnRoute(b.dataset.open,'buildView');
   else if(!['documentsView'].includes(b.dataset.open))clearModuleReturnContext();
   if(b.dataset.open==='documentsView'){clearDocumentsReturnContext();clearAccommodationVoucherFocus()}
@@ -9988,6 +10012,7 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
 });
 $('travelBookBack').onclick=()=>setAppView(travelBookReturnView||tripDashboardId());
 $('tripJournalBack').onclick=()=>setAppView(tripDashboardId());
+ $('memoryMapBack').onclick=()=>setAppView(memoryMapReturnView&&memoryMapReturnView!=='memoryMapView'?memoryMapReturnView:tripDashboardId());
 $('currencyBack').onclick=()=>{if(currentCurrencyHistory())history.back();else closeTripCurrency()};
 $('insightsRefresh').onclick=()=>void renderTripInsights({force:true});
  $('tripReviewBack').onclick=()=>setAppView('buildView');$('backToTrips').onclick=returnFromHomeTrip;document.querySelectorAll('[data-trips-home]').forEach(b=>b.onclick=returnFromHomeTrip);document.querySelectorAll('[data-quick-view]').forEach(b=>b.onclick=()=>setAppView(b.dataset.quickView));document.querySelectorAll('[data-generic-module]').forEach(b=>b.onclick=()=>openGenericModule(b.dataset.genericModule));document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(visibleAppView()==='itineraryView'&&validOperationalReturnRoute('itineraryView')?.parentView==='activitiesView'){if(history.state?.activityPlanning?.view==='itineraryView'){history.back();return}clearOperationalReturnRoute('itineraryView');setAppView('activitiesView');return}setAppView(tripDashboardId())});document.getElementById('refreshWeather').onclick=()=>loadWeather(true);
