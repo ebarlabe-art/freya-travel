@@ -11251,17 +11251,17 @@ async function runPhotoQueue(onlyId=null){
 async function loadGenericPhotos(silent=false){
   const scope=photoScope(),sequence=++photoV2LoadSequence;if(!photoScopeCurrent(scope))return;
   try{
-    const [documents,metadata,captions]=await Promise.all([db.from('travel_documents').select('id,trip_id,title,category,file_name,file_path,mime_type,created_at,created_by').eq('trip_id',scope.tripId).eq('category','Foto').order('created_at',{ascending:false}),db.from('trip_photo_metadata').select('*').eq('trip_id',scope.tripId),loadPhotoPublishedCaptions(scope)]);
+    const [documents,metadata]=await Promise.all([db.from('travel_documents').select('id,trip_id,title,category,file_name,file_path,mime_type,created_at,created_by').eq('trip_id',scope.tripId).eq('category','Foto').order('created_at',{ascending:false}),db.from('trip_photo_metadata').select('*').eq('trip_id',scope.tripId)]);
     if(!photoScopeCurrent(scope)||sequence!==photoV2LoadSequence)return;
     if(documents.error)throw documents.error;
     photoMetadata=metadata.error?[]:metadata.data||[];photoRows=orderedGenericPhotos(documents.data||[],photoMetadata);
-     assignPhotoPublishedCaptions(captions);
     if(metadata.error)$('photoQueueMessage').textContent='No s’ha pogut carregar el context de les fotos. Reobre Fotos abans d’editar-lo.';
     // Never let a failed metadata read masquerade as a legacy NULL CAS baseline.
     photoMetadataUnavailable=!!metadata.error;
     refreshPhotoSummaries();
     reconcilePhotoNavigation();
     await renderGenericPhotos(scope);
+     void reloadPhotoPublishedCaptions(scope);
   }catch(error){if(photoScopeCurrent(scope)&&sequence===photoV2LoadSequence&&!silent)$('photoQueueMessage').textContent=error.message||'No s’han pogut carregar les fotos.'}
 }
 let photoMetadataUnavailable=true;
