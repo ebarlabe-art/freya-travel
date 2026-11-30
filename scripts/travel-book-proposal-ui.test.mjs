@@ -127,3 +127,14 @@ test('ALB-05.5 hotfix packages the editor transitive browser dependency',()=>{
 test('ALB-03 stale lease stops the browser batch instead of being counted as retryable noise',()=>{
  assert.match(html,/error\?\.code==='auth'\|\|error\?\.code==='stale_lease'/);
 });
+
+
+test('C2.5 consumes only published gallery excerpts and preserves existing editorial edits',()=>{
+ assert.match(html,/from\('trip_photo_journal_captions'\)\.select\('photo_document_id,caption,link_id'\)/);
+ assert.match(html,/published_caption:publishedByAsset\.get\(asset\.id\)/);
+ assert.match(html,/data-tb-journal-draft maxlength="320"/);
+ assert.match(html,/data-tb-journal-apply/);
+ assert.match(html,/page\?\.subtitle&&page\.subtitle!==value/);
+ assert.match(html,/travelBookApplyPageEdit\(sectionIndex,pageIndex,\{subtitle:value\}\)/);
+ assert.match(html,/renderTravelBookProposal\(recovered\.proposal,sources\.visuals,sources\.totalGallery,recovered\.persistence,sources\.publishedByAsset\)/);
+});
