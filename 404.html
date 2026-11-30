@@ -903,7 +903,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <button class="menu-card" type="button" data-open="travelBookView"><span class="icon" aria-hidden="true">📖</span><strong>Travel Book</strong><small data-trip-text="album">Àlbum del viatge</small></button>
           <button data-open="photosView" class="menu-card" type="button"><span class="icon" aria-hidden="true">📸</span><strong data-trip-text="photos">Fotos</strong><small data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
           <button class="menu-card" type="button" data-open="journalView"><span class="icon" aria-hidden="true">🎙️</span><strong data-trip-text="journal">Diari de viatge</strong><small data-trip-text="journalCopy">Records en veu i text</small></button>
-          <article class="menu-card menu-card-future" aria-disabled="true"><span class="icon" aria-hidden="true">🗺️</span><strong data-trip-text="maps">Mapes del record</strong><small data-trip-text="mapsCopy">Recorreguts · Properament</small></article>
+          <button class="menu-card" type="button" data-open="memoryMapView"><span class="icon" aria-hidden="true">🗺️</span><strong data-trip-text="maps">Mapes del record</strong><small>Dies, llocs confirmats i recorregut orientatiu</small></button>
         </div>
       </section>
       <section id="tripHome" class="trip-home" aria-label="El viatge ara">
@@ -1840,8 +1840,15 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <h2 data-trip-text="journal">Diari de viatge</h2>
       <div id="tripJournalContent" aria-live="off"></div>
     </div>
+    <div id="memoryMapView" class="hidden">
+      <button id="memoryMapBack" type="button" class="ghost back">← Tornar a Records</button>
+      <section class="travel-book-shell" aria-label="Mapes del record"><header class="travel-book-hero"><small>🗺️ RECORDAR · C3</small><h2>Mapes del record</h2><p>Un esquema geogràfic dels llocs confirmats, no un rastre GPS ni un trajecte calculat per carreteres. Els plans encara no fets només apareixen si ho tries.</p></header>
+      <p id="memoryMapMessage" role="status" aria-live="polite"></p>
+      <div id="memoryMapContent"></div></section>
+    </div>
     <div id="travelBookView" class="hidden">
       <button id="travelBookBack" class="ghost back" type="button">← Tornar</button>
+      <button type="button" class="secondary" data-open="memoryMapView">🗺️ Mapes del record</button>
       <button id="travelBookExport" class="secondary" type="button" title="Versió de prova: la impressió nativa de Safari encara no té qualitat editorial">PDF (experimental)</button>
       <button id="travelBookRetrySave" class="secondary hidden" type="button">Reintenta desar els canvis</button>
       <div class="travel-book-shell">
@@ -2883,7 +2890,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-journal-travel-book-v101';
+const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v102';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -3940,6 +3947,54 @@ $('travelBookFormatAllSave').onclick=async()=>{
  }catch(error){msg('travelBookMessage',error.message,true);$('travelBookFormatAllStatus').textContent='Desament no completat. Revisa l’avís abans d’exportar.'}
  finally{button.disabled=false}
 };
+// C3 · The memory map reuses the trip's existing verified locations and progress.
+// Read-only: never records device GPS, changes a 'Fet' status or calls a map API.
+let memoryMapState=null;
+function memoryMapLabel(date){
+ if(!date)return 'Sense data confirmada';
+ const d=new Date(date+'T12:00:00Z');return Number.isFinite(d.getTime())?d.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Sense data confirmada';
+}
+function renderMemoryMapView(){
+ const state=memoryMapState;if(!state||!trip||state.tripId!==trip.id||state.owner!==session?.user?.id)return;
+ const {api,points}=state;
+ const host=$('memoryMapContent');if(!host)return;
+ const days=api.memoryMapDays(points),day=state.day,all=api.visibleMemoryMapPoints(points,{includePlanned:state.includePlanned,day}),visited=points.filter(p=>p.visited).length;
+ host.innerHTML='<section class="travel-book-entry">'+
+  '<div class="travel-book-summary"><span class="travel-book-chip">'+visited+' punts marcats com a fets</span><span class="travel-book-chip">'+(points.length-visited)+' punts només previstos</span></div>'+
+  '<label for="memoryMapDay">Mapa del dia</label><select id="memoryMapDay"><option value="all">Tot el viatge</option>'+days.map(x=>'<option value="'+esc(x)+'"'+(x===day?' selected':'')+'>'+esc(memoryMapLabel(x))+'</option>').join('')+'</select>'+
+  '<label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="memoryMapPlanned" type="checkbox"'+(state.includePlanned?' checked':'')+'> Mostra també llocs previstos (no confirmats com a visitats)</label>'+
+  '<p><small>La línia discontínua uneix punts confirmats per ordre de les dades desades. No representa una ruta real ni un seguiment GPS. Les ubicacions aproximades s’indiquen.</small></p></section>'+
+  (all.length?'<figure class="travel-book-entry" style="margin:12px 0"><div style="max-width:100%;overflow:hidden">'+api.memoryMapSvg(all)+'</div><figcaption>Esquema orientatiu basat en coordenades verificades, no un mapa cartogràfic. Toca cada lloc per consultar-lo a Google Maps.</figcaption></figure>'+
+  '<ol class="memory-map-list" style="display:grid;gap:10px;padding-left:28px">'+all.map(p=>'<li><strong>'+esc(p.title)+'</strong> <small>'+esc(p.visited?'Fet':'Només previst')+' · '+esc(p.date?memoryMapLabel(p.date):'Dia no verificat')+(p.precision==='approximate'?' · Zona aproximada':'')+'</small> <a href="'+esc(api.memoryMapLink(p))+'" target="_blank" rel="noopener noreferrer">Obre al mapa</a></li>').join('')+'</ol>':
+  '<p class="travel-book-entry">Encara no hi ha llocs amb coordenades verificades'+(state.includePlanned?' per a aquesta selecció.':' marcats com a fets. Pots activar «Mostra també llocs previstos» per consultar el planning, sense presentar-lo com un viatge realitzat.')+'</p>');
+ host.querySelector('#memoryMapDay').value=day;
+ host.querySelector('#memoryMapDay').onchange=event=>{state.day=event.target.value;renderMemoryMapView()};
+ host.querySelector('#memoryMapPlanned').onchange=event=>{state.includePlanned=event.target.checked;renderMemoryMapView()};
+}
+async function loadMemoryMapView(){
+ if(!trip||isLondonTrip()||!session)return;
+ const tripId=trip.id,owner=session.user.id,generation=tripLoadGeneration;
+ const current=()=>tripRequestIsCurrent(tripId,generation)&&session?.user?.id===owner&&!isLondonTrip();
+ const msgEl=$('memoryMapMessage');msgEl.textContent='Carregant llocs confirmats del viatge…';
+ $('memoryMapContent').replaceChildren();
+ if(connectionUnavailable()){msgEl.textContent='El mapa es reconstrueix de les dades protegides del viatge. Connecta’t per consultar-lo; no s’utilitzarà la ubicació del dispositiu.';return}
+ try{
+  const [manual,activities,stays,api]=await Promise.all([
+   db.from('trip_itinerary_items').select('id,title,status,local_date,starts_at,time_zone,location_name,address,city,location_points,resolved_location').eq('trip_id',tripId),
+   db.from('trip_activities').select('id,title,venue_name,reservation_status,completed_at,start_at,time_zone,latitude,longitude,address,city,location_points,resolved_location').eq('trip_id',tripId),
+   db.from('trip_accommodations').select('id,name,reservation_status,latitude,longitude,check_in_date,check_in_at,check_in_completed_at,check_out_completed_at').eq('trip_id',tripId),
+   loadTravelBookModule('trip-memory-map.mjs')
+  ]);
+  if(!current())return;
+  for(const result of [manual,activities,stays])if(result.error)throw result.error;
+  const points=api.collectMemoryMapPoints({manual:manual.data||[],activities:activities.data||[],accommodations:stays.data||[],tripTimeZone:trip.time_zone});
+  memoryMapState={tripId,owner,api,points,day:'all',includePlanned:false};
+  msgEl.textContent=points.length?'Dades consultades. Només els llocs marcats com a fets apareixen inicialment.':'No hi ha llocs amb coordenades confirmades. No inventarem ubicacions.';
+  renderMemoryMapView();
+ }catch(error){if(current())msgEl.textContent='No s’ha pogut carregar el mapa: '+(error?.message||'error de lectura')+'. Pots reobrir aquesta pantalla per reintentar-ho.'}
+}
+$('memoryMapBack').onclick=()=>setAppView('genericDashboardView');
+
 async function loadTravelBookView(){
   if(!trip||isLondonTrip())return;
   const loadScope={userId:session?.user?.id,proposal:{trip_id:trip.id}};
@@ -6647,8 +6702,8 @@ function closeTripCurrency(){
   $(dashboard).querySelector('[data-open="tripCurrencyView"]')?.focus();
 }
 
-const APP_VIEWS=['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','dashboardView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','searchView','checklistView','flightsView','ticketsView','transportView','restaurantsView','parkingView','favoritesView','photosView','travelBookView','journalView','documentsView','expensesView','sharedExpensesView','weatherView','itineraryView','discoverView'];
-const GENERIC_ALLOWED_VIEWS=new Set(['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','checklistView','documentsView','photosView','travelBookView','journalView','itineraryView','parkingView','weatherView','sharedExpensesView']);
+const APP_VIEWS=['memoryMapView','tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','dashboardView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','searchView','checklistView','flightsView','ticketsView','transportView','restaurantsView','parkingView','favoritesView','photosView','travelBookView','journalView','documentsView','expensesView','sharedExpensesView','weatherView','itineraryView','discoverView'];
+const GENERIC_ALLOWED_VIEWS=new Set(['memoryMapView','tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','checklistView','documentsView','photosView','travelBookView','journalView','itineraryView','parkingView','weatherView','sharedExpensesView']);
 const LONDON_ALLOWED_VIEWS=new Set(APP_VIEWS.filter(id=>!['genericDashboardView','insightsView','genericModuleView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','sharedExpensesView'].includes(id)));
 function navigationViewIsValid(view,value=trip){
   if(['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(view))return true;
@@ -6699,7 +6754,7 @@ function setAppView(id){
   updateTripHomeClock();updateHomeClock();
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
   if(id==='documentsView')updateDocumentsBack();if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
-  if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
+  if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='memoryMapView')void loadMemoryMapView();if(id==='travelBookView')loadTravelBookView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
 }
 const FLIGHT_CHECK_KEY='freya-flight-checks-v1';
 function stopLondonFlightTimer(){
