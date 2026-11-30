@@ -4745,11 +4745,14 @@ function tripJournalVault(scope,current){
           const id=label.slice(label.indexOf(':')+1),prior=records.get(keyFor('entry:'+id));
           const guard=expected instanceof Map?expected.get(id):expected;
           prior.onsuccess=()=>{
-            if(!current()||prior.result?.journalDeleted||
-                (prior.result?.journalAudioRemoved&&(label.startsWith('audio:')||!row.journalAudioRemoved))||
-                (guard&&(prior.result?.journalJobId!==guard.jobId||prior.result?.journalOperationId!==guard.operationId||
-                  (guard.checkWriting&&(prior.result?.journalWritingVersion!==guard.writingVersion||
-                    (prior.result?.journalTranscriptRequest??null)!==guard.transcriptRequest))))){
+            const saved=prior.result;
+            // Older vault records lack these envelope fields. The first guarded write upgrades them.
+            const changed=guard&&(!saved||saved.journalJobId!==guard.jobId||
+              (saved.journalOperationId!==undefined&&saved.journalOperationId!==guard.operationId)||
+              (guard.checkWriting&&(saved.journalWritingVersion!==guard.writingVersion||
+                (saved.journalTranscriptRequest!==undefined&&saved.journalTranscriptRequest!==guard.transcriptRequest))));
+            if(!current()||saved?.journalDeleted||
+                (saved?.journalAudioRemoved&&(label.startsWith('audio:')||!row.journalAudioRemoved))||changed){
               tx.abort();return;
             }
             records.put(row);

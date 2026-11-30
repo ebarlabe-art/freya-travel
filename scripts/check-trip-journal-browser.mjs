@@ -91,6 +91,24 @@ const sync=page=>page.locator('[data-journal-sync]');
 const records=page=>page.locator('[data-journal-entries] article');
 const editor=page=>page.locator('#journalText');
 const dashboard=page=>page.locator('#genericTripToolsSection [data-open="journalView"]');
+async function useLegacyVaultEnvelope(page,id,version){
+  await page.evaluate(async({id,version})=>{
+    const db=await offlineDocDatabase();
+    const key=offlineDocId(session.user.id,trip.id,JOURNAL_VAULT_PREFIX+'entry:'+id);
+    await offlineDocTx(db,['records'],'readwrite',tx=>{
+      const records=tx.objectStore('records'),request=records.get(key);
+      request.onsuccess=()=>{
+        const row=request.result;
+        if(!row){tx.abort();return}
+        delete row.journalWritingVersion;
+        delete row.journalTranscriptRequest;
+        if(version===95){delete row.journalOperationId;delete row.journalJobId}
+        records.put(row);
+      };
+    });
+  },{id,version});
+}
+
 try{
   let page=await launch(true);
   await page.goto(url);
@@ -194,7 +212,9 @@ try{
   await page.getByRole('button',{name:'Reintenta'}).click();
   await records(page).filter({hasText:'Record privat de prova'}).getByText('Sincronitzat').waitFor();
   assert.equal(await page.evaluate(()=>window.journalFixtureRows.size),2,'Replay must retain two unique memories');
-  await records(page).filter({hasText:'Record privat de prova'}).getByRole('button',{name:'Edita el text'}).click();
+  const manualRecord=records(page).filter({hasText:'Record privat de prova'});
+  await useLegacyVaultEnvelope(page,await manualRecord.getAttribute('data-journal-entry'),95);
+  await manualRecord.getByRole('button',{name:'Edita el text'}).click();
   await editor(page).fill('Record privat editat');
   await page.getByRole('button',{name:'Desa el record'}).click();
   const edited=records(page).filter({hasText:'Record privat editat'});
@@ -439,13 +459,15 @@ try{
   await page.evaluate(({id,audio})=>window.journalFixtureRows.set(id,{
     id,local_day:'2026-11-27',captured_at:'2026-11-27T12:00:00Z',body:'',audio_mime:'audio/mp4',duration_ms:1000,
     audio_base64:audio,operation_id:'30000000-0000-4000-8000-000000000002',deleted:false,
-    transcript_original:'Transcripció sintètica que es conserva',transcript_edit:'Record escrit que es conserva',transcript_language:'ca'
+    transcript_original:'Transcripció sintètica que es conserva',transcript_edit:'Record escrit que es conserva',transcript_language:'ca',
+    transcript_request_id:'30000000-0000-4000-8000-000000000003'
   }),{id:selectiveId,audio:silenceMp4});
   await page.evaluate(()=>tripJournalController.reconnect());
   const selective=page.locator(`[data-journal-entry="${selectiveId}"]`);
   const selectedTranscript=selective.locator('[data-journal-transcript]');
   const retranscribe=selective.getByRole('button',{name:'Torna a transcriure'});
   await retranscribe.waitFor();
+  await useLegacyVaultEnvelope(page,selectiveId,96);
   const writing=selective.locator('[data-journal-writing]');
   const improve=writing.getByRole('button',{name:'Millora la redacció'});
   const generate=writing.getByRole('button',{name:'Confirma i genera'});
