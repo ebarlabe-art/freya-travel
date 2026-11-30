@@ -718,8 +718,10 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
     if(contextBusy.has(entry.id))note('contextBusy');
     else if(!connected())note('contextOffline');
     else if(contextError){
-      note('contextError');
-      section.append(listButton('retry',()=>void refreshContext()));
+      if(contextOpenId===entry.id){
+        note('contextError');
+        section.append(listButton('retry',()=>void refreshContext()));
+      }else section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries()}));
     }else if(!contextLoaded)note('contextLoading');
     else if(entry.pending?.length)note('writingSync');
     else if(contextOpenId!==entry.id){
