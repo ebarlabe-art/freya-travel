@@ -47,6 +47,7 @@ const runtimeDomain=[
   'trip-currency.mjs',
   'trip-currency-ui.mjs',
   'trip-journal.mjs',
+  'trip-memory-map.mjs',
 ];
 
 await mkdir(new URL('domain/',dist),{recursive:true});

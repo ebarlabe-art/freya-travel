@@ -413,6 +413,9 @@ La veu s'ha de convertir en contingut reutilitzable pel Diari i pel Travel Book.
 ### C3. Mapes del record
 **Prioritat: P1**
 
+**C3.1 · v102 en branca (01/12/2026).** Primera pantalla de Mapes del record a Records i entrada des del Travel Book; lectura protegida dels llocs ja desats a itinerari, activitats i allotjaments. Mostra per defecte només els marcats com a fets; permet consultar explícitament també llocs previstos, amb etiqueta diferenciada. Tria de dia o viatge complet, esquema geogràfic orientatiu, ordre de dades disponibles i accés al mapa cartogràfic extern per cada punt. Sense GPS passiu, noves subscripcions, processador de fotos, migracions ni escriptures. **Límit:** l'esquema no és una ruta real, no inclou encara un mapa cartogràfic interactiu amb marcadors múltiples ni s'incorpora a la composició exportada del Travel Book. Pendent CI i validació física. No fusionar o desplegar sense autorització.
+
+
 Crear una representació visual del que es va fer:
 - mapa de cada dia;
 - mapa global del viatge;
