@@ -152,6 +152,7 @@ try{
  await page.locator('[data-photo-journal-caption="photo-c24"]').getByText('Fragment públic, autoritzat').waitFor();
  await panel.getByRole('button',{name:'Amaga el text de l’àlbum'}).click();
  await page.waitForFunction(()=>c24Sources.trip_photo_journal_captions.length===0);
+ await panel.getByRole('button',{name:/Mostra text a l’àlbum/}).waitFor();
  await panel.getByRole('button',{name:'Desvincula el record'}).click();
  await page.waitForFunction(()=>c24Sources.trip_journal_links.every(link=>link.photo_document_id!=='photo-c24'));
  assert.equal(await page.evaluate(()=>c24Sources.trip_journal_entries[0].body),'Record original intacte');
