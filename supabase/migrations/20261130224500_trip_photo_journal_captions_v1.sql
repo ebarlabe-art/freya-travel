@@ -31,7 +31,8 @@ create policy journal_photo_captions_author_add on public.trip_photo_journal_cap
   public.is_trip_member(trip_id) and exists(
    select 1 from public.trip_journal_links l
    join public.trip_journal_entries e on e.id=l.entry_id and e.trip_id=l.trip_id
-   where l.id=link_id and l.trip_id=trip_id and l.photo_document_id=photo_document_id
+   where l.id=public.trip_photo_journal_captions.link_id and l.trip_id=public.trip_photo_journal_captions.trip_id
+    and l.photo_document_id=public.trip_photo_journal_captions.photo_document_id
     and e.author_id=(select auth.uid()) and not e.deleted
   )
  );
@@ -40,14 +41,16 @@ create policy journal_photo_captions_author_update on public.trip_photo_journal_
   public.is_trip_member(trip_id) and exists(
    select 1 from public.trip_journal_links l
    join public.trip_journal_entries e on e.id=l.entry_id and e.trip_id=l.trip_id
-   where l.id=link_id and l.trip_id=trip_id and l.photo_document_id=photo_document_id
+   where l.id=public.trip_photo_journal_captions.link_id and l.trip_id=public.trip_photo_journal_captions.trip_id
+    and l.photo_document_id=public.trip_photo_journal_captions.photo_document_id
     and e.author_id=(select auth.uid()) and not e.deleted
   )
  ) with check(
   public.is_trip_member(trip_id) and exists(
    select 1 from public.trip_journal_links l
    join public.trip_journal_entries e on e.id=l.entry_id and e.trip_id=l.trip_id
-   where l.id=link_id and l.trip_id=trip_id and l.photo_document_id=photo_document_id
+   where l.id=public.trip_photo_journal_captions.link_id and l.trip_id=public.trip_photo_journal_captions.trip_id
+    and l.photo_document_id=public.trip_photo_journal_captions.photo_document_id
     and e.author_id=(select auth.uid()) and not e.deleted
   )
  );
@@ -56,7 +59,8 @@ create policy journal_photo_captions_author_remove on public.trip_photo_journal_
   public.is_trip_member(trip_id) and exists(
    select 1 from public.trip_journal_links l
    join public.trip_journal_entries e on e.id=l.entry_id and e.trip_id=l.trip_id
-   where l.id=link_id and l.trip_id=trip_id and l.photo_document_id=photo_document_id
+   where l.id=public.trip_photo_journal_captions.link_id and l.trip_id=public.trip_photo_journal_captions.trip_id
+    and l.photo_document_id=public.trip_photo_journal_captions.photo_document_id
     and e.author_id=(select auth.uid()) and not e.deleted
   )
  );
