@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {journalContextSources,journalContextLinkKey} from '../domain/trip-journal.mjs';
+import {journalContextSources,journalContextLinkKey,journalPhotoLabel} from '../domain/trip-journal.mjs';
 test('uses explicit photo dates and keeps undated photos undated',()=>{
  const sources=journalContextSources({
   photos:[{id:'p1',title:'Mirador'},{id:'p2',title:'Foto sense context'}],
@@ -32,4 +32,15 @@ test('maps typed identifiers without confusing same uuid in different source typ
  assert.equal(journalContextLinkKey(activity),'activity:shared');
  assert.equal(journalContextLinkKey(plan),'itinerary:shared');
  assert.equal(journalContextLinkKey({}),null);
+});
+
+test('photo picker keeps source path in memory and replaces opaque identifiers with readable labels',()=>{
+ const source=journalContextSources({
+  photos:[{id:'p',title:'839475638294758392475839',file_path:'trip/photos/p.jpg'}],
+  photoMetadata:[{document_id:'p',local_date:'2027-08-24'}]
+ })[0];
+ assert.equal(source.label,'Foto · 2027-08-24');
+ assert.equal(source.path,'trip/photos/p.jpg');
+ assert.equal(journalPhotoLabel({title:'Mirador de Sigiriya'},null),'Mirador de Sigiriya');
+ assert.equal(journalPhotoLabel({title:'839475638294758392475839'},null),'Foto sense títol');
 });

@@ -616,9 +616,24 @@
     #photoContextEditor::backdrop{background:#fff}.photo-editor-content{max-width:560px;margin:auto}.photo-editor-preview{display:block;max-width:100%;width:auto;max-height: min(28dvh,220px);object-fit:contain;border-radius:14px;margin:12px auto}.photo-editor-fields{border:0;padding:0;margin:0;min-width:0}
     #photoContextEditor input{font-size:16px}#photoQueueMessage,#photoContextMessage,#photoTitleMessage{overflow-wrap:anywhere}
     body:has(#photoContextEditor[open]),body:has(#photoLightbox.photo-detail-active:not(.hidden)){overflow:hidden}
-    .photo-lightbox.photo-detail-active{flex-direction:column;gap:12px;padding-top:calc(72px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+    .photo-lightbox.photo-detail-active{flex-direction:column;gap:12px;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:calc(72px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
     .photo-lightbox.photo-detail-active img{max-height:60dvh;object-fit:contain;min-height:0}
     #photoDetailControls{max-width:560px;width:100%;color:white;overflow-wrap:anywhere}#photoDetailControls button{min-height:44px;padding:12px 18px;background:white;color:#542870}
+        #tripJournalContent .journal-photo-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px;max-height:360px;overflow:auto;padding:8px 2px}
+    #tripJournalContent .journal-photo-choice{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;border:2px solid #e5d9ef;border-radius:12px;background:white;color:#392547;min-width:0;min-height:110px}
+    #tripJournalContent .journal-photo-choice.selected{border-color:#6d3391;box-shadow:0 0 0 2px #e4d1f6}
+    #tripJournalContent .journal-photo-choice img{width:100%;height:92px;object-fit:cover;border-radius:8px;background:#f4eef6}
+    #tripJournalContent .journal-photo-placeholder{height:92px;display:grid;place-items:center;font-size:30px}
+    #tripJournalContent .journal-photo-choice small{font-size:11px;line-height:1.2;overflow-wrap:anywhere;max-height:2.5em;overflow:hidden}
+    #tripJournalContent [data-journal-context-links] li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:7px 0}
+    #tripJournalContent .journal-photo-thumb{width:68px;height:68px;object-fit:cover;border-radius:9px}
+    .photo-journal-caption{margin:8px 10px 12px;padding:9px 10px;border-left:3px solid #cba7ed;border-radius:4px;background:#f6effb;color:#422351;white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto;font-size:13px;text-align:left}
+    #photoDetailControls .photo-journal-caption{background:#fff;color:#34213d}
+    #photoDetailControls .photo-journal-panel{background:rgba(255,255,255,.95);border-radius:14px;color:#33223f;padding:12px;margin:12px 0}
+    #photoDetailControls .photo-journal-panel button{background:#f3eaf8;color:#542870;border:1px solid #d7c8e7;margin:5px 3px;padding:9px 12px}
+    #photoDetailControls .photo-journal-panel select,#photoDetailControls .photo-journal-panel textarea{max-width:100%;width:100%;padding:10px;font:inherit;box-sizing:border-box;border-radius:8px;border:1px solid #c9b9d1}
+    #photoDetailControls .photo-journal-panel textarea{min-height:100px}
+    #photoDetailControls .photo-journal-panel p{white-space:pre-wrap;overflow-wrap:anywhere}
     #photoDetailControls .photo-summary-line{color:white}#photoDetailControls .photo-summary-caption{color:#eee}
 
     @media(max-width:520px){.photo-context-fields{grid-template-columns:minmax(0,1fr)}.photo-queue-item{grid-template-columns:minmax(0,1fr)}.photo-queue-item>img{width:100%;height:180px}}
@@ -2868,7 +2883,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-trip-journal-context-v99';
+const FREYA_FRONTEND_RELEASE='pwa-journal-photo-album-v100';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -4789,7 +4804,7 @@ function tripJournalRemote(scope,current,connected){
       const [links,photos,photoMetadata,activities,itinerary]=await Promise.all([
         db.from('trip_journal_links').select('id,entry_id,photo_document_id,activity_id,itinerary_item_id')
           .eq('trip_id',scope.tripId).limit(600),
-        db.from('travel_documents').select('id,title').eq('trip_id',scope.tripId)
+        db.from('travel_documents').select('id,title,file_path').eq('trip_id',scope.tripId)
           .eq('category','Foto').order('created_at',{ascending:false}).limit(300),
         db.from('trip_photo_metadata').select('document_id,local_date').eq('trip_id',scope.tripId).limit(600),
         db.from('trip_activities').select('id,title,venue_name,start_at,time_zone').eq('trip_id',scope.tripId).limit(300),
@@ -4800,6 +4815,21 @@ function tripJournalRemote(scope,current,connected){
       for(const result of [links,photos,photoMetadata,activities,itinerary])if(result.error)throw result.error;
       return {links:links.data||[],photos:photos.data||[],photoMetadata:photoMetadata.data||[],
         activities:activities.data||[],itinerary:itinerary.data||[]};
+    },
+    async contextPreviews(photos){
+      check();
+      const allowed=photos.filter(photo=>photo?.id&&typeof photo.path==='string'&&
+        photo.path.startsWith(scope.tripId+'/photos/')).slice(0,300);
+      const urls={};
+      for(let offset=0;offset<allowed.length;offset+=100){
+        const batch=allowed.slice(offset,offset+100);
+        const {data,error}=await db.storage.from(DOC_BUCKET).createSignedUrls(batch.map(photo=>photo.path),1800);
+        if(error)throw error;
+        if(!current())throw Error('Journal account or trip changed');
+        const byPath=new Map((data||[]).map(row=>[row.path,row.signedUrl||'']));
+        for(const photo of batch)urls[photo.id]=byPath.get(photo.path)||'';
+      }
+      return urls;
     },
     async contextAdd(entryId,kind,sourceId){
       check();
@@ -10963,6 +10993,7 @@ addFavoriteButtons();renderFavorites();
 let photoQueue=[],photoMetadata=[],photoContextDraft=null,photoBatchContext={local_date:null,activity_id:null,itinerary_item_id:null};
 let photoQueueRunning=false,photoV2LoadSequence=0,photoV2RenderSequence=0;
 let photoNavigation=null,photoSignedRows=[],photoHistoryPending=false,photoReturnPosition=null;
+ let photoPublishedCaptions=new Map(),photoJournalState=null;
 let photoStorePromise=null,photoQueuePreparing=false,photoRestoreKey='',photoPersistence=Promise.resolve();
 function photoStore(){return photoStorePromise||(photoStorePromise=import('./domain/photo-upload-store.mjs').catch(error=>{photoStorePromise=null;throw error}))}
 function photoLocalError(error){return error?.name==='QuotaExceededError'?'No hi ha prou espai local per conservar aquesta foto. Allibera espai i torna-la a seleccionar.':error?.message||'No s’ha pogut conservar la cua. No tanquis Freya ni eliminis els originals.'}
@@ -11055,7 +11086,33 @@ function photoContextLabel(metadata){
   const extra=place&&!title.toLocaleLowerCase('ca').includes(place.toLocaleLowerCase('ca'))?place:'';
   return [day,title||(metadata.activity_id||metadata.itinerary_item_id?'Font vinculada':''),extra].filter(Boolean).join(' · ')||'Sense context';
 }
-function photoSummaryHtml(row){
+function albumCaptionHtml(id){
+   const rows=photoPublishedCaptions.get(id)||[];
+   return rows.map(row=>'<p class="photo-journal-caption">'+esc(row.caption)+'</p>').join('');
+ }
+ async function loadPhotoPublishedCaptions(scope){
+   try{
+     const {data,error}=await db.from('trip_photo_journal_captions').select('link_id,photo_document_id,caption')
+       .eq('trip_id',scope.tripId).order('created_at',{ascending:true}).limit(800);
+     if(error)throw error;
+     return data||[];
+   }catch(_){return []}
+ }
+ function assignPhotoPublishedCaptions(rows){
+   const next=new Map();
+   for(const row of rows){const all=next.get(row.photo_document_id)||[];all.push(row);next.set(row.photo_document_id,all)}
+   photoPublishedCaptions=next;
+ }
+ async function reloadPhotoPublishedCaptions(scope=photoScope()){
+   const rows=await loadPhotoPublishedCaptions(scope);
+   if(!photoScopeCurrent(scope))return;
+   assignPhotoPublishedCaptions(rows);
+   $('photosList').querySelectorAll('[data-photo-journal-caption]').forEach(node=>{
+     node.innerHTML=albumCaptionHtml(node.dataset.photoJournalCaption);
+   });
+   renderGenericPhotoDetail();
+ }
+ function photoSummaryHtml(row){
   const context=photoContextLabel(photoMetadata.find(metadata=>metadata.document_id===row.id)),caption=(row.title||'').trim();
   return `<strong class="photo-summary-line ${context==='Sense context'?'photo-summary-empty':''}" title="${esc(context)}">${esc(context)}</strong>${caption?`<span class="photo-summary-line photo-summary-caption" title="${esc(caption)}">${esc(caption)}</span>`:''}`;
 }
@@ -11204,6 +11261,7 @@ async function loadGenericPhotos(silent=false){
     refreshPhotoSummaries();
     reconcilePhotoNavigation();
     await renderGenericPhotos(scope);
+     void reloadPhotoPublishedCaptions(scope);
   }catch(error){if(photoScopeCurrent(scope)&&sequence===photoV2LoadSequence&&!silent)$('photoQueueMessage').textContent=error.message||'No s’han pogut carregar les fotos.'}
 }
 let photoMetadataUnavailable=true;
@@ -11214,7 +11272,7 @@ async function renderGenericPhotos(scope=photoScope()){
   if(!photoScopeCurrent(scope)||sequence!==photoV2RenderSequence)return;
   $('photoCountLabel').textContent=`${rows.length} fotos`;if($('genericPhotosModuleStatus'))$('genericPhotosModuleStatus').textContent=dashboardCount('unitPhoto',rows.length);$('photosEmpty').classList.toggle('hidden',rows.length>0);
   photoSignedRows=signed;
-  $('photosList').innerHTML=signed.map(row=>`<article class="photo-card" data-photo-id="${esc(row.id)}"><button class="photo-open" type="button" data-photo-open="${esc(row.id)}">${row.signedUrl?`<img src="${esc(row.signedUrl)}" alt="${esc(row.title)}" loading="lazy">`:'<p>Imatge temporalment no disponible</p>'}<div class="photo-info photo-summary" data-photo-summary="${esc(row.id)}">${photoSummaryHtml(row)}</div></button><button type="button" class="photo-context-edit" data-edit-photo="${esc(row.id)}" ${photoMetadataUnavailable?'disabled':''}>Edita context</button><button class="photo-delete" type="button" data-photo-delete="${esc(row.id)}" aria-label="Eliminar foto">🗑</button></article>`).join('');
+  $('photosList').innerHTML=signed.map(row=>`<article class="photo-card" data-photo-id="${esc(row.id)}"><button class="photo-open" type="button" data-photo-open="${esc(row.id)}">${row.signedUrl?`<img src="${esc(row.signedUrl)}" alt="${esc(row.title)}" loading="lazy">`:'<p>Imatge temporalment no disponible</p>'}<div class="photo-info photo-summary" data-photo-summary="${esc(row.id)}">${photoSummaryHtml(row)}</div></button><div data-photo-journal-caption="${esc(row.id)}">${albumCaptionHtml(row.id)}</div><button type="button" class="photo-context-edit" data-edit-photo="${esc(row.id)}" ${photoMetadataUnavailable?'disabled':''}>Edita context</button><button class="photo-delete" type="button" data-photo-delete="${esc(row.id)}" aria-label="Eliminar foto">🗑</button></article>`).join('');
   $('photosList').querySelectorAll('img').forEach(img=>{img.onerror=()=>{img.alt='Previsualització no disponible en aquest navegador. L’original es conserva.';const card=img.closest('[data-photo-id]'),row=signed.find(r=>r.id===card?.dataset.photoId);if(card&&!card.querySelector('[data-photo-original]')){const link=document.createElement('a');link.dataset.photoOriginal='';link.href=row.signedUrl;link.target='_blank';link.rel='noopener';link.textContent='Obre l’original (HEIC/HEIF pot requerir Fotos)';card.append(link)}}});
   $('photosList').querySelectorAll('[data-photo-open]').forEach(button=>button.onclick=()=>{if(photoScopeCurrent(scope))openPhoto(button.dataset.photoOpen,signed)});
   $('photosList').querySelectorAll('[data-edit-photo]').forEach(button=>button.onclick=()=>{if(photoScopeCurrent(scope))openPhotoContextEditor(button.dataset.editPhoto)});
@@ -11271,12 +11329,123 @@ function closeGenericPhoto(fromHistory=false){
   resetPhotoNavigation();restorePhotoPosition(nav);
   if(photoHistoryPending)photoReturnPosition=nav;else restorePhotoAfterHistory(nav);
 }
+function journalPhotoSourceText(entry){
+  return String(entry?.writing_accepted?.text||entry?.body||entry?.transcript_edit||entry?.transcript_original||'').trim();
+}
+function journalPhotoSourceLabel(entry){
+  return [entry.local_day, (journalPhotoSourceText(entry).replace(/\s+/g,' ').slice(0,65)||'Record de veu')].filter(Boolean).join(' · ');
+}
+async function renderPhotoJournalPanel(nav){
+  const panel=$('photoJournalPanel');
+  if(!panel||!photoScopeCurrent(nav.scope)||photoNavigation!==nav)return;
+  panel.textContent='Carregant els records del Diari…';
+  let entries,links;
+  try{
+    const responses=await Promise.all([
+      db.from('trip_journal_entries').select('id,local_day,body,writing_accepted,transcript_edit,transcript_original')
+        .eq('trip_id',nav.scope.tripId).eq('author_id',nav.scope.userId).eq('deleted',false)
+        .order('captured_at',{ascending:false}).limit(150),
+      db.from('trip_journal_links').select('id,entry_id,photo_document_id')
+        .eq('trip_id',nav.scope.tripId).eq('photo_document_id',nav.id).limit(150)
+    ]);
+    if(!photoScopeCurrent(nav.scope)||photoNavigation!==nav||!panel.isConnected)return;
+    for(const result of responses)if(result.error)throw result.error;
+    entries=responses[0].data||[];links=responses[1].data||[];
+  }catch(_){
+    if(photoNavigation===nav&&panel.isConnected)panel.textContent='No s’han pogut carregar els records del Diari.';
+    return;
+  }
+  panel.replaceChildren();
+  const heading=document.createElement('h3');heading.textContent='📖 Records del meu Diari';panel.append(heading);
+  const hint=document.createElement('p');hint.textContent='El vincle és privat. Només un text publicat expressament serà visible als participants del viatge.';panel.append(hint);
+  const byId=new Map(entries.map(entry=>[entry.id,entry]));
+  async function mutate(action,linkId=null,entryId=null,caption=null){
+    if(!photoScopeCurrent(nav.scope)||photoNavigation!==nav||!panel.isConnected)return;
+    panel.querySelectorAll('button,select,textarea').forEach(node=>node.disabled=true);
+    try{
+      let response;
+      if(action==='link'){
+        response=await db.from('trip_journal_links').insert({
+          trip_id:nav.scope.tripId,entry_id:entryId,photo_document_id:nav.id
+        }).select('id').single();
+      }else if(action==='unlink'){
+        response=await db.from('trip_journal_links').delete().eq('trip_id',nav.scope.tripId)
+          .eq('id',linkId).select('id').single();
+      }else if(action==='publish'){
+        if(!caption?.trim()||caption.length>2000)throw Error('Cal un text de fins a 2.000 caràcters.');
+        response=await db.from('trip_photo_journal_captions').upsert({
+          link_id:linkId,trip_id:nav.scope.tripId,photo_document_id:nav.id,caption:caption.trim(),
+          updated_at:new Date().toISOString()
+        },{onConflict:'link_id'}).select('link_id').single();
+      }else if(action==='unpublish'){
+        response=await db.from('trip_photo_journal_captions').delete().eq('trip_id',nav.scope.tripId)
+          .eq('link_id',linkId).select('link_id').single();
+      }else return;
+      if(response.error)throw response.error;
+      if(photoNavigation!==nav||!photoScopeCurrent(nav.scope))return;
+      await reloadPhotoPublishedCaptions(nav.scope);
+    }catch(error){
+      if(photoNavigation===nav&&panel.isConnected){
+        panel.querySelectorAll('button,select,textarea').forEach(node=>node.disabled=false);
+        const status=document.createElement('p');status.setAttribute('role','alert');
+        status.textContent=error.message||'No s’ha pogut desar la vinculació.';panel.append(status);
+      }
+    }
+  }
+  for(const link of links){
+    const entry=byId.get(link.entry_id);if(!entry)continue;
+    const item=document.createElement('section');item.className='photo-journal-link';item.dataset.photoJournalLink=link.id;
+    const title=document.createElement('p');title.textContent=journalPhotoSourceLabel(entry);item.append(title);
+    const shared=(photoPublishedCaptions.get(nav.id)||[]).find(row=>row.link_id===link.id);
+    const unlink=document.createElement('button');unlink.type='button';unlink.textContent='Desvincula el record';
+    unlink.onclick=()=>void mutate('unlink',link.id);item.append(unlink);
+    if(shared){
+      const published=document.createElement('p');published.textContent='Text visible a l’àlbum: '+shared.caption;item.append(published);
+      const hide=document.createElement('button');hide.type='button';hide.textContent='Amaga el text de l’àlbum';
+      hide.onclick=()=>void mutate('unpublish',link.id);item.append(hide);
+    }
+    const show=document.createElement('button');show.type='button';
+    show.textContent=shared?'Edita el text publicat':'Mostra text a l’àlbum (opcional)';
+    show.onclick=()=>{
+      if(item.querySelector('textarea'))return;
+      const explanation=document.createElement('p');
+      explanation.textContent='Aquest fragment serà visible per a totes les persones del viatge. Revisa’l abans de confirmar.';
+      const field=document.createElement('textarea');field.maxLength=2000;
+      field.setAttribute('aria-label','Text per compartir a l’àlbum');
+      field.value=shared?.caption||journalPhotoSourceText(entry).slice(0,2000);
+      const confirm=document.createElement('button');confirm.type='button';confirm.textContent='Confirma i mostra a l’àlbum';
+      confirm.disabled=!field.value.trim();field.oninput=()=>{confirm.disabled=!field.value.trim()};
+      confirm.onclick=()=>void mutate('publish',link.id,null,field.value);
+      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel·la';
+      cancel.onclick=()=>{explanation.remove();field.remove();confirm.remove();cancel.remove()};
+      item.append(explanation,field,confirm,cancel);
+    };
+    item.append(show);panel.append(item);
+  }
+  const linked=new Set(links.map(link=>link.entry_id));
+  const options=entries.filter(entry=>!linked.has(entry.id));
+  if(options.length){
+    const label=document.createElement('label');label.textContent='Vincula un record a aquesta foto';
+    const select=document.createElement('select');select.dataset.photoJournalSelect='';
+    const empty=document.createElement('option');empty.value='';empty.textContent='Tria un record del Diari';select.append(empty);
+    for(const entry of options){
+      const opt=document.createElement('option');opt.value=entry.id;opt.textContent=journalPhotoSourceLabel(entry);select.append(opt);
+    }
+    const add=document.createElement('button');add.type='button';add.textContent='Vincula el record';add.disabled=true;
+    select.onchange=()=>{add.disabled=!select.value};
+    add.onclick=()=>void mutate('link',null,select.value);
+    label.append(select);panel.append(label,add);
+  }else if(!entries.length){
+    const empty=document.createElement('p');empty.textContent='Encara no tens records sincronitzats en aquest viatge.';panel.append(empty);
+  }
+}
 function renderGenericPhotoDetail(){
   const nav=photoNavigation;if(!nav||!photoScopeCurrent(nav.scope))return;
   const row=photoRows.find(row=>row.id===nav.id);if(!row)return;
   const box=$('photoDetailControls');box.classList.remove('hidden');
-  box.innerHTML=`<div class="photo-summary">${photoSummaryHtml(row)}</div><button type="button" id="editOpenedPhoto" ${photoMetadataUnavailable?'disabled':''}>Editar foto</button>`;
+  box.innerHTML=`<div class="photo-summary">${photoSummaryHtml(row)}</div><button type="button" id="editOpenedPhoto" ${photoMetadataUnavailable?'disabled':''}>Editar foto</button><div data-photo-journal-public>${albumCaptionHtml(nav.id)}</div><div class="photo-journal-panel" id="photoJournalPanel"></div>`;
   $('editOpenedPhoto').onclick=()=>openPhotoContextEditor(nav.id);
+   void renderPhotoJournalPanel(nav);
 }
 async function loadPhotoNavigationPreview(nav){
   if(nav.signedUrl)return;

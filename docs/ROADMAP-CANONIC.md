@@ -379,6 +379,8 @@ A partir de les fotos contextuals existents:
 
 **Decisió 21/11/2026:** després de la validació a l'iPhone, l'exportació PDF nativa es considera experimental i no bloquejarà la publicació del producte digital. Es prioritza l'experiència de lectura amb fotografies grans i els records ja desats. El format per a impremta i la connexió amb partners es valoraran després, sense crear una aplicació paral·lela.
 
+**C2.4.1 · Fotos reconeixibles i comentari opcional.** Després de la v99 l'Eva ha validat vinculació/desvinculació a iPhone però ha detectat que les fotos apareixen identificades per noms numèrics. La v100 en branca prepara miniatures en la selecció, vinculació també des de Fotos i publicació **separada, opcional i explícita** d'un fragment del Diari a l'àlbum compartit de Fotos, sense compartir el Diari complet ni les gravacions. Migració incremental i prova física pendents. La integració amb Travel Book continua a C2.5.
+
 ### C2. Diari de viatge, pensat per capturar sense robar temps
 **Prioritat: P1 · pròxim desenvolupament acordat el 27/11/2026**
 
