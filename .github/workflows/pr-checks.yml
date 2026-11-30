@@ -67,9 +67,11 @@ jobs:
       - name: V27 geography migration and permissions
         run: PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-itinerary-location-db.mjs
       - name: Travel journal AI provider contracts
-        run: node --test scripts/trip-journal.test.mjs scripts/trip-journal-transcription.test.mjs scripts/trip-journal-writing.test.mjs
+        run: node --test scripts/trip-journal.test.mjs scripts/trip-journal-transcription.test.mjs scripts/trip-journal-writing.test.mjs scripts/trip-journal-context.test.mjs
       - name: Private travel journal and replay contracts
         run: PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-trip-journal-db.mjs
+      - name: Private journal context links, trip FKs and deletion
+        run: PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-trip-journal-links-db.mjs
       - name: Ordered points migration RLS and concurrency
         run: PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-itinerary-points-db.mjs
       - name: Cultural guide RLS identity and concurrency

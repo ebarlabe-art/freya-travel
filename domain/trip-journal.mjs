@@ -57,6 +57,23 @@ const copies={
  writingBusy:['Ja hi ha una petició d’IA en curs. Prova-ho més tard.','Ya hay una solicitud de IA en curso. Inténtalo más tarde.','An AI request is already running. Try again later.','Une demande à l’IA est déjà en cours. Réessayez plus tard.','È già in corso una richiesta all’IA. Riprova più tardi.'],
  writingFailed:['No s’ha pogut recuperar una proposta. Pots sol·licitar-ne una de nova.','No se ha podido recuperar una propuesta. Puedes solicitar una nueva.','No suggestion could be recovered. You can request a new one.','Aucune suggestion n’a pu être récupérée. Vous pouvez en demander une nouvelle.','Non è stato possibile recuperare un suggerimento. Puoi richiederne uno nuovo.'],
  writingRestricted:['La redacció assistida no està disponible per a aquest compte.','La redacción asistida no está disponible para esta cuenta.','Assisted writing is unavailable for this account.','La rédaction assistée est indisponible pour ce compte.','La scrittura assistita non è disponibile per questo account.'],
+ contextTitle:['Vinculacions del record','Vínculos del recuerdo','Memory links','Liens du souvenir','Collegamenti del ricordo'],
+ contextHint:['Dia del record · vinculacions privades, no visites confirmades','Día del recuerdo · vínculos privados, no visitas confirmadas','Memory day · private links, not confirmed visits','Jour du souvenir · liens privés, pas de visites confirmées','Giorno del ricordo · collegamenti privati, non visite confermate'],
+ contextOpen:['Vincula fotos, llocs o activitats','Vincular fotos, lugares o actividades','Link photos, places or activities','Lier photos, lieux ou activités','Collega foto, luoghi o attività'],
+ contextChoose:['Tria una foto, un lloc o una activitat','Elige una foto, un lugar o una actividad','Choose a photo, place or activity','Choisir une photo, un lieu ou une activité','Scegli una foto, un luogo o un’attività'],
+ contextAdd:['Vincula','Vincular','Link','Associer','Collega'],
+ contextUnlink:['Desvincula','Desvincular','Unlink','Dissocier','Scollega'],
+ contextThisDay:['Elements d’aquest dia','Elementos de este día','Items from this day','Éléments de ce jour','Elementi di questo giorno'],
+ contextOther:['Altres dies o data desconeguda','Otros días o fecha desconocida','Other or unknown dates','Autres dates ou date inconnue','Altre date o data sconosciuta'],
+ contextPhoto:['Foto','Foto','Photo','Photo','Foto'],
+ contextActivity:['Activitat','Actividad','Activity','Activité','Attività'],
+ contextPlace:['Lloc o pla','Lugar o plan','Place or plan','Lieu ou étape','Luogo o tappa'],
+ contextEmpty:['No hi ha elements disponibles per vincular.','No hay elementos disponibles para vincular.','No available items to link.','Aucun élément à associer.','Nessun elemento da collegare.'],
+ contextMissing:['Element ja no disponible','Elemento ya no disponible','Item no longer available','Élément indisponible','Elemento non più disponibile'],
+ contextOffline:['Les vinculacions es poden consultar desades, però cal connexió per canviar-les.','Los vínculos guardados se pueden consultar, pero requieren conexión para cambiar.','Saved links remain readable; a connection is needed to change them.','Les liens enregistrés restent consultables ; une connexion est nécessaire pour les modifier.','I collegamenti salvati restano leggibili; serve una connessione per modificarli.'],
+ contextError:['No s’han pogut carregar les vinculacions. El record continua disponible.','No se han podido cargar los vínculos. El recuerdo sigue disponible.','Links could not be loaded. The memory remains available.','Impossible de charger les liens. Le souvenir reste disponible.','Impossibile caricare i collegamenti. Il ricordo rimane disponibile.'],
+ contextLoading:['Carregant vinculacions…','Cargando vínculos…','Loading links…','Chargement des liens…','Caricamento dei collegamenti…'],
+ contextBusy:['Actualitzant vinculacions…','Actualizando vínculos…','Updating links…','Mise à jour des liens…','Aggiornamento dei collegamenti…'],
  transcriptOriginal:['Transcripció original','Transcripción original','Original transcript','Transcription originale','Trascrizione originale'],
  editTranscript:['Edita la transcripció','Editar la transcripción','Edit transcript','Modifier la transcription','Modifica la trascrizione'],
  consent:['L’àudio s’enviarà a OpenAI per transcriure’l.','El audio se enviará a OpenAI para transcribirlo.','The audio will be sent to OpenAI for transcription.','L’audio sera envoyé à OpenAI pour être transcrit.','L’audio verrà inviato a OpenAI per la trascrizione.'],
@@ -129,6 +146,36 @@ export function journalOperation(entry,patch,id){
   }
   return {...entry,...patch,operation_id:id,pending:[...(entry.pending||[]),operation]};
 }
+// Only reference existing sources. A booking or a date does not prove a visit.
+export function journalContextSources({photos=[],photoMetadata=[],activities=[],itinerary=[]}={},zone='UTC'){
+ const byPhoto=new Map(photoMetadata.map(meta=>[meta.document_id,meta.local_date||null]));
+ const day=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:null;
+ const result=[
+  ...photos.filter(photo=>photo?.id).map(photo=>({
+   key:'photo:'+photo.id,kind:'photo',id:photo.id,label:photo.title||photo.id,
+   day:day(byPhoto.get(photo.id))
+  })),
+  ...activities.filter(activity=>activity?.id).map(activity=>({
+   key:'activity:'+activity.id,kind:'activity',id:activity.id,
+   label:[activity.title,activity.venue_name].filter(Boolean).join(' · '),
+   day:activity.start_at?journalDay(new Date(activity.start_at),activity.time_zone||zone):null
+  })),
+  ...itinerary.filter(item=>item?.id&&item.status!=='cancelled').map(item=>({
+   key:'itinerary:'+item.id,kind:'itinerary',id:item.id,
+   label:[item.location_name||item.title,item.location_name&&item.title!==item.location_name?item.title:null].filter(Boolean).join(' · '),
+   day:day(item.local_date)||(item.starts_at?journalDay(new Date(item.starts_at),item.time_zone||zone):null)
+  }))
+ ];
+ return result.filter(source=>source.label).sort((a,b)=>
+  (b.day||'').localeCompare(a.day||'')||a.kind.localeCompare(b.kind)||a.label.localeCompare(b.label));
+}
+export function journalContextLinkKey(link){
+ if(link.photo_document_id)return 'photo:'+link.photo_document_id;
+ if(link.activity_id)return 'activity:'+link.activity_id;
+ if(link.itinerary_item_id)return 'itinerary:'+link.itinerary_item_id;
+ return null;
+}
+
 function durationText(milliseconds){
   const seconds=Math.floor((milliseconds||0)/1000);
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
@@ -144,6 +191,9 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
   const transcriptChoices=new Map(),transcriptEditors=new Map();
   const writingChoices=new Map(),writingEditors=new Map(),writingRequests=new Set(),writingConflicts=new Set();
   let writingTimer=0;
+  const contextCacheKey='context:links';
+  let contextSaved={links:[]},contextSources=[],contextLoaded=false,contextError=false,contextRequest=0,contextOpenId=null;
+  const contextSelections=new Map(),contextBusy=new Set();
   const spokenNames=new Intl.DisplayNames([language],{type:'language'});
   let runningTranscript=null,transcriptWorker=false,transcriptTimer=0,syncAgain=false;
   let transcriptionAvailable=null,checkingTranscriptionAccess=false;
@@ -600,6 +650,120 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       void pollWriting(entry.id,job,job.state==='discarding'?'writing_discard':'writing_status');
     }
   }
+  async function refreshContext(){
+    if(!remote.contextLoad||!live()||!connected())return;
+    const request=++contextRequest;
+    try{
+      const data=await remote.contextLoad();
+      if(!live()||request!==contextRequest)return;
+      const sources=journalContextSources(data,zone);
+      const sourceByKey=new Map(sources.map(source=>[source.key,source]));
+      const priorLabels=new Map(contextSaved.links.map(link=>[link.id,link.label]));
+      const links=data.links.map(link=>{
+        const key=journalContextLinkKey(link);
+        return {id:link.id,entry_id:link.entry_id,key,label:sourceByKey.get(key)?.label||
+          priorLabels.get(link.id)||tr('contextMissing')};
+      }).filter(link=>link.key);
+      await serial(async()=>{
+        if(!live()||request!==contextRequest)return;
+        await store.write([[contextCacheKey,encode({links})]]);
+      });
+      if(!live()||request!==contextRequest)return;
+      contextSaved={links};contextSources=sources;contextLoaded=true;contextError=false;
+      renderEntries();
+    }catch(_){
+      if(live()&&request===contextRequest){contextError=true;contextLoaded=true;renderEntries()}
+    }
+  }
+  async function changeContext(entryId,sourceKey=null,linkId=null){
+    const entry=entries.get(entryId);
+    if(!live()||!connected()||contextBusy.has(entryId)||!entry||entry.deleted||entry.pending?.length)return;
+    const source=sourceKey?contextSources.find(item=>item.key===sourceKey):null;
+    if(sourceKey&&!source)return;
+    contextBusy.add(entryId);renderEntries();
+    try{
+      if(linkId)await remote.contextRemove(linkId);
+      else await remote.contextAdd(entryId,source.kind,source.id);
+      if(!live())return;
+      contextSelections.delete(entryId);
+      contextOpenId=null;
+      await refreshContext();
+    }catch(_){if(live()){contextError=true;renderEntries()}}
+    finally{contextBusy.delete(entryId);if(live())renderEntries()}
+  }
+  function renderContext(entry,card){
+    if(!remote.contextLoad)return;
+    const section=document.createElement('section');section.dataset.journalContext='';
+    const heading=document.createElement('h4');heading.textContent=tr('contextTitle');section.append(heading);
+    const hint=document.createElement('small');hint.className='muted';hint.textContent=tr('contextHint');section.append(hint);
+    const related=contextSaved.links.filter(link=>link.entry_id===entry.id);
+    const locked=contextBusy.has(entry.id)||!!entry.pending?.length;
+    if(related.length){
+      const list=document.createElement('ul');list.dataset.journalContextLinks='';
+      for(const link of related){
+        const item=document.createElement('li');
+        const kind=link.key.split(':')[0];
+        const prefix=kind==='photo'?'📸 ':kind==='activity'?'🎟️ ':'📍 ';
+        const caption=document.createElement('span');caption.textContent=prefix+link.label;item.append(caption);
+        if(connected()&&!locked&&contextLoaded&&!contextError)
+          item.append(listButton('contextUnlink',()=>void changeContext(entry.id,null,link.id)));
+        list.append(item);
+      }
+      section.append(list);
+    }
+    const note=(key)=>{
+      const p=document.createElement('p');p.className='muted';p.setAttribute('role','status');
+      p.textContent=tr(key);section.append(p);
+    };
+    if(contextBusy.has(entry.id))note('contextBusy');
+    else if(!connected())note('contextOffline');
+    else if(contextError){
+      if(contextOpenId===entry.id){
+        note('contextError');
+        section.append(listButton('retry',()=>void refreshContext()));
+      }else section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries()}));
+    }else if(!contextLoaded)note('contextLoading');
+    else if(entry.pending?.length)note('writingSync');
+    else if(contextOpenId!==entry.id){
+      section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries()}));
+    }else{
+      const linked=new Set(related.map(link=>link.key));
+      const candidates=contextSources.filter(source=>!linked.has(source.key));
+      if(!candidates.length)note('contextEmpty');
+      else{
+        const label=document.createElement('label');label.textContent=tr('contextChoose');
+        const select=document.createElement('select');select.dataset.journalContextSelect='';
+        select.setAttribute('aria-label',tr('contextChoose'));
+        const empty=document.createElement('option');empty.value='';empty.textContent=tr('contextChoose');select.append(empty);
+        const groups=[
+          [tr('contextThisDay'),candidates.filter(source=>source.day===entry.local_day)],
+          [tr('contextOther'),candidates.filter(source=>source.day!==entry.local_day)]
+        ];
+        for(const [name,items] of groups){
+          if(!items.length)continue;
+          const group=document.createElement('optgroup');group.label=name;
+          for(const source of items){
+            const option=document.createElement('option');option.value=source.key;
+            const kind=tr(source.kind==='photo'?'contextPhoto':source.kind==='activity'?'contextActivity':'contextPlace');
+            option.textContent=kind+' · '+source.label+(source.day?' · '+source.day:'');
+            group.append(option);
+          }
+          select.append(group);
+        }
+        select.value=contextSelections.get(entry.id)||'';
+        label.append(select);section.append(label);
+        const actions=document.createElement('div');actions.className='doc-actions';
+        const add=listButton('contextAdd',()=>void changeContext(entry.id,select.value));
+        add.disabled=!select.value;
+        select.onchange=()=>{contextSelections.set(entry.id,select.value);add.disabled=!select.value};
+        actions.append(add,listButton('cancel',()=>{
+          contextOpenId=null;contextSelections.delete(entry.id);renderEntries();
+        }));
+        section.append(actions);
+      }
+    }
+    card.append(section);
+  }
   function renderEntries(){
     if(!live())return;
     const list=find('[data-journal-entries]');
@@ -666,6 +830,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       }));
       renderTranscription(entry,card,actions);
       renderWriting(entry,card);
+      renderContext(entry,card);
       list.append(card);
     }
     if(editingId){
@@ -939,13 +1104,14 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
   }
   retry.onclick=()=>{
     if(!ready){void initialize();return}
+    void refreshContext();
     if(localError&&draft){
       const value={...draft},blob=retryAudio?.id===draft.id?retryAudio.blob:null;
       serial(()=>persistDraft(value,blob)).then(renderControls).catch(localFailure);
     }
     void synchronize(true);
   };
-  window.addEventListener('online',()=>void synchronize(true),{signal:abort.signal});
+  window.addEventListener('online',()=>{void synchronize(true);void refreshContext()},{signal:abort.signal});
   window.addEventListener('offline',renderEntries,{signal:abort.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(true);else if(ready)processWriting()},{signal:abort.signal});
   window.addEventListener('pagehide',()=>stop(true),{signal:abort.signal});
@@ -976,6 +1142,8 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       const bytes=await store.read(label);
       if(!bytes)continue;
       const value=decode(bytes);
+      if(label===contextCacheKey){if(Array.isArray(value.links))contextSaved={links:value.links};continue}
+      if(label.startsWith('context:'))continue;
       (label.startsWith('draft:')?drafts:entries).set(value.id,value);
     }
     if(!live())return;
@@ -986,9 +1154,10 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
     if(recovered)show(status,tr(recovered.interrupted?'interrupted':'draft'));
     if([...entries.values()].some(entry=>entry.pending?.length))show(syncStatus,tr('pending'));
     void synchronize(true);
+    void refreshContext();
   }).catch(localFailure);
   const initialized=initialize();
-  return {initialized,reconnect:()=>synchronize(true),dispose(){
+  return {initialized,reconnect:()=>{void refreshContext();return synchronize(true)},dispose(){
     stop(true);capture?.stream.getTracks().forEach(track=>track.stop());
     disposed=true;abort.abort();clearTimeout(transcriptTimer);clearTimeout(writingTimer);channel?.close();attachPreview(null);
     clearEntryPlayback();

@@ -1,6 +1,22 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-## Hotfix · Obertura del Diari · PWA v98 en branca (30/11/2026)
+## C2.4 · Context del Diari · PWA v99 en branca (30/11/2026)
+
+**Branca de treball:** `feat/journal-context-links-c24`; `main` segueix a v98 fins a una fusió autoritzada. La migració `20261130141000_trip_journal_links_v1.sql` **ja està aplicada al Supabase original** amb versió remota `20261130142643` (el contingut SQL és el de la branca). Verificació posterior: RLS activa, tres polítiques, quatre claus foranes i zero vinculacions preexistents. No s'han modificat registres personals.
+
+**Funció proposada.** Els records mantenen el dia original (zona horària del viatge), la veu, la transcripció i la redacció; l'autora pot seleccionar explícitament una foto existent (`travel_documents` de categoria `Foto`), una activitat (`trip_activities`) o un lloc/pla (`trip_itinerary_items`). Els elements del mateix dia apareixen primer. El lligam no vol dir que l'activitat s'hagi fet ni que una data de pujada sigui data de captura. No es dupliquen imatges ni es copien contactes, reserves, preus o altres camps sensibles al Diari. La vinculació es pot treure sense eliminar la font ni el record.
+
+**Privacitat i integritat.** `trip_journal_links` té FK compostes per viatge i una única font tipada per fila. RLS de lectura, alta i baixa limitada a l'autora activa que encara pertany al viatge; cap altre membre veu les vinculacions. Eliminar un record també elimina els seus enllaços; eliminar la font retira l'enllaç corresponent. No es creen permisos de compartició nous. La lectura reutilitza la caixa forta xifrada per consultar enllaços guardats sense connexió. L'alta i la baixa exigeixen connexió i record sincronitzat: no hi ha una nova cua de mutacions offline en aquest lliurament.
+
+**Proves focalitzades i publicació pendent.** La prova de navegador del paquet real de Pages a Chromium ha passat el 30/11/2026 en el workflow C2.4 #46438629862: vincular foto i activitat, lectura offline, desvincular, originals intactes i reobertura del Diari. L'última prova específica del Diari en WebKit també ha passat. Els errors anteriors de la CI eren instal·lació de Chromium o fallada interna de WebKit en una recàrrega del test antic de service worker, sense alteracions funcionals a aquest test respecte de v98.  `scripts/trip-journal-context.test.mjs` prova les dates i les fonts; `scripts/test-trip-journal-links-db.mjs` comprova RLS, autoria, altres viatges, categoria de foto, referències i eliminacions amb PGlite. S'han afegit a la CI de la PR. No declarar C2.4 publicada o validada a iPhone abans d'aplicar migració amb autorització, obtenir CI verda, publicar la PWA i provar un enllaç i un desenllaç reals. C2.5 (Travel Book editorial) continua pendent.
+
+**Pas següent:** fusionar la PR #283 i verificar el desplegament v99 a GitHub Pages; després prova física a l'iPhone de vincular, reobrir i desvincular, sense eliminar els originals. No fer proves sobre dades personals abans de l'aprovació.
+
+## Validació de C2.3 i recuperació del Diari · 30/11/2026
+
+La PR #281 es va fusionar (`eead3ca`) i es va publicar la PWA v97 amb la migració i la funció remotes. L'Eva va comprovar a iPhone que el suggeriment de «Millora la redacció» modifica un text amb errors i respecta un text ja correcte, sense inventar dades. Després de la incidència de càrrega v97, la PR #282 es va fusionar (`168e110`), Pages va publicar la v98 i l'Eva va confirmar que tornaven a aparèixer tots els records. El problema d'obertura queda tancat. El bloqueig d'instal·lació d'Ubuntu a la CI WebKit del hotfix no equival a una prova WebKit superada; la validació física del Safari de l'iPhone és positiva.
+
+## Hotfix · Obertura del Diari · PWA v98 publicada i validada (30/11/2026)
 
 Després de publicar v97 (PR #281, `eead3ca`), l’Eva va informar que el Diari mostrava «No s’ha pogut obrir el diari» a Safari i a la PWA de l’iPhone. L’artefacte de Pages de v97 reprodueix el missatge quan falla la petició del mòdul en la primera obertura. Vite fa que la pàgina demani `assets/trip-journal-ClPDiEQd.mjs` i el service worker només desa `domain/trip-journal.mjs`. La importació acaba amb un `TypeError`. La causa de la fallada de xarxa a l’iPhone queda per confirmar. [Desplegament de v97](https://github.com/ebarlabe-art/freya-travel/actions/runs/46415777356)
 

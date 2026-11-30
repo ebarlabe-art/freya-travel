@@ -1,0 +1,36 @@
+name: C2.4 journal context smoke
+
+on:
+  pull_request:
+    paths:
+      - 'domain/trip-journal.mjs'
+      - 'index.html'
+      - 'scripts/check-trip-journal-context-browser.mjs'
+      - 'supabase/migrations/*trip_journal_links*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  context-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Build the real Pages bundle
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_validation_fixture
+      - name: Install Playwright protocol only (use preinstalled Chrome)
+        run: npm install --prefix "$RUNNER_TEMP/c24-browser" --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.63.0
+      - name: Browser link and unlink from the real bundle
+        run: |
+          CHROME_PATH=$(command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_PATH"
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/c24-browser/node_modules/playwright-core/index.mjs" CHROME_PATH="$CHROME_PATH" node scripts/check-trip-journal-context-browser.mjs
