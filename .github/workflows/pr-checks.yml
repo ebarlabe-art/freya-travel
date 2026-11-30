@@ -286,10 +286,11 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.9.6
-      - name: Production PDF import and place resolver typechecks
+      - name: Production Edge Function typechecks
         run: |
           deno check supabase/functions/cultural-guide/index.ts
           deno check supabase/functions/import-itinerary/index.ts
+          deno check supabase/functions/trip-journal-transcribe/index.ts
           deno check --config supabase/functions/place-resolution/deno.json supabase/functions/place-resolution/index.ts
       - name: Itinerary routing domain and HTTP contracts
         run: node --test scripts/itinerary-route.test.mjs scripts/trip-departure.test.mjs

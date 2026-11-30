@@ -38,6 +38,7 @@ const copies={
  writingGenerate:['Confirma i genera','Confirmar y generar','Confirm and generate','Confirmer et générer','Conferma e genera'],
  writingSuggestion:['Suggeriment d’IA','Sugerencia de IA','AI suggestion','Suggestion de l’IA','Suggerimento dell’IA'],
  writingAccepted:['Redacció acceptada','Redacción aceptada','Accepted rewrite','Rédaction acceptée','Riscrittura accettata'],
+ writingDiscard:['Descarta la proposta','Descartar la propuesta','Discard suggestion','Écarter la suggestion','Scarta il suggerimento'],
  writingAccept:['Accepta i desa','Aceptar y guardar','Accept and save','Accepter et enregistrer','Accetta e salva'],
  writingEdit:['Edita la redacció','Editar la redacción','Edit rewrite','Modifier la rédaction','Modifica la riscrittura'],
  writingRemove:['Elimina la redacció','Eliminar la redacción','Delete rewrite','Supprimer la rédaction','Elimina la riscrittura'],
@@ -450,15 +451,15 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
         apply.disabled=!!stale||!field.value.trim();
         if(stale)announce('writingStale');
         section.append(writingDetails(job.source,job.kind));
-        controls().append(apply,listButton('discard',()=>void discardWriting(id,job.id)));
+        controls().append(apply,listButton('writingDiscard',()=>void discardWriting(id,job.id)));
       }else{
         announce('writingStale');
         if(job.source)section.append(writingDetails(job.source,job.kind));
-        controls().append(listButton('discard',()=>void discardWriting(id,job.id)));
+        controls().append(listButton('writingDiscard',()=>void discardWriting(id,job.id)));
       }
     }else if(job?.state==='pending'||job?.state==='discarding'){
       announce(writingRequests.has(id+':pending')&&connected()&&job.state==='pending'?'writingRunning':'writingChecking');
-      if(job.state==='pending')controls().append(listButton('discard',()=>void discardWriting(id,job.id)));
+      if(job.state==='pending')controls().append(listButton('writingDiscard',()=>void discardWriting(id,job.id)));
     }else{
       const failure={busy:'writingBusy',limit:'writingLimit',restricted:'writingRestricted',length:'writingLength',
         failed:'writingFailed',gone:'writingFailed',unavailable:'writingFailed'};

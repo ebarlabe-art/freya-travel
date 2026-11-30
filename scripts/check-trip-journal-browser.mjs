@@ -450,7 +450,7 @@ try{
   const improve=writing.getByRole('button',{name:'Millora la redacció'});
   const generate=writing.getByRole('button',{name:'Confirma i genera'});
   const proposal=writing.getByRole('textbox',{name:'Suggeriment d’IA'});
-  const discard=writing.getByRole('button',{name:'Descarta',exact:true});
+  const discard=writing.getByRole('button',{name:'Descarta la proposta',exact:true});
   await page.evaluate(()=>{window.journalOnline=false;window.dispatchEvent(new Event('offline'))});
   await writing.getByText(/Cal connexió/).waitFor();
   assert.equal(await improve.count(),0);
@@ -544,7 +544,7 @@ try{
   page.once('dialog',dialog=>dialog.accept());
   await selective.getByRole('button',{name:'Elimina només l’àudio'}).click();
   await localAudio.waitFor({state:'detached'});
-  await selective.getByText('Record escrit que es conserva').waitFor();
+  await selectedTranscript.getByText('Record escrit que es conserva').waitFor();
   assert.equal(await selective.getByRole('button',{name:'Escolta'}).count(),0);
   assert.ok(await page.evaluate(async({id,url})=>{
     const vault=tripJournalVault({userId:session.user.id,tripId:trip.id},()=>true);
@@ -564,7 +564,7 @@ try{
     trip=trips.find(item=>item.id===id);tripLoadGeneration++;updateTripPresentation();setAppView('genericDashboardView');
   },row.id);
   await dashboard(page).click();
-  await records(page).getByText('Record escrit que es conserva').waitFor();
+  await records(page).locator('[data-journal-transcript]').getByText('Record escrit que es conserva').waitFor();
   assert.equal(await records(page).getByRole('button',{name:'Escolta'}).count(),0);
   await records(page).getByText('Versió final conservada.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(async()=>{
