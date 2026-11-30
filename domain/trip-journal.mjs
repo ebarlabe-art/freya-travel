@@ -147,13 +147,19 @@ export function journalOperation(entry,patch,id){
   return {...entry,...patch,operation_id:id,pending:[...(entry.pending||[]),operation]};
 }
 // Only reference existing sources. A booking or a date does not prove a visit.
+export function journalPhotoLabel(photo,day){
+ const title=String(photo?.title||'').trim();
+ const opaque=/^(?:[0-9a-f]{20,}|\d{12,}|[0-9a-f]{8}[-_][0-9a-f_-]{12,})(?:\.(?:jpg|jpeg|png|heic|heif|webp))?$/i.test(title);
+ return title&&!opaque?title:(day?'Foto · '+day:'Foto sense títol');
+}
 export function journalContextSources({photos=[],photoMetadata=[],activities=[],itinerary=[]}={},zone='UTC'){
  const byPhoto=new Map(photoMetadata.map(meta=>[meta.document_id,meta.local_date||null]));
  const day=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:null;
  const result=[
   ...photos.filter(photo=>photo?.id).map(photo=>({
-   key:'photo:'+photo.id,kind:'photo',id:photo.id,label:photo.title||photo.id,
-   day:day(byPhoto.get(photo.id))
+   key:'photo:'+photo.id,kind:'photo',id:photo.id,
+   label:journalPhotoLabel(photo,day(byPhoto.get(photo.id))),day:day(byPhoto.get(photo.id)),
+   path:photo.file_path||null
   })),
   ...activities.filter(activity=>activity?.id).map(activity=>({
    key:'activity:'+activity.id,kind:'activity',id:activity.id,
@@ -193,7 +199,8 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
   let writingTimer=0;
   const contextCacheKey='context:links';
   let contextSaved={links:[]},contextSources=[],contextLoaded=false,contextError=false,contextRequest=0,contextOpenId=null;
-  const contextSelections=new Map(),contextBusy=new Set();
+  const contextSelections=new Map(),contextBusy=new Set(),contextPreviewUrls=new Map();
+  let contextPreviewRequest=0,contextPreviewBusy=false;
   const spokenNames=new Intl.DisplayNames([language],{type:'language'});
   let runningTranscript=null,transcriptWorker=false,transcriptTimer=0,syncAgain=false;
   let transcriptionAvailable=null,checkingTranscriptionAccess=false;
@@ -670,10 +677,25 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       });
       if(!live()||request!==contextRequest)return;
       contextSaved={links};contextSources=sources;contextLoaded=true;contextError=false;
-      renderEntries();
+      renderEntries();void fetchContextPreviews(contextOpenId!==null);
     }catch(_){
       if(live()&&request===contextRequest){contextError=true;contextLoaded=true;renderEntries()}
     }
+  }
+  async function fetchContextPreviews(all=false){
+    if(!remote.contextPreviews||!live()||!connected())return;
+    const linked=new Set(contextSaved.links.map(link=>link.key));
+    const selected=contextSources.filter(source=>source.kind==='photo'&&source.path&&
+      (all||linked.has(source.key))&&!contextPreviewUrls.has(source.id));
+    if(!selected.length)return;
+    const request=++contextPreviewRequest;
+    contextPreviewBusy=true;
+    try{
+      const urls=await remote.contextPreviews(selected.map(source=>({id:source.id,path:source.path})));
+      if(!live()||request!==contextPreviewRequest)return;
+      for(const source of selected)contextPreviewUrls.set(source.id,urls[source.id]||'');
+    }catch(_){/* Keep the record usable if a photo preview is unavailable. */}
+    finally{if(live()&&request===contextPreviewRequest){contextPreviewBusy=false;renderEntries()}}
   }
   async function changeContext(entryId,sourceKey=null,linkId=null){
     const entry=entries.get(entryId);
@@ -704,6 +726,10 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
         const item=document.createElement('li');
         const kind=link.key.split(':')[0];
         const prefix=kind==='photo'?'📸 ':kind==='activity'?'🎟️ ':'📍 ';
+        if(kind==='photo'){
+          const preview=contextPreviewUrls.get(link.key.slice(6));
+          if(preview){const image=document.createElement('img');image.src=preview;image.alt='';image.loading='lazy';image.className='journal-photo-thumb';item.append(image)}
+        }
         const caption=document.createElement('span');caption.textContent=prefix+link.label;item.append(caption);
         if(connected()&&!locked&&contextLoaded&&!contextError)
           item.append(listButton('contextUnlink',()=>void changeContext(entry.id,null,link.id)));
@@ -721,41 +747,74 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       if(contextOpenId===entry.id){
         note('contextError');
         section.append(listButton('retry',()=>void refreshContext()));
-      }else section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries()}));
+      }else section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries();void fetchContextPreviews(true)}));
     }else if(!contextLoaded)note('contextLoading');
     else if(entry.pending?.length)note('writingSync');
     else if(contextOpenId!==entry.id){
-      section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries()}));
+      section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries();void fetchContextPreviews(true)}));
     }else{
       const linked=new Set(related.map(link=>link.key));
       const candidates=contextSources.filter(source=>!linked.has(source.key));
       if(!candidates.length)note('contextEmpty');
       else{
-        const label=document.createElement('label');label.textContent=tr('contextChoose');
-        const select=document.createElement('select');select.dataset.journalContextSelect='';
-        select.setAttribute('aria-label',tr('contextChoose'));
-        const empty=document.createElement('option');empty.value='';empty.textContent=tr('contextChoose');select.append(empty);
-        const groups=[
-          [tr('contextThisDay'),candidates.filter(source=>source.day===entry.local_day)],
-          [tr('contextOther'),candidates.filter(source=>source.day!==entry.local_day)]
-        ];
-        for(const [name,items] of groups){
-          if(!items.length)continue;
-          const group=document.createElement('optgroup');group.label=name;
-          for(const source of items){
-            const option=document.createElement('option');option.value=source.key;
-            const kind=tr(source.kind==='photo'?'contextPhoto':source.kind==='activity'?'contextActivity':'contextPlace');
-            option.textContent=kind+' · '+source.label+(source.day?' · '+source.day:'');
-            group.append(option);
+        const photos=candidates.filter(source=>source.kind==='photo');
+        if(photos.length){
+          const heading=document.createElement('h5');heading.textContent='📷 '+tr('contextPhoto');section.append(heading);
+          const gallery=document.createElement('div');gallery.className='journal-photo-picker';gallery.dataset.journalPhotoPicker='';
+          for(const source of photos){
+            const button=document.createElement('button');button.type='button';button.className='journal-photo-choice';
+            button.dataset.journalPhotoChoice=source.id;
+            const selected=contextSelections.get(entry.id)===source.key;
+            button.setAttribute('aria-pressed',String(selected));button.classList.toggle('selected',selected);
+            const url=contextPreviewUrls.get(source.id);
+            if(url){
+              const image=document.createElement('img');image.src=url;image.loading='lazy';image.alt=source.label;
+              image.onerror=()=>{image.replaceWith(document.createTextNode('📷'))};button.append(image);
+            }else{
+              const placeholder=document.createElement('span');placeholder.className='journal-photo-placeholder';
+              placeholder.textContent='📷';button.append(placeholder);
+            }
+            const caption=document.createElement('small');caption.textContent=source.label;button.append(caption);
+            button.onclick=()=>{
+              contextSelections.set(entry.id,selected?'':source.key);renderEntries();
+            };
+            gallery.append(button);
           }
-          select.append(group);
+          section.append(gallery);
+          if(contextPreviewBusy){
+            const loading=document.createElement('small');loading.className='muted';
+            loading.textContent=tr('contextLoading');section.append(loading);
+          }
         }
-        select.value=contextSelections.get(entry.id)||'';
-        label.append(select);section.append(label);
+        const other=candidates.filter(source=>source.kind!=='photo');
+        if(other.length){
+          const label=document.createElement('label');label.textContent=tr('contextChoose');
+          const select=document.createElement('select');select.dataset.journalContextSelect='';
+          select.setAttribute('aria-label',tr('contextChoose'));
+          const empty=document.createElement('option');empty.value='';empty.textContent=tr('contextChoose');select.append(empty);
+          const groups=[
+            [tr('contextThisDay'),other.filter(source=>source.day===entry.local_day)],
+            [tr('contextOther'),other.filter(source=>source.day!==entry.local_day)]
+          ];
+          for(const [name,items] of groups){
+            if(!items.length)continue;
+            const group=document.createElement('optgroup');group.label=name;
+            for(const source of items){
+              const option=document.createElement('option');option.value=source.key;
+              const kind=tr(source.kind==='activity'?'contextActivity':'contextPlace');
+              option.textContent=kind+' · '+source.label+(source.day?' · '+source.day:'');
+              group.append(option);
+            }
+            select.append(group);
+          }
+          select.value=contextSelections.get(entry.id)||'';
+          label.append(select);section.append(label);
+          select.onchange=()=>{contextSelections.set(entry.id,select.value);renderEntries()};
+        }
         const actions=document.createElement('div');actions.className='doc-actions';
-        const add=listButton('contextAdd',()=>void changeContext(entry.id,select.value));
-        add.disabled=!select.value;
-        select.onchange=()=>{contextSelections.set(entry.id,select.value);add.disabled=!select.value};
+        const chosen=contextSelections.get(entry.id)||'';
+        const add=listButton('contextAdd',()=>void changeContext(entry.id,contextSelections.get(entry.id)));
+        add.disabled=!chosen;
         actions.append(add,listButton('cancel',()=>{
           contextOpenId=null;contextSelections.delete(entry.id);renderEntries();
         }));
