@@ -413,6 +413,8 @@ La veu s'ha de convertir en contingut reutilitzable pel Diari i pel Travel Book.
 ### C3. Mapes del record
 **Prioritat: P1**
 
+**C3.1 · Implementació inicial en branca v102 (01/12/2026):** mapa esquemàtic global i per dia amb punts geogràfics existents de l’itinerari, les activitats i els allotjaments. Separació estricta entre plans i visites marcades com a fetes, sense fer inferències ni rastreig de la ubicació. Accés des de Records i consulta des del Travel Book; encara no és una pàgina editorial exportable. No introdueix costos, proveïdors ni migracions. Pendent CI i validació. L'àlbum de la Vall d'Aran i el servei de processament de fotos de Railway es posposen expressament fins a prepublicació, sense activar cap nova subscripció.
+
 Crear una representació visual del que es va fer:
 - mapa de cada dia;
 - mapa global del viatge;
