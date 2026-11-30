@@ -52,6 +52,7 @@ try{
    trip_journal_links:[],trip_photo_journal_captions:[]
   };
   window.c24Sources=sources;
+  let nextLinkId=0;
   const thumbnail='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100"%3E%3Crect width="100" height="100" fill="%239966cc"/%3E%3C/svg%3E';
   db.storage.from=()=>({
     createSignedUrl:async()=>({data:{signedUrl:thumbnail},error:null}),
@@ -78,7 +79,7 @@ try{
     single(){
      if(operation==='insert'||operation==='upsert'){
       const old=operation==='upsert'?sources[table].find(row=>row.link_id===incoming.link_id):null;
-      const row=old?Object.assign(old,incoming):{...incoming,id:'link-c24-'+(sources.trip_journal_links.length+1)};
+      const row=old?Object.assign(old,incoming):{...incoming,id:'link-c24-'+(++nextLinkId)};
       if(!old)sources[table].push(row);
       return Promise.resolve({data:project(row,fields),error:null});
      }
