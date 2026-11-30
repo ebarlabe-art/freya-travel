@@ -1,5 +1,17 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## C2.4.1 · Fotos reconeixibles i comentari opcional a l'àlbum · proposta v100 (30/11/2026)
+
+La v99 està publicada i l'Eva ha confirmat en un iPhone real que es poden vincular i desvincular fotografies al Diari. **Incidència d'usabilitat:** alguns títols són identificadors numèrics i no permeten reconèixer la foto; la vinculació només es pot iniciar des del Diari. No es dona C2.4 per plenament tancat fins a resoldre-ho.
+
+**Abast de v100 en branca:** la selecció des del Diari reutilitza la Storage signatura temporal del mateix àlbum i mostra miniatures, amb substitut si un navegador no pot representar una foto (HEIC inclosa). Els títols opacs tenen una etiqueta llegible basada únicament en el dia contextual si és conegut; no s'infereix ni la data real de captura ni la visita efectiva. Les URL signades no es desen a la caixa forta xifrada ni es comparteixen.
+
+El visor existent de **Fotos** podrà vincular un record privat de l'autora, sense publicar el text. Si l'autora vol mostrar un comentari, pot obrir una vista prèvia editable i prémer explícitament **«Confirma i mostra a l'àlbum»**. S'hi publicarà **només aquell fragment**, visible per als participants del viatge, a la galeria de Fotos; no es comparteix l'àudio, el text original complet ni l'accés al Diari. «Amaga el text de l'àlbum» el revoca sense trencar el vincle; «Desvincula el record» elimina també el fragment publicat, sense esborrar la foto ni el record. No es copia text automàticament en vincular. **El Travel Book editorial** continua sent C2.5 i no s'actualitza automàticament.
+
+Migració incremental **no aplicada**: `20261130224500_trip_photo_journal_captions_v1.sql`. Taula compartida només per a fragments voluntàriament publicats; RLS de lectura per a membres del viatge, escriptura només per a l'autora del vincle privat i FK triple per impedir associar el fragment a una foto incorrecta. No es modifica l'RLS del Diari, i l'eliminació del vincle elimina el fragment.
+
+**Estat:** implementat en `feat/journal-photo-previews-album-v100`; proves focals i CI pendents. No fusionar, migrar ni desplegar sense validació i autorització. No s'han modificat records reals.
+
 ## C2.4 · Context del Diari · PWA v99 en branca (30/11/2026)
 
 **Branca de treball:** `feat/journal-context-links-c24`; `main` segueix a v98 fins a una fusió autoritzada. La migració `20261130141000_trip_journal_links_v1.sql` **ja està aplicada al Supabase original** amb versió remota `20261130142643` (el contingut SQL és el de la branca). Verificació posterior: RLS activa, tres polítiques, quatre claus foranes i zero vinculacions preexistents. No s'han modificat registres personals.
