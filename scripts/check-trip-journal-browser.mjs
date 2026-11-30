@@ -91,6 +91,24 @@ const sync=page=>page.locator('[data-journal-sync]');
 const records=page=>page.locator('[data-journal-entries] article');
 const editor=page=>page.locator('#journalText');
 const dashboard=page=>page.locator('#genericTripToolsSection [data-open="journalView"]');
+async function useLegacyVaultEnvelope(page,id,version){
+  await page.evaluate(async({id,version})=>{
+    const db=await offlineDocDatabase();
+    const key=offlineDocId(session.user.id,trip.id,JOURNAL_VAULT_PREFIX+'entry:'+id);
+    await offlineDocTx(db,['records'],'readwrite',tx=>{
+      const records=tx.objectStore('records'),request=records.get(key);
+      request.onsuccess=()=>{
+        const row=request.result;
+        if(!row){tx.abort();return}
+        delete row.journalWritingVersion;
+        delete row.journalTranscriptRequest;
+        if(version===95){delete row.journalOperationId;delete row.journalJobId}
+        records.put(row);
+      };
+    });
+  },{id,version});
+}
+
 try{
   let page=await launch(true);
   await page.goto(url);
@@ -194,7 +212,9 @@ try{
   await page.getByRole('button',{name:'Reintenta'}).click();
   await records(page).filter({hasText:'Record privat de prova'}).getByText('Sincronitzat').waitFor();
   assert.equal(await page.evaluate(()=>window.journalFixtureRows.size),2,'Replay must retain two unique memories');
-  await records(page).filter({hasText:'Record privat de prova'}).getByRole('button',{name:'Edita el text'}).click();
+  const manualRecord=records(page).filter({hasText:'Record privat de prova'});
+  await useLegacyVaultEnvelope(page,await manualRecord.getAttribute('data-journal-entry'),95);
+  await manualRecord.getByRole('button',{name:'Edita el text'}).click();
   await editor(page).fill('Record privat editat');
   await page.getByRole('button',{name:'Desa el record'}).click();
   const edited=records(page).filter({hasText:'Record privat editat'});
@@ -215,6 +235,8 @@ try{
     const rows=window.journalFixtureRows;
     const realFetch=window.fetch;
     const accepted=new Map();
+    window.journalWritingJobs=new Map();
+    window.journalWritingCalls=[];
     window.journalTranscribeRequests=[];
     window.journalProviderRequests=[];
     window.journalHoldProvider=true;
@@ -240,6 +262,44 @@ try{
       const request=JSON.parse(options.body),entry=rows.get(request.entry);
       const {id,action,epoch}=request;
       if(action==='availability')return Response.json({available:window.journalTranscriptionAllowed});
+      if(action.startsWith('writing_')){
+        if(!entry||entry.deleted)return Response.json({status:'gone'});
+        const jobs=window.journalWritingJobs;
+        const job=jobs.get(id);
+        const reply=value=>Response.json(value);
+        if(action==='writing_status')return reply(job?.result??{status:'missing'});
+        if(action==='writing_discard'){
+          jobs.set(id,{...job,result:{status:'gone'}});
+          return reply({status:'gone'});
+        }
+        if(action==='writing_start'){
+          if(job)return reply(job.result);
+          if(!window.journalTranscriptionAllowed)return reply({status:'restricted'});
+          const source=entry.transcript_edit||entry.body||entry.transcript_original;
+          const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
+          const hex=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+          if(entry.operation_id!==request.base||hex!==request.sourceHash)return reply({status:'stale'});
+          const active={source,kind:request.source,result:{status:'running'}};
+          jobs.set(id,active);window.journalWritingCalls.push(request);
+          if(window.journalHoldWriting)await new Promise(resolve=>{window.releaseJournalWriting=resolve});
+          if(jobs.get(id)?.result.status==='gone'||entry.deleted)return reply({status:'gone'});
+          active.result=entry.operation_id===request.base?{status:'done',text:'Vam recordar el viatge <b>amb calma</b>.'}:{status:'stale'};
+          if(window.journalLoseWriting){window.journalLoseWriting=false;throw Error('Lost writing acknowledgement')}
+          return reply(active.result);
+        }
+        if(entry.writing_revision===id)return reply({id});
+        if((entry.writing_revision??null)!==request.revision)return reply({status:'stale'});
+        if(action==='writing_accept'){
+          const proposal=jobs.get(request.proposal);
+          if(proposal?.result?.status!=='done')return reply({status:'stale'});
+          entry.writing_accepted={text:request.text,source:proposal.source,kind:proposal.kind};
+          proposal.result={status:'gone'};
+        }
+        if(action==='writing_edit')entry.writing_accepted.text=request.text;
+        if(action==='writing_remove')entry.writing_accepted=null;
+        entry.writing_revision=id;
+        return reply({id});
+      }
       if(action==='transcribe'){
         window.journalTranscribeRequests.push(id);
         if(!entry||entry.deleted||!entry.audio_base64||(entry.transcript_epoch??null)!==epoch)return Response.json({status:'gone'});
@@ -399,13 +459,76 @@ try{
   await page.evaluate(({id,audio})=>window.journalFixtureRows.set(id,{
     id,local_day:'2026-11-27',captured_at:'2026-11-27T12:00:00Z',body:'',audio_mime:'audio/mp4',duration_ms:1000,
     audio_base64:audio,operation_id:'30000000-0000-4000-8000-000000000002',deleted:false,
-    transcript_original:'Transcripció sintètica que es conserva',transcript_edit:'Record escrit que es conserva',transcript_language:'ca'
+    transcript_original:'Transcripció sintètica que es conserva',transcript_edit:'Record escrit que es conserva',transcript_language:'ca',
+    transcript_request_id:'30000000-0000-4000-8000-000000000003'
   }),{id:selectiveId,audio:silenceMp4});
   await page.evaluate(()=>tripJournalController.reconnect());
   const selective=page.locator(`[data-journal-entry="${selectiveId}"]`);
   const selectedTranscript=selective.locator('[data-journal-transcript]');
   const retranscribe=selective.getByRole('button',{name:'Torna a transcriure'});
   await retranscribe.waitFor();
+  await useLegacyVaultEnvelope(page,selectiveId,96);
+  const writing=selective.locator('[data-journal-writing]');
+  const improve=writing.getByRole('button',{name:'Millora la redacció'});
+  const generate=writing.getByRole('button',{name:'Confirma i genera'});
+  const proposal=writing.getByRole('textbox',{name:'Suggeriment d’IA'});
+  const discard=writing.getByRole('button',{name:'Descarta la proposta',exact:true});
+  await page.evaluate(()=>{window.journalOnline=false;window.dispatchEvent(new Event('offline'))});
+  await writing.getByText(/Cal connexió/).waitFor();
+  assert.equal(await improve.count(),0);
+  await page.evaluate(()=>{window.journalOnline=true;void tripJournalController.reconnect()});
+  await improve.click();
+  await writing.getByText(/Aquest text s’enviarà a OpenAI/).waitFor();
+  await writing.getByText(/Text d’origen · Transcripció corregida/).waitFor();
+  await writing.getByText('Record escrit que es conserva',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.journalWritingCalls.length),0);
+  await writing.getByRole('button',{name:'Cancel·la'}).click();
+  await improve.click();
+  await page.evaluate(()=>{window.journalLoseWriting=true});
+  await generate.click();
+  await page.waitForFunction(()=>[...window.journalWritingJobs.values()].some(job=>job.result.status==='done'));
+  await page.getByRole('button',{name:'Torna al viatge'}).click();
+  await page.locator('#genericPastRecordsSection [data-open="journalView"]').click();
+  await proposal.waitFor();
+  assert.equal(await proposal.inputValue(),'Vam recordar el viatge <b>amb calma</b>.');
+  assert.equal(await writing.locator('b').count(),0,'AI output must stay plain text');
+  assert.equal(await page.evaluate(()=>window.journalWritingCalls.length),1,'reopening can recover only by status');
+  await proposal.fill('Versió revisada per l’autora.');
+  await page.evaluate(()=>{window.journalOnline=false;window.dispatchEvent(new Event('offline'))});
+  await writing.getByRole('button',{name:'Accepta i desa'}).click();
+  await writing.getByText('Versió revisada per l’autora.',{exact:true}).waitFor();
+  await selective.getByText(/pendent de sincronitzar/).waitFor();
+  assert.equal(await page.evaluate(id=>window.journalFixtureRows.get(id).writing_accepted??null,selectiveId),null);
+  await page.evaluate(()=>{window.journalOnline=true;void tripJournalController.reconnect()});
+  await selective.getByText('Sincronitzat').waitFor();
+  assert.deepEqual(await page.evaluate(id=>{
+    const item=window.journalFixtureRows.get(id);
+    return {audio:!!item.audio_base64,original:item.transcript_original,correction:item.transcript_edit,accepted:item.writing_accepted};
+  },selectiveId),{audio:true,original:'Transcripció sintètica que es conserva',correction:'Record escrit que es conserva',
+    accepted:{text:'Versió revisada per l’autora.',source:'Record escrit que es conserva',kind:'correction'}});
+
+  await page.evaluate(()=>{window.journalHoldWriting=true});
+  await improve.click();
+  await generate.click();
+  await page.waitForFunction(()=>window.journalWritingCalls.length===2&&typeof window.releaseJournalWriting==='function');
+  await discard.click();
+  await page.waitForFunction(()=>[...window.journalWritingJobs.values()].at(-1).result.status==='gone');
+  await page.evaluate(()=>{window.releaseJournalWriting();window.releaseJournalWriting=null});
+  await improve.waitFor();
+  assert.equal(await proposal.count(),0,'late results must not restore discarded proposals');
+
+  await improve.click();
+  await generate.click();
+  await page.waitForFunction(()=>window.journalWritingCalls.length===3&&typeof window.releaseJournalWriting==='function');
+  await selectedTranscript.getByRole('button',{name:'Edita la transcripció'}).click();
+  await selectedTranscript.getByRole('textbox',{name:'Transcripció'}).fill('Record escrit que es conserva amb un retoc');
+  await selectedTranscript.getByRole('button',{name:'Desa el text'}).click();
+  await page.waitForFunction(id=>window.journalFixtureRows.get(id).transcript_edit.endsWith('amb un retoc'),selectiveId);
+  await page.evaluate(()=>{window.releaseJournalWriting();window.releaseJournalWriting=null});
+  await writing.getByText(/El text d’origen o la redacció desada ha canviat/).waitFor();
+  assert.equal(await writing.getByRole('button',{name:'Accepta i desa'}).count(),0);
+  await discard.click();
+  await improve.waitFor();
   await page.evaluate(()=>{window.journalOnline=false});
   await retranscribe.click();
   await selective.getByRole('button',{name:'Autoritza i deixa pendent'}).click();
@@ -426,6 +549,11 @@ try{
     requests:window.journalTranscribeRequests.length,provider:window.journalProviderRequests.length
   })),{requests:callsBeforeRevocation.requests+1,provider:callsBeforeRevocation.provider},
     'A restricted queued request must terminate without a provider call or another retry');
+  assert.equal(await improve.count(),0);
+  await writing.getByRole('button',{name:'Edita la redacció'}).click();
+  await writing.getByRole('textbox',{name:'Redacció acceptada'}).fill('Versió final conservada.');
+  await writing.getByRole('button',{name:'Desa el text'}).click();
+  await page.waitForFunction(id=>window.journalFixtureRows.get(id).writing_accepted.text==='Versió final conservada.',selectiveId);
   await selectedTranscript.getByRole('button',{name:'Edita la transcripció'}).click();
   await selectedTranscript.getByRole('textbox',{name:'Transcripció'}).fill('Record escrit que es conserva després de revocar l’accés');
   await selectedTranscript.getByRole('button',{name:'Desa el text'}).click();
@@ -438,7 +566,7 @@ try{
   page.once('dialog',dialog=>dialog.accept());
   await selective.getByRole('button',{name:'Elimina només l’àudio'}).click();
   await localAudio.waitFor({state:'detached'});
-  await selective.getByText('Record escrit que es conserva').waitFor();
+  await selectedTranscript.getByText('Record escrit que es conserva').waitFor();
   assert.equal(await selective.getByRole('button',{name:'Escolta'}).count(),0);
   assert.ok(await page.evaluate(async({id,url})=>{
     const vault=tripJournalVault({userId:session.user.id,tripId:trip.id},()=>true);
@@ -458,8 +586,9 @@ try{
     trip=trips.find(item=>item.id===id);tripLoadGeneration++;updateTripPresentation();setAppView('genericDashboardView');
   },row.id);
   await dashboard(page).click();
-  await records(page).getByText('Record escrit que es conserva').waitFor();
+  await records(page).locator('[data-journal-transcript]').getByText('Record escrit que es conserva').waitFor();
   assert.equal(await records(page).getByRole('button',{name:'Escolta'}).count(),0);
+  await records(page).getByText('Versió final conservada.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(async()=>{
     const stored=await offlineDocUserRows(await offlineDocDatabase(),session.user.id,true);
     return stored.some(entry=>JSON.stringify(entry).includes('Record escrit que es conserva'));
@@ -473,7 +602,7 @@ try{
     session={user:{id:owner}};
   });
   console.log('PASS '+engine+': journal entry points, '+(native?'native recording':'recording-event fixture')+
-    ', offline recovery, consent, provider replay, access revocation, edits, selective and complete deletion, and account isolation.');
+    ', offline recovery, consent, provider replay, access revocation, edits, selective and complete deletion, account isolation, and assisted writing.');
 }finally{
   await ctx?.close();
   await new Promise(resolve=>server.close(resolve));

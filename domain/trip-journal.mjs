@@ -33,6 +33,30 @@ const copies={
  transcribe:['Transcriu','Transcribir','Transcribe','Transcrire','Trascrivi'],
  transcribeAgain:['Torna a transcriure','Volver a transcribir','Transcribe again','Retranscrire','Trascrivi di nuovo'],
  transcript:['Transcripció','Transcripción','Transcript','Transcription','Trascrizione'],
+ writingOpen:['Millora la redacció','Mejorar la redacción','Improve the writing','Améliorer la rédaction','Migliora la scrittura'],
+ writingConsent:['Aquest text s’enviarà a OpenAI per preparar una proposta de redacció.','Este texto se enviará a OpenAI para preparar una propuesta de redacción.','This text will be sent to OpenAI to prepare a suggested rewrite.','Ce texte sera envoyé à OpenAI pour préparer une proposition de rédaction.','Questo testo verrà inviato a OpenAI per preparare una proposta di riscrittura.'],
+ writingGenerate:['Confirma i genera','Confirmar y generar','Confirm and generate','Confirmer et générer','Conferma e genera'],
+ writingSuggestion:['Suggeriment d’IA','Sugerencia de IA','AI suggestion','Suggestion de l’IA','Suggerimento dell’IA'],
+ writingAccepted:['Redacció acceptada','Redacción aceptada','Accepted rewrite','Rédaction acceptée','Riscrittura accettata'],
+ writingDiscard:['Descarta la proposta','Descartar la propuesta','Discard suggestion','Écarter la suggestion','Scarta il suggerimento'],
+ writingAccept:['Accepta i desa','Aceptar y guardar','Accept and save','Accepter et enregistrer','Accetta e salva'],
+ writingEdit:['Edita la redacció','Editar la redacción','Edit rewrite','Modifier la rédaction','Modifica la riscrittura'],
+ writingRemove:['Elimina la redacció','Eliminar la redacción','Delete rewrite','Supprimer la rédaction','Elimina la riscrittura'],
+ writingConfirmRemove:['Vols eliminar la redacció acceptada?','¿Quieres eliminar la redacción aceptada?','Delete the accepted rewrite?','Supprimer la rédaction acceptée ?','Eliminare la riscrittura accettata?'],
+ writingSource:['Text d’origen','Texto de origen','Source text','Texte source','Testo di partenza'],
+ writingManual:['Text manual','Texto manual','Manual text','Texte manuel','Testo manuale'],
+ writingCorrection:['Transcripció corregida','Transcripción corregida','Corrected transcript','Transcription corrigée','Trascrizione corretta'],
+ writingOffline:['Cal connexió per generar una proposta. Pots continuar editant el record.','Se necesita conexión para generar una propuesta. Puedes seguir editando el recuerdo.','Generating a suggestion requires a connection. You can keep editing the memory.','Une connexion est nécessaire pour générer une suggestion. Vous pouvez continuer à modifier le souvenir.','Per generare un suggerimento serve una connessione. Puoi continuare a modificare il ricordo.'],
+ writingSync:['Sincronitza el record abans de generar una proposta.','Sincroniza el recuerdo antes de generar una propuesta.','Sync the memory before generating a suggestion.','Synchronisez le souvenir avant de générer une suggestion.','Sincronizza il ricordo prima di generare un suggerimento.'],
+ writingRunning:['Preparant el suggeriment…','Preparando la sugerencia…','Preparing the suggestion…','Préparation de la suggestion…','Preparazione del suggerimento…'],
+ writingChecking:['Petició desada al dispositiu. Se’n comprovarà l’estat amb connexió.','Solicitud guardada en el dispositivo. Se comprobará su estado con conexión.','Request saved on this device. Its status will be checked when connected.','Demande enregistrée sur cet appareil. Son état sera vérifié avec une connexion.','Richiesta salvata su questo dispositivo. Lo stato verrà verificato con una connessione.'],
+ writingStale:['El text d’origen o la redacció desada ha canviat. Descarta la proposta i revisa el record abans de tornar-ho a provar.','El texto de origen o la redacción guardada ha cambiado. Descarta la propuesta y revisa el recuerdo antes de volver a intentarlo.','The source text or saved rewrite changed. Discard the suggestion and review the memory before trying again.','Le texte source ou la rédaction enregistrée a changé. Écartez la suggestion et vérifiez le souvenir avant de réessayer.','Il testo di partenza o la riscrittura salvata è cambiato. Scarta il suggerimento e controlla il ricordo prima di riprovare.'],
+ writingChanged:['El record ha canviat en un altre dispositiu. Revisa la versió sincronitzada.','El recuerdo ha cambiado en otro dispositivo. Revisa la versión sincronizada.','The memory changed on another device. Review the synced version.','Le souvenir a changé sur un autre appareil. Vérifiez la version synchronisée.','Il ricordo è cambiato su un altro dispositivo. Controlla la versione sincronizzata.'],
+ writingLength:['El text d’origen pot tenir fins a 4.000 caràcters.','El texto de origen puede tener hasta 4.000 caracteres.','The source text can contain up to 4,000 characters.','Le texte source peut contenir jusqu’à 4 000 caractères.','Il testo di partenza può contenere fino a 4.000 caratteri.'],
+ writingLimit:['S’ha arribat al límit compartit de transcripció i redacció. Prova-ho més tard.','Se ha alcanzado el límite compartido de transcripción y redacción. Inténtalo más tarde.','The shared transcription and writing limit has been reached. Try again later.','La limite commune de transcription et de rédaction est atteinte. Réessayez plus tard.','È stato raggiunto il limite condiviso per trascrizione e scrittura. Riprova più tardi.'],
+ writingBusy:['Ja hi ha una petició d’IA en curs. Prova-ho més tard.','Ya hay una solicitud de IA en curso. Inténtalo más tarde.','An AI request is already running. Try again later.','Une demande à l’IA est déjà en cours. Réessayez plus tard.','È già in corso una richiesta all’IA. Riprova più tardi.'],
+ writingFailed:['No s’ha pogut recuperar una proposta. Pots sol·licitar-ne una de nova.','No se ha podido recuperar una propuesta. Puedes solicitar una nueva.','No suggestion could be recovered. You can request a new one.','Aucune suggestion n’a pu être récupérée. Vous pouvez en demander une nouvelle.','Non è stato possibile recuperare un suggerimento. Puoi richiederne uno nuovo.'],
+ writingRestricted:['La redacció assistida no està disponible per a aquest compte.','La redacción asistida no está disponible para esta cuenta.','Assisted writing is unavailable for this account.','La rédaction assistée est indisponible pour ce compte.','La scrittura assistita non è disponibile per questo account.'],
  transcriptOriginal:['Transcripció original','Transcripción original','Original transcript','Transcription originale','Trascrizione originale'],
  editTranscript:['Edita la transcripció','Editar la transcripción','Edit transcript','Modifier la transcription','Modifica la trascrizione'],
  consent:['L’àudio s’enviarà a OpenAI per transcriure’l.','El audio se enviará a OpenAI para transcribirlo.','The audio will be sent to OpenAI for transcription.','L’audio sera envoyé à OpenAI pour être transcrit.','L’audio verrà inviato a OpenAI per la trascrizione.'],
@@ -78,10 +102,24 @@ export function journalDay(date,zone){
 export function journalAudioFormat(Recorder){
   return formats.find(format=>Recorder?.isTypeSupported?.(format))||'';
 }
+export function journalWritingSource(entry){
+  const kind=entry.transcript_edit?.trim()?'correction':entry.body?.trim()?'manual':'transcript';
+  const source={correction:entry.transcript_edit,manual:entry.body,transcript:entry.transcript_original}[kind];
+  if(source?.trim())return {kind,source,base:entry.operation_id,transcript:entry.transcript_request_id??null};
+}
+function sameWritingSource(entry,snapshot){
+  const source=journalWritingSource(entry);
+  return source?.base===snapshot.base&&source?.transcript===snapshot.transcript&&
+    source?.kind===snapshot.kind&&source?.source===snapshot.source;
+}
 export function journalOperation(entry,patch,id){
   const operation={id,base:entry.operation_id??null,body:patch.body,deleted:!!patch.deleted};
   // Deleting a voice memory must not upload its discarded original. Its
   // creation ID still identifies any creation already accepted by the server.
+  if(operation.deleted){
+    entry={...entry,writing_job:null,writing_accepted:null,writing_revision:null,writing_local_version:null,
+      pending:entry.pending?.filter(item=>!item.action?.startsWith('writing_'))};
+  }
   if(operation.deleted&&(entry.audio_mime||entry.transcript_original||entry.transcript_epoch)){
     const first=entry.pending?.[0];
     const pending=first?.base?entry.pending:[];
@@ -104,6 +142,8 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
   const dayFormat=new Intl.DateTimeFormat(language,{dateStyle:'full',timeZone:'UTC'});
   const entries=new Map(),drafts=new Map();
   const transcriptChoices=new Map(),transcriptEditors=new Map();
+  const writingChoices=new Map(),writingEditors=new Map(),writingRequests=new Set(),writingConflicts=new Set();
+  let writingTimer=0;
   const spokenNames=new Intl.DisplayNames([language],{type:'language'});
   let runningTranscript=null,transcriptWorker=false,transcriptTimer=0,syncAgain=false;
   let transcriptionAvailable=null,checkingTranscriptionAccess=false;
@@ -207,7 +247,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
   }
   function updateEntry(entry,patch,removals=[],expected=null){
     const next={...entry,...patch};
-    return store.write([[metadataKey(next.id),encode(next)]],removals,expected).then(()=>{
+    return store.write([[metadataKey(next.id),encode(next)]],removals,expected??writingExpectation(entry)).then(()=>{
       entries.set(next.id,next);
       return next;
     });
@@ -239,7 +279,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
         await updateEntry(entry,patch,action==='remove_audio'?[audioKey(id)]:[]);
       }
       transcriptEditors.delete(id);
-      if(action!=='edit')channel?.postMessage(id);
+      channel?.postMessage(id);
       renderEntries();
       show(syncStatus,tr('pending'));void synchronize();
     }).catch(localFailure);
@@ -347,12 +387,228 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       };
     }
   }
+  function writingDetails(source,kind,open=false){
+    const details=document.createElement('details');
+    details.open=open;
+    const summary=document.createElement('summary');
+    summary.textContent=tr('writingSource')+' · '+tr({correction:'writingCorrection',manual:'writingManual',transcript:'transcript'}[kind]);
+    const original=document.createElement('p');original.className='journal-body';original.textContent=source;
+    details.append(summary,original);
+    return details;
+  }
+  function renderWriting(entry,card){
+    if(!remote.writing)return;
+    const id=entry.id,job=entry.writing_job,accepted=entry.writing_accepted;
+    const section=document.createElement('section');section.dataset.journalWriting='';
+    const announce=key=>{
+      const message=document.createElement('p');message.setAttribute('role','status');message.textContent=tr(key);
+      section.append(message);
+    };
+    const heading=key=>{
+      const title=document.createElement('h4');title.textContent=tr(key);section.append(title);
+    };
+    const controls=()=>{
+      const actions=document.createElement('div');actions.className='doc-actions';section.append(actions);return actions;
+    };
+    const editor=(key,value,onInput)=>{
+      const field=document.createElement('textarea');field.rows=4;field.maxLength=12000;
+      field.setAttribute('aria-label',tr(key));field.dataset.writingEditor=key;field.value=value;
+      field.oninput=()=>onInput(field.value);section.append(field);return field;
+    };
+    if(accepted){
+      heading('writingAccepted');
+      if(writingEditors.has(id)){
+        const field=editor('writingAccepted',writingEditors.get(id),value=>{
+          writingEditors.set(id,value);save.disabled=!value.trim();
+        });
+        const save=listButton('saveTranscript',()=>void mutateWriting(id,'writing_edit',field.value,entry.writing_revision));
+        save.disabled=!field.value.trim();
+        controls().append(save,listButton('cancel',()=>{writingEditors.delete(id);renderEntries()}));
+      }else{
+        const saved=document.createElement('p');saved.className='journal-body';saved.textContent=accepted.text;
+        section.append(saved);
+        controls().append(listButton('writingEdit',()=>{writingEditors.set(id,accepted.text);renderEntries();
+          host.querySelector(`[data-journal-entry="${id}"] [data-writing-editor="writingAccepted"]`)?.focus()
+        }),listButton('writingRemove',()=>{if(confirm(tr('writingConfirmRemove')))void mutateWriting(id,'writing_remove',null,entry.writing_revision)}));
+      }
+      section.append(writingDetails(accepted.source,accepted.kind));
+    }
+    if(writingConflicts.has(id))announce('writingChanged');
+    const stale=job?.state==='stale'||(job?.source&&
+      (!sameWritingSource(entry,job)||job.revision!==(entry.writing_revision??null)||sourceIsBeingEdited(id)));
+    if(job?.state==='done'||stale){
+      if(job.state==='done'){
+        heading('writingSuggestion');
+        const field=editor('writingSuggestion',job.text,value=>{
+          apply.disabled=!!stale||!value.trim();
+          serial(async()=>{
+            const prior=entries.get(id);
+            if(prior?.writing_job?.id===job.id&&prior.writing_job.state==='done'&&prior.writing_job.text!==value)
+              await writeWritingJob(prior,{...prior.writing_job,text:value});
+          }).catch(writingLocalFailure);
+        });
+        const apply=listButton('writingAccept',()=>void mutateWriting(id,'writing_accept',field.value,job.id));
+        apply.disabled=!!stale||!field.value.trim();
+        if(stale)announce('writingStale');
+        section.append(writingDetails(job.source,job.kind));
+        controls().append(apply,listButton('writingDiscard',()=>void discardWriting(id,job.id)));
+      }else{
+        announce('writingStale');
+        if(job.source)section.append(writingDetails(job.source,job.kind));
+        controls().append(listButton('writingDiscard',()=>void discardWriting(id,job.id)));
+      }
+    }else if(job?.state==='pending'||job?.state==='discarding'){
+      announce(writingRequests.has(id+':pending')&&connected()&&job.state==='pending'?'writingRunning':'writingChecking');
+      if(job.state==='pending')controls().append(listButton('writingDiscard',()=>void discardWriting(id,job.id)));
+    }else{
+      const failure={busy:'writingBusy',limit:'writingLimit',restricted:'writingRestricted',length:'writingLength',
+        failed:'writingFailed',gone:'writingFailed',unavailable:'writingFailed'};
+      if(failure[job?.state])announce(failure[job.state]);
+      const selected=journalWritingSource(entry);
+      if(selected&&transcriptionAvailable!==false&&job?.state!=='restricted'&&
+          !entry.pending?.some(item=>item.action==='writing_accept')){
+        const choice=writingChoices.get(id);
+        if(!connected())announce('writingOffline');
+        else if(entry.pending?.length||sourceIsBeingEdited(id))announce('writingSync');
+        else if([...selected.source].length>4000)announce('writingLength');
+        else if(choice&&sameWritingSource(entry,choice)){
+          section.dataset.journalWritingConsent='';
+          announce('writingConsent');
+          section.append(writingDetails(choice.source,choice.kind,true));
+          controls().append(listButton('writingGenerate',()=>void requestWriting(id,choice)),
+            listButton('cancel',()=>{writingChoices.delete(id);renderEntries()}));
+        }else{
+          controls().append(listButton('writingOpen',()=>{
+            writingChoices.set(id,selected);renderEntries();
+            host.querySelector(`[data-journal-entry="${id}"] [data-journal-writing-consent] button`)?.focus();
+          }));
+        }
+      }
+    }
+    if(section.childElementCount)card.append(section);
+  }
+  function sourceIsBeingEdited(id){
+    return draft?.target===id||transcriptEditors.has(id);
+  }
+  function writingExpectation(entry){
+    return {jobId:entry.transcript_job?.id,operationId:entry.operation_id,
+      writingVersion:entry.writing_local_version,transcriptRequest:entry.transcript_request_id??null,
+      checkWriting:true};
+  }
+  async function writeWritingJob(entry,job){
+    await updateEntry(entry,{writing_job:job,writing_local_version:crypto.randomUUID()},[],writingExpectation(entry));
+    channel?.postMessage(entry.id);
+  }
+  function writingLocalFailure(){
+    if(!live())return;
+    localFailure();
+    // A peer may have discarded the job, edited its source or deleted the entry.
+    void synchronize(true);
+  }
+  async function requestWriting(id,choice){
+    try{
+      const job=await serial(async()=>{
+        const entry=entries.get(id);
+        if(!live()||!connected()||!entry||entry.deleted||entry.pending?.length||sourceIsBeingEdited(id)||
+            writingChoices.get(id)!==choice||!sameWritingSource(entry,choice)||transcriptionAvailable===false)return;
+        const digest=await crypto.subtle.digest('SHA-256',encoder.encode(choice.source));
+        const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+        const job={...choice,hash,id:crypto.randomUUID(),state:'pending',requestedAt:new Date().toISOString(),
+          revision:entry.writing_revision??null};
+        await writeWritingJob(entry,job);
+        writingChoices.delete(id);
+        writingRequests.add(id+':pending');renderEntries();
+        return job;
+      });
+      if(job)await pollWriting(id,job,'writing_start');
+    }catch{writingLocalFailure()}
+  }
+  async function discardWriting(id,jobId){
+    try{
+      await serial(async()=>{
+        const entry=entries.get(id);
+        if(!live()||entry?.deleted||entry?.writing_job?.id!==jobId)return;
+        await writeWritingJob(entry,{id:jobId,state:'discarding'});
+        renderEntries();
+      });
+      processWriting();
+    }catch{writingLocalFailure()}
+  }
+  async function mutateWriting(id,action,value,jobId){
+    try{
+      await serial(async()=>{
+        const entry=entries.get(id),job=entry?.writing_job;
+        if(!live()||!entry||entry.deleted||((action==='writing_accept'||action==='writing_edit')&&!value?.trim()))return;
+        if(action==='writing_accept'&&(job?.id!==jobId||job.state!=='done'||!sameWritingSource(entry,job)||
+          sourceIsBeingEdited(id)||job.revision!==(entry.writing_revision??null)))return;
+        if(action!=='writing_accept'&&(!entry.writing_accepted||entry.writing_revision!==jobId))return;
+        const operation={id:crypto.randomUUID(),base:entry.operation_id,action,body:value,proposal:action==='writing_accept'?jobId:undefined,
+          revision:entry.writing_revision??null,previous:entry.writing_accepted??null,
+          ...(action==='writing_accept'?{suggestion:job}:{})};
+        const accepted=action==='writing_accept'?{text:value,source:job.source,kind:job.kind}:
+          action==='writing_edit'?{...entry.writing_accepted,text:value}:null;
+        await updateEntry(entry,{writing_accepted:accepted,writing_revision:operation.id,
+          writing_job:action==='writing_accept'?null:job,writing_local_version:crypto.randomUUID(),
+          pending:[...(entry.pending||[]),operation]},[],writingExpectation(entry));
+        writingEditors.delete(id);writingConflicts.delete(id);
+        channel?.postMessage(id);renderEntries();
+        show(syncStatus,tr('pending'));void synchronize();
+      });
+    }catch{writingLocalFailure()}
+  }
+  async function pollWriting(id,job,action){
+    try{
+      if(!live()||!connected())return;
+      let result=await remote.writing(id,action,job);
+      if(result.status==='missing'&&Date.now()-Date.parse(job.requestedAt)>95000){
+        // Seal the missing identifier before exposing an explicit retry.
+        const confirmation=await remote.writing(id,'writing_discard',job);
+        if(confirmation.status==='gone')result={status:'failed'};
+      }
+      await serial(async()=>{
+        const entry=entries.get(id);
+        if(!live()||entry?.deleted||entry?.writing_job?.id!==job.id||entry.writing_job.state!==job.state)return;
+        if(action==='writing_discard'&&result.status==='gone')await writeWritingJob(entry,null);
+        else if(result.status==='done'){
+          await writeWritingJob(entry,sameWritingSource(entry,job)?{...job,state:'done',text:result.text}:{...job,state:'stale'});
+        }else if(result.status==='stale')await writeWritingJob(entry,{...job,state:'stale'});
+        else if(['busy','limit','restricted','length','failed','gone','unavailable'].includes(result.status))
+          await writeWritingJob(entry,{id:job.id,state:result.status});
+      });
+    }catch{/* Keep the encrypted identifier and recover by status only. */}
+    finally{
+      writingRequests.delete(id+':'+job.state);
+      if(live()){
+        renderEntries();
+        scheduleWriting();
+      }
+    }
+  }
+  function scheduleWriting(){
+    clearTimeout(writingTimer);
+    if(live()&&connected()&&[...entries.values()].some(entry=>!entry.deleted&&
+        ['pending','discarding'].includes(entry.writing_job?.state)&&!writingRequests.has(entry.id+':'+entry.writing_job?.state))){
+      writingTimer=setTimeout(processWriting,4000);
+    }
+  }
+  function processWriting(){
+    if(!remote.writing||!live()||!connected())return;
+    for(const entry of entries.values()){
+      const job=entry.writing_job;
+      if(entry.deleted||!['pending','discarding'].includes(job?.state)||writingRequests.has(entry.id+':'+entry.writing_job?.state))continue;
+      writingRequests.add(entry.id+':'+job.state);
+      void pollWriting(entry.id,job,job.state==='discarding'?'writing_discard':'writing_status');
+    }
+  }
   function renderEntries(){
     if(!live())return;
     const list=find('[data-journal-entries]');
     const active=document.activeElement;
-    const editingId=active?.matches('[data-journal-transcript] textarea')?active.closest('[data-journal-entry]').dataset.journalEntry:null;
+    const editingSelector=active?.matches('[data-journal-transcript] textarea')?'[data-journal-transcript] textarea':
+      active?.dataset.writingEditor?`[data-writing-editor="${active.dataset.writingEditor}"]`:null;
+    const editingId=editingSelector?active.closest('[data-journal-entry]').dataset.journalEntry:null;
     const selection=editingId?[active.selectionStart,active.selectionEnd]:null;
+    const editorValue=editingId?active.value:null;
     clearEntryPlayback();
     list.replaceChildren();
     const visible=[...entries.values()].filter(entry=>!entry.deleted).sort((one,two)=>
@@ -390,9 +646,9 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
           const box=document.createElement('div');box.dataset.journalPlayback='';box.append(player,download);card.append(box);
         }catch(_){show(status,tr('playbackFail'))}
       }));
-      else if(!entry.transcript_original||entry.body.trim())actions.append(listButton('edit',()=>{
+      if(!entry.audio_mime&&!entry.transcript_original||entry.body.trim())actions.append(listButton('edit',()=>{
         if(capture||requesting||editingBusy)return;
-        printDraft({...newDraft(),target:entry.id,body:entry.body,local_day:entry.local_day,captured_at:entry.captured_at});
+        printDraft({...newDraft(),target:entry.id,body:entry.body,local_day:entry.local_day,captured_at:entry.captured_at});renderEntries();
       }));
       actions.append(listButton('remove',()=>{
         if(!confirm(tr('confirmRemove')))return;
@@ -402,17 +658,19 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
           const updated=journalOperation(prior,{body:'',deleted:true},crypto.randomUUID());
           await store.write([[metadataKey(entry.id),encode(updated)]],prior.audio_mime?[audioKey(entry.id)]:[]);
           transcriptChoices.delete(entry.id);transcriptEditors.delete(entry.id);
+          writingChoices.delete(entry.id);writingEditors.delete(entry.id);writingConflicts.delete(entry.id);
           entries.set(entry.id,updated);renderEntries();
           if(!disposed)channel?.postMessage(entry.id);
           show(syncStatus,tr('pending'));void synchronize();
         }).catch(localFailure);
       }));
-      if(!entry.deleted)renderTranscription(entry,card,actions);
+      renderTranscription(entry,card,actions);
+      renderWriting(entry,card);
       list.append(card);
     }
     if(editingId){
-      const field=list.querySelector(`[data-journal-entry="${editingId}"] textarea`);
-      if(field){field.focus({preventScroll:true});field.setSelectionRange(...selection)}
+      const field=list.querySelector(`[data-journal-entry="${editingId}"] ${editingSelector}`);
+      if(field){field.value=editorValue;field.focus({preventScroll:true});field.setSelectionRange(...selection)}
     }
     if(!visible.length){const empty=document.createElement('p');empty.textContent=tr('empty');list.append(empty)}
   }
@@ -431,14 +689,14 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
     show(status,tr('saving'));renderControls();
     serial(()=>persistDraft(value)).catch(localFailure);
   };
-  find('[data-journal-new]').onclick=()=>{printDraft(null);show(status,'')};
+  find('[data-journal-new]').onclick=()=>{printDraft(null);show(status,'');renderEntries()};
   find('[data-journal-discard]').onclick=()=>{
     if(!draft||!confirm(tr('confirmDiscard')))return;
     const item=draft;editingBusy=true;renderControls();
     serial(async()=>{
       await store.write([], [draftKey(item.id),...(item.audio_mime?[audioKey(item.id)]:[])]);
       if(retryAudio?.id===item.id)retryAudio=null;
-      drafts.delete(item.id);printDraft(null);show(status,'');
+      drafts.delete(item.id);printDraft(null);show(status,'');renderEntries();
     }).catch(localFailure).finally(()=>{editingBusy=false;renderControls()});
   };
   form.onsubmit=event=>{
@@ -448,11 +706,12 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
     serial(async()=>{
       const {target,interrupted,...data}=value;
       const original=target?entries.get(target):data;
-      if(!original||original.deleted||target&&original.audio_mime)throw Error('entry unavailable');
+      if(!original||original.deleted)throw Error('entry unavailable');
       if(data.audio_mime&&!await store.read(audioKey(data.id)))throw Error('audio draft unavailable');
       const entry=journalOperation(original,{body:data.body,deleted:false},crypto.randomUUID());
-      await store.write([[metadataKey(entry.id),encode(entry)]],[draftKey(value.id)]);
+      await store.write([[metadataKey(entry.id),encode(entry)]],[draftKey(value.id)],target?writingExpectation(original):null);
       entries.set(entry.id,entry);drafts.delete(value.id);printDraft(null);renderEntries();show(status,tr('local'));
+      if(target)channel?.postMessage(target);
       void synchronize();
     }).catch(localFailure).finally(()=>{editingBusy=false;renderControls()});
   };
@@ -544,7 +803,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       await serial(async()=>{
         const prior=entries.get(entry.id);
         if(!live()||prior?.transcript_job?.id!==job.id||!prior.audio_mime)return;
-        const expected={jobId:job.id,operationId:prior.operation_id};
+        const expected=writingExpectation(prior);
         if(status==='done'&&row?.transcript_request_id===job.id&&
             (row.transcript_epoch??null)===job.epoch&&row.audio_mime&&!row.deleted){
           // The result read may predate a correction that was acknowledged
@@ -571,7 +830,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
         await serial(async()=>{
           const prior=entries.get(entry.id);
           if(live()&&prior?.transcript_job?.id===job.id)await updateEntry(prior,{transcript_job:{...job,state:'uncertain'}},[],
-            {jobId:job.id,operationId:prior.operation_id});
+            writingExpectation(prior));
         });
       }catch{localFailure()}
     }finally{
@@ -607,14 +866,25 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
             if(accepted!==operation.id)throw Error('journal acknowledgement missing');
           }catch(error){
             if(entries.get(entry.id)?.pending?.[0]?.id!==operation.id)continue;
-            throw error;
+            if(error?.code!=='JOURNAL_WRITING_CONFLICT')throw error;
+            await serial(async()=>{
+              const prior=entries.get(entry.id);
+              if(prior?.pending?.[0]?.id!==operation.id)return;
+              const job=operation.suggestion;
+              await updateEntry(prior,{writing_accepted:operation.previous,writing_revision:operation.revision,
+                writing_job:job?{...job,state:'stale'}:prior.writing_job,
+                writing_local_version:crypto.randomUUID(),
+                pending:prior.pending.filter(item=>!item.action?.startsWith('writing_'))});
+              writingConflicts.add(entry.id);
+              channel?.postMessage(entry.id);
+            });
+            continue;
           }
           await serial(async()=>{
             const currentEntry=entries.get(entry.id);
             if(currentEntry?.pending?.[0]?.id!==operation.id)return;
             const next={...currentEntry,pending:currentEntry.pending.slice(1)};
-            await store.write([[metadataKey(next.id),encode(next)]]);
-            entries.set(next.id,next);
+            await updateEntry(currentEntry,{pending:next.pending});
           });
         }
       }
@@ -626,17 +896,24 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
             const local=entries.get(row.id);
             if(local!==beforeList.get(row.id)||local?.pending?.length||local?.deleted&&!row.deleted)return [];
             if(local?.operation_id===row.operation_id&&
-                (local?.transcript_request_id??null)===(row.transcript_request_id??null))return [];
+                (local?.transcript_request_id??null)===(row.transcript_request_id??null)&&
+                (local?.writing_revision??null)===(row.writing_revision??null))return [];
             const job=local?.transcript_job;
             const keepJob=row.audio_mime&&!row.deleted&&job?.epoch===(row.transcript_epoch??null);
-            return [{...row,transcript_job:keepJob?job:null}];
+            return [{...row,transcript_job:keepJob?job:null,writing_job:row.deleted?null:local?.writing_job,
+              writing_local_version:row.deleted?null:local?.writing_local_version}];
           });
           if(changes.length)await store.write(changes.map(row=>[metadataKey(row.id),encode(row)]),
-            changes.filter(row=>row.deleted||!row.audio_mime).map(row=>audioKey(row.id)));
+            changes.filter(row=>row.deleted||!row.audio_mime).map(row=>audioKey(row.id)),
+            new Map(changes.filter(row=>entries.has(row.id)).map(row=>[row.id,writingExpectation(entries.get(row.id))])));
           for(const row of changes){
             const prior=entries.get(row.id);
             entries.set(row.id,row);
-            if(row.deleted||row.transcript_epoch!==prior?.transcript_epoch){
+            if(row.deleted){writingChoices.delete(row.id);writingEditors.delete(row.id);writingConflicts.delete(row.id)}
+            if(row.writing_revision!==prior?.writing_revision)writingEditors.delete(row.id);
+            if(row.deleted||row.transcript_epoch!==prior?.transcript_epoch||
+                row.operation_id!==prior?.operation_id||row.writing_revision!==prior?.writing_revision||
+                row.transcript_request_id!==prior?.transcript_request_id){
               if(row.deleted||!row.transcript_original)transcriptEditors.delete(row.id);
               if(!disposed)channel?.postMessage(row.id);
             }
@@ -651,6 +928,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
         show(syncStatus,syncError?tr(syncError):pending?tr('pending'):'');retry.hidden=!syncError&&!localError;
         if(!pending&&!syncError&&status.textContent===tr('local'))show(status,tr('synced'));
         renderEntries();
+        processWriting();
         if(syncAgain){syncAgain=false;void synchronize(retryUncertain)}
         else if(!syncError){
           if(retryUncertain||transcriptionAvailable===null)void refreshTranscriptionAccess();
@@ -668,7 +946,8 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
     void synchronize(true);
   };
   window.addEventListener('online',()=>void synchronize(true),{signal:abort.signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(true)},{signal:abort.signal});
+  window.addEventListener('offline',renderEntries,{signal:abort.signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(true);else if(ready)processWriting()},{signal:abort.signal});
   window.addEventListener('pagehide',()=>stop(true),{signal:abort.signal});
   if(channel)channel.onmessage=event=>{
     const id=event.data;
@@ -680,10 +959,15 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       const entry=decode(bytes);
       const prior=entries.get(id);
       if(!entry.deleted&&entry.transcript_epoch===prior?.transcript_epoch&&
-          entry.transcript_job?.id===prior?.transcript_job?.id)return;
+          entry.transcript_job?.id===prior?.transcript_job?.id&&entry.operation_id===prior?.operation_id&&
+          entry.transcript_request_id===prior?.transcript_request_id&&entry.writing_local_version===prior?.writing_local_version&&
+          entry.writing_revision===prior?.writing_revision)return;
       if(entry.deleted||!entry.transcript_original)transcriptEditors.delete(id);
       if(!entry.audio_mime)transcriptChoices.delete(id);
+      if(entry.deleted){writingChoices.delete(id);writingEditors.delete(id);writingConflicts.delete(id)}
+      if(entry.writing_revision!==prior?.writing_revision)writingEditors.delete(id);
       entries.set(id,entry);renderEntries();
+      scheduleWriting();
     }).catch(localFailure);
   };
   const initialize=()=>serial(async()=>{
@@ -706,7 +990,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
   const initialized=initialize();
   return {initialized,reconnect:()=>synchronize(true),dispose(){
     stop(true);capture?.stream.getTracks().forEach(track=>track.stop());
-    disposed=true;abort.abort();clearTimeout(transcriptTimer);channel?.close();attachPreview(null);
+    disposed=true;abort.abort();clearTimeout(transcriptTimer);clearTimeout(writingTimer);channel?.close();attachPreview(null);
     clearEntryPlayback();
   }};
 }

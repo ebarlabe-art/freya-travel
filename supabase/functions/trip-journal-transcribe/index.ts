@@ -1,4 +1,4 @@
-import {createJournalTranscriptionHandler,transcribeRecording} from './handler.mjs';
+import {createJournalTranscriptionHandler,improveJournalText,transcribeRecording} from './handler.mjs';
 
 const url=Deno.env.get('SUPABASE_URL')||'';
 const anon=Deno.env.get('SUPABASE_ANON_KEY')||'';
@@ -27,5 +27,6 @@ Deno.serve(createJournalTranscriptionHandler({
     }
     return response.json();
   },
+  improve:key?(text:string)=>improveJournalText(text,key):null,
   transcribe:key?(audio:unknown,language:string|null)=>transcribeRecording(audio,language,key):null
 }));
