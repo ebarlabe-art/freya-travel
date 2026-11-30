@@ -2868,7 +2868,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-trip-journal-open-v98';
+const FREYA_FRONTEND_RELEASE='pwa-trip-journal-context-v99';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -4783,6 +4783,41 @@ function tripJournalRemote(scope,current,connected){
     return response.json();
   }
   return {
+    async contextLoad(){
+      check();
+      // Metadata only: never download photograph originals or expose booking data.
+      const [links,photos,photoMetadata,activities,itinerary]=await Promise.all([
+        db.from('trip_journal_links').select('id,entry_id,photo_document_id,activity_id,itinerary_item_id')
+          .eq('trip_id',scope.tripId).limit(600),
+        db.from('travel_documents').select('id,title').eq('trip_id',scope.tripId)
+          .eq('category','Foto').order('created_at',{ascending:false}).limit(300),
+        db.from('trip_photo_metadata').select('document_id,local_date').eq('trip_id',scope.tripId).limit(600),
+        db.from('trip_activities').select('id,title,venue_name,start_at,time_zone').eq('trip_id',scope.tripId).limit(300),
+        db.from('trip_itinerary_items').select('id,title,location_name,local_date,starts_at,time_zone,status')
+          .eq('trip_id',scope.tripId).limit(300)
+      ]);
+      if(!current())throw Error('Journal account or trip changed');
+      for(const result of [links,photos,photoMetadata,activities,itinerary])if(result.error)throw result.error;
+      return {links:links.data||[],photos:photos.data||[],photoMetadata:photoMetadata.data||[],
+        activities:activities.data||[],itinerary:itinerary.data||[]};
+    },
+    async contextAdd(entryId,kind,sourceId){
+      check();
+      const columns={photo:'photo_document_id',activity:'activity_id',itinerary:'itinerary_item_id'};
+      if(!Object.hasOwn(columns,kind))throw Error('Unknown journal link kind');
+      const {data,error}=await db.from('trip_journal_links').insert({
+        trip_id:scope.tripId,entry_id:entryId,[columns[kind]]:sourceId
+      }).select('id').single();
+      if(error)throw error;
+      return data.id;
+    },
+    async contextRemove(linkId){
+      check();
+      const {data,error}=await db.from('trip_journal_links').delete()
+        .eq('trip_id',scope.tripId).eq('id',linkId).select('id').single();
+      if(error)throw error;
+      return data.id;
+    },
     transcriptionAccess:()=>transcriptRequest(null,{action:'availability'},8000),
     transcribe:(id,job)=>transcriptRequest(id,{action:'transcribe',id:job.id,language:job.language,epoch:job.epoch,requestedAt:job.requestedAt},95000),
     writing:(id,action,job)=>transcriptRequest(id,{
