@@ -11086,7 +11086,33 @@ function photoContextLabel(metadata){
   const extra=place&&!title.toLocaleLowerCase('ca').includes(place.toLocaleLowerCase('ca'))?place:'';
   return [day,title||(metadata.activity_id||metadata.itinerary_item_id?'Font vinculada':''),extra].filter(Boolean).join(' · ')||'Sense context';
 }
-function photoSummaryHtml(row){
+function albumCaptionHtml(id){
+   const rows=photoPublishedCaptions.get(id)||[];
+   return rows.map(row=>'<p class="photo-journal-caption">'+esc(row.caption)+'</p>').join('');
+ }
+ async function loadPhotoPublishedCaptions(scope){
+   try{
+     const {data,error}=await db.from('trip_photo_journal_captions').select('link_id,photo_document_id,caption')
+       .eq('trip_id',scope.tripId).order('created_at',{ascending:true}).limit(800);
+     if(error)throw error;
+     return data||[];
+   }catch(_){return []}
+ }
+ function assignPhotoPublishedCaptions(rows){
+   const next=new Map();
+   for(const row of rows){const all=next.get(row.photo_document_id)||[];all.push(row);next.set(row.photo_document_id,all)}
+   photoPublishedCaptions=next;
+ }
+ async function reloadPhotoPublishedCaptions(scope=photoScope()){
+   const rows=await loadPhotoPublishedCaptions(scope);
+   if(!photoScopeCurrent(scope))return;
+   assignPhotoPublishedCaptions(rows);
+   $('photosList').querySelectorAll('[data-photo-journal-caption]').forEach(node=>{
+     node.innerHTML=albumCaptionHtml(node.dataset.photoJournalCaption);
+   });
+   renderGenericPhotoDetail();
+ }
+ function photoSummaryHtml(row){
   const context=photoContextLabel(photoMetadata.find(metadata=>metadata.document_id===row.id)),caption=(row.title||'').trim();
   return `<strong class="photo-summary-line ${context==='Sense context'?'photo-summary-empty':''}" title="${esc(context)}">${esc(context)}</strong>${caption?`<span class="photo-summary-line photo-summary-caption" title="${esc(caption)}">${esc(caption)}</span>`:''}`;
 }
@@ -11225,10 +11251,11 @@ async function runPhotoQueue(onlyId=null){
 async function loadGenericPhotos(silent=false){
   const scope=photoScope(),sequence=++photoV2LoadSequence;if(!photoScopeCurrent(scope))return;
   try{
-    const [documents,metadata]=await Promise.all([db.from('travel_documents').select('id,trip_id,title,category,file_name,file_path,mime_type,created_at,created_by').eq('trip_id',scope.tripId).eq('category','Foto').order('created_at',{ascending:false}),db.from('trip_photo_metadata').select('*').eq('trip_id',scope.tripId)]);
+    const [documents,metadata,captions]=await Promise.all([db.from('travel_documents').select('id,trip_id,title,category,file_name,file_path,mime_type,created_at,created_by').eq('trip_id',scope.tripId).eq('category','Foto').order('created_at',{ascending:false}),db.from('trip_photo_metadata').select('*').eq('trip_id',scope.tripId),loadPhotoPublishedCaptions(scope)]);
     if(!photoScopeCurrent(scope)||sequence!==photoV2LoadSequence)return;
     if(documents.error)throw documents.error;
     photoMetadata=metadata.error?[]:metadata.data||[];photoRows=orderedGenericPhotos(documents.data||[],photoMetadata);
+     assignPhotoPublishedCaptions(captions);
     if(metadata.error)$('photoQueueMessage').textContent='No s’ha pogut carregar el context de les fotos. Reobre Fotos abans d’editar-lo.';
     // Never let a failed metadata read masquerade as a legacy NULL CAS baseline.
     photoMetadataUnavailable=!!metadata.error;
@@ -11245,7 +11272,7 @@ async function renderGenericPhotos(scope=photoScope()){
   if(!photoScopeCurrent(scope)||sequence!==photoV2RenderSequence)return;
   $('photoCountLabel').textContent=`${rows.length} fotos`;if($('genericPhotosModuleStatus'))$('genericPhotosModuleStatus').textContent=dashboardCount('unitPhoto',rows.length);$('photosEmpty').classList.toggle('hidden',rows.length>0);
   photoSignedRows=signed;
-  $('photosList').innerHTML=signed.map(row=>`<article class="photo-card" data-photo-id="${esc(row.id)}"><button class="photo-open" type="button" data-photo-open="${esc(row.id)}">${row.signedUrl?`<img src="${esc(row.signedUrl)}" alt="${esc(row.title)}" loading="lazy">`:'<p>Imatge temporalment no disponible</p>'}<div class="photo-info photo-summary" data-photo-summary="${esc(row.id)}">${photoSummaryHtml(row)}</div></button><button type="button" class="photo-context-edit" data-edit-photo="${esc(row.id)}" ${photoMetadataUnavailable?'disabled':''}>Edita context</button><button class="photo-delete" type="button" data-photo-delete="${esc(row.id)}" aria-label="Eliminar foto">🗑</button></article>`).join('');
+  $('photosList').innerHTML=signed.map(row=>`<article class="photo-card" data-photo-id="${esc(row.id)}"><button class="photo-open" type="button" data-photo-open="${esc(row.id)}">${row.signedUrl?`<img src="${esc(row.signedUrl)}" alt="${esc(row.title)}" loading="lazy">`:'<p>Imatge temporalment no disponible</p>'}<div class="photo-info photo-summary" data-photo-summary="${esc(row.id)}">${photoSummaryHtml(row)}</div></button><div data-photo-journal-caption="${esc(row.id)}">${albumCaptionHtml(row.id)}</div><button type="button" class="photo-context-edit" data-edit-photo="${esc(row.id)}" ${photoMetadataUnavailable?'disabled':''}>Edita context</button><button class="photo-delete" type="button" data-photo-delete="${esc(row.id)}" aria-label="Eliminar foto">🗑</button></article>`).join('');
   $('photosList').querySelectorAll('img').forEach(img=>{img.onerror=()=>{img.alt='Previsualització no disponible en aquest navegador. L’original es conserva.';const card=img.closest('[data-photo-id]'),row=signed.find(r=>r.id===card?.dataset.photoId);if(card&&!card.querySelector('[data-photo-original]')){const link=document.createElement('a');link.dataset.photoOriginal='';link.href=row.signedUrl;link.target='_blank';link.rel='noopener';link.textContent='Obre l’original (HEIC/HEIF pot requerir Fotos)';card.append(link)}}});
   $('photosList').querySelectorAll('[data-photo-open]').forEach(button=>button.onclick=()=>{if(photoScopeCurrent(scope))openPhoto(button.dataset.photoOpen,signed)});
   $('photosList').querySelectorAll('[data-edit-photo]').forEach(button=>button.onclick=()=>{if(photoScopeCurrent(scope))openPhotoContextEditor(button.dataset.editPhoto)});
