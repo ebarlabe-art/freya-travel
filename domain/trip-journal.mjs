@@ -650,6 +650,118 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       void pollWriting(entry.id,job,job.state==='discarding'?'writing_discard':'writing_status');
     }
   }
+  async function refreshContext(){
+    if(!remote.contextLoad||!live()||!connected())return;
+    const request=++contextRequest;
+    try{
+      const data=await remote.contextLoad();
+      if(!live()||request!==contextRequest)return;
+      const sources=journalContextSources(data,zone);
+      const sourceByKey=new Map(sources.map(source=>[source.key,source]));
+      const priorLabels=new Map(contextSaved.links.map(link=>[link.id,link.label]));
+      const links=data.links.map(link=>{
+        const key=journalContextLinkKey(link);
+        return {id:link.id,entry_id:link.entry_id,key,label:sourceByKey.get(key)?.label||
+          priorLabels.get(link.id)||tr('contextMissing')};
+      }).filter(link=>link.key);
+      await serial(async()=>{
+        if(!live()||request!==contextRequest)return;
+        await store.write([[contextCacheKey,encode({links})]]);
+      });
+      if(!live()||request!==contextRequest)return;
+      contextSaved={links};contextSources=sources;contextLoaded=true;contextError=false;
+      renderEntries();
+    }catch(_){
+      if(live()&&request===contextRequest){contextError=true;contextLoaded=true;renderEntries()}
+    }
+  }
+  async function changeContext(entryId,sourceKey=null,linkId=null){
+    const entry=entries.get(entryId);
+    if(!live()||!connected()||contextBusy.has(entryId)||!entry||entry.deleted||entry.pending?.length)return;
+    const source=sourceKey?contextSources.find(item=>item.key===sourceKey):null;
+    if(sourceKey&&!source)return;
+    contextBusy.add(entryId);renderEntries();
+    try{
+      if(linkId)await remote.contextRemove(linkId);
+      else await remote.contextAdd(entryId,source.kind,source.id);
+      if(!live())return;
+      contextSelections.delete(entryId);
+      contextOpenId=null;
+      await refreshContext();
+    }catch(_){if(live()){contextError=true;renderEntries()}}
+    finally{contextBusy.delete(entryId);if(live())renderEntries()}
+  }
+  function renderContext(entry,card){
+    if(!remote.contextLoad)return;
+    const section=document.createElement('section');section.dataset.journalContext='';
+    const heading=document.createElement('h4');heading.textContent=tr('contextTitle');section.append(heading);
+    const hint=document.createElement('small');hint.className='muted';hint.textContent=tr('contextHint');section.append(hint);
+    const related=contextSaved.links.filter(link=>link.entry_id===entry.id);
+    const locked=contextBusy.has(entry.id)||!!entry.pending?.length;
+    if(related.length){
+      const list=document.createElement('ul');list.dataset.journalContextLinks='';
+      for(const link of related){
+        const item=document.createElement('li');
+        const kind=link.key.split(':')[0];
+        const prefix=kind==='photo'?'📸 ':kind==='activity'?'🎟️ ':'📍 ';
+        const caption=document.createElement('span');caption.textContent=prefix+link.label;item.append(caption);
+        if(connected()&&!locked&&contextLoaded&&!contextError)
+          item.append(listButton('contextUnlink',()=>void changeContext(entry.id,null,link.id)));
+        list.append(item);
+      }
+      section.append(list);
+    }
+    const note=(key)=>{
+      const p=document.createElement('p');p.className='muted';p.setAttribute('role','status');
+      p.textContent=tr(key);section.append(p);
+    };
+    if(contextBusy.has(entry.id))note('contextBusy');
+    else if(!connected())note('contextOffline');
+    else if(contextError){
+      note('contextError');
+      section.append(listButton('retry',()=>void refreshContext()));
+    }else if(!contextLoaded)note('contextLoading');
+    else if(entry.pending?.length)note('writingSync');
+    else if(contextOpenId!==entry.id){
+      section.append(listButton('contextOpen',()=>{contextOpenId=entry.id;renderEntries()}));
+    }else{
+      const linked=new Set(related.map(link=>link.key));
+      const candidates=contextSources.filter(source=>!linked.has(source.key));
+      if(!candidates.length)note('contextEmpty');
+      else{
+        const label=document.createElement('label');label.textContent=tr('contextChoose');
+        const select=document.createElement('select');select.dataset.journalContextSelect='';
+        select.setAttribute('aria-label',tr('contextChoose'));
+        const empty=document.createElement('option');empty.value='';empty.textContent=tr('contextChoose');select.append(empty);
+        const groups=[
+          [tr('contextThisDay'),candidates.filter(source=>source.day===entry.local_day)],
+          [tr('contextOther'),candidates.filter(source=>source.day!==entry.local_day)]
+        ];
+        for(const [name,items] of groups){
+          if(!items.length)continue;
+          const group=document.createElement('optgroup');group.label=name;
+          for(const source of items){
+            const option=document.createElement('option');option.value=source.key;
+            const kind=tr(source.kind==='photo'?'contextPhoto':source.kind==='activity'?'contextActivity':'contextPlace');
+            option.textContent=kind+' · '+source.label+(source.day?' · '+source.day:'');
+            group.append(option);
+          }
+          select.append(group);
+        }
+        select.value=contextSelections.get(entry.id)||'';
+        label.append(select);section.append(label);
+        const actions=document.createElement('div');actions.className='doc-actions';
+        const add=listButton('contextAdd',()=>void changeContext(entry.id,select.value));
+        add.disabled=!select.value;
+        select.onchange=()=>{contextSelections.set(entry.id,select.value);add.disabled=!select.value};
+        actions.append(add,listButton('cancel',()=>{
+          contextOpenId=null;contextSelections.delete(entry.id);renderEntries();
+        }));
+        section.append(actions);
+      }
+    }
+    card.append(section);
+  }
   function renderEntries(){
     if(!live())return;
     const list=find('[data-journal-entries]');
@@ -716,6 +828,7 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       }));
       renderTranscription(entry,card,actions);
       renderWriting(entry,card);
+      renderContext(entry,card);
       list.append(card);
     }
     if(editingId){
@@ -989,13 +1102,14 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
   }
   retry.onclick=()=>{
     if(!ready){void initialize();return}
+    void refreshContext();
     if(localError&&draft){
       const value={...draft},blob=retryAudio?.id===draft.id?retryAudio.blob:null;
       serial(()=>persistDraft(value,blob)).then(renderControls).catch(localFailure);
     }
     void synchronize(true);
   };
-  window.addEventListener('online',()=>void synchronize(true),{signal:abort.signal});
+  window.addEventListener('online',()=>{void synchronize(true);void refreshContext()},{signal:abort.signal});
   window.addEventListener('offline',renderEntries,{signal:abort.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(true);else if(ready)processWriting()},{signal:abort.signal});
   window.addEventListener('pagehide',()=>stop(true),{signal:abort.signal});
@@ -1026,6 +1140,8 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
       const bytes=await store.read(label);
       if(!bytes)continue;
       const value=decode(bytes);
+      if(label===contextCacheKey){if(Array.isArray(value.links))contextSaved={links:value.links};continue}
+      if(label.startsWith('context:'))continue;
       (label.startsWith('draft:')?drafts:entries).set(value.id,value);
     }
     if(!live())return;
@@ -1036,9 +1152,10 @@ export function mountTripJournal(host,{store,remote,current,connected,language,z
     if(recovered)show(status,tr(recovered.interrupted?'interrupted':'draft'));
     if([...entries.values()].some(entry=>entry.pending?.length))show(syncStatus,tr('pending'));
     void synchronize(true);
+    void refreshContext();
   }).catch(localFailure);
   const initialized=initialize();
-  return {initialized,reconnect:()=>synchronize(true),dispose(){
+  return {initialized,reconnect:()=>{void refreshContext();return synchronize(true)},dispose(){
     stop(true);capture?.stream.getTracks().forEach(track=>track.stop());
     disposed=true;abort.abort();clearTimeout(transcriptTimer);clearTimeout(writingTimer);channel?.close();attachPreview(null);
     clearEntryPlayback();
