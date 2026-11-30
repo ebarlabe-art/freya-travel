@@ -11384,7 +11384,6 @@ async function renderPhotoJournalPanel(nav){
       if(response.error)throw response.error;
       if(photoNavigation!==nav||!photoScopeCurrent(nav.scope))return;
       await reloadPhotoPublishedCaptions(nav.scope);
-      if(photoNavigation===nav)renderGenericPhotoDetail();
     }catch(error){
       if(photoNavigation===nav&&panel.isConnected){
         panel.querySelectorAll('button,select,textarea').forEach(node=>node.disabled=false);
