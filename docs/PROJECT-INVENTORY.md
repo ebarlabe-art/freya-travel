@@ -1,5 +1,11 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## Hotfix · Obertura del Diari · PWA v98 en branca (30/11/2026)
+
+Després de publicar v97 (PR #281, `eead3ca`), l’Eva va informar que el Diari mostrava «No s’ha pogut obrir el diari» a Safari i a la PWA de l’iPhone. L’artefacte de Pages de v97 reprodueix el missatge quan falla la petició del mòdul en la primera obertura. Vite fa que la pàgina demani `assets/trip-journal-ClPDiEQd.mjs` i el service worker només desa `domain/trip-journal.mjs`. La importació acaba amb un `TypeError`. La causa de la fallada de xarxa a l’iPhone queda per confirmar. [Desplegament de v97](https://github.com/ebarlabe-art/freya-travel/actions/runs/46415777356)
+
+La branca `fix/trip-journal-open-v98` carrega el mòdul publicat a la mateixa URL que desa el service worker i actualitza la memòria cau a v98. El flux sintètic de Chromium del paquet de Pages passa amb la ruta del mòdul retornant un 503 en la primera obertura. El flux també cobreix records xifrats de v95/v96, àudio, transcripcions i «Millora la redacció». La publicació i la comprovació física a Safari i a la PWA instal·lada queden pendents d’autorització.
+
 ## C2 · Criteris de producte aprovats · 27/11/2026
 
 Privat per defecte, compartició explícita amb companys de viatge; captura de veu fora de línia i conservació local protegida fins a reconnexió; assistència editorial opcional que preserva els originals i no inventa records. C2.1: diari per dia, veu, reproducció, text i desament verificable; C2.2 transcripció editable; C2.3 redacció assistida; C2.4 vinculacions; C2.5 Travel Book. L’àudio es conserva després de transcriure i l’autor decideix quan eliminar-lo. Qualsevol enviament a IA requereix una acció informada. L’estat d’implementació es recull als relleus C2.2 i C2.3.

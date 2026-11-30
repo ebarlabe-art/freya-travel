@@ -2868,7 +2868,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-trip-journal-writing-v97';
+const FREYA_FRONTEND_RELEASE='pwa-trip-journal-open-v98';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -4845,7 +4845,9 @@ async function openTripJournal(){
   const connected=()=>!connectionUnavailable()&&!!session?.access_token;
   host.textContent=dashboardText('offlineDocChecking');
   try{
-    const api=await import('./domain/trip-journal.mjs');
+    // Use the same published URL as the service worker precache.
+    const journalModuleUrl='/freya-travel/domain/trip-journal.mjs';
+    const api=await import(/* @vite-ignore */ journalModuleUrl);
     if(!current()||generation!==tripJournalLoad||visibleAppView()!=='journalView')return;
     tripJournalController=api.mountTripJournal(host,{store:tripJournalVault(scope,current),remote:tripJournalRemote(scope,current,connected),
       current,connected,language:insightsLanguage,zone:itineraryTimeZone(trip.time_zone),
