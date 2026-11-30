@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const {PGlite}=await import(pathToFileURL(process.env.PGLITE_MODULE).href);
@@ -21,6 +22,7 @@ try{
   `);
   await db.exec(await readFile(new URL('../supabase/migrations/20261127130000_trip_journal_v1.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261127165955_trip_journal_transcription_v1.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261130094947_trip_journal_writing_v1.sql',import.meta.url),'utf8'));
   await db.exec('set role service_role');
   assert.equal((await db.query('select trip_journal_transcription_allowed_v1($1) as allowed',[author])).rows[0].allowed,false);
   await db.exec(`
@@ -170,6 +172,98 @@ try{
   await as(author);
   await save(one,id(47),id(40),'',{deleted:true});
   assert.equal((await state(one)).transcript_original,null);
+  // Use the same entry, private roles and fixture database for C2.3.
+  const memory=id(100),memoryBase=id(101),solo=id(102),soloBase=id(103);
+  await save(memory,memoryBase,null,'Text manual',{audio:'YXVkaW8='});
+  await save(solo,soloBase,null,'Record manual');
+  await assert.rejects(db.query("update trip_journal_entries set writing_accepted='{}' where id=$1",[memory]),error=>error.code==='42501');
+  const requestWriting=async(entry,request,action,{actor=author,base=null,transcript=null,source=null,
+    raw=null,hash=raw===null?null:createHash('sha256').update(raw).digest('hex'),
+    revision=null,proposal=null,text=null}={})=>(await db.query(
+    'select trip_journal_writing_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,now(),true,$10,$11,$12) as result',
+    [actor,trip,entry,request,action,base,transcript,source,hash,revision,proposal,text])).rows[0].result;
+  const finishWriting=async(entry,request,text)=>(await db.query(
+    'select finish_trip_journal_writing_v1($1,$2,$3,$4,$5) as result',[author,trip,entry,request,text])).rows[0].result;
+  const accepted=async entry=>(await db.query('select writing_accepted,writing_revision,writing_draft from trip_journal_entries where id=$1',[entry])).rows[0];
+  const writing=id(104),transcription=id(105),corrected=id(106),acceptedId=id(107);
+  const manual={base:soloBase,source:'manual',raw:'Record manual'};
+  await assert.rejects(requestWriting(solo,writing,'writing_start',manual),error=>error.code==='42501');
+  await service();
+  assert.deepEqual(await requestWriting(solo,writing,'writing_status'),{status:'missing'});
+  assert.deepEqual(await requestWriting(solo,writing,'writing_start',{...manual,actor:participant}),{status:'gone'});
+  assert.deepEqual(await requestWriting(solo,writing,'writing_start',{...manual,actor:outsider}),{status:'gone'});
+  await configure('');
+  assert.deepEqual(await requestWriting(solo,writing,'writing_start',manual),{status:'restricted'});
+  await configure(author);
+  assert.deepEqual(await requestWriting(solo,writing,'writing_start',{...manual,raw:'Un altre text'}),{status:'stale'});
+  assert.equal((await claim(memory,transcription)).status,'claimed');
+  assert.deepEqual(await requestWriting(solo,writing,'writing_start',manual),{status:'busy'});
+  await finish(memory,transcription,'Transcripció original');
+  await mutate(memory,corrected,memoryBase,'edit',' Correcció amb l’Alguer ');
+  const correctedSource={base:corrected,transcript:transcription,source:'correction',raw:' Correcció amb l’Alguer '};
+  assert.deepEqual(await requestWriting(memory,writing,'writing_start',{...correctedSource,source:'manual',raw:'Text manual'}),{status:'stale'});
+  assert.deepEqual(await requestWriting(memory,writing,'writing_start',correctedSource),
+    {status:'claimed',text:correctedSource.raw});
+  assert.equal((await claim(memory,id(108))).status,'busy');
+  assert.deepEqual(await requestWriting(memory,writing,'writing_start',correctedSource),{status:'running'});
+  assert.deepEqual(await requestWriting(memory,writing,'writing_status'),{status:'running'});
+  assert.equal(await finishWriting(memory,writing,'Suggeriment sintètic'), 'done');
+  assert.equal((await accepted(memory)).writing_accepted,null,'provider results require acceptance');
+  await configure('');
+  for(const action of ['writing_start','writing_status']){
+    assert.deepEqual(await requestWriting(memory,writing,action,correctedSource),{status:'done',text:'Suggeriment sintètic'});
+  }
+  await as(participant);
+  assert.equal(await accepted(memory),undefined);
+  await service();
+  const editedProposal={proposal:writing,text:'Versió final revisada'};
+  assert.deepEqual(await requestWriting(memory,acceptedId,'writing_accept',editedProposal),{id:acceptedId});
+  assert.deepEqual(await requestWriting(memory,acceptedId,'writing_accept',editedProposal),{id:acceptedId});
+  assert.deepEqual(await accepted(memory),{writing_revision:acceptedId,writing_draft:null,
+    writing_accepted:{text:editedProposal.text,source:correctedSource.raw,kind:'correction'}});
+  assert.deepEqual(await state(memory),{audio_base64:'YXVkaW8=',body:'Text manual',transcript_original:'Transcripció original',
+    transcript_edit:correctedSource.raw,transcript_language:'ca'});
+  assert.deepEqual(await requestWriting(memory,id(109),'writing_edit',{revision:acceptedId,text:'Retoc posterior'}),{id:id(109)});
+  assert.deepEqual(await requestWriting(memory,id(110),'writing_remove',{revision:acceptedId}),{status:'stale'});
+  assert.deepEqual(await requestWriting(memory,id(110),'writing_remove',{revision:id(109)}),{id:id(110)});
+  assert.equal((await accepted(memory)).writing_accepted,null);
+
+  await configure(author);
+  const superseded=id(111),discarded=id(112),beforeArrival=id(113),deletedJob=id(114);
+  assert.equal((await requestWriting(memory,superseded,'writing_start',correctedSource)).status,'claimed');
+  await mutate(memory,id(115),corrected,'edit','Correcció nova');
+  assert.equal(await finishWriting(memory,superseded,'Resposta tardana'),'stale');
+  assert.deepEqual(await requestWriting(memory,id(116),'writing_accept',{revision:id(110),proposal:superseded,text:'Antiga'}),{status:'stale'});
+  assert.equal((await requestWriting(solo,discarded,'writing_start',manual)).status,'claimed');
+  assert.deepEqual(await requestWriting(solo,discarded,'writing_discard'),{status:'gone'});
+  assert.equal((await claim(memory,id(117))).status,'busy','discard cannot release a possible active provider call');
+  assert.equal(await finishWriting(solo,discarded,'Descartada'),'gone');
+  assert.equal((await accepted(solo)).writing_draft,null);
+  assert.deepEqual(await requestWriting(solo,beforeArrival,'writing_discard'),{status:'gone'});
+  assert.deepEqual(await requestWriting(solo,beforeArrival,'writing_start',manual),{status:'gone'});
+  assert.equal((await requestWriting(solo,deletedJob,'writing_start',manual)).status,'claimed');
+  await as(author);
+  await save(solo,id(118),soloBase,'',{deleted:true});
+  await service();
+  assert.equal(await finishWriting(solo,deletedJob,'Eliminat'),'gone');
+  assert.deepEqual(await requestWriting(solo,deletedJob,'writing_status'),{status:'gone'});
+  assert.deepEqual(await accepted(solo),{writing_accepted:null,writing_revision:null,writing_draft:null});
+
+  // Fill the existing quota ledger with a mix of speech and writing attempts.
+  await db.exec("update public.trip_journal_transcription_jobs set started_at=now()-interval '2 days'");
+  await db.query(`insert into public.trip_journal_transcription_jobs(id,entry_id,author_id,kind,status)
+    select md5('shared-user-'||n)::uuid,$1,$2,case when n%2=0 then 'transcription' else 'writing' end,'done'
+    from generate_series(1,20) n`,[memory,author]);
+  const latest={base:id(115),transcript:transcription,source:'correction',raw:'Correcció nova'};
+  assert.equal((await requestWriting(memory,id(119),'writing_start',latest)).status,'limit');
+  assert.equal((await claim(memory,id(120))).status,'limit');
+  await db.exec("update public.trip_journal_transcription_jobs set started_at=now()-interval '2 days'");
+  await db.query(`insert into public.trip_journal_transcription_jobs(id,entry_id,author_id,kind,status)
+    select md5('shared-global-'||n)::uuid,$1,$2,case when n%2=0 then 'transcription' else 'writing' end,'done'
+    from generate_series(1,500) n`,[memory,participant]);
+  assert.equal((await requestWriting(memory,id(119),'writing_start',latest)).status,'limit');
+  assert.equal((await claim(memory,id(120))).status,'limit');
+  console.log('PASS C2.3 database: source versions, private roles, shared quotas, replay, offline acceptance, revocation, discard and deletion.');
   await db.exec(`reset role;delete from public.trip_members where user_id='${author}'`);
   await as(author);
   assert.deepEqual((await db.query('select * from trip_journal_entries')).rows,[]);
