@@ -619,6 +619,21 @@
     .photo-lightbox.photo-detail-active{flex-direction:column;gap:12px;padding-top:calc(72px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
     .photo-lightbox.photo-detail-active img{max-height:60dvh;object-fit:contain;min-height:0}
     #photoDetailControls{max-width:560px;width:100%;color:white;overflow-wrap:anywhere}#photoDetailControls button{min-height:44px;padding:12px 18px;background:white;color:#542870}
+        #tripJournalContent .journal-photo-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px;max-height:360px;overflow:auto;padding:8px 2px}
+    #tripJournalContent .journal-photo-choice{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;border:2px solid #e5d9ef;border-radius:12px;background:white;color:#392547;min-width:0;min-height:110px}
+    #tripJournalContent .journal-photo-choice.selected{border-color:#6d3391;box-shadow:0 0 0 2px #e4d1f6}
+    #tripJournalContent .journal-photo-choice img{width:100%;height:92px;object-fit:cover;border-radius:8px;background:#f4eef6}
+    #tripJournalContent .journal-photo-placeholder{height:92px;display:grid;place-items:center;font-size:30px}
+    #tripJournalContent .journal-photo-choice small{font-size:11px;line-height:1.2;overflow-wrap:anywhere;max-height:2.5em;overflow:hidden}
+    #tripJournalContent [data-journal-context-links] li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:7px 0}
+    #tripJournalContent .journal-photo-thumb{width:68px;height:68px;object-fit:cover;border-radius:9px}
+    .photo-journal-caption{margin:8px 10px 12px;padding:9px 10px;border-left:3px solid #cba7ed;border-radius:4px;background:#f6effb;color:#422351;white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto;font-size:13px;text-align:left}
+    #photoDetailControls .photo-journal-caption{background:#fff;color:#34213d}
+    #photoDetailControls .photo-journal-panel{background:rgba(255,255,255,.95);border-radius:14px;color:#33223f;padding:12px;margin:12px 0}
+    #photoDetailControls .photo-journal-panel button{background:#f3eaf8;color:#542870;border:1px solid #d7c8e7;margin:5px 3px;padding:9px 12px}
+    #photoDetailControls .photo-journal-panel select,#photoDetailControls .photo-journal-panel textarea{max-width:100%;width:100%;padding:10px;font:inherit;box-sizing:border-box;border-radius:8px;border:1px solid #c9b9d1}
+    #photoDetailControls .photo-journal-panel textarea{min-height:100px}
+    #photoDetailControls .photo-journal-panel p{white-space:pre-wrap;overflow-wrap:anywhere}
     #photoDetailControls .photo-summary-line{color:white}#photoDetailControls .photo-summary-caption{color:#eee}
 
     @media(max-width:520px){.photo-context-fields{grid-template-columns:minmax(0,1fr)}.photo-queue-item{grid-template-columns:minmax(0,1fr)}.photo-queue-item>img{width:100%;height:180px}}
