@@ -26,8 +26,8 @@ export async function showMemoryMap({db,trip,userId,isCurrent}){
  el('memoryMapDay').onchange=e=>{selected=e.target.value;paint()};
  try{
   const [manual,activities,stays]=await Promise.all([
-   db.from('trip_itinerary_items').select('id,title,status,local_date,starts_at,approximate_start_time,time_zone,location_points,resolved_location,location_name,address,city,venue_name,notes').eq('trip_id',id).limit(1000),
-   db.from('trip_activities').select('id,title,reservation_status,start_at,time_zone,completed_at,location_points,resolved_location,location_name,venue_name,address,city,notes').eq('trip_id',id).limit(1000),
+   db.from('trip_itinerary_items').select('id,title,status,local_date,starts_at,approximate_start_time,time_zone,location_points,resolved_location,location_name,address,city,notes').eq('trip_id',id).limit(1000),
+   db.from('trip_activities').select('id,title,reservation_status,start_at,time_zone,completed_at,location_points,resolved_location,venue_name,address,city,notes').eq('trip_id',id).limit(1000),
    db.from('trip_accommodations').select('id,name,reservation_status,latitude,longitude,check_in_date,check_in_at,check_in_completed_at,time_zone').eq('trip_id',id).limit(1000)
   ]);
   if(epoch!==request||!isCurrent(id,userId))return;
