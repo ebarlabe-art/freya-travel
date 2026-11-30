@@ -3980,8 +3980,8 @@ async function loadMemoryMapView(){
  if(connectionUnavailable()){msgEl.textContent='El mapa es reconstrueix de les dades protegides del viatge. Connecta’t per consultar-lo; no s’utilitzarà la ubicació del dispositiu.';return}
  try{
   const [manual,activities,stays,api]=await Promise.all([
-   db.from('trip_itinerary_items').select('id,title,status,local_date,starts_at,time_zone,location_name,address,city,location_points,resolved_location').eq('trip_id',tripId),
-   db.from('trip_activities').select('id,title,venue_name,reservation_status,completed_at,start_at,time_zone,latitude,longitude,address,city,location_points,resolved_location').eq('trip_id',tripId),
+   db.from('trip_itinerary_items').select('id,title,status,local_date,starts_at,time_zone,location_name,address,city,notes,location_points,resolved_location').eq('trip_id',tripId),
+   db.from('trip_activities').select('id,title,venue_name,reservation_status,completed_at,start_at,time_zone,latitude,longitude,address,city,notes,location_points,resolved_location').eq('trip_id',tripId),
    db.from('trip_accommodations').select('id,name,reservation_status,latitude,longitude,check_in_date,check_in_at,check_in_completed_at,check_out_completed_at').eq('trip_id',tripId),
    loadTravelBookModule('trip-memory-map.mjs')
   ]);
