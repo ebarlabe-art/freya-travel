@@ -9,9 +9,13 @@ const engines=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.e
 const profile=await mkdtemp(join(tmpdir(),'freya-journal-'));
 const dist=resolve('dist'),mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.webmanifest':'application/manifest+json'};
 let down=false;
+let journalCodeDown=false;
 const server=createServer(async(req,res)=>{
   if(down){res.writeHead(503).end();return}
   const pathname=new URL(req.url,'http://fixture').pathname;
+  if(journalCodeDown&&/\/trip-journal(?:-[\w-]+)?\.mjs$/.test(pathname)){
+    res.writeHead(503).end();return;
+  }
   const file=resolve(dist,decodeURIComponent(pathname.replace(/^\/freya-travel\//,''))||'index.html');
   if(!pathname.startsWith('/freya-travel/')||!file.startsWith(dist+sep)){res.writeHead(404).end();return}
   try{const bytes=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'}).end(bytes)}
@@ -121,7 +125,14 @@ try{
     window.journalOnline=false;
     hide('auth');show('tripView');updateTripPresentation();setAppView('genericDashboardView');
   },{user,row});
+  // The first visit must mount from the service worker's precache when the
+  // journal module cannot be fetched. No earlier visit may warm a hashed asset.
+  journalCodeDown=true;
   await dashboard(page).click();
+  await page.waitForFunction(()=>document.querySelector('#journalText')?.disabled===false||
+    document.querySelector('#tripJournalContent').textContent.trim()===dashboardText('journalUnavailable'));
+  assert.equal(await editor(page).count(),1,'The first journal open must work from the Pages precache');
+  journalCodeDown=false;
   await editor(page).fill('Record privat de prova');
   await local(page).getByText(/Esborrany desat/).waitFor();
   await page.getByRole('button',{name:'Desa el record'}).click();
