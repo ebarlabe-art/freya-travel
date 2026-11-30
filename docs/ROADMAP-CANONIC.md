@@ -394,7 +394,7 @@ A partir de les fotos contextuals existents:
 
 **C2.4 · PWA v99 en branca, no publicada.** Vinculacions privades i explícites del record amb fotos de `travel_documents`, activitats de `trip_activities` i llocs/plans de `trip_itinerary_items`, associades al dia existent. Sense copiar originals ni dades de reserva, sense presumir visites fetes. Migració incremental aplicada al Supabase original amb versió remota `20261130142643` i RLS verificades; les proves de permisos i la prova focalitzada del navegador han passat. Pendent fusió/publicació de la PR #283 i prova física a l'iPhone. Les vinculacions guardades es poden consultar offline; crear-les o retirar-les requereix connexió.
 
-**Pas posterior.** C2.5 integració editorial amb Travel Book.
+**C2.5 · En preparació a la PWA v101, PR pendent.** L'editor del Travel Book reutilitza només el fragment expressament publicat a Fotos per a la mateixa fotografia. Proposta de subtítol per a pàgines noves; als llibres existents, revisió i incorporació voluntària sense sobreescriure textos guardats. L'import crea una còpia editorial modificable: retirar posteriorment la publicació de Fotos no elimina automàticament el text de la pàgina. No es consulta el Diari privat. Pendent CI, UX de revocació, validació visual i publicació autoritzada.
 
 El diari s'ha de poder alimentar durant el viatge amb el mínim esforç, especialment **amb veu** des del mòbil. L'objectiu no és obligar a escriure mentre es viatja.
 

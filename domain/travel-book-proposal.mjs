@@ -17,6 +17,8 @@ function normalizedPhoto(raw){
   width_px:positive(raw.width_px),
   height_px:positive(raw.height_px),
   caption_candidate:raw.title_reviewed===true?text(raw.title,160):null,
+  // Only an already-published excerpt is eligible. Never read or infer private diary text.
+  shared_caption:typeof raw.published_caption==='string'&&raw.published_caption.trim().length<=320?text(raw.published_caption,320):null,
   source_snapshot_ids:snapshots
  };
 }
@@ -73,7 +75,7 @@ function pagesFor(items,usedTitles){
  while(cursor<items.length){
   const size=pageSize(items.length-cursor,pageIndex),slice=items.slice(cursor,cursor+size);
   const hasCaption=slice.some(item=>!!item.caption_candidate),style=creativeStyle(pageIndex,slice.length,hasCaption),copy=creativeCopy(style,hasCaption,usedTitles,pageIndex);
-  const firstCaption=slice.find(item=>item.caption_candidate)?.caption_candidate||null;
+  const firstCaption=slice.find(item=>item.shared_caption)?.shared_caption||slice.find(item=>item.caption_candidate)?.caption_candidate||null;
   pages.push({
    index:pageIndex,
    editorial_format:'landscape',
@@ -174,6 +176,7 @@ export function buildInitialTravelBookProposal(input){
    asset_id:photo.asset_id,
    caption_candidate:photo.caption_candidate,
    caption_classification:photo.caption_candidate?'user_statement':null,
+   shared_caption:photo.shared_caption,
    source_snapshot_ids:photo.source_snapshot_ids,
    overlay_text:null,
    overlay_text_classification:null
@@ -225,6 +228,7 @@ export function validateInitialTravelBookProposal(value){
    assets.add(item.asset_id);
    if(item.caption_candidate!==null&&typeof item.caption_candidate!=='string')return false;
    if(item.caption_candidate&&item.caption_classification!=='user_statement')return false;
+   if(item.shared_caption!==undefined&&item.shared_caption!==null&&(typeof item.shared_caption!=='string'||item.shared_caption.length>320))return false;
    if(!Array.isArray(item.source_snapshot_ids)||item.source_snapshot_ids.some(id=>!UUID.test(id)))return false;
   }
  }

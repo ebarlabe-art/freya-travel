@@ -154,3 +154,30 @@ test('ALB-05.4 adds and removes user text on one exact photo',async()=>{
  assert.equal(cleared.sections[0].pages[0].items[1].overlay_text_classification,null);
  assert.equal(validateInitialTravelBookProposal(cleared),true);
 });
+
+
+test('C2.5 incorporates only an explicitly published photo excerpt into a new editorial page',()=>{
+ const published='Aquella tarda vam arribar a la platja i vam veure pondre el sol.';
+ const proposal=buildInitialTravelBookProposal({...base,photos:[
+  {asset_id:id(700),status:'ready',local_date:'2026-09-11',title:'Un títol revisat',title_reviewed:true,published_caption:published,private_diary:'Mai compartir'},
+ ]});
+ const page=proposal.sections[0].pages[0];
+ assert.equal(page.subtitle,published);
+ assert.equal(page.subtitle_classification,'user_statement');
+ assert.equal(page.items[0].shared_caption,published);
+ assert.equal(JSON.stringify(proposal).includes('Mai compartir'),false);
+ assert.equal(validateInitialTravelBookProposal(proposal),true);
+});
+
+test('C2.5 never imports unpublished or overlong diary content into a generated page',()=>{
+ const proposal=buildInitialTravelBookProposal({...base,photos:[
+  {asset_id:id(701),status:'ready',private_diary:'Privat',transcript_original:'Privat transcrit'},
+  {asset_id:id(702),status:'ready',published_caption:'x'.repeat(321)}
+ ]});
+ const page=proposal.sections[0].pages[0];
+ assert.equal(page.subtitle,null);
+ assert.equal(page.items[0].shared_caption,null);
+ assert.equal(page.items[1].shared_caption,null);
+ assert.equal(JSON.stringify(proposal).includes('Privat'),false);
+ assert.equal(validateInitialTravelBookProposal(proposal),true);
+});

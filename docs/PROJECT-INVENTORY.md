@@ -1,5 +1,16 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## C2.5 · Text del Diari autoritzat al Travel Book · PWA v101 EN BRANCA (30/11/2026)
+
+**Objectiu concret:** reutilitzar exclusivament els fragments publicats voluntàriament a `trip_photo_journal_captions` quan una fotografia de Fotos ha estat incorporada al Travel Book. La correspondència és `travel_book_assets.source_document_id_at_capture → travel_documents.id → trip_photo_journal_captions.photo_document_id`, acotada al viatge vigent i a fotos existents, sense consultar `trip_journal_entries`, `trip_journal_links`, gravacions, transcripcions privades ni fer noves migracions. RLS de v100 continua sent la frontera de lectura.
+
+**Comportament:** per a una proposta editorial nova, el primer fragment publicat de fins a 320 caràcters pot suggerir-se com a subtítol de pàgina. Per a llibres amb pàgines ja desades, la versió editorial preval i no es reescriu automàticament: l'usuari pot obrir el text publicat corresponent a cada foto, revisar-lo/editar-lo en un camp i prémer «Incorpora el text a la pàgina». Si hi ha un comentari editorial diferent, es demana confirmació abans de substituir-lo. Per als fragments de més de 320 caràcters cal escriure o resumir expressament el text que es vol incorporar, sense truncament silenciós. Després, el desament usa la cua i els documents editorials existents.
+
+**Abast i límit de privacitat:** importar un fragment al Travel Book crea una còpia editorial modificable en una pàgina, diferent de la publicació a la galeria. Retirar més endavant la publicació de Fotos no esborra automàticament el text ja incorporat i desat a una composició editorial; això s'ha de mostrar clarament a la UX abans de considerar C2.5 tancada. No es duplica l'editor, no es toquen dades reals, no s'apliquen migracions ni es desplega la branca.
+
+**Implementació:** `feat/c25-journal-travel-book-v101`; `index.html`, `404.html` i `domain/travel-book-proposal.mjs`, proves de proposta i contracte UI, cache v101. **Pendent:** CI, prova visual mòbil, tractament explícit de revocació del fragment i validació física a iPhone després de publicació autoritzada. La v100 continua sent la versió pública.
+
+
 ## C2.4.1 · Fotos reconeixibles i comentari opcional a l'àlbum · proposta v100 (30/11/2026)
 
 La v99 està publicada i l'Eva ha confirmat en un iPhone real que es poden vincular i desvincular fotografies al Diari. **Incidència d'usabilitat:** alguns títols són identificadors numèrics i no permeten reconèixer la foto; la vinculació només es pot iniciar des del Diari. No es dona C2.4 per plenament tancat fins a resoldre-ho.

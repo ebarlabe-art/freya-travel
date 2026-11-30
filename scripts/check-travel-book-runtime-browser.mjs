@@ -64,6 +64,32 @@ try{
    },{saved,version,recover});
   }
   await savePage.goto(url,{waitUntil:'load'});await openEditor();
+  // C2.5: real mobile editor using only a synthetic previously published photo excerpt.
+  const journalPage=await saveCtx.newPage();
+  await journalPage.goto(url,{waitUntil:'load'});
+  await journalPage.evaluate(async()=>{
+    const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+    session={user:{id:id(90)}};trip={id:id(91),experience_key:null};
+    const api=await travelBookProposalApi();await travelBookEditorApi();
+    const photoId=id(800),published='Una tarda per recordar';
+    const proposal=api.buildInitialTravelBookProposal({trip_id:trip.id,book_id:id(801),photos:[{asset_id:photoId,status:'ready',published_caption:published,private_diary:'NO_PUBLICAR'}]});
+    if(proposal.sections[0].pages[0].subtitle!==published)throw Error('Published excerpt missing in generated page');
+    renderTravelBookProposal(proposal,new Map(),1,null,new Map([[photoId,[published]]]));
+    travelBookProposalState.api=api;
+    APP_VIEWS.forEach(view=>document.getElementById(view)?.classList.toggle('hidden',view!=='travelBookView'));
+    for(let el=document.getElementById('travelBookView');el;el=el.parentElement)el.classList.remove('hidden');
+  });
+  assert.equal(await journalPage.locator('[data-tb-journal-apply]').count(),1);
+  assert.equal(await journalPage.getByText('NO_PUBLICAR').count(),0);
+  await journalPage.locator('.travel-book-journal-import summary').click();
+  assert.match(await journalPage.locator('.travel-book-journal-import p').textContent(),/Una tarda per recordar/);
+  await journalPage.locator('[data-tb-journal-draft]').fill('Text editorial revisat');
+  journalPage.once('dialog',dialog=>dialog.accept());
+  await journalPage.locator('[data-tb-journal-apply]').click();
+  await journalPage.waitForFunction(()=>travelBookProposalState?.proposal?.sections?.[0]?.pages?.[0]?.subtitle==='Text editorial revisat');
+  assert.match(await journalPage.locator('[data-tb-edit="subtitle"]').textContent(),/Text editorial revisat/);
+  await journalPage.close();
+  console.log('PASS C2.5 authorized photo excerpt -> editable Travel Book page, no private diary');
   // Digital album: one read-only, mobile-first reader over the same persisted proposal.
   const readerRequests=requests.length,readerSaved=structuredClone(saved);
   await savePage.locator('#travelBookOpenReader').click();
