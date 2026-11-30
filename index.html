@@ -2868,7 +2868,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-trip-journal-context-v99';
+const FREYA_FRONTEND_RELEASE='pwa-journal-photo-album-v100';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -4789,7 +4789,7 @@ function tripJournalRemote(scope,current,connected){
       const [links,photos,photoMetadata,activities,itinerary]=await Promise.all([
         db.from('trip_journal_links').select('id,entry_id,photo_document_id,activity_id,itinerary_item_id')
           .eq('trip_id',scope.tripId).limit(600),
-        db.from('travel_documents').select('id,title').eq('trip_id',scope.tripId)
+        db.from('travel_documents').select('id,title,file_path').eq('trip_id',scope.tripId)
           .eq('category','Foto').order('created_at',{ascending:false}).limit(300),
         db.from('trip_photo_metadata').select('document_id,local_date').eq('trip_id',scope.tripId).limit(600),
         db.from('trip_activities').select('id,title,venue_name,start_at,time_zone').eq('trip_id',scope.tripId).limit(300),
@@ -4800,6 +4800,21 @@ function tripJournalRemote(scope,current,connected){
       for(const result of [links,photos,photoMetadata,activities,itinerary])if(result.error)throw result.error;
       return {links:links.data||[],photos:photos.data||[],photoMetadata:photoMetadata.data||[],
         activities:activities.data||[],itinerary:itinerary.data||[]};
+    },
+    async contextPreviews(photos){
+      check();
+      const allowed=photos.filter(photo=>photo?.id&&typeof photo.path==='string'&&
+        photo.path.startsWith(scope.tripId+'/photos/')).slice(0,300);
+      const urls={};
+      for(let offset=0;offset<allowed.length;offset+=100){
+        const batch=allowed.slice(offset,offset+100);
+        const {data,error}=await db.storage.from(DOC_BUCKET).createSignedUrls(batch.map(photo=>photo.path),1800);
+        if(error)throw error;
+        if(!current())throw Error('Journal account or trip changed');
+        const byPath=new Map((data||[]).map(row=>[row.path,row.signedUrl||'']));
+        for(const photo of batch)urls[photo.id]=byPath.get(photo.path)||'';
+      }
+      return urls;
     },
     async contextAdd(entryId,kind,sourceId){
       check();
@@ -10963,6 +10978,7 @@ addFavoriteButtons();renderFavorites();
 let photoQueue=[],photoMetadata=[],photoContextDraft=null,photoBatchContext={local_date:null,activity_id:null,itinerary_item_id:null};
 let photoQueueRunning=false,photoV2LoadSequence=0,photoV2RenderSequence=0;
 let photoNavigation=null,photoSignedRows=[],photoHistoryPending=false,photoReturnPosition=null;
+ let photoPublishedCaptions=new Map(),photoJournalState=null;
 let photoStorePromise=null,photoQueuePreparing=false,photoRestoreKey='',photoPersistence=Promise.resolve();
 function photoStore(){return photoStorePromise||(photoStorePromise=import('./domain/photo-upload-store.mjs').catch(error=>{photoStorePromise=null;throw error}))}
 function photoLocalError(error){return error?.name==='QuotaExceededError'?'No hi ha prou espai local per conservar aquesta foto. Allibera espai i torna-la a seleccionar.':error?.message||'No s’ha pogut conservar la cua. No tanquis Freya ni eliminis els originals.'}
