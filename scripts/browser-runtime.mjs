@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 
 const root=new URL('../',import.meta.url);
 for(const file of ['trip-brief.mjs','live-trip-brief.mjs','travel-builder.mjs','import-proposal.mjs','proposal-refinement.mjs','proposal-builder.mjs']){
@@ -10,3 +10,10 @@ for(const file of ['trip-brief.mjs','live-trip-brief.mjs','travel-builder.mjs','
   await writeFile(new URL('domain/'+file.replace(/\.mjs$/,'.js'),root),browser);
 }
 console.log('Generated browser runtime modules before Vite build.');
+
+// Both Vite dev and Pages serve the same pinned cartography assets.
+const leafletDir=new URL('public/vendor/leaflet/',root);
+await mkdir(leafletDir,{recursive:true});
+for(const [source,target] of [['dist/leaflet-src.esm.js','leaflet.mjs'],['dist/leaflet.css','leaflet.css'],['LICENSE','LICENSE']]){
+  await copyFile(new URL('node_modules/leaflet/'+source,root),new URL(target,leafletDir));
+}
