@@ -1836,16 +1836,16 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
     </div>
 
     <div id="memoryMapView" class="hidden">
-      <button id="memoryMapBack" type="button" class="secondary">← Tornar</button>
+      <button data-trip-text="mapBack" id="memoryMapBack" type="button" class="secondary">← Tornar</button>
       <section class="card" aria-labelledby="memoryMapTitle">
-        <h2 id="memoryMapTitle">🗺️ Mapes del record</h2>
-        <p class="muted">Llocs de l’itinerari, les activitats i els allotjaments amb coordenades registrades. Les visites fetes només es marquen quan consten com a completades.</p>
+        <h2 id="memoryMapTitle">🗺️ <span data-trip-text="maps">Mapes del record</span></h2>
+        <p class="muted" data-trip-text="mapIntro">Llocs de l’itinerari, les activitats i els allotjaments amb coordenades registrades. Les visites fetes només es marquen quan consten com a completades.</p>
         <p id="memoryMapMessage" role="status" aria-live="polite"></p>
-        <label for="memoryMapDay">Veure el mapa de</label>
-        <select id="memoryMapDay" style="width:100%;padding:12px;border:1px solid #cac4d0;border-radius:12px;background:white;margin:8px 0 16px"><option value="all">Tot el viatge</option></select>
+        <label for="memoryMapDay" data-trip-text="mapFilter">Veure el mapa de</label>
+        <select id="memoryMapDay" style="width:100%;padding:12px;border:1px solid #cac4d0;border-radius:12px;background:white;margin:8px 0 16px"><option value="all" data-trip-text="mapAll">Tot el viatge</option></select>
         <div id="memoryMapCanvas"></div>
         <div id="memoryMapPlaces" class="stack"></div>
-        <p class="muted">Esquema de punts geogràfics, no un mapa de carrers ni un recorregut GPS. Verd: lloc marcat com a fet; lila: previst; contorn daurat: ubicació aproximada. No es rastreja la teva posició.</p>
+        <p class="muted" data-trip-text="mapLegend">Esquema de punts geogràfics, no un mapa de carrers ni un recorregut GPS. Verd: lloc marcat com a fet; lila: previst; contorn daurat: ubicació aproximada. No es rastreja la teva posició.</p>
       </section>
     </div>
     <div id="journalView" class="hidden">
@@ -1861,7 +1861,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <section class="travel-book-hero">
           <small>📖 Travel Book · Primera proposta</small>
           <h2 id="travelBookTitle">El teu viatge, convertit en record</h2>
-          <p>Freya ha construït una primera proposta creativa amb composicions editorials, collage, text i detalls decoratius. Encara és una proposta: després la podràs editar al teu gust.</p><button type="button" class="secondary" data-open="memoryMapView">🗺️ Consulta el mapa del record</button>
+          <p>Freya ha construït una primera proposta creativa amb composicions editorials, collage, text i detalls decoratius. Encara és una proposta: després la podràs editar al teu gust.</p><button type="button" class="secondary" data-open="memoryMapView" data-trip-text="mapOpen">🗺️ Consulta el mapa del record</button>
         </section>
         <p id="travelBookMessage" class="message hidden" role="status" aria-live="polite"></p>
 
@@ -2756,6 +2756,24 @@ const tripDashboardCopy={
   journalBack:["Torna al viatge","Volver al viaje","Back to trip","Retour au voyage","Torna al viaggio"],
   journalUnavailable:["No s’ha pogut obrir el diari.","No se ha podido abrir el diario.","The journal couldn’t open.","Impossible d’ouvrir le carnet.","Impossibile aprire il diario."],
   maps:["Mapes del record","Mapas de recuerdos","Memory maps","Cartes souvenirs","Mappe dei ricordi"],
+  mapBack:["← Tornar", "← Volver", "← Back", "← Retour", "← Indietro"],
+  mapIntro:["Llocs de l’itinerari, les activitats i els allotjaments amb coordenades registrades. Les visites fetes només es marquen quan consten com a completades.", "Lugares del itinerario, actividades y alojamientos con coordenadas registradas. Las visitas aparecen como realizadas cuando constan como completadas.", "Places from your itinerary, activities and stays with saved coordinates. Visits appear as visited when marked complete.", "Lieux de l’itinéraire, des activités et des hébergements dont les coordonnées sont enregistrées. Les visites apparaissent comme effectuées une fois marquées comme terminées.", "Luoghi dell’itinerario, attività e alloggi con coordinate salvate. Le visite risultano effettuate quando sono contrassegnate come completate."],
+  mapFilter:["Veure el mapa de", "Ver el mapa de", "Show map for", "Afficher la carte de", "Mostra la mappa di"],
+  mapAll:["Tot el viatge", "Todo el viaje", "Whole trip", "Tout le voyage", "Tutto il viaggio"],
+  mapLegend:["Esquema de punts geogràfics, no un mapa de carrers ni un recorregut GPS. Verd: lloc marcat com a fet; lila: previst; contorn daurat: ubicació aproximada. No es rastreja la teva posició.", "Esquema sin calles ni rutas GPS. Verde: visitado. Lila: previsto. Borde dorado: ubicación aproximada. Tu posición no se rastrea.", "Schematic map without streets or GPS routes. Green means visited, purple means planned and a gold outline marks an approximate location. Your position is not tracked.", "Carte schématique sans rues ni trajets GPS. Vert : visité. Violet : prévu. Contour doré : lieu approximatif. Votre position n’est pas suivie.", "Mappa schematica senza strade né percorsi GPS. Verde: visitato. Viola: previsto. Bordo dorato: posizione approssimativa. La tua posizione non viene tracciata."],
+  mapOpen:["🗺️ Consulta el mapa del record", "🗺️ Consulta el mapa de recuerdos", "🗺️ View the memory map", "🗺️ Voir la carte des souvenirs", "🗺️ Consulta la mappa dei ricordi"],
+  mapUndated:["Sense data", "Sin fecha", "No date", "Sans date", "Senza data"],
+  mapEmpty:["No hi ha llocs amb coordenades registrades per a aquesta selecció.", "No hay lugares con coordenadas guardadas para esta selección.", "No places with saved coordinates for this selection.", "Aucun lieu avec des coordonnées enregistrées pour cette sélection.", "Nessun luogo con coordinate salvate per questa selezione."],
+  mapSummary:["Llocs situats: {total} · Visitats: {visited} · Previstos: {planned}", "Lugares situados: {total} · Visitados: {visited} · Previstos: {planned}", "Mapped places: {total} · Visited: {visited} · Planned: {planned}", "Lieux situés : {total} · Visités : {visited} · Prévus : {planned}", "Luoghi sulla mappa: {total} · Visitati: {visited} · Previsti: {planned}"],
+  mapVisited:["Visitat", "Visitado", "Visited", "Visité", "Visitato"],
+  mapPlanned:["Planificat", "Planificado", "Planned", "Prévu", "Pianificato"],
+  mapApprox:["Posició aproximada", "Posición aproximada", "Approximate location", "Position approximative", "Posizione approssimativa"],
+  mapGoogle:["Veure a Google Maps", "Ver en Google Maps", "View in Google Maps", "Voir dans Google Maps", "Apri in Google Maps"],
+  mapLoading:["Preparant els llocs del viatge…", "Preparando los lugares del viaje…", "Loading trip places…", "Chargement des lieux du voyage…", "Caricamento dei luoghi del viaggio…"],
+  mapFailed:["No s’han pogut carregar els llocs. Comprova la connexió.", "No se han podido cargar los lugares. Comprueba la conexión.", "Could not load places. Check your connection.", "Impossible de charger les lieux. Vérifiez votre connexion.", "Impossibile caricare i luoghi. Verifica la connessione."],
+  mapGraphic:["Distribució aproximada dels llocs desats", "Distribución aproximada de los lugares guardados", "Approximate locations of saved places", "Position approximative des lieux enregistrés", "Posizione approssimativa dei luoghi salvati"],
+  mapStay:["Allotjament", "Alojamiento", "Accommodation", "Hébergement", "Alloggio"],
+  mapActivity:["Activitat", "Actividad", "Activity", "Activité", "Attività"],
   mapsCopy:["Mapa del viatge i per dies","Mapa del viaje y por días","Trip and daily maps","Carte du voyage et des jours","Mappa del viaggio e dei giorni"],
   pieces:["Peces del viatge","Detalles del viaje","Trip details","Détails du voyage","Dettagli del viaggio"],
   pastPieces:["El viatge","El viaje","The trip","Le voyage","Il viaggio"],
@@ -2929,8 +2947,8 @@ async function loadMemoryMapView(){
  try{
   const api=await loadTravelBookModule('trip-memory-map-ui.mjs');
   if(trip?.id!==id||session?.user?.id!==userId||visibleAppView()!=='memoryMapView')return;
-  await api.showMemoryMap({db,trip,userId,isCurrent:(t,u)=>trip?.id===t&&session?.user?.id===u&&visibleAppView()==='memoryMapView'});
- }catch(error){if(trip?.id===id&&session?.user?.id===userId&&visibleAppView()==='memoryMapView')$('memoryMapMessage').textContent=error?.message||'No s’ha pogut obrir el mapa';}
+  await api.showMemoryMap({db,trip,userId,text:dashboardText,locale:insightsLanguage,isCurrent:(t,u)=>trip?.id===t&&session?.user?.id===u&&visibleAppView()==='memoryMapView'});
+ }catch(error){if(trip?.id===id&&session?.user?.id===userId&&visibleAppView()==='memoryMapView')$('memoryMapMessage').textContent=dashboardText('mapFailed');}
 }
 let travelBookProposalState=null,travelBookBatchRunning=false,travelBookSaveQueue=Promise.resolve(),travelBookReturnView='photosView';
 const travelBookPendingEdits=new Map();

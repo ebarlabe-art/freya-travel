@@ -4,26 +4,29 @@ import {buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './tri
 let request=0,selected='all',data=null;
 const el=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function paint(){
+function paint(text,formatDay){
  if(!data)return;
  const day=el('memoryMapDay');
- day.innerHTML='<option value="all">Tot el viatge</option>'+data.days.map(d=>'<option value="'+esc(d)+'">'+esc(d==='sense-dia'?'Sense data':d)+'</option>').join('');
+ day.innerHTML='<option value="all">'+esc(text('mapAll'))+'</option>'+data.days.map(d=>'<option value="'+esc(d)+'">'+esc(formatDay(d))+'</option>').join('');
  if(selected!=='all'&&!data.days.includes(selected))selected='all';
  day.value=selected;
  const pts=memoryMapDay(data,selected);
- el('memoryMapCanvas').innerHTML=pts.length?memoryMapSvg(pts):'<p class="muted">No hi ha llocs amb coordenades registrades per a aquesta selecció.</p>';
- el('memoryMapMessage').textContent=data.points.length+' llocs situats · '+data.visited+' marcats com a fets · '+data.planned+' previstos';
+ el('memoryMapCanvas').innerHTML=pts.length?memoryMapSvg(pts,{description:text('mapGraphic'),visited:text('mapVisited'),planned:text('mapPlanned')}):'<p class="muted">'+esc(text('mapEmpty'))+'</p>';
+ el('memoryMapMessage').textContent=text('mapSummary').replace('{total}',data.points.length).replace('{visited}',data.visited).replace('{planned}',data.planned);
  el('memoryMapPlaces').innerHTML=pts.map((p,i)=>{
   const url=memoryMapSearchUrl(p);
-  return '<article class="panel"><div><strong>'+(i+1)+'. '+esc(p.name)+'</strong><p class="muted">'+esc(p.day||'Sense data')+' · '+esc(p.source)+' · '+(p.visited?'✓ Consta com a fet':'Planificat')+(p.approximate?' · Posició aproximada':'')+'</p></div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">📍 Veure a Google Maps</a>':'')+'</article>';
+  return '<article class="panel"><div><strong>'+(i+1)+'. '+esc(p.name)+'</strong><p class="muted">'+esc(formatDay(p.day))+' · '+esc(p.source)+' · '+(p.visited?'✓ '+esc(text('mapVisited')):esc(text('mapPlanned')))+(p.approximate?' · '+esc(text('mapApprox')):'')+'</p></div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">📍 '+esc(text('mapGoogle'))+'</a>':'')+'</article>';
  }).join('');
 }
-export async function showMemoryMap({db,trip,userId,isCurrent}){
+export async function showMemoryMap({db,trip,userId,isCurrent,text,locale}){
  if(!trip?.id||!userId)return;
  const id=trip.id,epoch=++request;
- el('memoryMapMessage').textContent='Preparant els llocs del viatge…';
+ const dateFormat=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'});
+ const formatDay=day=>!day||day==='sense-dia'?text('mapUndated'):dateFormat.format(new Date(day+'T00:00:00Z'));
+ data=null;
+ el('memoryMapMessage').textContent=text('mapLoading');
  el('memoryMapCanvas').innerHTML='';el('memoryMapPlaces').innerHTML='';
- el('memoryMapDay').onchange=e=>{selected=e.target.value;paint()};
+ el('memoryMapDay').onchange=e=>{selected=e.target.value;paint(text,formatDay)};
  try{
   const [manual,activities,stays]=await Promise.all([
    db.from('trip_itinerary_items').select('id,title,status,local_date,starts_at,approximate_start_time,time_zone,location_points,resolved_location,location_name,address,city,notes').eq('trip_id',id).limit(1000),
@@ -32,7 +35,7 @@ export async function showMemoryMap({db,trip,userId,isCurrent}){
   ]);
   if(epoch!==request||!isCurrent(id,userId))return;
   const error=manual.error||activities.error||stays.error;if(error)throw error;
-  data=buildMemoryMap({itinerary:manual.data,activities:activities.data,accommodations:stays.data,timeZone:trip.time_zone});
-  paint();
- }catch(error){if(epoch===request&&isCurrent(id,userId)){data=null;el('memoryMapMessage').textContent='No s’han pogut carregar els llocs. '+(error?.message||'Comprova la connexió.');}}
+  data=buildMemoryMap({itinerary:manual.data,activities:activities.data,accommodations:stays.data,timeZone:trip.time_zone,sourceLabels:{itinerary:text('itinerary'),activity:text('mapActivity'),stay:text('mapStay')}});
+  paint(text,formatDay);
+ }catch(error){if(epoch===request&&isCurrent(id,userId)){data=null;el('memoryMapMessage').textContent=text('mapFailed');}}
 }
