@@ -1,5 +1,18 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## C3 · Mapes del record, primera entrega v102 EN BRANCA (01/12/2026)
+
+**Abast focalitzat:** nou accés «Mapes del record» a Records dels viatges genèrics, amb mapa esquemàtic global i selector per dies; drecera de consulta des del Travel Book. S'usen únicament coordenades ja registrades a `trip_itinerary_items`, `trip_activities` i `trip_accommodations`. Es reutilitzen les validacions del mòdul existent `itinerary-place-points.mjs`, sense geocodificar, fer seguiment GPS, obrir nous serveis ni aplicar migracions.
+
+**Certesa i privacitat:** només es representen punts amb coordenades vàlides i relació geogràfica vigent. «Consta com a fet» requereix `status='completed'` en l'itinerari manual, `completed_at` en una activitat o `check_in_completed_at` en allotjament; les reserves i els viatges passats no es converteixen per defecte en visites confirmades. Posicions representatives i coordenades d'allotjament es mostren com aproximades. Ni les notes, ni el Diari privat, ni les dades personals s'envien a un servei cartogràfic. Els enllaços Google Maps (ja existents a Freya) són voluntaris i contenen només les coordenades del punt.
+
+**Límit explícit:** el gràfic és una distribució geogràfica de punts, no un mapa de carrers, una ruta real ni un track GPS. Encara no s'incrusta com a pàgina exportable del Travel Book ni es reconstrueixen trajectes reals. Aquestes millores queden per una següent intervenció dins de C3, si justifiquen l'esforç i el cost. Cap canvi a Railway ni al processament d'àlbums pendent.
+
+**Implementació:** branca `feat/c3-memory-maps-v102`, mòduls `domain/trip-memory-map.mjs` i `domain/trip-memory-map-ui.mjs`, shell existent i cache v102, proves focals `scripts/trip-memory-map.test.mjs`. PR/CI/publicació encara pendents.
+
+---
+
+
 ## C2.5 · Text del Diari autoritzat al Travel Book · PWA v101 EN BRANCA (30/11/2026)
 
 **Objectiu concret:** reutilitzar exclusivament els fragments publicats voluntàriament a `trip_photo_journal_captions` quan una fotografia de Fotos ha estat incorporada al Travel Book. La correspondència és `travel_book_assets.source_document_id_at_capture → travel_documents.id → trip_photo_journal_captions.photo_document_id`, acotada al viatge vigent i a fotos existents, sense consultar `trip_journal_entries`, `trip_journal_links`, gravacions, transcripcions privades ni fer noves migracions. RLS de v100 continua sent la frontera de lectura.

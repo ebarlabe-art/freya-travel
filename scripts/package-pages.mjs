@@ -14,6 +14,7 @@ const runtimeDomain=[
   'itinerary-visit-advice.mjs',
   'itinerary-quick-place.mjs',
   'itinerary-place-points.mjs',
+  'trip-memory-map.mjs','trip-memory-map-ui.mjs',
   'itinerary-place-points-ui.mjs',
   'place-resolution.mjs',
   'place-resolution-ui.mjs',

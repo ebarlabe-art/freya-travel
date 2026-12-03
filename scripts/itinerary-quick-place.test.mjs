@@ -60,8 +60,8 @@ test('v25: find-place opens direct picker, never the full editor; existing rows 
  assert.match(html,/data\?\(place\.coordinate_role==='representative_point'/);
  assert.match(packageScript,/'itinerary-quick-place\.mjs'/);
  assert.match(worker,/'\.\/domain\/itinerary-quick-place\.mjs'/);
- assert.match(worker,/freya-travel-release-6444-v101/);
- assert.match(html,/pwa-journal-travel-book-v101/);
+ assert.match(worker,/freya-travel-release-6444-v102/);
+ assert.match(html,/pwa-memory-maps-v102/);
 });
 
 test('v25: recognisable landmark is suggested and a single confirmation saves the existing row',async()=>{
