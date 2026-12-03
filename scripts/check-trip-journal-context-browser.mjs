@@ -31,10 +31,11 @@ try{
  });
  const page=await context.newPage();
  page.setDefaultTimeout(18000);
+ const now='2026-11-30T12:00:00Z';
+ await page.clock.setFixedTime(new Date(now));
  await page.goto(url);
  await page.locator('#loginCard').waitFor({state:'visible'});
  const user='c24-owner-fixture';
- const now='2026-11-30T12:00:00Z';
  const tripRow={id:'c24-trip-fixture',name:'Viatge de prova C2.4',time_zone:'Europe/Madrid',
   start_date:'2026-11-29',end_date:'2026-12-01',is_owner:true};
  await page.evaluate(({user,tripRow,now})=>{
