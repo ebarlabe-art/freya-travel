@@ -783,6 +783,19 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #sharedExpensesView button{min-height:44px}
 @media(max-width:620px){.shared-expense-inline{grid-template-columns:1fr}.shared-expense-participant{grid-template-columns:minmax(0,1fr) 100px}}
 </style>
+<style>
+#memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
+#memoryMapNotice:empty {display:none}
+#memoryMapCanvas .memory-atlas {height:clamp(290px,52vh,520px);border-radius:16px;isolation:isolate}
+#memoryMapCanvas .memory-pin {background:white;border:2px solid #fff;border-radius:50%;color:white;text-align:center;font:bold 14px/30px system-ui;box-shadow:0 1px 5px #0007}
+#memoryMapCanvas .memory-pin.planned {background:#6750a4}
+#memoryMapCanvas .memory-pin.visited {background:#276749}
+#memoryMapCanvas .memory-pin.mixed {background:linear-gradient(90deg,#276749 50%,#6750a4 50%)}
+#memoryMapCanvas .memory-pin.approx {border-color:#dca329}
+#memoryMapCanvas .leaflet-popup-content button,#memoryMapPlaces .memory-name {background:transparent;color:inherit;text-align:start;padding:.4rem 0;font:inherit;width:auto;border:0}
+#memoryMapPlaces .memory-name {font-weight:bold;text-decoration:underline}
+#memoryMapPlaces article:focus {outline:3px solid #6750a4}
+</style>
 </head>
 <body>
 <main class="shell">
@@ -1843,9 +1856,12 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <p id="memoryMapMessage" role="status" aria-live="polite"></p>
         <label for="memoryMapDay" data-trip-text="mapFilter">Veure el mapa de</label>
         <select id="memoryMapDay" style="width:100%;padding:12px;border:1px solid #cac4d0;border-radius:12px;background:white;margin:8px 0 16px"><option value="all" data-trip-text="mapAll">Tot el viatge</option></select>
+        <label for="memoryMapMode" data-trip-text="mapType">Vista</label>
+        <select id="memoryMapMode"><option value="atlas" data-trip-text="mapAtlas">Cartogràfic</option><option value="sketch" data-trip-text="mapSketch">Esquemàtic</option></select>
+        <p id="memoryMapNotice" role="status"></p>
         <div id="memoryMapCanvas"></div>
         <div id="memoryMapPlaces" class="stack"></div>
-        <p class="muted" data-trip-text="mapLegend">Esquema de punts geogràfics, no un mapa de carrers ni un recorregut GPS. Verd: lloc marcat com a fet; lila: previst; contorn daurat: ubicació aproximada. No es rastreja la teva posició.</p>
+        <p class="muted" data-trip-text="mapLegend">Verd: visitat · Lila: previst · Contorn daurat: ubicació aproximada.</p>
       </section>
     </div>
     <div id="journalView" class="hidden">
@@ -2760,7 +2776,12 @@ const tripDashboardCopy={
   mapIntro:["Llocs de l’itinerari, les activitats i els allotjaments amb coordenades registrades. Les visites fetes només es marquen quan consten com a completades.", "Lugares del itinerario, actividades y alojamientos con coordenadas registradas. Las visitas aparecen como realizadas cuando constan como completadas.", "Places from your itinerary, activities and stays with saved coordinates. Visits appear as visited when marked complete.", "Lieux de l’itinéraire, des activités et des hébergements dont les coordonnées sont enregistrées. Les visites apparaissent comme effectuées une fois marquées comme terminées.", "Luoghi dell’itinerario, attività e alloggi con coordinate salvate. Le visite risultano effettuate quando sono contrassegnate come completate."],
   mapFilter:["Veure el mapa de", "Ver el mapa de", "Show map for", "Afficher la carte de", "Mostra la mappa di"],
   mapAll:["Tot el viatge", "Todo el viaje", "Whole trip", "Tout le voyage", "Tutto il viaggio"],
-  mapLegend:["Esquema de punts geogràfics, no un mapa de carrers ni un recorregut GPS. Verd: lloc marcat com a fet; lila: previst; contorn daurat: ubicació aproximada. No es rastreja la teva posició.", "Esquema sin calles ni rutas GPS. Verde: visitado. Lila: previsto. Borde dorado: ubicación aproximada. Tu posición no se rastrea.", "Schematic map without streets or GPS routes. Green means visited, purple means planned and a gold outline marks an approximate location. Your position is not tracked.", "Carte schématique sans rues ni trajets GPS. Vert : visité. Violet : prévu. Contour doré : lieu approximatif. Votre position n’est pas suivie.", "Mappa schematica senza strade né percorsi GPS. Verde: visitato. Viola: previsto. Bordo dorato: posizione approssimativa. La tua posizione non viene tracciata."],
+  mapType:["Vista", "Vista", "View", "Vue", "Vista"],
+  mapAtlas:["Cartogràfic", "Cartográfico", "Map", "Carte", "Cartografica"],
+  mapSketch:["Esquemàtic", "Esquemático", "Schematic", "Schéma", "Schematica"],
+  mapUnavailable:["El fons cartogràfic no està disponible. Mostrem l’esquema.", "El mapa base no está disponible. Se muestra el esquema.", "The basemap is unavailable. Showing the schematic.", "Le fond de carte est indisponible. Le schéma est affiché.", "La mappa di base non è disponibile. È visualizzato lo schema."],
+  mapLegend:["Verd: visitat · Lila: previst · Contorn daurat: ubicació aproximada.", "Verde: visitado · Lila: previsto · Borde dorado: ubicación aproximada.", "Green: visited · Purple: planned · Gold outline: approximate location.", "Vert : visité · Violet : prévu · Contour doré : lieu approximatif.", "Verde: visitato · Viola: previsto · Bordo dorato: posizione approssimativa."],
+
   mapOpen:["🗺️ Consulta el mapa del record", "🗺️ Consulta el mapa de recuerdos", "🗺️ View the memory map", "🗺️ Voir la carte des souvenirs", "🗺️ Consulta la mappa dei ricordi"],
   mapUndated:["Sense data", "Sin fecha", "No date", "Sans date", "Senza data"],
   mapEmpty:["No hi ha llocs amb coordenades registrades per a aquesta selecció.", "No hay lugares con coordenadas guardadas para esta selección.", "No places with saved coordinates for this selection.", "Aucun lieu avec des coordonnées enregistrées pour cette sélection.", "Nessun luogo con coordinate salvate per questa selezione."],
@@ -2914,7 +2935,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v102';
+const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v103';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';

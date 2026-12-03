@@ -32,3 +32,5 @@ Thumbs.db
 # Supabase local metadata
 supabase/.branches/
 supabase/snippets/
+
+/public/vendor/leaflet/
