@@ -122,6 +122,22 @@ jobs:
       - name: Download and verify browser
         timeout-minutes: 5
         run: bash scripts/ci-browser-install.sh browser "${{ matrix.engine }}"
+      - name: Travel Book direct PDF against PR #295 in WebKit
+        if: matrix.engine == 'webkit'
+        timeout-minutes: 5
+        env:
+          TRAVEL_BOOK_ENGINE: webkit
+          VITE_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_validation_fixture
+        run: |
+          baseline=f209e42707b30c21e9b11e411682c08fcf81ac9b
+          git fetch --no-tags --depth=1 origin "$baseline"
+          baseline_dir="$RUNNER_TEMP/travel-book-pdf-base"
+          mkdir -p "$baseline_dir"
+          git archive "$baseline" -- . ':!node_modules' | tar -x -C "$baseline_dir"
+          npm --prefix "$baseline_dir" ci --no-audit --no-fund --fetch-retries=1 --fetch-timeout=30000
+          npm --prefix "$baseline_dir" run build
+          PDF_BASELINE_DIST="$baseline_dir/dist" node scripts/check-travel-book-pdf-browser.mjs
       - name: Encrypted offline documents after browser restart
         timeout-minutes: 3
         run: OFFLINE_DOC_ENGINE=${{ matrix.engine }} node scripts/check-offline-documents-browser.mjs

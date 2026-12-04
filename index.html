@@ -3576,9 +3576,10 @@ async function prepareTravelBookPrintPages(dialog){
  if(uniform){const printSize=document.createElement('style');printSize.id='travelBookPrintPageSize';printSize.textContent='@media print{@page{size:A4 '+formats[0]+';margin:0}}';document.head.append(printSize)}
  try{await Promise.all([...root.querySelectorAll('img')].map(img=>img.decode()))}catch{root.remove();throw Error('No s’ha pogut preparar alguna fotografia per imprimir. Torna-ho a provar.')}
  if(!current())return;
- dialog.innerHTML='<h2 id="travelBookPrintTitle">'+dashboardText('pdfPrint')+'</h2><p role="status"></p><button type="button" id="travelBookPrintNow">'+dashboardText('pdfPrint')+'</button> <button type="button" id="travelBookPdfClose" class="secondary">'+dashboardText('pdfClose')+'</button>';
+ dialog.setAttribute('aria-labelledby','travelBookPrintReadyTitle');
+ dialog.innerHTML='<h2 id="travelBookPrintReadyTitle">'+dashboardText('pdfPrint')+'</h2><p role="status"></p><button type="button" id="travelBookPrintNow">'+dashboardText('pdfPrint')+'</button> <button type="button" id="travelBookPrintReadyClose" class="secondary">'+dashboardText('pdfClose')+'</button>';
  const status=dialog.querySelector('[role="status"]');
- $('travelBookPdfClose').onclick=closeTravelBookPrint;
+ $('travelBookPrintReadyClose').onclick=closeTravelBookPrint;
  $('travelBookPrintNow').onclick=()=>{
   if(state!==travelBookProposalState||!travelBookEditScope(state)){closeTravelBookPrint();return}
   document.body.classList.add('travel-book-printing');
