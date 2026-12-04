@@ -2943,7 +2943,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v103';
+const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v104';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -2988,6 +2988,7 @@ function loadTravelBookModule(file){
   if(!entry.promise){
     // Keep the complete runtime graph in domain/, outside Vite's HTML asset rewriting.
     const url=new URL('./domain/'+file,document.baseURI);
+    if(file==='trip-memory-map-ui.mjs')url.searchParams.set('v',FREYA_FRONTEND_RELEASE);
     if(entry.attempt)url.searchParams.set('retry',String(entry.attempt));
     entry.attempt++;
     entry.promise=import(/* @vite-ignore */ url.href).then(api=>{entry.api=api;return api}).catch(error=>{entry.promise=null;throw error});

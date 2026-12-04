@@ -1,5 +1,5 @@
 
-import {groupMapPlaces,plannedMapLegs,buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs';
+import {groupMapPlaces,plannedMapLegs,buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs?v=104';
 // C3 view, read-only and scoped to the currently selected trip/account.
 let request=0,selected='all',data=null;
 const el=id=>document.getElementById(id);
@@ -45,7 +45,7 @@ async function drawAtlas(points,text,active){
   frame.className='memory-atlas';
   frame.setAttribute('aria-label',text('mapAtlas'));
   canvas.replaceChildren(frame);
-  map=L.map(frame,{scrollWheelZoom:false,zoomControl:false});
+  map=L.map(frame,{preferCanvas:true,scrollWheelZoom:false,zoomControl:false});
   L.control.zoom({zoomInText:'+',zoomOutText:'−',zoomInTitle:'+',zoomOutTitle:'−'}).addTo(map);
   map.attributionControl.setPrefix(false);
   const bounds=[];
@@ -95,7 +95,7 @@ function renderRouteControls(L,points,text,current){
   }
   label.append(select,status);root.append(label,document.createElement('br'));
   const saved=remembered.get(key);
-  const direct=L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:'#6750a4',weight:3,dashArray:'6 7',interactive:false}).addTo(map);
+  const direct=L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:'#6750a4',weight:5,opacity:1,dashArray:'8 7',interactive:false}).addTo(map);
   let layer,revision=0;
   let mode=saved?.mode;
   if(!mode){
@@ -117,7 +117,7 @@ function renderRouteControls(L,points,text,current){
     }})).data?.route?.geometry;
     if(!current()||token!==revision)return;
     if(!Array.isArray(lines)||!lines.length)throw Error();
-    layer=L.polyline(lines.map(line=>line.map(([lon,lat])=>[lat,lon])),{color:'#6750a4',weight:4,interactive:false}).addTo(map);
+    layer=L.polyline(lines.map(line=>line.map(([lon,lat])=>[lat,lon])),{color:'#6750a4',weight:6,opacity:1,interactive:false}).addTo(map);
     direct.remove();
     map.attributionControl.addAttribution('Geoapify');
     remembered.set(key,{mode,lines});status.textContent='';

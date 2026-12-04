@@ -47,11 +47,16 @@ export function memoryMapSvg(points,{description='Distribució aproximada dels l
  const spanX=Math.max((maxX-minX)*1.12,0.008),spanY=Math.max((maxY-minY)*1.12,0.008);
  const midX=(minX+maxX)/2,midY=(minY+maxY)/2,ppu=Math.min((width-2*pad)/spanX,(height-2*pad)/spanY);
  const x=lon=>(width/2+(lon*scaleLon-midX)*ppu).toFixed(2),y=lat=>(height/2-(lat-midY)*ppu).toFixed(2);
- const grid=[1,2,3,4].map(i=>'<line x1="'+(i*width/5)+'" y1="0" x2="'+(i*width/5)+'" y2="'+height+'" stroke="#e5ddf0"/><line x1="0" y1="'+(i*height/5)+'" x2="'+width+'" y2="'+(i*height/5)+'" stroke="#e5ddf0"/>').join('');
+ // The border and compass sit in the margins like ink on a travel postcard.
+ const paper='<rect width="720" height="440" rx="20" fill="#fff6e6"/><rect x="10" y="10" width="700" height="420" rx="14" fill="none" stroke="#cfad88" stroke-width="2" stroke-dasharray="6 6"/>';
+ const compass='<g transform="translate(665 62)" aria-hidden="true"><circle r="24" fill="#fffaf0" stroke="#b99570" stroke-width="2"/><polygon points="0,-23 6,3 0,0 -6,-3" fill="#805479"/><polygon points="0,23 -6,-3 0,0 6,3" fill="#d0aa86"/><text y="-30" text-anchor="middle" fill="#694f5e" font-size="16">N</text></g>';
+ const hills='<g transform="translate(24 368)" aria-hidden="true"><circle cx="45" cy="12" r="10" fill="#edb780"/><polygon points="0,40 22,10 48,40" fill="#a5bba6"/><polygon points="20,40 48,18 73,40" fill="#76998b"/><polygon points="15,20 22,10 30,21 23,18" fill="#fffaf0"/></g>';
  const legs=showRoute?plannedMapLegs(points).map(({from,to})=>{
   const a=Number(x(from.lon)),b=Number(y(from.lat)),c=Number(x(to.lon)),d=Number(y(to.lat));
   const angle=Math.atan2(d-b,c-a)*180/Math.PI;
-  return '<g stroke="#6750a4" stroke-width="3" fill="none"><line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'"/><path transform="translate('+((a+c)/2)+' '+((b+d)/2)+') rotate('+angle+')" d="M -7 -5 L 0 0 L -7 5"/></g>';
+  const segment='<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'"/>';
+  return '<g stroke-linecap="round" fill="none"><g stroke="#fffaf0" stroke-width="12">'+segment+'</g><g stroke="#76508d" stroke-width="7">'+segment+'</g><path stroke="#fff6e6" stroke-width="3.5" stroke-linejoin="round" transform="translate('+((a+c)/2)+' '+((b+d)/2)+') rotate('+angle+')" d="M -5 -4 L 0 0 L -5 4"/></g>';
+
  }).join(''):'';
  const labels=groupMapPlaces(points).map(({point,names})=>{
   const px=Number(x(point.lon)),py=Number(y(point.lat));
@@ -59,6 +64,12 @@ export function memoryMapSvg(points,{description='Distribució aproximada dels l
   const rows=[...names].map((name,i)=>'<tspan x="'+(px+(left?-20:20))+'" dy="'+(i?23:0)+'">'+escapeText(name)+'</tspan>').join('');
   return '<text y="'+py+'" text-anchor="'+(left?'end':'start')+'" font-size="21" font-weight="600" stroke="white" stroke-width="5" paint-order="stroke" fill="#36294b">'+rows+'</text>';
  }).join('');
- const dots=points.map((p,i)=>'<g><title>'+escapeText((i+1)+'. '+p.name+' · '+(p.visited?visited:planned))+'</title><circle cx="'+x(p.lon)+'" cy="'+y(p.lat)+'" r="15" fill="'+(p.visited?'#276749':'#6750a4')+'" stroke="'+(p.approximate?'#dca329':'#fff')+'" stroke-width="3"/><text x="'+x(p.lon)+'" y="'+y(p.lat)+'" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="12" font-weight="700">'+(i+1)+'</text></g>').join('');
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+escapeText(description)+'" style="width:100%;height:auto;display:block;background:#f8f6fc;border:1px solid #e7e0ec;border-radius:20px"><rect width="'+width+'" height="'+height+'" fill="#f8f6fc"/>'+grid+legs+'<text x="'+(width-26)+'" y="29" text-anchor="middle" fill="#625b71" font-size="18">N ↑</text>'+dots+labels+'</svg>';
+ const dots=groupMapPlaces(points).map(({point,indices})=>{
+  const numbers=indices.map(i=>i+1).join('·');
+  const label=indices.map(i=>(i+1)+'. '+points[i].name+' · '+(points[i].visited?visited:planned)).join(' / ');
+  const fill=indices.every(i=>points[i].visited)?'#276749':'#6750a4';
+  const rx=Math.max(15,Math.min(33,numbers.length*5));
+  return '<g transform="translate('+x(point.lon)+' '+y(point.lat)+')"><title>'+escapeText(label)+'</title><ellipse rx="'+rx+'" ry="15" fill="'+fill+'" stroke="'+(point.approximate?'#dca329':'#fff')+'" stroke-width="3"/><text text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="13" font-weight="700">'+(numbers.length>6?'×'+indices.length:numbers)+'</text></g>';
+ }).join('');
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+escapeText(description)+'" style="width:100%;height:auto;display:block;border-radius:20px">'+paper+hills+compass+legs+dots+labels+'</svg>';
 }
