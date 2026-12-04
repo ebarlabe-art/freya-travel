@@ -1,5 +1,19 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## C1 · Travel Book v108, exportació directa a PDF EN BRANCA (04/12/2026)
+
+La branca `fix/travel-book-v108-pdf-resilience` parteix de `f209e427`, fusió de la PR #295 a `main`. El diàleg permet iniciar el PDF directe sense preparar l’àlbum sencer per imprimir. «Imprimeix» prepara a part les pàgines per a la impressió nativa i el segon toc obre el diàleg del sistema.
+
+El PDF directe carrega i descodifica les fotos d’una sola pàgina cada vegada, amb un límit de 15 segons per fotografia que inclou la lectura del cos HTTP i la descodificació. Una fallada atura les altres descàrregues de la pàgina. Cancel·lar o tancar atura l’intent i les descàrregues actives. El reintent inicia un PDF nou des de la primera pàgina. Si una URL signada ha caducat, reobrir l’àlbum permet tornar-la a obtenir pel flux existent. El fitxer només s’ofereix quan totes les pàgines s’han renderitzat. Es retiren el DOM temporal i el llenç de cada pàgina en acabar la feina. El mòdul PDF porta una clau de versió pròpia per a la memòria cau de la v108.
+
+**Verificació focal amb Chromium a 390 px i fotos sintètiques.** Una connexió amb retard permet completar el PDF i el límit tanca un cos HTTP bloquejat. Un 404 tardà avorta la descàrrega simultània i impedeix oferir un PDF parcial. «Cancel·la», «Tanca» i Escape tanquen la connexió activa. El reintent al mateix diàleg genera les tres pàgines. L’àlbum llarg genera 25 pàgines amb 48 descàrregues totals, un màxim de dues en paral·lel per a aquest àlbum i allibera el marc de renderització. La regressió compara amb #295 els JPEG incrustats i les pàgines rasteritzades de portada i tres plantilles en orientacions mixtes. Les dimensions coincideixen, amb diferències de fins a un nivell RGB (1/255) en menys del 0,01 % de píxels de cada imatge. També comprova l’activació de la impressió nativa. Build de Pages i paritat `index.html` / `404.html` verificats.
+
+**Reproducció.** Executa `scripts/check-travel-book-pdf-browser.mjs` amb `PAGES_DIST` apuntant al paquet actual, `PDF_BASELINE_DIST` al paquet de `f209e427`, `PLAYWRIGHT_MODULE` a Playwright i `pdfimages` i `pdftoppm` disponibles. `CHROME_PATH` permet indicar un Chromium instal·lat.
+
+**Relleu.** PR independent en esborrany. El canvi i aquesta entrada són a la branca de la PR. La validació física a Safari/iPhone queda pendent i la xarxa de l’entorn ha bloquejat la descàrrega de WebKit amb HTTP 403. El següent pas és revisar la PR i decidir la validació física abans d’autoritzar cap fusió o desplegament.
+
+---
+
 ## C3 · Mapes del record, primera entrega v102 EN BRANCA (01/12/2026)
 
 **Abast focalitzat:** nou accés «Mapes del record» a Records dels viatges genèrics, amb mapa esquemàtic global i selector per dies; drecera de consulta des del Travel Book. S'usen únicament coordenades ja registrades a `trip_itinerary_items`, `trip_activities` i `trip_accommodations`. Es reutilitzen les validacions del mòdul existent `itinerary-place-points.mjs`, sense geocodificar, fer seguiment GPS, obrir nous serveis ni aplicar migracions.
