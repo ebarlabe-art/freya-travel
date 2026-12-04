@@ -1,5 +1,5 @@
 import {destinationContext} from './provider.mjs';
-import {savedActivityPoints,validPointPlace} from '../../../domain/itinerary-place-points.mjs';
+import {activityGeographicPoints,savedActivityPoints,validPointPlace} from '../../../domain/itinerary-place-points.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ref=r=>r&&['manual','activity'].includes(r.type)&&uuid.test(r.id)&&typeof r.updated_at==='string';
 const draftRef=r=>r&&Object.keys(r).length===1&&r.draft&&typeof r.draft==='object'&&!Array.isArray(r.draft)&&
@@ -19,7 +19,8 @@ export function createRouteHandler({authenticate,readTrip,readItem,readStops,pro
    const internal=input?.kind==='internal',draft=input?.kind==='draft';
    const departure=input?.kind==='departure';
    const useCoordinates=departure&&coordinateOrigin(input.origin);
-   const endpoint=r=>ref(r)||(draft&&draftRef(r));
+   const memory=input?.kind==='memory';
+   const endpoint=r=>memory?(r&&['manual','activity','stay'].includes(r.type)&&uuid.test(r.id)&&typeof r.updated_at==='string'&&Number.isFinite(r.lat)&&Number.isFinite(r.lon)):ref(r)||(draft&&draftRef(r));
    if(!uuid.test(input?.trip_id)||!['walk','drive','transit'].includes(input.mode)||
       (internal?(!ref(input.item)||!Number.isInteger(input.from_index)||input.from_index<0||input.from_index>=11||input.to_index!==input.from_index+1):
        ((!useCoordinates&&!endpoint(input.origin))||!endpoint(input.destination))))return reply({error:'invalid_request'},400);
@@ -30,7 +31,7 @@ export function createRouteHandler({authenticate,readTrip,readItem,readStops,pro
    const [a,b,stops]=await Promise.all([
     useCoordinates?null:read(originRef),
     internal?null:read(input.destination),
-    internal?[]:readStops(auth,input.trip_id)
+    internal||memory?[]:readStops(auth,input.trip_id)
    ]);
    if((!useCoordinates&&!a)||(!internal&&!b)||[a,b].filter(Boolean).some(r=>r.trip_id!==input.trip_id||r.status==='cancelled'||r.reservation_status==='cancelled'||['transport','transport_activity'].includes(r.activity_type)))return reply({error:'unavailable'},403);
    const stale=(row,record)=>!draftRef(record)&&row.updated_at!==record.updated_at;
@@ -43,7 +44,15 @@ export function createRouteHandler({authenticate,readTrip,readItem,readStops,pro
    if(!budgets.has(user)&&budgets.size>=1000)return reply({error:'rate_limited'},429);
    budgets.set(user,{minute,used:used+1});
    let origin,destination;
-   if(internal){
+   if(memory){
+    const locate=(row,r)=>{
+     const matches=r.type==='stay'?row.latitude===r.lat&&row.longitude===r.lon:
+      activityGeographicPoints(row).some(p=>p.status!=='pending'&&validPointPlace(p.place)&&p.place.latitude===r.lat&&p.place.longitude===r.lon);
+     return matches?{point:{id:r.id,lat:r.lat,lon:r.lon,label:''}}:{error:'missing_place'};
+    };
+    origin=locate(a,input.origin);
+    destination=locate(b,input.destination);
+   }else if(internal){
     const points=savedActivityPoints(a);
     const makeEndpoint=index=>{
      const p=points?.[index]?.place;
@@ -64,7 +73,7 @@ export function createRouteHandler({authenticate,readTrip,readItem,readStops,pro
    }
    const safe=result=>result.point?{label:result.point.label,...(result.point.approximate?{approximate:true}:{})}:result;
    if(!origin.point||!destination.point)return reply({status:'insufficient',origin:safe(origin),destination:safe(destination)});
-   const route=await provider.route(origin.point,destination.point,input.mode,{cache:!useCoordinates});
+   const route=await provider.route(origin.point,destination.point,input.mode,{cache:!useCoordinates,...(memory?{geometry:true}:{})});
    if(origin.point.approximate||destination.point.approximate)route.quality=(route.quality||'Ruta calculada.')+' El punt de la població és aproximat: comprova el punt d’arribada abans de sortir.';
    return reply({status:'ready',origin:safe(origin),destination:safe(destination),route});
   }catch(e){
