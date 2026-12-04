@@ -2931,6 +2931,24 @@ const tripDashboardCopy={
   offlineStored:["Còpia local desada","Copia local guardada","Local copy saved","Copie locale enregistrée","Copia locale salvata"],
   offlineKeepHint:["La protecció és una preferència de Freya. El dispositiu pot buidar el seu emmagatzematge.","La protección es una preferencia de Freya. El dispositivo puede vaciar su almacenamiento.","Protection is a Freya preference. The device can clear its storage.","La protection est une préférence Freya. L’appareil peut vider son espace de stockage.","La protezione è una preferenza di Freya. Il dispositivo può svuotare la memoria."],
   offlineDocumentsReadError:["No s’han pogut consultar els documents del viatge.","No se han podido consultar los documentos del viaje.","The trip documents could not be loaded.","Impossible de consulter les documents du voyage.","Impossibile consultare i documenti del viaggio."],
+  pdfTitle:["Desa l’àlbum en PDF","Guarda el álbum en PDF","Save the album as PDF","Enregistrer l’album en PDF","Salva l’album in PDF"],
+  pdfMake:["Crea el fitxer PDF","Crea el archivo PDF","Create PDF","Créer le PDF","Crea il PDF"],
+  pdfCancel:["Cancel·la","Cancelar","Cancel","Annuler","Annulla"],
+  pdfClose:["Tanca","Cerrar","Close","Fermer","Chiudi"],
+  pdfPrint:["Imprimeix","Imprimir","Print","Imprimer","Stampa"],
+  pdfDownload:["Descarrega el PDF","Descargar el PDF","Download PDF","Télécharger le PDF","Scarica il PDF"],
+  pdfShare:["Comparteix o desa a Fitxers","Compartir o guardar en Archivos","Share or save to Files","Partager ou enregistrer dans Fichiers","Condividi o salva in File"],
+  pdfStarting:["Creant el fitxer PDF…","Creando el archivo PDF…","Creating the PDF…","Création du PDF…","Creazione del PDF…"],
+  pdfProgress:["Preparant pàgina {page} de {total}…","Preparando página {page} de {total}…","Preparing page {page} of {total}…","Préparation de la page {page} sur {total}…","Preparazione della pagina {page} di {total}…"],
+  pdfReady:["El PDF ja està preparat.","El PDF está listo.","Your PDF is ready.","Le PDF est prêt.","Il PDF è pronto."],
+  pdfFailed:["No s’ha pogut crear el PDF.","No se ha podido crear el PDF.","The PDF could not be created.","Impossible de créer le PDF.","Impossibile creare il PDF."],
+  pdfCancelled:["S’ha cancel·lat l’exportació.","Exportación cancelada.","Export cancelled.","Exportation annulée.","Esportazione annullata."],
+  pdfRetry:["Torna-ho a provar","Volver a intentar","Try again","Réessayer","Riprova"],
+  pdfChanged:["L’àlbum ha canviat. Torna a exportar-lo.","El álbum ha cambiado. Vuelve a exportarlo.","The album changed. Export it again.","L’album a changé. Exportez-le à nouveau.","L’album è cambiato. Esportalo di nuovo."],
+  photoTimeout:["Una fotografia triga massa a carregar. Comprova la connexió.","Una fotografía tarda demasiado en cargar. Comprueba la conexión.","A photo took too long to load. Check your connection.","Une photo a mis trop de temps à charger. Vérifiez la connexion.","Una foto ha impiegato troppo tempo a caricarsi. Controlla la connessione."],
+  photoUnavailable:["No s’ha pogut carregar una fotografia. Si el problema continua, torna a obrir l’àlbum.","No se ha podido cargar una foto. Si el problema continúa, vuelve a abrir el álbum.","A photo could not be loaded. Reopen the album if the problem persists.","Impossible de charger une photo. Rouvrez l’album si le problème persiste.","Impossibile caricare una foto. Riapri l’album se il problema persiste."],
+  pdfShareFailed:["Pots desar el fitxer amb «Descarrega el PDF».","Puedes guardar el archivo con «Descargar el PDF».","You can save the file with Download PDF.","Vous pouvez enregistrer le fichier avec « Télécharger le PDF ».","Puoi salvare il file con «Scarica il PDF»."],
+  pdfPrintUnavailable:["La impressió no està disponible. Torna al diàleg del PDF per crear el fitxer.","La impresión no está disponible. Vuelve al diálogo del PDF para crear el archivo.","Printing is unavailable. Return to the PDF dialog to create the file.","L’impression est indisponible. Revenez au dialogue PDF pour créer le fichier.","Stampa non disponibile. Torna alla finestra PDF per creare il file."],
   unitUnpriced:["component sense preu|components sense preu","componente sin precio|componentes sin precio","unpriced item|unpriced items","élément sans prix|éléments sans prix","voce senza prezzo|voci senza prezzo"]
 };
 const dashboardLanguageIndex=['ca','es','en','fr','it'].indexOf(insightsLanguage);
@@ -2999,6 +3017,7 @@ function loadTravelBookModule(file){
     // Keep the complete runtime graph in domain/, outside Vite's HTML asset rewriting.
     const url=new URL('./domain/'+file,document.baseURI);
     if(file==='trip-memory-map-ui.mjs')url.searchParams.set('v',FREYA_FRONTEND_RELEASE);
+    if(file==='travel-book-pdf.mjs')url.searchParams.set('v','108-resilience');
     if(entry.attempt)url.searchParams.set('retry',String(entry.attempt));
     entry.attempt++;
     entry.promise=import(/* @vite-ignore */ url.href).then(api=>{entry.api=api;return api}).catch(error=>{entry.promise=null;throw error});
@@ -3357,11 +3376,11 @@ function travelBookEditorialSlots(style,count,format){
  if(style==='narrative')return ({2:[[0,0,7,12],[7,0,5,12]],3:[[0,0,7,12],[7,0,5,6],[7,6,5,6]],4:[[0,0,6,12],[6,0,6,4],[6,4,6,4],[6,8,6,4]],5:[[0,0,7,7],[7,0,5,7],[0,7,4,5],[4,7,4,5],[8,7,4,5]],6:[[0,0,6,8],[6,0,6,8],[0,8,3,4],[3,8,3,4],[6,8,3,4],[9,8,3,4]]})[count];
  return ({2:[[0,0,7,12],[7,1,5,10]],3:[[0,0,7,7],[7,0,5,12],[0,7,7,5]],4:[[0,0,7,7],[7,0,5,5],[0,7,7,5],[7,5,5,7]],5:[[0,0,7,7],[7,0,5,4],[7,4,5,4],[7,8,5,4],[0,7,7,5]],6:[[0,0,5,7],[5,0,4,5],[9,0,3,6],[0,7,5,5],[5,5,4,7],[9,6,3,6]]})[count];
 }
-function fitTravelBookCrop(photo){
- const frame=photo.querySelector('.tb-crop-window'),img=photo.querySelector('img');if(!frame||!img?.naturalWidth)return;
+function fitTravelBookCrop(photo,decoded){
+ const frame=photo.querySelector('.tb-crop-window'),img=photo.querySelector('img'),image=decoded||img;if(!frame||!image?.naturalWidth)return;
  const crop=JSON.parse(frame.dataset.crop),pad=getComputedStyle(photo).paddingLeft,margin=parseFloat(pad)||0;
  const w=photo.clientWidth-2*margin,h=photo.clientHeight-2*margin;
- const ratio=img.naturalWidth*crop.width/(img.naturalHeight*crop.height),fw=Math.min(w,h*ratio),fh=fw/ratio;
+ const ratio=image.naturalWidth*crop.width/(image.naturalHeight*crop.height),fw=Math.min(w,h*ratio),fh=fw/ratio;
  frame.style.cssText='width:'+fw+'px;height:'+fh+'px;left:'+((photo.clientWidth-fw)/2)+'px;top:'+((photo.clientHeight-fh)/2)+'px';
  img.style.cssText='width:'+(100/crop.width)+'%;height:'+(100/crop.height)+'%;left:'+(-100*crop.x/crop.width)+'%;top:'+(-100*crop.y/crop.height)+'%';
 }
@@ -3413,14 +3432,17 @@ function travelBookTemplateChoices(page,sectionIndex,pageIndex){
  }).join('')}<small id="${hint}" class="travel-book-template-hint">${esc(reason||'Vista orientativa. Es conserven totes les fotos, els textos i els ajustos desats.')}</small></div>`;
 }
 // Print the existing visible renderer; never rebuild or write composition documents.
+let travelBookPdfAttempt;
 function closeTravelBookPrint(){
+ travelBookPdfAttempt?.abort();
+ travelBookPdfAttempt=null;
  const download=$('travelBookPdfFile');
  if(download?.href.startsWith('blob:'))URL.revokeObjectURL(download.href);
  $('travelBookPrintDialog')?.remove();$('travelBookPrintPages')?.remove();$('travelBookPrintPageSize')?.remove();
  document.body.classList.remove('travel-book-printing');
  $('travelBookExport')?.focus({preventScroll:true});
 }
-function travelBookPrintClone(source){
+function travelBookPrintClone(source,photos){
  const clone=source.cloneNode(true),originals=[source,...source.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
  originals.forEach((original,i)=>{
   const copy=copies[i],style=getComputedStyle(original);
@@ -3432,13 +3454,13 @@ function travelBookPrintClone(source){
   copy.style.setProperty('page','inherit');copy.style.setProperty('break-inside','avoid');
   copy.style.setProperty('break-before','auto');copy.style.setProperty('break-after','auto');
   copy.style.setProperty('print-color-adjust','exact');copy.style.setProperty('-webkit-print-color-adjust','exact');
-  if(original.tagName==='IMG'){copy.src=original.currentSrc||original.src;copy.removeAttribute('srcset');copy.loading='eager'}
+  if(original.tagName==='IMG'){copy.src=photos?.get(original).src||original.currentSrc||original.src;copy.removeAttribute('srcset');copy.loading='eager'}
  });
  // Editor prompts are not album text. Their layout space is retained.
  clone.querySelectorAll('.travel-book-edit-placeholder,.travel-book-photo-overlay:empty,.travel-book-page-label,.travel-book-cover-copy small').forEach(el=>el.style.visibility='hidden');
  return clone;
 }
-async function prepareTravelBookPrint(){
+async function prepareTravelBookNativePrint(){
  closeTravelBookPrint();
  const dialog=document.createElement('dialog');dialog.id='travelBookPrintDialog';
  dialog.setAttribute('aria-labelledby','travelBookPrintTitle');
@@ -3461,45 +3483,37 @@ async function prepareTravelBookPrint(){
   throw error;
  }finally{clearTimeout(timer)}
 }
-async function prepareTravelBookPrintPages(dialog){
- const current=()=>dialog.isConnected&&!dialog.dataset.failed;
+function travelBookExportValidation(message){
+ return Object.assign(new Error(message),{albumValidation:message});
+}
+function travelBookPrintSources(){
  const state=travelBookProposalState;
- if(!state||!travelBookEditScope(state)||$('travelBookView').classList.contains('hidden'))throw Error('Obre el Travel Book abans d’exportar.');
- if(state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending||r.error))throw Error('Espera que els canvis estiguin desats abans d’exportar.');
+ if(!state||!travelBookEditScope(state)||$('travelBookView').classList.contains('hidden'))throw travelBookExportValidation('Obre el Travel Book abans d’exportar.');
+ if(state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending||r.error))throw travelBookExportValidation('Espera que els canvis estiguin desats abans d’exportar.');
  const articles=[...$('travelBookSections').querySelectorAll('.travel-book-page')];
- if(articles.some(el=>el.dataset.formatPreview==='true'))throw Error('Confirma o descarta el format en previsualització abans d’exportar.');
+ if(articles.some(el=>el.dataset.formatPreview==='true'))throw travelBookExportValidation('Confirma o descarta el format en previsualització abans d’exportar.');
  const postcards=[...$('travelBookPostcards').children];
- if(!articles.length&&!postcards.length)throw Error('Aquest àlbum encara no té pàgines per exportar.');
- const signature=JSON.stringify(state.proposal);
+ if(!articles.length&&!postcards.length)throw travelBookExportValidation('Aquest àlbum encara no té pàgines per exportar.');
  for(const article of articles){
   const page=state.proposal.sections[Number(article.dataset.sectionIndex)].pages[Number(article.dataset.pageIndex)];
-  if(JSON.stringify([article.dataset.palette,article.dataset.background,article.dataset.fonts])!==JSON.stringify((page.visual||[0,0,0]).map(String)))throw Error('Desa o descarta la previsualització de colors abans d’exportar.');
-  if(article.querySelectorAll('.travel-book-photo img').length!==page.items.length)throw Error('Falta alguna fotografia. Torna a obrir l’àlbum i comprova les fotos.');
+  if(JSON.stringify([article.dataset.palette,article.dataset.background,article.dataset.fonts])!==JSON.stringify((page.visual||[0,0,0]).map(String)))throw travelBookExportValidation('Desa o descarta la previsualització de colors abans d’exportar.');
+  if(article.querySelectorAll('.travel-book-photo img').length!==page.items.length)throw travelBookExportValidation('Falta alguna fotografia. Torna a obrir l’àlbum i comprova les fotos.');
  }
  const cover=$('travelBookCover'),sources=[...(!cover.classList.contains('hidden')?[cover]:[]),...articles,...postcards];
- const images=sources.flatMap(el=>[...el.querySelectorAll('img')]);
- if(!cover.classList.contains('hidden')&&!cover.querySelector('img'))throw Error('No s’ha pogut carregar la fotografia de portada.');
- let timer;
- try{
-  await Promise.race([
-   Promise.all([document.fonts.ready,...images.map(async original=>{
-    const image=new Image();image.src=original.currentSrc||original.src;
-    try{await image.decode()}catch{throw Error('No s’ha pogut carregar alguna fotografia. Comprova la connexió i torna-ho a provar.')}
-    if(!image.naturalWidth)throw Error('Hi ha una fotografia buida.');
-   })]),
-   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Les fotografies triguen massa a carregar. Torna-ho a provar.')),15000)})
-  ]);
- }finally{clearTimeout(timer)}
- if(state!==travelBookProposalState||!travelBookEditScope(state)||state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending)||signature!==JSON.stringify(state.proposal))throw Error('L’àlbum ha canviat mentre es preparava. Torna a exportar.');
- for(const source of sources){await Promise.all([...source.querySelectorAll('img')].map(img=>{img.loading='eager';return img.decode()}));source.querySelectorAll('.travel-book-photo').forEach(fitTravelBookCrop)}
- for(const source of sources)for(const el of source.querySelectorAll('.travel-book-editable,.travel-book-photo-overlay,.travel-book-cover-copy,.travel-book-creative-copy')){
+ if(!cover.classList.contains('hidden')&&!cover.querySelector('img'))throw travelBookExportValidation('No s’ha pogut carregar la fotografia de portada.');
+ return {state,sources};
+}
+function validateTravelBookPrintText(source){
+ for(const el of source.querySelectorAll('.travel-book-editable,.travel-book-photo-overlay,.travel-book-cover-copy,.travel-book-creative-copy')){
   if(el.classList.contains('travel-book-edit-placeholder')||!el.textContent.trim())continue;
   const style=getComputedStyle(el);
-  if((style.overflowY!=='visible'&&el.scrollHeight>el.clientHeight+2)||(style.overflowX!=='visible'&&el.scrollWidth>el.clientWidth+2))throw Error('Hi ha text que no cap sencer a la pàgina. Revisa’l abans d’exportar per evitar talls.');
+  if((style.overflowY!=='visible'&&el.scrollHeight>el.clientHeight+2)||(style.overflowX!=='visible'&&el.scrollWidth>el.clientWidth+2))throw travelBookExportValidation('Hi ha text que no cap sencer a la pàgina. Revisa’l abans d’exportar per evitar talls.');
  }
- if(!current())return;
- const root=document.createElement('div');root.id='travelBookPrintPages';root.setAttribute('aria-hidden','true');
- for(const source of sources){
+}
+function travelBookPrintSheet(source,photos){
+  if(!source.isConnected)throw Error('pdfChanged');
+  if(photos)source.querySelectorAll('.travel-book-photo').forEach(photo=>fitTravelBookCrop(photo,photos.get(photo.querySelector('img'))));
+  validateTravelBookPrintText(source);
   const width=source.offsetWidth,height=source.offsetHeight;
   const landscape=source.dataset.editorial==='landscape';
   // Safari/iOS AirPrint reserves space for URL, date and page numbers even if
@@ -3514,7 +3528,7 @@ async function prepareTravelBookPrintPages(dialog){
   const sheetWidth=physicalWidth*printFit*96/25.4,sheetHeight=physicalHeight*printFit*96/25.4;
   const bounds=source.dataset.editorial?{width,height}:source.getBoundingClientRect();
   const scale=Math.min(sheetWidth/bounds.width,sheetHeight/bounds.height);
-  if(!width||!height||scale<.5)throw Error('Una pàgina és massa llarga per imprimir-la llegiblement. Redueix-ne el text abans d’exportar.');
+  if(!width||!height||scale<.5)throw travelBookExportValidation('Una pàgina és massa llarga per imprimir-la llegiblement. Redueix-ne el text abans d’exportar.');
   const sheet=document.createElement('section');sheet.className='travel-book-print-sheet';
   sheet.style.width=(physicalWidth*printFit)+'mm';sheet.style.height=(physicalHeight*printFit)+'mm';sheet.style.page=landscape?'tb-landscape':'tb-portrait';
   // Extend the existing page background, not its photographs. Keep the editorial
@@ -3525,12 +3539,35 @@ async function prepareTravelBookPrintPages(dialog){
   sheet.style.backgroundImage=appearance.backgroundImage;
   const stage=document.createElement('div');
   stage.style.cssText='position:absolute;transform-origin:top left;width:'+width+'px;height:'+height+'px;left:'+((sheetWidth-width*scale)/2)+'px;top:'+((sheetHeight-height*scale)/2)+'px;transform:scale('+scale+')';
-  const clone=travelBookPrintClone(source);
+  const clone=travelBookPrintClone(source,photos);
   if(source.dataset.editorial){clone.style.transform='none';clone.style.position='absolute';clone.style.left='0';clone.style.top='0'}
   clone.style.margin='0';clone.style.borderColor='transparent';clone.style.borderRadius='0';clone.style.boxShadow='none';
   clone.style.backgroundColor='transparent';clone.style.backgroundImage='none';
-  stage.append(clone);sheet.append(stage);root.append(sheet);
- }
+  stage.append(clone);sheet.append(stage);
+  return sheet;
+}
+
+async function prepareTravelBookPrintPages(dialog){
+ const current=()=>dialog.isConnected&&!dialog.dataset.failed;
+ const {state,sources}=travelBookPrintSources();
+ const signature=JSON.stringify(state.proposal);
+ const images=sources.flatMap(el=>[...el.querySelectorAll('img')]);
+ let timer;
+ try{
+  await Promise.race([
+   Promise.all([document.fonts.ready,...images.map(async original=>{
+    const image=new Image();image.src=original.currentSrc||original.src;
+    try{await image.decode()}catch{throw Error('No s’ha pogut carregar alguna fotografia. Comprova la connexió i torna-ho a provar.')}
+    if(!image.naturalWidth)throw Error('Hi ha una fotografia buida.');
+   })]),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Les fotografies triguen massa a carregar. Torna-ho a provar.')),15000)})
+  ]);
+ }finally{clearTimeout(timer)}
+ if(state!==travelBookProposalState||!travelBookEditScope(state)||state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending)||signature!==JSON.stringify(state.proposal))throw Error('L’àlbum ha canviat mentre es preparava. Torna a exportar.');
+ for(const source of sources){await Promise.all([...source.querySelectorAll('img')].map(img=>{img.loading='eager';return img.decode()}));source.querySelectorAll('.travel-book-photo').forEach(fitTravelBookCrop)}
+ if(!current())return;
+ const root=document.createElement('div');root.id='travelBookPrintPages';root.setAttribute('aria-hidden','true');
+ for(const source of sources)root.append(travelBookPrintSheet(source));
  document.body.append(root);
  // Safari may ignore named @page orientations. When the album uses a uniform
  // format, set the physical sheet size globally. Remove this rule after print.
@@ -3539,44 +3576,90 @@ async function prepareTravelBookPrintPages(dialog){
  if(uniform){const printSize=document.createElement('style');printSize.id='travelBookPrintPageSize';printSize.textContent='@media print{@page{size:A4 '+formats[0]+';margin:0}}';document.head.append(printSize)}
  try{await Promise.all([...root.querySelectorAll('img')].map(img=>img.decode()))}catch{root.remove();throw Error('No s’ha pogut preparar alguna fotografia per imprimir. Torna-ho a provar.')}
  if(!current())return;
- dialog.innerHTML='<h2 id="travelBookPdfTitle">Desa l’àlbum en PDF</h2><p role="status"></p><button id="travelBookMakePdf" type="button">Crea el fitxer PDF</button> <a id="travelBookPdfFile" hidden>Descarrega el PDF</a> <button id="travelBookSharePdf" type="button" hidden>Comparteix o desa a Fitxers</button> <button type="button" id="travelBookPrintNow" class="secondary">Imprimeix</button> <button type="button" id="travelBookPdfClose" class="secondary">Tanca</button>';
- dialog.setAttribute('aria-labelledby','travelBookPdfTitle');
- const make=$('travelBookMakePdf'),link=$('travelBookPdfFile'),share=$('travelBookSharePdf'),status=dialog.querySelector('[role="status"]');
- const valid=()=>current()&&state===travelBookProposalState&&travelBookEditScope(state);
- make.onclick=async()=>{
-  make.disabled=true;status.textContent='Creant el fitxer PDF…';
-  try{
-   const api=await loadTravelBookModule('travel-book-pdf.mjs');
-   const blob=await api.albumPdf(root,valid,(page,total)=>{status.textContent='Preparant pàgina '+page+' de '+total+'…'});
-   if(!valid())return;
-   const name=String(state.proposal.title||'Travel Book').replace(/[/\\]/g,'-')+'.pdf';
-   const file=new File([blob],name,{type:'application/pdf'});
-   link.href=URL.createObjectURL(blob);link.download=name;link.hidden=false;make.hidden=true;
-   status.textContent='El PDF ja està preparat.';
-   if(navigator.canShare?.({files:[file]})){
-    share.hidden=false;
-    share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(error){if(error.name!=='AbortError')status.textContent='Pots desar el fitxer amb «Descarrega el PDF».'}};
-   }
-  }catch(error){if(valid()){status.textContent='No s’ha pogut crear el PDF. '+(error.message||'Torna-ho a provar.');make.disabled=false}}
- };
- $('travelBookPdfClose').onclick=closeTravelBookPrint;
+ dialog.setAttribute('aria-labelledby','travelBookPrintReadyTitle');
+ dialog.innerHTML='<h2 id="travelBookPrintReadyTitle">'+dashboardText('pdfPrint')+'</h2><p role="status"></p><button type="button" id="travelBookPrintNow">'+dashboardText('pdfPrint')+'</button> <button type="button" id="travelBookPrintReadyClose" class="secondary">'+dashboardText('pdfClose')+'</button>';
+ const status=dialog.querySelector('[role="status"]');
+ $('travelBookPrintReadyClose').onclick=closeTravelBookPrint;
  $('travelBookPrintNow').onclick=()=>{
   if(state!==travelBookProposalState||!travelBookEditScope(state)){closeTravelBookPrint();return}
   document.body.classList.add('travel-book-printing');
   // Direct user activation is retained for Safari/iPhone's native print dialog.
-  try{window.print()}catch{document.body.classList.remove('travel-book-printing');status.textContent='La impressió no està disponible. Toca «Crea el fitxer PDF».'}
+  try{window.print()}catch{document.body.classList.remove('travel-book-printing');status.textContent=dashboardText('pdfPrintUnavailable')}
  };
- make.focus();
+ $('travelBookPrintNow').focus();
 }
 window.addEventListener('beforeprint',()=>{if($('travelBookPrintPages'))document.body.classList.add('travel-book-printing')});
 // On iOS Safari, changing print orientation may fire afterprint before the final
 // preview snapshot. Keep the print scope until the user explicitly closes it.
 window.addEventListener('afterprint',()=>{const dialog=$('travelBookPrintDialog');if(dialog&&!dialog.open)dialog.showModal()});
-$('travelBookExport').onclick=async()=>{
- const button=$('travelBookExport');button.disabled=true;
- try{await prepareTravelBookPrint()}catch(error){msg('travelBookMessage',error.message||'No s’ha pogut preparar el PDF.',true)}
- finally{button.disabled=false}
+$('travelBookExport').onclick=()=>{
+ closeTravelBookPrint();
+ const dialog=document.createElement('dialog');dialog.id='travelBookPrintDialog';
+ dialog.setAttribute('aria-labelledby','travelBookPdfTitle');
+ dialog.innerHTML=`<h2 id="travelBookPdfTitle">${dashboardText('pdfTitle')}</h2><p role="status"></p>
+  <button id="travelBookMakePdf" type="button">${dashboardText('pdfMake')}</button>
+  <button id="travelBookCancelPdf" type="button" hidden>${dashboardText('pdfCancel')}</button>
+  <a id="travelBookPdfFile" hidden>${dashboardText('pdfDownload')}</a>
+  <button id="travelBookSharePdf" type="button" hidden>${dashboardText('pdfShare')}</button>
+  <button id="travelBookPreparePrint" type="button" class="secondary">${dashboardText('pdfPrint')}</button>
+  <button id="travelBookPdfClose" type="button" class="secondary">${dashboardText('pdfClose')}</button>`;
+ document.body.append(dialog);
+ dialog.addEventListener('cancel',event=>{event.preventDefault();closeTravelBookPrint()});
+ $('travelBookPdfClose').onclick=closeTravelBookPrint;
+ const make=$('travelBookMakePdf'),cancel=$('travelBookCancelPdf'),print=$('travelBookPreparePrint');
+ const link=$('travelBookPdfFile'),share=$('travelBookSharePdf'),status=dialog.querySelector('[role="status"]');
+ print.onclick=async()=>{
+  try{await prepareTravelBookNativePrint()}catch(error){msg('travelBookMessage',error.message||dashboardText('pdfFailed'),true)}
+ };
+ make.onclick=async()=>{
+  const attempt=new AbortController();
+  travelBookPdfAttempt=attempt;
+  const {signal}=attempt;
+  const active=()=>dialog.isConnected&&travelBookPdfAttempt===attempt;
+  make.disabled=print.disabled=true;cancel.hidden=false;cancel.focus();
+  status.textContent=dashboardText('pdfStarting');
+  try{
+   const {state,sources}=travelBookPrintSources();
+   const signature=JSON.stringify(state.proposal);
+   const check=()=>{
+    if(signal.aborted)throw signal.reason;
+    if(state!==travelBookProposalState||!travelBookEditScope(state)||$('travelBookView').classList.contains('hidden')||state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending||r.error)){
+     throw Error('pdfChanged');
+    }
+   };
+   const api=await loadTravelBookModule('travel-book-pdf.mjs');
+   const blob=await api.albumPdf(sources,travelBookPrintSheet,signal,(page,total)=>{
+    check();
+    status.textContent=dashboardText('pdfProgress').replace('{page}',page).replace('{total}',total);
+   });
+   check();
+   if(signature!==JSON.stringify(state.proposal))throw Error('pdfChanged');
+   const name=String(state.proposal.title||'Travel Book').replace(/[/\\]/g,'-')+'.pdf';
+   const file=new File([blob],name,{type:'application/pdf'});
+   link.href=URL.createObjectURL(blob);link.download=name;link.hidden=false;make.hidden=true;
+   status.textContent=dashboardText('pdfReady');
+   if(navigator.canShare?.({files:[file]})){
+    share.hidden=false;
+    share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(error){if(error.name!=='AbortError')status.textContent=dashboardText('pdfShareFailed')}};
+   }
+  }catch(error){
+   if(active()){
+    const reason=['photoTimeout','photoUnavailable','pdfChanged'].includes(error?.message)?dashboardText(error.message):error?.albumValidation;
+    status.textContent=signal.aborted?dashboardText('pdfCancelled'):dashboardText('pdfFailed')+(reason?' '+reason:'');
+    make.textContent=dashboardText('pdfRetry');
+   }
+  }finally{
+   if(active()){
+    travelBookPdfAttempt=null;
+    make.disabled=print.disabled=false;cancel.hidden=true;
+    if(make.hidden)link.focus();else make.focus();
+   }
+  }
+ };
+ cancel.onclick=()=>travelBookPdfAttempt?.abort();
+ dialog.showModal();
 };
+window.addEventListener('pagehide',()=>travelBookPdfAttempt?.abort());
 
 function travelBookPersonalization(page,sectionIndex,pageIndex){
  const editor=travelBookModuleLoads.get('travel-book-editor-state.mjs')?.api;
@@ -6815,7 +6898,7 @@ function visibleAppView(){return APP_VIEWS.find(id=>!$(id)?.classList.contains('
 function renderContextHeader(id){const home=['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(id);$('tripTitleTop').textContent=home?'':trip?.name||'';$('userEmail2').textContent='';}
 function setAppView(id){
   if(id!=='journalView'&&visibleAppView()==='journalView')closeTripJournal();
-  if(id!=='travelBookView'&&visibleAppView()==='travelBookView')clearTravelBookPortable();
+  if(id!=='travelBookView'&&visibleAppView()==='travelBookView'){clearTravelBookPortable();closeTravelBookPrint()}
   if(visibleAppView()==='sharedExpensesView'&&id!=='sharedExpensesView'){
     sharedExpensesController?.dispose();sharedExpensesController=null;
   }

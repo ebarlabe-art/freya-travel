@@ -354,6 +354,7 @@ try{
   console.log('PASS #213 lost server receipt retries the same operation without duplicate version');
   // The mobile collage's existing scrollable caption genuinely clips this long text.
   await savePage.locator('#travelBookExport').click();
+  await savePage.locator('#travelBookPreparePrint').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('text que no cap'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
   assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
@@ -370,6 +371,7 @@ try{
    const snapshot=structuredClone(saved),beforePrint=requests.length,printedVersion=version;
    await savePage.locator('.travel-book-page').screenshot({path:resolve(output,'travel-book-'+style+'-screen.png')});
    await savePage.locator('#travelBookExport').click();
+   await savePage.locator('#travelBookPreparePrint').click();
    await savePage.waitForFunction(()=>document.getElementById('travelBookPrintNow')||document.getElementById('travelBookMessage').classList.contains('error'));
    assert.equal(await savePage.locator('#travelBookPrintNow').count(),1,await savePage.locator('#travelBookMessage').textContent());
    assert.equal(await savePage.locator('.travel-book-print-sheet').count(),2);
@@ -398,6 +400,7 @@ try{
   });
   const multiSnapshot=structuredClone(saved),multiRequests=requests.length,multiVersion=version;
   await savePage.locator('#travelBookExport').click();
+  await savePage.locator('#travelBookPreparePrint').click();
   await savePage.locator('#travelBookPrintNow').waitFor({state:'visible'});
   await savePage.locator('#travelBookPrintNow').click();
   await savePage.emulateMedia({media:'print'});
@@ -426,6 +429,7 @@ try{
   console.log('PASS v69.1: four-page album, full backgrounds, centred proportional content, no editor labels, no blank pages, zero writes');
   await savePage.locator('#travelBookSections .travel-book-photo img').first().evaluate(img=>img.src='data:image/png;base64,broken');
   await savePage.locator('#travelBookExport').click();
+  await savePage.locator('#travelBookPreparePrint').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('fotografia'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
   assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
@@ -433,6 +437,7 @@ try{
   await savePage.reload();await openEditor();
   await savePage.locator('[data-tb-photo-edit]').first().evaluate(el=>{el.style.height='1px';el.style.maxHeight='1px'});
   await savePage.locator('#travelBookExport').click();
+  await savePage.locator('#travelBookPreparePrint').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('text que no cap'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
   assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
@@ -445,6 +450,7 @@ try{
   await savePage.locator('[data-tb-format]').selectOption('landscape');
   assert.equal(requests.length,beforeFormat);
   await savePage.locator('#travelBookExport').click();
+  await savePage.locator('#travelBookPreparePrint').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('previsualització'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
   assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
@@ -489,6 +495,7 @@ try{
    assert.ok(await savePage.evaluate(()=>document.documentElement.scrollWidth<=390));
    const normalized=await savePage.locator('#travelBookSections .travel-book-page').evaluateAll(els=>els.map(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('.travel-book-photo')].map(photo=>{const b=photo.getBoundingClientRect();return [(b.x-p.x)/p.width,(b.y-p.y)/p.height,b.width/p.width,b.height/p.height]})}));
    await savePage.locator('#travelBookExport').click();
+   await savePage.locator('#travelBookPreparePrint').click();
    await savePage.waitForFunction(()=>document.getElementById('travelBookPrintNow')||document.getElementById('travelBookMessage').classList.contains('error'));
    assert.equal(await savePage.locator('#travelBookPrintNow').count(),1,await savePage.locator('#travelBookMessage').textContent());
    await savePage.evaluate(()=>{window.print=()=>{}});await savePage.locator('#travelBookPrintNow').click();
