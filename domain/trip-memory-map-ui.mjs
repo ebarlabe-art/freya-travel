@@ -147,6 +147,20 @@ async function drawSketch(points,text){
  }catch{/* The paper postcard remains readable offline without downloaded coastlines. */}
 
 }
+async function postcardImage(svg){
+ const copy=svg.cloneNode(true);
+ copy.querySelector('.memory-car-moving')?.remove();
+ copy.querySelector('style')?.remove();
+ copy.removeAttribute('style');
+ copy.setAttribute('width','1440');copy.setAttribute('height','880');
+ const img=new Image();
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy));
+ await img.decode();
+ const canvas=document.createElement('canvas');
+ canvas.width=1440;canvas.height=880;
+ canvas.getContext('2d').drawImage(img,0,0);
+ return canvas.toDataURL('image/png');
+}
 function paint(text,formatDay,active){
  if(!data)return;
  const day=el('memoryMapDay');
@@ -156,12 +170,32 @@ function paint(text,formatDay,active){
  const pts=memoryMapDay(data,selected);
  clearMap();
  el('memoryMapLegs').replaceChildren();
+ const button=el('memoryMapAdd'),feedback=el('memoryMapAddStatus');
+ if(button){button.hidden=true;button.disabled=true;feedback.textContent=''}
  const atlas=el('memoryMapMode').value==='atlas';
  el('memoryMapNotice').textContent=plannedMapLegs(pts).length?(atlas?text('mapRouteKey'):text('mapRoute')):'';
  el('memoryMapCanvas').replaceChildren();
  if(!pts.length)el('memoryMapCanvas').textContent=text('mapEmpty');
  else if(atlas)void drawAtlas(pts,text,active);
- else drawSketch(pts,text);
+ else {
+  const ready=drawSketch(pts,text),svg=el('memoryMapCanvas').querySelector('svg'),dayKey=selected;
+  if(button&&routeContext.savePostcard){
+   button.hidden=false;
+   const current=()=>active()&&svg.isConnected;
+   ready.then(()=>{if(current())button.disabled=false});
+   button.onclick=async()=>{
+    if(!current())return;
+    button.disabled=true;
+    try{
+     if(!svg.querySelector('[data-land] path'))throw Error();
+     const image=await postcardImage(svg);
+     if(!current())return;
+     await routeContext.savePostcard(dayKey,image);
+     if(current())feedback.textContent=text('mapAdded');
+    }catch{if(current()){feedback.textContent=text('mapAddFailed');button.disabled=false}}
+   };
+  }
+ }
  const visited=pts.filter(p=>p.visited).length;
  el('memoryMapMessage').textContent=text('mapSummary').replace('{total}',pts.length).replace('{visited}',visited).replace('{planned}',pts.length-visited);
  el('memoryMapPlaces').innerHTML=pts.map((p,i)=>{
@@ -171,10 +205,11 @@ function paint(text,formatDay,active){
   return '<article class="panel" tabindex="-1"><div>'+title+'<p class="muted">'+esc(formatDay(p.day))+' · '+esc(p.source)+' · '+(p.visited?'✓ '+esc(text('mapVisited')):esc(text('mapPlanned')))+(p.approximate?' · '+esc(text('mapApprox')):'')+'</p></div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">📍 '+esc(text('mapGoogle'))+'</a>':'')+'</article>';
  }).join('');
 }
-export async function showMemoryMap({db,trip,userId,isCurrent,text,locale}){
+export async function showMemoryMap({db,trip,userId,isCurrent,text,locale,savePostcard}){
  if(!trip?.id||!userId)return;
  const id=trip.id,epoch=++request;
- routeContext={db,id,userId,remembered:new Map()};
+ routeContext={db,id,userId,savePostcard,remembered:new Map()};
+ if(el('memoryMapAdd')){el('memoryMapAdd').hidden=true;el('memoryMapAddStatus').textContent=''}
  el('memoryMapLegs').replaceChildren();
  const active=()=>epoch===request&&isCurrent(id,userId);
  clearMap();
