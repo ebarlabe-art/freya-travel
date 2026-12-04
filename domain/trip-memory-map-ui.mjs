@@ -1,5 +1,5 @@
 
-import {groupMapPlaces,plannedMapLegs,buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs?v=104';
+import {groupMapPlaces,plannedMapLegs,buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs?v=105';
 // C3 view, read-only and scoped to the currently selected trip/account.
 let request=0,selected='all',data=null;
 const el=id=>document.getElementById(id);
@@ -127,8 +127,25 @@ function renderRouteControls(L,points,text,current){
   if(select.value)void draw();
  }
 }
-function drawSketch(points,text){
+async function drawSketch(points,text){
  el('memoryMapCanvas').innerHTML=memoryMapSvg(points,{showRoute:true,description:text('mapGraphic'),visited:text('mapVisited'),planned:text('mapPlanned')});
+ const land=el('memoryMapCanvas').querySelector('[data-land]');
+ if(!land)return;
+ const tiles=land.dataset.land.split(' ');
+ try{
+  const paths=await Promise.all(tiles.map(async tile=>{
+   const response=await fetch(new URL('../vendor/memory-map-land/'+tile+'.json',import.meta.url));
+   if(!response.ok)throw Error('Land unavailable');
+   return response.json();
+  }));
+  if(!land.isConnected)return;
+  for(const d of paths){
+   const outline=document.createElementNS('http://www.w3.org/2000/svg','path');
+   outline.setAttribute('d',d);land.append(outline);
+  }
+  land.ownerSVGElement.querySelector('[data-sea]').setAttribute('fill','#bce2e1');
+ }catch{/* The paper postcard remains readable offline without downloaded coastlines. */}
+
 }
 function paint(text,formatDay,active){
  if(!data)return;

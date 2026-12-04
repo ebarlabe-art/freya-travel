@@ -34,3 +34,4 @@ supabase/.branches/
 supabase/snippets/
 
 /public/vendor/leaflet/
+/public/vendor/memory-map-land/

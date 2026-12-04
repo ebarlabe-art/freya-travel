@@ -17,3 +17,4 @@ await mkdir(leafletDir,{recursive:true});
 for(const [source,target] of [['dist/leaflet-src.esm.js','leaflet.mjs'],['dist/leaflet.css','leaflet.css'],['LICENSE','LICENSE']]){
   await copyFile(new URL('node_modules/leaflet/'+source,root),new URL(target,leafletDir));
 }
+await import('./memory-map-land.mjs');

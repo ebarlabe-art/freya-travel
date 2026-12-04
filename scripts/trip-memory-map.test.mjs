@@ -68,12 +68,22 @@ test('C3 is packaged and visible in Records and within the Travel Book shell',()
 });
 test('arrows connect distinct stops in order within a dated day, including returns',()=>{
  const points=[[1,'2026-09-10'],[1,'2026-09-10'],[2,'2026-09-10'],[1,'2026-09-10'],[3,'2026-09-11']].map(([lon,day])=>({lon,lat:39,day,name:'Cala'}));
- assert.equal((memoryMapSvg(points,{showRoute:true}).match(/<path /g)||[]).length,2);
+ assert.equal((memoryMapSvg(points,{showRoute:true}).match(/<path stroke="#fff6e6"/g)||[]).length,2);
 });
 test('five stops at three sites show place names in the sketch, including revisits',()=>{
  const stops=['Cala Comte','Cala B','Cala Comte','Cala C','Cala B'].map(name=>({placeName:name,name:'Visita',day:'2026-09-10',lat:39,lon:['Cala Comte','Cala B','Cala C'].indexOf(name)}));
  const svg=memoryMapSvg(stops,{showRoute:true});
  assert.equal((svg.match(/<tspan /g)||[]).length,3);
  assert.match(svg,/>Cala Comte<\/tspan>/);
- assert.equal((svg.match(/<path /g)||[]).length,4);
+ assert.equal((svg.match(/<path stroke="#fff6e6"/g)||[]).length,4);
+});
+
+test('illustrated map animates only along a connected day and offers a still car',()=>{
+ const stops=[1,2,3,4].map((lon,i)=>({lat:39,lon,day:i<2?'first':'second',name:'Stop'}));
+ const svg=memoryMapSvg(stops,{showRoute:true});
+ assert.match(svg,/data-land="0_30(?: |")/);
+ const motion=svg.match(/<animateMotion[^>]+path="([^"]+)"/)[1];
+ assert.equal(motion.split('L').length,2);
+ assert.match(svg,/prefers-reduced-motion:reduce/);
+ assert.doesNotMatch(memoryMapSvg(stops.slice(0,1),{showRoute:true}),/<animateMotion/);
 });
