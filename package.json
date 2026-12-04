@@ -12,7 +12,7 @@
     "test": "node --test scripts/*.test.mjs",
     "test:db": "node scripts/test-progress-db.mjs",
     "test:proposals:browser": "node scripts/check-proposals-browser.mjs",
-    "predev": "npm run entries:sync",
+    "predev": "npm run entries:sync && node scripts/browser-runtime.mjs",
     "dev": "vite",
     "prebuild": "npm run entries:sync && node scripts/browser-runtime.mjs",
     "build": "tsc -b && vite build",
@@ -36,7 +36,10 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.4.1",
+    "d3-geo": "3.1.1",
+    "topojson-client": "3.1.0",
     "typescript": "^5.7.2",
-    "vite": "^6.1.0"
+    "vite": "^6.1.0",
+    "world-atlas": "2.0.2"
   }
 }
