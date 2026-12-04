@@ -122,7 +122,7 @@ jobs:
       - name: Download and verify browser
         timeout-minutes: 5
         run: bash scripts/ci-browser-install.sh browser "${{ matrix.engine }}"
-      - name: Travel Book direct PDF against PR #295 in WebKit
+      - name: "Travel Book direct PDF against PR #295 in WebKit"
         if: matrix.engine == 'webkit'
         timeout-minutes: 5
         env:
@@ -130,6 +130,7 @@ jobs:
           VITE_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_validation_fixture
         run: |
+          sudo apt-get install -y --no-install-recommends poppler-utils
           baseline=f209e42707b30c21e9b11e411682c08fcf81ac9b
           git fetch --no-tags --depth=1 origin "$baseline"
           baseline_dir="$RUNNER_TEMP/travel-book-pdf-base"
