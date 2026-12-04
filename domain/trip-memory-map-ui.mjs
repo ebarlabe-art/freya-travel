@@ -1,5 +1,5 @@
 
-import {plannedMapLegs,buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs';
+import {groupMapPlaces,plannedMapLegs,buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs';
 // C3 view, read-only and scoped to the currently selected trip/account.
 let request=0,selected='all',data=null;
 const el=id=>document.getElementById(id);
@@ -48,15 +48,9 @@ async function drawAtlas(points,text,active){
   map=L.map(frame,{scrollWheelZoom:false,zoomControl:false});
   L.control.zoom({zoomInText:'+',zoomOutText:'−',zoomInTitle:'+',zoomOutTitle:'−'}).addTo(map);
   map.attributionControl.setPrefix(false);
-  const groups=new Map();
-  points.forEach((point,index)=>{
-   const key=point.lat+','+point.lon;
-   if(!groups.has(key))groups.set(key,[]);
-   groups.get(key).push(index);
-  });
   const bounds=[];
-  for(const indices of groups.values()){
-   const first=points[indices[0]],visited=indices.filter(i=>points[i].visited).length;
+  for(const {point:first,indices,names} of groupMapPlaces(points)){
+   const visited=indices.filter(i=>points[i].visited).length;
    const state=visited===0?'planned':visited===indices.length?'visited':'mixed';
    const approximate=indices.some(i=>points[i].approximate)?' approx':'';
    const icon=L.divIcon({className:'memory-pin '+state+approximate,
@@ -72,9 +66,13 @@ async function drawAtlas(points,text,active){
     button.style.display='block';button.onclick=()=>focusPlace(i);
     menu.append(button);markers[i]=marker;
    }
+   const caption=document.createElement('span');
+   caption.textContent=[...names].join(' · ');
+   Object.assign(caption.style,{display:'block',maxWidth:'135px',whiteSpace:'normal',lineHeight:'1.2'});
+   marker.bindTooltip(caption,{permanent:true,direction:'bottom',offset:[0,14],opacity:1});
    marker.bindPopup(menu);
   }
-  map.fitBounds(bounds,{padding:[28,28],maxZoom:14});
+  map.fitBounds(bounds,{padding:[65,58],maxZoom:14});
   const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
    maxZoom:19,referrerPolicy:'origin',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   });
@@ -97,16 +95,17 @@ function renderRouteControls(L,points,text,current){
   }
   label.append(select,status);root.append(label,document.createElement('br'));
   const saved=remembered.get(key);
+  const direct=L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:'#6750a4',weight:3,dashArray:'6 7',interactive:false}).addTo(map);
   let layer,revision=0;
   let mode=saved?.mode;
   if(!mode){
    const agendaKey=p=>p.ref.type+':'+p.ref.id;
    try{mode=JSON.parse(localStorage.getItem('freya-route-options-v1:'+JSON.stringify([userId,id,from.day,agendaKey(from),agendaKey(to)])))?.mode}catch{}
   }
-  select.value=['walk','drive','transit'].includes(mode)?mode:'';
+  select.value=['walk','drive','transit'].includes(mode)?mode:(selected!=='all'&&!saved?'drive':'');
   const draw=async()=>{
    const token=++revision,mode=select.value;
-   layer?.remove();layer=null;status.textContent='';
+   layer?.remove();layer=null;direct.addTo(map);status.textContent='';
    const cached=remembered.get(key);
    remembered.set(key,{mode});
    if(!mode)return;
@@ -119,6 +118,7 @@ function renderRouteControls(L,points,text,current){
     if(!current()||token!==revision)return;
     if(!Array.isArray(lines)||!lines.length)throw Error();
     layer=L.polyline(lines.map(line=>line.map(([lon,lat])=>[lat,lon])),{color:'#6750a4',weight:4,interactive:false}).addTo(map);
+    direct.remove();
     map.attributionControl.addAttribution('Geoapify');
     remembered.set(key,{mode,lines});status.textContent='';
    }catch{if(current()&&token===revision)status.textContent=' '+text('mapNoRoute')}
@@ -140,7 +140,7 @@ function paint(text,formatDay,active){
  clearMap();
  el('memoryMapLegs').replaceChildren();
  const atlas=el('memoryMapMode').value==='atlas';
- el('memoryMapNotice').textContent=plannedMapLegs(pts).length?text('mapRoute'):'';
+ el('memoryMapNotice').textContent=plannedMapLegs(pts).length?(atlas?text('mapRouteKey'):text('mapRoute')):'';
  el('memoryMapCanvas').replaceChildren();
  if(!pts.length)el('memoryMapCanvas').textContent=text('mapEmpty');
  else if(atlas)void drawAtlas(pts,text,active);
