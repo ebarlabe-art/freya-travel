@@ -115,3 +115,4 @@ await cp(new URL('freya-travel-v1.5/',root),new URL('freya-travel-v1.5/',dist),{
 await copyFile(new URL('index.html',dist),new URL('404.html',dist));
 
 console.log('Packaged Pages runtime assets in '+fileURLToPath(dist));
+await build({configFile:false,publicDir:false,build:{outDir:fileURLToPath(new URL('domain/',dist)),emptyOutDir:false,lib:{entry:fileURLToPath(new URL('domain/travel-book-pdf.mjs',root)),formats:['es'],fileName:()=> 'travel-book-pdf.mjs'},rollupOptions:{output:{inlineDynamicImports:true}}}});
