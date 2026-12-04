@@ -70,3 +70,10 @@ test('arrows connect distinct stops in order within a dated day, including retur
  const points=[[1,'2026-09-10'],[1,'2026-09-10'],[2,'2026-09-10'],[1,'2026-09-10'],[3,'2026-09-11']].map(([lon,day])=>({lon,lat:39,day,name:'Cala'}));
  assert.equal((memoryMapSvg(points,{showRoute:true}).match(/<path /g)||[]).length,2);
 });
+test('five stops at three sites show place names in the sketch, including revisits',()=>{
+ const stops=['Cala Comte','Cala B','Cala Comte','Cala C','Cala B'].map(name=>({placeName:name,name:'Visita',day:'2026-09-10',lat:39,lon:['Cala Comte','Cala B','Cala C'].indexOf(name)}));
+ const svg=memoryMapSvg(stops,{showRoute:true});
+ assert.equal((svg.match(/<tspan /g)||[]).length,3);
+ assert.match(svg,/>Cala Comte<\/tspan>/);
+ assert.equal((svg.match(/<path /g)||[]).length,4);
+});
