@@ -2948,7 +2948,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v106';
+const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v107';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -3437,6 +3437,30 @@ function travelBookPrintClone(source){
  return clone;
 }
 async function prepareTravelBookPrint(){
+ closeTravelBookPrint();
+ const dialog=document.createElement('dialog');dialog.id='travelBookPrintDialog';
+ dialog.setAttribute('aria-labelledby','travelBookPrintTitle');
+ dialog.innerHTML='<h2 id="travelBookPrintTitle">Preparant el PDF…</h2><p role="status">Carregant les pàgines de l’àlbum.</p><button id="travelBookPrintClose" type="button">Tanca</button>';
+ document.body.append(dialog);
+ dialog.addEventListener('cancel',event=>{event.preventDefault();closeTravelBookPrint()});
+ $('travelBookPrintClose').onclick=closeTravelBookPrint;
+ dialog.showModal();
+ let timer;
+ try{
+  await Promise.race([prepareTravelBookPrintPages(dialog),new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('La preparació triga massa. Tanca aquesta finestra i torna-ho a provar.')),30000);
+  })]);
+ }catch(error){
+  if(!dialog.isConnected)return;
+  dialog.dataset.failed='true';
+  $('travelBookPrintPages')?.remove();$('travelBookPrintPageSize')?.remove();
+  $('travelBookPrintTitle').textContent='No s’ha pogut preparar el PDF';
+  dialog.querySelector('[role="status"]').textContent=error.message||'Torna-ho a provar.';
+  throw error;
+ }finally{clearTimeout(timer)}
+}
+async function prepareTravelBookPrintPages(dialog){
+ const current=()=>dialog.isConnected&&!dialog.dataset.failed;
  const state=travelBookProposalState;
  if(!state||!travelBookEditScope(state)||$('travelBookView').classList.contains('hidden'))throw Error('Obre el Travel Book abans d’exportar.');
  if(state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending||r.error))throw Error('Espera que els canvis estiguin desats abans d’exportar.');
@@ -3471,7 +3495,7 @@ async function prepareTravelBookPrint(){
   const style=getComputedStyle(el);
   if((style.overflowY!=='visible'&&el.scrollHeight>el.clientHeight+2)||(style.overflowX!=='visible'&&el.scrollWidth>el.clientWidth+2))throw Error('Hi ha text que no cap sencer a la pàgina. Revisa’l abans d’exportar per evitar talls.');
  }
- closeTravelBookPrint();
+ if(!current())return;
  const root=document.createElement('div');root.id='travelBookPrintPages';root.setAttribute('aria-hidden','true');
  for(const source of sources){
   const width=source.offsetWidth,height=source.offsetHeight;
@@ -3512,10 +3536,8 @@ async function prepareTravelBookPrint(){
  const uniform=formats.every(value=>value===formats[0]);
  if(uniform){const printSize=document.createElement('style');printSize.id='travelBookPrintPageSize';printSize.textContent='@media print{@page{size:A4 '+formats[0]+';margin:0}}';document.head.append(printSize)}
  try{await Promise.all([...root.querySelectorAll('img')].map(img=>img.decode()))}catch{root.remove();throw Error('No s’ha pogut preparar alguna fotografia per imprimir. Torna-ho a provar.')}
- const dialog=document.createElement('dialog');dialog.id='travelBookPrintDialog';
- dialog.innerHTML='<h2>PDF preparat</h2><p>'+sources.length+' pàgines. El contingut i els enquadraments es mantenen complets dins una zona A4 segura per a Safari, amb marges per evitar pàgines tallades.</p><p>Tria A4 amb l’orientació de les pàgines (horitzontal o vertical). Safari pot afegir automàticament URL, data i numeració; si la impressió no ofereix desactivar-los, poden aparèixer al PDF. A l’iPhone, utilitza Compartir per desar el PDF a Fitxers.</p><p>El resultat final depèn de les opcions del diàleg d’impressió. No és un fitxer d’impremta professional.</p><button type="button" id="travelBookPrintNow">Imprimeix / Desa PDF</button> <button type="button" id="travelBookPrintClose" class="secondary">Tanca</button>';
- document.body.append(dialog);
- dialog.addEventListener('cancel',event=>{event.preventDefault();closeTravelBookPrint()});
+ if(!current())return;
+ dialog.innerHTML='<h2 id="travelBookPrintTitle">PDF preparat</h2><p>'+sources.length+' pàgines. El contingut i els enquadraments es mantenen complets dins una zona A4 segura per a Safari, amb marges per evitar pàgines tallades.</p><p>Tria A4 amb l’orientació de les pàgines (horitzontal o vertical). Safari pot afegir automàticament URL, data i numeració; si la impressió no ofereix desactivar-los, poden aparèixer al PDF. A l’iPhone, utilitza Compartir per desar el PDF a Fitxers.</p><p>El resultat final depèn de les opcions del diàleg d’impressió. No és un fitxer d’impremta professional.</p><button type="button" id="travelBookPrintNow">Imprimeix / Desa PDF</button> <button type="button" id="travelBookPrintClose" class="secondary">Tanca</button>';
  $('travelBookPrintClose').onclick=closeTravelBookPrint;
  $('travelBookPrintNow').onclick=()=>{
   if(state!==travelBookProposalState||!travelBookEditScope(state)){closeTravelBookPrint();return}
@@ -3523,7 +3545,7 @@ async function prepareTravelBookPrint(){
   // Direct user activation is retained for Safari/iPhone's native print dialog.
   try{window.print()}catch{document.body.classList.remove('travel-book-printing');dialog.showModal();msg('travelBookMessage','No s’ha pogut obrir la impressió. Torna-ho a provar.',true)}
  };
- dialog.showModal();
+ $('travelBookPrintNow').focus();
 }
 window.addEventListener('beforeprint',()=>{if($('travelBookPrintPages'))document.body.classList.add('travel-book-printing')});
 // On iOS Safari, changing print orientation may fire afterprint before the final
