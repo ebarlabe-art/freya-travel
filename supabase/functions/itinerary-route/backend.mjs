@@ -10,6 +10,10 @@ export function routeBackend({url,anon,fetcher=fetch}){
   readTrip:async(auth,id)=>{const rows=await get('/rest/v1/trips',auth,{select:'id',id:'eq.'+id,limit:'1'});return Array.isArray(rows)&&rows.length===1},
   readStops:async(auth,id)=>{const rows=await get('/rest/v1/trip_stops',auth,{select:'canonical_name,country_code',trip_id:'eq.'+id,order:'position',limit:'20'});if(!Array.isArray(rows))throw Error('provider_unavailable');return rows},
   readItem:async(auth,tripId,ref)=>{
+   if(ref.type==='stay'){
+    const rows=await get('/rest/v1/trip_accommodations',auth,{select:'id,trip_id,updated_at,latitude,longitude,reservation_status',id:'eq.'+ref.id,trip_id:'eq.'+tripId,limit:'1'});
+    return rows?.[0]||null;
+   }
    const table=ref.type==='manual'?'trip_itinerary_items':'trip_activities';
    const fields=ref.type==='manual'?'location_name,status,title,resolved_location':'venue_name,reservation_status,activity_type,title,resolved_location,latitude,longitude';
    const filters={id:'eq.'+ref.id,trip_id:'eq.'+tripId,limit:'1'};

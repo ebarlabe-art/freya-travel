@@ -1860,6 +1860,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <select id="memoryMapMode"><option value="atlas" data-trip-text="mapAtlas">Cartogràfic</option><option value="sketch" data-trip-text="mapSketch">Esquemàtic</option></select>
         <p id="memoryMapNotice" role="status"></p>
         <div id="memoryMapCanvas"></div>
+        <div id="memoryMapLegs"></div>
         <div id="memoryMapPlaces" class="stack"></div>
         <p class="muted" data-trip-text="mapLegend">Verd: visitat · Lila: previst · Contorn daurat: ubicació aproximada.</p>
       </section>
@@ -2777,6 +2778,12 @@ const tripDashboardCopy={
   mapFilter:["Veure el mapa de", "Ver el mapa de", "Show map for", "Afficher la carte de", "Mostra la mappa di"],
   mapAll:["Tot el viatge", "Todo el viaje", "Whole trip", "Tout le voyage", "Tutto il viaggio"],
   mapType:["Vista", "Vista", "View", "Vue", "Vista"],
+  mapRoute:["Trajecte previst", "Trayecto previsto", "Planned route", "Trajet prévu", "Percorso previsto"],
+  mapChoose:["Tria el transport", "Elige el transporte", "Choose transport", "Choisir le transport", "Scegli il mezzo"],
+  mapDrive:["En cotxe", "En coche", "Driving", "En voiture", "In auto"],
+  mapWalk:["A peu", "A pie", "Walking", "À pied", "A piedi"],
+  mapTransit:["Transport públic", "Transporte público", "Public transport", "Transports en commun", "Trasporto pubblico"],
+  mapNoRoute:["Tram sense ruta calculada", "Tramo sin ruta calculada", "Route unavailable for this leg", "Trajet indisponible pour cette étape", "Percorso non disponibile per questa tappa"],
   mapAtlas:["Cartogràfic", "Cartográfico", "Map", "Carte", "Cartografica"],
   mapSketch:["Esquemàtic", "Esquemático", "Schematic", "Schéma", "Schematica"],
   mapUnavailable:["El fons cartogràfic no està disponible. Mostrem l’esquema.", "El mapa base no está disponible. Se muestra el esquema.", "The basemap is unavailable. Showing the schematic.", "Le fond de carte est indisponible. Le schéma est affiché.", "La mappa di base non è disponibile. È visualizzato lo schema."],

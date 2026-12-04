@@ -1,9 +1,10 @@
 
-import {buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs';
+import {plannedMapLegs,buildMemoryMap,memoryMapDay,memoryMapSearchUrl,memoryMapSvg} from './trip-memory-map.mjs';
 // C3 view, read-only and scoped to the currently selected trip/account.
 let request=0,selected='all',data=null;
 const el=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let routeContext;
 let map=null,renderId=0,markers=[],cssReady;
 
 function loadMapStyles(){
@@ -81,10 +82,53 @@ async function drawAtlas(points,text,active){
   tiles.on('tileload',()=>{loaded=true});
   tiles.on('load',()=>{if(!loaded)fallback()});
   tiles.addTo(map);
+  renderRouteControls(L,points,text,current);
  }catch{fallback()}
 }
+function renderRouteControls(L,points,text,current){
+ const root=el('memoryMapLegs');
+ const {db,id,userId,remembered}=routeContext;
+ for(const {from,to} of plannedMapLegs(points)){
+  const key=JSON.stringify([from.key,to.key]);
+  const label=document.createElement('label'),select=document.createElement('select'),status=document.createElement('span');
+  label.textContent=from.name+' → '+to.name+' ';
+  for(const [mode,caption] of [['','mapChoose'],['drive','mapDrive'],['walk','mapWalk'],['transit','mapTransit']]){
+   select.add(new Option(text(caption),mode));
+  }
+  label.append(select,status);root.append(label,document.createElement('br'));
+  const saved=remembered.get(key);
+  let layer,revision=0;
+  let mode=saved?.mode;
+  if(!mode){
+   const agendaKey=p=>p.ref.type+':'+p.ref.id;
+   try{mode=JSON.parse(localStorage.getItem('freya-route-options-v1:'+JSON.stringify([userId,id,from.day,agendaKey(from),agendaKey(to)])))?.mode}catch{}
+  }
+  select.value=['walk','drive','transit'].includes(mode)?mode:'';
+  const draw=async()=>{
+   const token=++revision,mode=select.value;
+   layer?.remove();layer=null;status.textContent='';
+   const cached=remembered.get(key);
+   remembered.set(key,{mode});
+   if(!mode)return;
+   try{
+    status.textContent=' …';
+    const endpoint=p=>({...p.ref,lat:p.lat,lon:p.lon});
+    const lines=cached?.mode===mode&&cached.lines|| (await db.functions.invoke('itinerary-route',{body:{
+     kind:'memory',trip_id:id,mode,origin:endpoint(from),destination:endpoint(to)
+    }})).data?.route?.geometry;
+    if(!current()||token!==revision)return;
+    if(!Array.isArray(lines)||!lines.length)throw Error();
+    layer=L.polyline(lines.map(line=>line.map(([lon,lat])=>[lat,lon])),{color:'#6750a4',weight:4,interactive:false}).addTo(map);
+    map.attributionControl.addAttribution('Geoapify');
+    remembered.set(key,{mode,lines});status.textContent='';
+   }catch{if(current()&&token===revision)status.textContent=' '+text('mapNoRoute')}
+  };
+  select.onchange=draw;
+  if(select.value)void draw();
+ }
+}
 function drawSketch(points,text){
- el('memoryMapCanvas').innerHTML=memoryMapSvg(points,{description:text('mapGraphic'),visited:text('mapVisited'),planned:text('mapPlanned')});
+ el('memoryMapCanvas').innerHTML=memoryMapSvg(points,{showRoute:true,description:text('mapGraphic'),visited:text('mapVisited'),planned:text('mapPlanned')});
 }
 function paint(text,formatDay,active){
  if(!data)return;
@@ -94,8 +138,9 @@ function paint(text,formatDay,active){
  day.value=selected;
  const pts=memoryMapDay(data,selected);
  clearMap();
+ el('memoryMapLegs').replaceChildren();
  const atlas=el('memoryMapMode').value==='atlas';
- el('memoryMapNotice').textContent='';
+ el('memoryMapNotice').textContent=plannedMapLegs(pts).length?text('mapRoute'):'';
  el('memoryMapCanvas').replaceChildren();
  if(!pts.length)el('memoryMapCanvas').textContent=text('mapEmpty');
  else if(atlas)void drawAtlas(pts,text,active);
@@ -112,6 +157,8 @@ function paint(text,formatDay,active){
 export async function showMemoryMap({db,trip,userId,isCurrent,text,locale}){
  if(!trip?.id||!userId)return;
  const id=trip.id,epoch=++request;
+ routeContext={db,id,userId,remembered:new Map()};
+ el('memoryMapLegs').replaceChildren();
  const active=()=>epoch===request&&isCurrent(id,userId);
  clearMap();
  selected='all';el('memoryMapMode').value='atlas';
@@ -134,9 +181,9 @@ export async function showMemoryMap({db,trip,userId,isCurrent,text,locale}){
  el('memoryMapDay').onchange=e=>{selected=e.target.value;paint(text,formatDay,active)};
  try{
   const [manual,activities,stays]=await Promise.all([
-   db.from('trip_itinerary_items').select('id,title,status,local_date,starts_at,approximate_start_time,time_zone,location_points,resolved_location,location_name,address,city,notes').eq('trip_id',id).limit(1000),
-   db.from('trip_activities').select('id,title,reservation_status,start_at,time_zone,completed_at,location_points,resolved_location,venue_name,address,city,notes').eq('trip_id',id).limit(1000),
-   db.from('trip_accommodations').select('id,name,reservation_status,latitude,longitude,check_in_date,check_in_at,check_in_completed_at,time_zone').eq('trip_id',id).limit(1000)
+   db.from('trip_itinerary_items').select('id,updated_at,title,status,local_date,starts_at,approximate_start_time,time_zone,location_points,resolved_location,location_name,address,city,notes').eq('trip_id',id).limit(1000),
+   db.from('trip_activities').select('id,updated_at,title,reservation_status,start_at,time_zone,completed_at,location_points,resolved_location,venue_name,address,city,notes').eq('trip_id',id).limit(1000),
+   db.from('trip_accommodations').select('id,updated_at,name,reservation_status,latitude,longitude,check_in_date,check_in_at,check_in_completed_at,time_zone').eq('trip_id',id).limit(1000)
   ]);
   if(epoch!==request||!isCurrent(id,userId))return;
   const error=manual.error||activities.error||stays.error;if(error)throw error;

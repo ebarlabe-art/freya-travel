@@ -203,3 +203,12 @@ test('backend reads notes only to validate a note-derived snapshot, with caller 
  assert.equal(calls.length,2);assert.doesNotMatch(calls[0].url.searchParams.get('select'),/notes|booking|contact|payment|\*/);
  assert.equal(calls[1].url.searchParams.get('select'),'notes');assert.equal(calls[1].url.searchParams.get('trip_id'),'eq.'+tid);assert.equal(calls[1].url.searchParams.get('id'),'eq.'+aId);assert.equal(calls[1].url.searchParams.get('updated_at'),'eq.'+row.updated_at);assert.equal(calls[1].options.headers.Authorization,'Bearer user');
 });
+test('memory map returns routed geometry only for coordinates on the saved records',async()=>{
+ const h=handler({readItem:async(_auth,trip_id,r)=>({trip_id,updated_at:'v1',latitude:44,longitude:r.id===aId?11:12})});
+ const origin={type:'stay',id:aId,updated_at:'v1',lat:44,lon:11};
+ const destination={...origin,id:bId,lon:12};
+ const result=await (await h.invoke({kind:'memory',origin,destination})).json();
+ assert.ok(result.route.geometry[0].length>=2);
+ const changed=await (await h.invoke({kind:'memory',origin:{...origin,lon:13},destination})).json();
+ assert.equal(changed.status,'insufficient');
+});

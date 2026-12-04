@@ -66,3 +66,7 @@ test('C3 is packaged and visible in Records and within the Travel Book shell',()
  assert.match(pack,/'trip-memory-map\.mjs'/);
  assert.match(pack,/'trip-memory-map-ui\.mjs'/);
 });
+test('arrows connect distinct stops in order within a dated day, including returns',()=>{
+ const points=[[1,'2026-09-10'],[1,'2026-09-10'],[2,'2026-09-10'],[1,'2026-09-10'],[3,'2026-09-11']].map(([lon,day])=>({lon,lat:39,day,name:'Cala'}));
+ assert.equal((memoryMapSvg(points,{showRoute:true}).match(/<path /g)||[]).length,2);
+});
