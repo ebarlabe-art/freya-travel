@@ -356,6 +356,8 @@ try{
   await savePage.locator('#travelBookExport').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('text que no cap'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
+  assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
+  await savePage.locator('#travelBookPrintClose').click();
   await savePage.locator('[data-tb-photo-edit]').first().fill('Foto');
   await savePage.locator('[data-tb-photo-edit]').first().press('Tab');
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent==='✓ Canvis desats.');
@@ -368,7 +370,7 @@ try{
    const snapshot=structuredClone(saved),beforePrint=requests.length,printedVersion=version;
    await savePage.locator('.travel-book-page').screenshot({path:resolve(output,'travel-book-'+style+'-screen.png')});
    await savePage.locator('#travelBookExport').click();
-   await savePage.waitForFunction(()=>document.getElementById('travelBookPrintDialog')?.open||document.getElementById('travelBookMessage').classList.contains('error'));
+   await savePage.waitForFunction(()=>document.getElementById('travelBookPrintNow')||document.getElementById('travelBookMessage').classList.contains('error'));
    assert.equal(await savePage.locator('#travelBookPrintNow').count(),1,await savePage.locator('#travelBookMessage').textContent());
    assert.equal(await savePage.locator('.travel-book-print-sheet').count(),2);
    assert.equal(await savePage.evaluate(()=>{
@@ -426,11 +428,15 @@ try{
   await savePage.locator('#travelBookExport').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('fotografia'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
+  assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
+  await savePage.locator('#travelBookPrintClose').click();
   await savePage.reload();await openEditor();
   await savePage.locator('[data-tb-photo-edit]').first().evaluate(el=>{el.style.height='1px';el.style.maxHeight='1px'});
   await savePage.locator('#travelBookExport').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('text que no cap'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
+  assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
+  await savePage.locator('#travelBookPrintClose').click();
   console.log('PASS export:',process.env.TRAVEL_BOOK_ENGINE||'chromium','three templates, full-page print layout, native print activation, missing photos and clipped text blocked, zero export writes; PDF generation verified on Chromium only');
   // v70: explicit migration preview, durable metadata only, real DOM and native PDF.
   saved.locks.layout=false;
@@ -441,6 +447,8 @@ try{
   await savePage.locator('#travelBookExport').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('previsualització'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
+  assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
+  await savePage.locator('#travelBookPrintClose').click();
   await savePage.locator('[data-tb-format-cancel]').click();
   assert.equal(await savePage.locator('.travel-book-page').getAttribute('data-editorial'),null);
   assert.deepEqual(saved,legacyDocument);
@@ -481,7 +489,7 @@ try{
    assert.ok(await savePage.evaluate(()=>document.documentElement.scrollWidth<=390));
    const normalized=await savePage.locator('#travelBookSections .travel-book-page').evaluateAll(els=>els.map(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('.travel-book-photo')].map(photo=>{const b=photo.getBoundingClientRect();return [(b.x-p.x)/p.width,(b.y-p.y)/p.height,b.width/p.width,b.height/p.height]})}));
    await savePage.locator('#travelBookExport').click();
-   await savePage.waitForFunction(()=>document.getElementById('travelBookPrintDialog')?.open||document.getElementById('travelBookMessage').classList.contains('error'));
+   await savePage.waitForFunction(()=>document.getElementById('travelBookPrintNow')||document.getElementById('travelBookMessage').classList.contains('error'));
    assert.equal(await savePage.locator('#travelBookPrintNow').count(),1,await savePage.locator('#travelBookMessage').textContent());
    await savePage.evaluate(()=>{window.print=()=>{}});await savePage.locator('#travelBookPrintNow').click();
    await savePage.emulateMedia({media:'print'});
