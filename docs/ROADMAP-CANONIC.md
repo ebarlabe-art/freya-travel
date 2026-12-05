@@ -126,6 +126,7 @@ Principis que continuen sent obligatoris:
 | TB-04.4.2 · Resolució de llocs | ✅ | Llocs i zona horària factuals |
 | TB-05 · Confirmació | ✅ | Confirmació manual i evidències |
 | TB-06 · Costos i pressupost | ✅ | Cost per peça + pressupost viu |
+| TB-06.1 · Pressupost intel·ligent i simplificació visual | ⬜ | Millora P1 pendent sobre la base TB-06 existent |
 | TB-07 · Cerca | ✅ | Contracte i infraestructura de cerca |
 | TB-08 · Build operatiu | ✅ | Vols, allotjament, jerarquia de peces i integració amb pressupost |
 | TB-08.5 · Cerca d'allotjament | 🟡 | UX/contracte fets; proveïdors d'hotel encara sense cerca live |
@@ -261,6 +262,24 @@ Capa d'ajuda contextual abans i durant el viatge, **no** un calaix genèric de �
 - El futur centre de despeses vinculat amb TB-06 i el mòdul de Despeses compartides queda fora de l’A5.
 
 **CLOSED quan** es pot convertir una quantitat amb tipus i data coneguts i queda clar que el resultat és una estimació del canvi.
+
+---
+
+### TB-06.1. Pressupost intel·ligent i simplificació visual (ABANS i DURANT)
+**Prioritat: P1 · PENDENT · 05/12/2026**
+
+**Evidència física:** a la v109, les captures de Riga + Tallin mostren «Components amb preu 0 / 0», «Components sense preu 0», «Costos obligatoris desconeguts 0», estat «Complet» i cap component amb preu. La causa i la presència d'imports a les reserves originals no estan verificades. Comprovar de manera acotada la connexió amb les peces operatives abans de modificar el motor TB-06. Si es confirma una regressió funcional que afecta la fiabilitat del pressupost, valorar-la separadament segons la regla de prioritat P0.
+
+- Reutilitzar els imports dels vols, allotjaments, transports, activitats i altres peces existents. Substituir l'estimació pel preu confirmat de la mateixa peça, sense comptar-los dues vegades.
+- Distingir el total previst, els imports confirmats i els efectivament pagats quan hi hagi evidència; indicar imports pendents o desconeguts. No mostrar «Complet» en un pressupost sense dades.
+- Mostrar el desglossament per categories, l'objectiu, el marge i els avisos de desviació respecte del límit. Concentrar la configuració a «Edita el pressupost».
+- Permetre afegir despeses manuals durant el viatge reutilitzant el mòdul de Despeses compartides (EXP-01) i els seus permisos. No duplicar imports, registres ni liquidacions; conservar la distinció entre cost previst, despesa i repartiment.
+- Preservar imports i monedes originals; no sumar divises diferents sense canvi verificat, font i data.
+- Simplificar la pantalla a una capçalera compacta amb totals, desglossament i accions clares; prioritzar iPhone/PWA i els cinc idiomes. Amagar diagnòstics tècnics darrere dels detalls pertinents.
+
+**Límits:** no refer TB-06 ni EXP-01 si els contractes existents són suficients. Cap canvi de dades reals, permisos o infraestructura sense autorització. Proves focals de viatge buit, reserves amb imports, substitució previst/confirmat, pagaments i despeses sense duplicació, imports desconeguts, divises i vista mòbil.
+
+**CLOSED quan:** el viatger pot entendre el cost del viatge d'una ullada, els totals són verificables i no cal introduir cap import dues vegades. Validació física a l'iPhone amb un cas autoritzat. No desplaça els gates P0 pendents.
 
 ---
 
@@ -562,6 +581,7 @@ No forma part del camí crític fins a publicació:
 | **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
 | **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Ajustos puntuals i onboarding pendents | Friccions observades i abast inicial acordat | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
 | **P1 · Qualitat comercial** | B4 · Checklist de tornada | Desenvolupament pendent | Motor de checklist i dades de retorn existents. Moment d’aparició per definir | Les tasques apareixen prop del retorn, es poden personalitzar i es desen a la checklist existent |
+| **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | Base TB-06 implementada; captura v109 amb 0/0 i estat «Complet», causa pendent | Verificar integració de reserves i despeses existents; preservar monedes i permisos | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
 | **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |
 | **Prepublicació** | Seguretat, privacitat, condicions d’ús, comptes, monitoratge i manteniment, dossier, beta externa i llançament | Pendent de preparació i aprovació del Release Candidate | P0 tancat, abast inicial acordat, proves acreditades i responsables d’operació identificats | Dossier i polítiques revisats, beta externa amb incidències classificades, Release Candidate aprovat i autorització expressa de llançament |
 
