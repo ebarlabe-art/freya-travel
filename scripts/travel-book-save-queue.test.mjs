@@ -9,7 +9,7 @@ const source=html.slice(html.indexOf('function travelBookSaveStatus('),html.inde
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 function fixture(rpc){
  const state={userId:id(1),proposal:{trip_id:id(2),book_id:id(3),sections:[{pages:[{title:'Original',subtitle:null,layout_hint:'hero',creative_style:'hero_editorial',stickers:[],items:[{asset_id:id(4),overlay_text:null}]}]}]},persistence:{edition:{id:id(5)},records:[{composition_id:id(6),page_id:id(7),current_version:1,document:null}]}};
- const c=vm.createContext({crypto:webcrypto,structuredClone,clearTimeout,state,travelBookProposalState:state,travelBookSaveQueue:Promise.resolve(),travelBookPendingEdits:new Map(),travelBookEditScope:()=>true,travelBookEditKey:()=> 'fixture',travelBookEditorApi:async()=>editor,retainTravelBookEdits:async()=>{},forgetTravelBookEdits:async()=>{},$:()=>({classList:{toggle(){}}}),msg:(_id,message)=>{c.message=message},db:{rpc}});
+ const c=vm.createContext({crypto:webcrypto,structuredClone,clearTimeout,state,travelBookProposalState:state,travelBookSaveQueue:Promise.resolve(),travelBookPendingEdits:new Map(),dashboardText:key=>({albumSaving:'Desant els canvis…',albumSaved:'✓ Canvis desats.'})[key],travelBookEditScope:()=>true,travelBookEditKey:()=> 'fixture',travelBookEditorApi:async()=>editor,retainTravelBookEdits:async()=>{},forgetTravelBookEdits:async()=>{},$:()=>({classList:{toggle(){}}}),msg:(_id,message)=>{c.message=message},db:{rpc}});
  vm.runInContext(source,c);return {c,state,save:()=>vm.runInContext('queueTravelBookSave(0,0)',c),retry:()=>vm.runInContext('queueTravelBookSave(null,null,state,{retry:true})',c)};
 }
 test('#213 failed persistence keeps the pending operation and retries identical payload',async()=>{

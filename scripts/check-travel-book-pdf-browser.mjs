@@ -103,6 +103,10 @@ async function openBook(build='current', count=2) {
   travelBookProposalState.api=api;
   APP_VIEWS.forEach(view=>document.getElementById(view)?.classList.toggle('hidden',view!=='travelBookView'));
   for(let el=document.getElementById('travelBookView');el;el=el.parentElement)el.classList.remove('hidden');
+  // The trip is open in an authenticated session. Keep the synthetic login form
+  // out of the viewport so the export click starts at the same scroll position.
+  document.getElementById('auth').classList.add('hidden');
+  window.scrollTo(0,0);
  },count);
  await page.locator('#travelBookExport').click();
  await make.waitFor({state:'visible'});

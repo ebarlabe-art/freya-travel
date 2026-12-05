@@ -355,8 +355,35 @@
     }
     .travel-book-entry{display:grid;gap:12px;background:linear-gradient(135deg,#fff8ef,#f7efff);border:1px solid #ead9f2;border-radius:26px;padding:20px;box-shadow:0 16px 40px rgba(52,24,84,.09)}
     .travel-book-entry h3{margin:0}.travel-book-entry p{margin:0;color:#655b6d;line-height:1.5}.travel-book-entry button{justify-self:start}
-    .travel-book-shell{display:grid;gap:18px}.travel-book-hero{padding:26px;border-radius:30px;color:#fff;background:linear-gradient(135deg,#3c1e73,#6a34a9 55%,#c04fc2);box-shadow:0 24px 60px rgba(70,31,118,.2)}
-    .travel-book-hero h2{margin:7px 0}.travel-book-hero p{margin:0;color:rgba(255,255,255,.86);line-height:1.5}
+    #travelBookView{position:relative}
+    .travel-book-shell{display:grid;gap:18px}
+    .tb-home{gap:14px;max-width:640px;margin:auto;padding-block:4px max(16px,env(safe-area-inset-bottom))}
+    .travel-book-hero{padding:22px;border-radius:22px;color:#fff;background:linear-gradient(130deg,#30204e,#4b2b73 65%,#694184);box-shadow:0 12px 30px #38215a28}
+    .travel-book-hero small{display:block;color:#ede0fb;font-size:.81rem;font-weight:700}
+    .travel-book-hero h2{margin:6px 0 0;font:700 clamp(1.65rem,6vw,2.4rem)/1.12 Georgia,serif;overflow-wrap:anywhere}
+    .tb-home #travelBookSummary{margin-top:12px;color:#f5ebff;font-size:.9rem}
+    .tb-home #travelBookSummary:empty{display:none}
+    .tb-actions{display:grid;gap:9px}
+    .tb-actions button{display:flex;align-items:center;text-align:start;gap:11px;min-height:54px;padding:8px 13px;border-radius:15px}
+    .tb-action-icon{display:grid;place-items:center;flex:0 0 33px;height:33px;border-radius:10px;background:#a986e026;font-size:1.04rem}
+    .tb-action-arrow{margin-inline-start:auto;font-size:1.35rem}
+    .tb-actions button:not(.secondary) .tb-action-icon{background:#ffffff28}
+    .tb-actions button:disabled{opacity:.55}
+    #travelBookBack,.tb-editor-settings summary{min-height:44px}
+    #travelBookEditorHeading{margin:8px 0 0}
+    .tb-editor-settings summary{display:flex;align-items:center;cursor:pointer;font-weight:700}
+    .tb-editor-settings summary::before{content:'›';margin-inline-end:8px}
+    .tb-editor-settings[open] summary::before{content:'⌄'}
+    #travelBookEditor[inert]{position:absolute;inset:0 0 auto;height:0;overflow:hidden;clip-path:inset(100%);pointer-events:none}
+    .tb-photo-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;color:var(--muted);font-size:.875rem}
+    .tb-photo-status button{min-height:44px}
+    #travelBookDigitalDialog{width:min(420px,calc(100% - 32px));margin:auto;border:0;border-radius:22px;padding:20px;box-shadow:0 18px 70px #20112e44}
+    #travelBookDigitalDialog::backdrop{background:#21162e88}
+    .tb-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+    .tb-dialog-head h2{margin:0;font:700 1.55rem Georgia,serif}
+    .tb-dialog-head button{min-width:44px;min-height:44px}
+    #travelBookPortableStatus{margin:0;font-size:.875rem}
+    #travelBookPortableStatus:empty{display:none}
     .travel-book-summary{display:flex;gap:10px;flex-wrap:wrap}.travel-book-chip{padding:8px 11px;border-radius:999px;background:#efe7f7;color:#5b2aa8;font-weight:800;font-size:.88rem}
     .travel-book-cover{position:relative;overflow:hidden;border-radius:26px;background:#24162f;min-height:260px;box-shadow:0 18px 45px rgba(52,24,84,.16)}
     .travel-book-cover img{width:100%;height:320px;object-fit:cover;display:block;opacity:.86}.travel-book-cover-copy{position:absolute;left:20px;right:20px;bottom:20px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
@@ -459,13 +486,6 @@
 
 
     /* Read-only, photo-led Travel Book. Uses existing proposal and visual assets. */
-    .tb-digital-invite{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 22px;border-radius:24px;background:linear-gradient(125deg,#1d2538,#3c2d51 70%,#654c76);color:#fff;box-shadow:0 16px 30px #251c3733}
-    .tb-digital-invite small{display:block;font-size:.7rem;font-weight:800;letter-spacing:.18em;color:#e2cefa}
-    .tb-digital-invite h3{margin:6px 0 5px;font-size:clamp(1.25rem,2vw,1.6rem);font-family:Georgia,serif}
-    .tb-digital-invite p{margin:0;color:#e4ddeb;line-height:1.5;max-width:56ch}
-    .tb-digital-invite button{min-height:48px;min-width:160px;border:0;border-radius:999px;background:#fff;color:#372446;font-weight:850;padding:12px 19px;box-shadow:0 6px 22px #0003}
-    .tb-digital-invite button:disabled{opacity:.48}
-    @media(max-width:640px){.tb-digital-invite{flex-direction:column;align-items:stretch}.tb-digital-invite button{width:100%}}
     #travelBookReader{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:#15111d;color:#fff;overflow:hidden;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     #travelBookReader::backdrop{background:#15111df5}
     #travelBookReader:not([open]){display:none}
@@ -1835,9 +1855,8 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           </form>
         </section>
         <section id="travelBookEntry" class="travel-book-entry hidden" aria-label="Crear Travel Book">
-          <div><h3>📖 Crear àlbum</h3><p>Freya prepararà una primera proposta amb les fotos editorials que ja estan a punt. No començaràs des d’una pàgina en blanc.</p></div>
-          <button id="createTravelBookButton" type="button">✨ Crear àlbum amb Freya</button>
-          <p id="travelBookEntryMessage" role="status" aria-live="polite"></p>
+          <h3 data-trip-text="album">Àlbum del viatge</h3>
+          <button id="createTravelBookButton" type="button">Travel Book</button>
         </section>
         <section>
           <div class="photo-toolbar"><h2>Les vostres fotos</h2><span id="photoCountLabel" class="photo-count">0 fotos</span></div>
@@ -1872,48 +1891,72 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <div id="tripJournalContent" aria-live="off"></div>
     </div>
     <div id="travelBookView" class="hidden">
-      <button id="travelBookBack" class="ghost back" type="button">← Tornar</button>
-      <button id="travelBookExport" class="secondary" type="button" title="Versió de prova: la impressió nativa de Safari encara no té qualitat editorial">PDF (experimental)</button>
-      <button id="travelBookRetrySave" class="secondary hidden" type="button">Reintenta desar els canvis</button>
-      <div class="travel-book-shell">
-        <section class="travel-book-hero">
-          <small>📖 Travel Book · Primera proposta</small>
-          <h2 id="travelBookTitle">El teu viatge, convertit en record</h2>
-          <p>Freya ha construït una primera proposta creativa amb composicions editorials, collage, text i detalls decoratius. Encara és una proposta: després la podràs editar al teu gust.</p><button type="button" class="secondary" data-open="memoryMapView" data-trip-text="mapOpen">🗺️ Consulta el mapa del record</button>
-        </section>
-        <p id="travelBookMessage" class="message hidden" role="status" aria-live="polite"></p>
-
-        <section class="tb-digital-invite" aria-label="Àlbum digital">
-          <div><small>✨ EDICIÓ DIGITAL</small><h3>Reviu el viatge, pàgina a pàgina</h3><p>Fotografies protagonistes, records i històries per descobrir a pantalla completa. La impressió professional queda per a més endavant.</p></div>
-          <div><button id="travelBookOpenReader" type="button" disabled>▶ Veure l'àlbum</button> <button id="travelBookPortable" type="button" disabled>Descarrega el teu llibre</button><p>El fitxer inclou els teus records i fotografies privades.</p><p id="travelBookPortableStatus" role="status" aria-live="polite"></p></div>
-        </section>
-        <div id="travelBookSummary" class="travel-book-summary"></div>
-        <section class="travel-book-entry" aria-label="Format de tot l'àlbum"><div><h3>📖 Format de tot l'àlbum</h3><p>Previsualitza totes les pàgines en horitzontal. No es canviarà res fins que ho confirmis.</p></div><div class="travel-book-summary"><button type="button" id="travelBookFormatAllPreview">Previsualitza tot en horitzontal</button><button type="button" id="travelBookFormatAllSave" hidden>Confirma i desa tot l'àlbum</button><button type="button" id="travelBookFormatAllCancel" hidden>Descarta la previsualització</button></div><p id="travelBookFormatAllStatus" role="status" aria-live="polite"></p></section>
-        <nav id="travelBookNav" class="travel-book-nav" aria-label="Dies de l'àlbum"></nav>
-        <section id="travelBookBatchCard" class="travel-book-entry">
-          <div><h3>⚙️ Preparació de les fotos</h3><p id="travelBookBatchStatus">Freya comprovarà quines fotos ja estan preparades i continuarà des d’allà.</p></div>
-          <div class="travel-book-summary"><span id="travelBookBatchProgress" class="travel-book-chip">0 / 0</span><span id="travelBookBatchErrors" class="travel-book-chip hidden">0 incidències</span></div>
-          <button id="travelBookBatchButton" type="button">Preparar les fotos pendents</button>
-        </section>
+      <button id="travelBookBack" class="ghost back" type="button" data-trip-text="albumBack">← Torna</button>
+      <div id="travelBookHome" class="travel-book-shell tb-home">
+        <header class="travel-book-hero">
+          <small>Travel Book</small>
+          <h2 id="travelBookTitle"></h2>
+          <div id="travelBookSummary"></div>
+        </header>
+        <div class="tb-actions">
+          <button id="travelBookEdit" type="button" disabled><span class="tb-action-icon" aria-hidden="true">✎</span><span id="travelBookEditLabel" data-trip-text="albumCreate">Crea el teu àlbum</span><span class="tb-action-arrow" aria-hidden="true">›</span></button>
+          <button id="travelBookDigital" class="secondary" type="button" disabled><span class="tb-action-icon" aria-hidden="true">▤</span><span data-trip-text="albumDigital">Àlbum digital</span><span class="tb-action-arrow" aria-hidden="true">›</span></button>
+          <button id="travelBookExport" class="secondary" type="button" disabled><span class="tb-action-icon" aria-hidden="true">↓</span><span data-trip-text="albumPdf">Descarrega en PDF</span><span class="tb-action-arrow" aria-hidden="true">›</span></button>
+        </div>
+        <div id="travelBookBatchCard" class="tb-photo-status hidden">
+          <span id="travelBookBatchStatus" role="status"></span>
+          <button id="travelBookBatchButton" class="secondary" type="button" data-trip-text="albumResume">Reprèn la preparació</button>
+        </div>
+      </div>
+      <div class="travel-book-shell tb-home">
+        <p id="travelBookMessage" class="message hidden" role="status"></p>
+        <button id="travelBookRetrySave" class="secondary hidden" type="button" data-trip-text="albumRetrySave">Reintenta desar els canvis</button>
+        <button id="travelBookRetryLoad" class="secondary hidden" type="button" data-trip-text="pdfRetry">Torna-ho a provar</button>
+      </div>
+      <div id="travelBookEditor" class="travel-book-shell" inert>
+        <h2 id="travelBookEditorHeading" tabindex="-1" data-trip-text="albumEdit">Edita el teu àlbum</h2>
+        <details class="tb-editor-settings">
+          <summary data-trip-text="albumFormat">Format de l’àlbum</summary>
+          <div class="travel-book-summary">
+            <button type="button" id="travelBookFormatAllPreview" data-trip-text="albumLandscape">Previsualitza tot en horitzontal</button>
+            <button type="button" id="travelBookFormatAllSave" data-trip-text="albumConfirmAll" hidden>Confirma i desa tot l’àlbum</button>
+            <button type="button" id="travelBookFormatAllCancel" data-trip-text="albumDiscard" hidden>Descarta la previsualització</button>
+          </div>
+          <p id="travelBookFormatAllStatus" role="status"></p>
+        </details>
+        <nav id="travelBookNav" class="travel-book-nav"></nav>
         <div class="tb-page-viewport"><div class="tb-page-stage"><section id="travelBookCover" class="travel-book-cover hidden"></section></div></div>
         <div id="travelBookSections"></div>
         <div id="travelBookPostcards"></div>
       </div>
+
+      <dialog id="travelBookDigitalDialog" aria-labelledby="travelBookDigitalTitle">
+        <header class="tb-dialog-head">
+          <h2 id="travelBookDigitalTitle" data-trip-text="albumDigital">Àlbum digital</h2>
+          <button id="travelBookDigitalClose" class="ghost" type="button" data-trip-text="pdfClose">Tanca</button>
+        </header>
+        <div class="tb-actions">
+          <button id="travelBookOpenReader" type="button" data-trip-text="albumRead" disabled>Veure a pantalla completa</button>
+          <button id="travelBookPortable" class="secondary" type="button" data-trip-text="albumPortable" disabled>Descarrega el llibre digital</button>
+          <p id="travelBookPortableStatus" role="status"></p>
+          <button type="button" class="secondary" data-open="memoryMapView" data-trip-text="maps">Mapes del record</button>
+        </div>
+      </dialog>
     </div>
 
-    <dialog id="travelBookReader" aria-label="Àlbum digital de Freya Travel">
+    <dialog id="travelBookReader" aria-labelledby="travelBookReaderHeading">
       <div class="tb-reader-shell">
         <header class="tb-reader-bar">
-          <div><small>Freya Travel · Recordar</small><strong id="travelBookReaderHeading">Àlbum digital</strong></div>
+          <div><small>Freya Travel</small><strong id="travelBookReaderHeading">Àlbum digital</strong></div>
           <button id="travelBookReaderClose" type="button" aria-label="Tanca l'àlbum">✕</button>
         </header>
         <div class="tb-reader-scroll" id="travelBookReaderScroll">
           <div id="travelBookReaderContent" aria-live="polite"></div>
         </div>
         <nav class="tb-reader-actions" aria-label="Navegació de l'àlbum">
-          <button id="travelBookReaderPrev" type="button">← Anterior</button>
+          <button id="travelBookReaderPrev" type="button" data-trip-text="albumReaderPrev">← Anterior</button>
           <span id="travelBookReaderCounter" role="status">Portada</span>
-          <button id="travelBookReaderNext" type="button">Següent →</button>
+          <button id="travelBookReaderNext" type="button" data-trip-text="albumReaderNext">Següent →</button>
         </nav>
         <div id="travelBookReaderZoom" class="tb-reader-zoom hidden" role="dialog" aria-label="Fotografia ampliada" aria-hidden="true">
           <button id="travelBookReaderZoomClose" type="button" class="tb-reader-zoom-close">✕ Tanca</button>
@@ -2931,6 +2974,66 @@ const tripDashboardCopy={
   offlineStored:["Còpia local desada","Copia local guardada","Local copy saved","Copie locale enregistrée","Copia locale salvata"],
   offlineKeepHint:["La protecció és una preferència de Freya. El dispositiu pot buidar el seu emmagatzematge.","La protección es una preferencia de Freya. El dispositivo puede vaciar su almacenamiento.","Protection is a Freya preference. The device can clear its storage.","La protection est une préférence Freya. L’appareil peut vider son espace de stockage.","La protezione è una preferenza di Freya. Il dispositivo può svuotare la memoria."],
   offlineDocumentsReadError:["No s’han pogut consultar els documents del viatge.","No se han podido consultar los documentos del viaje.","The trip documents could not be loaded.","Impossible de consulter les documents du voyage.","Impossibile consultare i documenti del viaggio."],
+  albumBack:["← Torna","← Volver","← Back","← Retour","← Indietro"],
+  albumBackHome:["← Travel Book","← Travel Book","← Travel Book","← Travel Book","← Travel Book"],
+  albumCreate:["Crea el teu àlbum","Crea tu álbum","Create your album","Créez votre album","Crea il tuo album"],
+  albumEdit:["Edita el teu àlbum","Edita tu álbum","Edit your album","Modifiez votre album","Modifica il tuo album"],
+  albumDigital:["Àlbum digital","Álbum digital","Digital album","Album numérique","Album digitale"],
+  albumPdf:["Descarrega en PDF","Descarga en PDF","Download as PDF","Télécharger en PDF","Scarica in PDF"],
+  albumFormat:["Format de l’àlbum","Formato del álbum","Album format","Format de l’album","Formato dell’album"],
+  albumLandscape:["Previsualitza tot en horitzontal","Vista previa en horizontal","Preview all in landscape","Tout prévisualiser en paysage","Anteprima in orizzontale"],
+  albumConfirmAll:["Confirma i desa tot l’àlbum","Confirma y guarda todo el álbum","Confirm and save album","Confirmer et enregistrer l’album","Conferma e salva l’album"],
+  albumDiscard:["Descarta la previsualització","Descarta la vista previa","Discard preview","Annuler l’aperçu","Annulla l’anteprima"],
+  albumDays:["Dies de l’àlbum","Días del álbum","Album days","Jours de l’album","Giorni dell’album"],
+  albumRead:["Veure a pantalla completa","Ver a pantalla completa","View full screen","Voir en plein écran","Visualizza a schermo intero"],
+  albumPortable:["Descarrega el llibre digital","Descarga el libro digital","Download the digital book","Télécharger le livre numérique","Scarica il libro digitale"],
+  albumSaveHtml:["Desa el fitxer HTML","Guarda el archivo HTML","Save the HTML file","Enregistrer le fichier HTML","Salva il file HTML"],
+  albumPrivateDownload:["Descàrrega iniciada. El fitxer conté fotografies privades.","Descarga iniciada. El archivo contiene fotos privadas.","Download started. The file contains private photos.","Téléchargement lancé. Le fichier contient des photos privées.","Download avviato. Il file contiene foto private."],
+  albumHtmlReady:["Llibre preparat · {size} MB","Libro listo · {size} MB","Book ready · {size} MB","Livre prêt · {size} Mo","Libro pronto · {size} MB"],
+  albumHtmlFailed:["No s’ha pogut preparar el llibre. Torna-ho a provar.","No se ha podido preparar el libro. Inténtalo de nuevo.","The book could not be prepared. Try again.","Impossible de préparer le livre. Réessayez.","Impossibile preparare il libro. Riprova."],
+  albumWaitSave:["Espera que es desin els canvis.","Espera a que se guarden los cambios.","Wait for the changes to save.","Attendez l’enregistrement des modifications.","Attendi il salvataggio delle modifiche."],
+  albumRetrySave:["Reintenta desar els canvis","Reintenta guardar los cambios","Retry saving changes","Réessayer l’enregistrement","Riprova a salvare le modifiche"],
+  albumRecovered:["S’han recuperat els canvis pendents. Reintenta desar-los.","Se han recuperado los cambios pendientes. Intenta guardarlos de nuevo.","Pending changes recovered. Try saving them again.","Modifications récupérées. Réessayez de les enregistrer.","Modifiche recuperate. Riprova a salvarle."],
+  albumResume:["Reprèn la preparació","Reanuda la preparación","Resume preparation","Reprendre la préparation","Riprendi la preparazione"],
+  albumPreparing:["Preparant fotos…","Preparando fotos…","Preparing photos…","Préparation des photos…","Preparazione delle foto…"],
+  albumPhotosPending:["Queden fotos pendents.","Quedan fotos pendientes.","Some photos are pending.","Certaines photos sont en attente.","Alcune foto sono in attesa."],
+  albumNoPhotos:["Afegeix fotos al viatge per crear l’àlbum.","Añade fotos al viaje para crear el álbum.","Add photos to the trip to create your album.","Ajoutez des photos au voyage pour créer l’album.","Aggiungi foto al viaggio per creare l’album."],
+  albumLoading:["Carregant l’àlbum…","Cargando el álbum…","Loading album…","Chargement de l’album…","Caricamento dell’album…"],
+  albumLoadFailed:["No s’ha pogut obrir l’àlbum.","No se ha podido abrir el álbum.","The album could not be opened.","Impossible d’ouvrir l’album.","Impossibile aprire l’album."],
+  albumPageCount:["pàgina|pàgines","página|páginas","page|pages","page|pages","pagina|pagine"],
+  albumDayCount:["dia|dies","día|días","day|days","jour|jours","giorno|giorni"],
+  albumReaderPrev:["← Anterior","← Anterior","← Previous","← Précédent","← Precedente"],
+  albumReaderNext:["Següent →","Siguiente →","Next →","Suivant →","Successivo →"],
+  albumPageFormat:["Format","Formato","Format","Format","Formato"],
+  albumSavedFormat:["Original desat","Original guardado","Saved original","Original enregistré","Originale salvato"],
+  albumPortrait:["Vertical","Vertical","Portrait","Portrait","Verticale"],
+  albumHorizontal:["Horitzontal","Horizontal","Landscape","Paysage","Orizzontale"],
+  albumSaveFormat:["Confirma i desa el format","Confirma y guarda el formato","Confirm and save format","Confirmer et enregistrer le format","Conferma e salva il formato"],
+  albumZoom:["Amplia / pàgina completa","Amplía / página completa","Zoom / fit page","Zoom / page entière","Ingrandisci / pagina intera"],
+  albumCustomize:["Personalització","Personalización","Customize","Personnalisation","Personalizzazione"],
+  albumAppearance:["Aspecte de la pàgina","Aspecto de la página","Page appearance","Aspect de la page","Aspetto della pagina"],
+  albumPalette:["Colors","Colores","Colors","Couleurs","Colori"],
+  albumBackground:["Fons","Fondo","Background","Fond","Sfondo"],
+  albumFonts:["Tipografies","Tipografías","Typefaces","Polices","Caratteri"],
+  albumTemplate:["Plantilla","Plantilla","Template","Modèle","Modello"],
+  albumTemplateHero:["Foto protagonista","Foto protagonista","Featured photo","Photo principale","Foto principale"],
+  albumTemplateStory:["Història","Historia","Story","Récit","Storia"],
+  albumCustom:["Personalitzat","Personalizado","Custom","Personnalisé","Personalizzato"],
+  albumOtherTitle:["Proposa’m un altre text","Sugiere otro texto","Suggest another title","Proposer un autre titre","Suggerisci un altro titolo"],
+  albumSaveAppearance:["Desa l’aspecte","Guarda el aspecto","Save appearance","Enregistrer l’aspect","Salva l’aspetto"],
+  albumResetAppearance:["Recupera l’aspecte de la plantilla","Restaura el aspecto de la plantilla","Restore template appearance","Rétablir l’aspect du modèle","Ripristina l’aspetto del modello"],
+  albumInk:["Color del text i accents","Color del texto y los acentos","Text and accent color","Couleur du texte et des accents","Colore del testo e degli accenti"],
+  albumBackgroundColor:["Color de fons","Color de fondo","Background color","Couleur du fond","Colore di sfondo"],
+  albumModern:["Moderna","Moderna","Modern","Moderne","Moderna"],
+  albumClassic:["Clàssica","Clásica","Classic","Classique","Classica"],
+  albumDecorations:["Decoracions","Decoraciones","Decorations","Décorations","Decorazioni"],
+  albumStickerNames:["✨ Brilli|♥ Cor|🌸 Flor|🌿 Fulla|☀️ Sol|▱ Postal|“ Cometes","✨ Brillo|♥ Corazón|🌸 Flor|🌿 Hoja|☀️ Sol|▱ Postal|“ Comillas","✨ Sparkle|♥ Heart|🌸 Flower|🌿 Leaf|☀️ Sun|▱ Postcard|“ Quotes","✨ Éclat|♥ Cœur|🌸 Fleur|🌿 Feuille|☀️ Soleil|▱ Carte|“ Guillemets","✨ Scintilla|♥ Cuore|🌸 Fiore|🌿 Foglia|☀️ Sole|▱ Cartolina|“ Virgolette"],
+  albumPreviewPages:["Previsualització · {pages}","Vista previa · {pages}","Preview · {pages}","Aperçu · {pages}","Anteprima · {pages}"],
+  albumSavingPages:["Desant {pages}…","Guardando {pages}…","Saving {pages}…","Enregistrement de {pages}…","Salvataggio di {pages}…"],
+  albumSavedLandscape:["Àlbum horitzontal desat","Álbum horizontal guardado","Landscape album saved","Album paysage enregistré","Album orizzontale salvato"],
+  albumSaveFailed:["No s’han pogut desar els canvis.","No se han podido guardar los cambios.","The changes could not be saved.","Impossible d’enregistrer les modifications.","Impossibile salvare le modifiche."],
+  albumSaved:["✓ Canvis desats.","✓ Cambios guardados.","✓ Changes saved.","✓ Modifications enregistrées.","✓ Modifiche salvate."],
+  albumSaving:["Desant els canvis…","Guardando los cambios…","Saving changes…","Enregistrement des modifications…","Salvataggio delle modifiche…"],
   pdfTitle:["Desa l’àlbum en PDF","Guarda el álbum en PDF","Save the album as PDF","Enregistrer l’album en PDF","Salva l’album in PDF"],
   pdfMake:["Crea el fitxer PDF","Crea el archivo PDF","Create PDF","Créer le PDF","Crea il PDF"],
   pdfCancel:["Cancel·la","Cancelar","Cancel","Annuler","Annulla"],
@@ -2964,7 +3067,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-memory-maps-v108';
+const FREYA_FRONTEND_RELEASE='pwa-travel-book-v109';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -3005,7 +3108,9 @@ async function loadMemoryMapView(){
   },isCurrent:(t,u)=>trip?.id===t&&session?.user?.id===u&&visibleAppView()==='memoryMapView'});
  }catch(error){if(trip?.id===id&&session?.user?.id===userId&&visibleAppView()==='memoryMapView')$('memoryMapMessage').textContent=dashboardText('mapFailed');}
 }
-let travelBookProposalState=null,travelBookBatchRunning=false,travelBookSaveQueue=Promise.resolve(),travelBookReturnView='photosView';
+let travelBookProposalState=null,travelBookSaveQueue=Promise.resolve(),travelBookReturnView='photosView';
+let travelBookLoad=null,travelBookBatch=null,travelBookNavigation=null;
+const travelBookProjectRequests=new Map();
 const travelBookPendingEdits=new Map();
 const travelBookModuleLoads=new Map();
 function loadTravelBookModule(file){
@@ -3026,30 +3131,43 @@ function travelBookProposalApi(){return loadTravelBookModule('travel-book-propos
 function travelBookBatchApi(){return loadTravelBookModule('travel-book-batch.mjs')}
 function travelBookEditorApi(){return loadTravelBookModule('travel-book-editor-state.mjs')}
 function updateTravelBookEntryVisibility(){const card=$('travelBookEntry');if(card)card.classList.toggle('hidden',!trip||isLondonTrip())}
-async function ensureTravelBookProject(){
-  if(!trip||!session||isLondonTrip())throw new Error('Travel Book encara no està disponible per a aquest viatge.');
-  const existing=await db.from('travel_books').select('id,title,created_at').eq('trip_id',trip.id).order('created_at',{ascending:true}).limit(1);
+async function findTravelBookProject(tripId){
+  const existing=await db.from('travel_books').select('id,title,created_at').eq('trip_id',tripId).order('created_at',{ascending:true}).limit(1);
   if(existing.error)throw existing.error;
-  if(existing.data?.[0])return {id:existing.data[0].id,title:existing.data[0].title};
-  const id=crypto.randomUUID(),operation=crypto.randomUUID(),title=(trip.name||'Travel Book').slice(0,160);
-  const created=await db.rpc('create_travel_book_v1',{p_trip_id:trip.id,p_book_id:id,p_title:title,p_operation_id:operation});
-  if(created.error)throw created.error;
-  return {id,title};
+  return existing.data?.[0]||null;
+}
+function ensureTravelBookProject(){
+  if(!trip||!session||isLondonTrip())return Promise.reject(Error(dashboardText('albumLoadFailed')));
+  const scope={tripId:trip.id,userId:session.user.id},title=(trip.name||'Travel Book').slice(0,160);
+  const key=scope.userId+':'+scope.tripId;
+  if(!travelBookProjectRequests.has(key)){
+    const request=(async()=>{
+      const existing=await findTravelBookProject(scope.tripId);
+      if(!travelBookBatchCurrent(scope))throw Error(dashboardText('albumLoadFailed'));
+      if(existing)return existing;
+      const id=crypto.randomUUID();
+      const created=await db.rpc('create_travel_book_v1',{p_trip_id:scope.tripId,p_book_id:id,p_title:title,p_operation_id:crypto.randomUUID()});
+      if(created.error)throw created.error;
+      return {id,title};
+    })().finally(()=>travelBookProjectRequests.delete(key));
+    travelBookProjectRequests.set(key,request);
+  }
+  return travelBookProjectRequests.get(key);
 }
 async function travelBookMapLimited(items,limit,worker){
   const out=new Array(items.length);let cursor=0;
   async function run(){for(;;){const at=cursor++;if(at>=items.length)return;out[at]=await worker(items[at],at)}}
   await Promise.all(Array.from({length:Math.min(limit,items.length)},()=>run()));return out;
 }
-async function loadTravelBookProposalSources(book){
-  const [assetsResult,documentsResult]=await Promise.all([db.from('travel_book_assets').select('id,status,source_document_id_at_capture,width_px,height_px').eq('trip_id',trip.id).eq('book_id',book.id).eq('status','ready').order('created_at',{ascending:true}),db.from('travel_documents').select('id,title,file_name').eq('trip_id',trip.id).eq('category','Foto')]);
+async function loadTravelBookProposalSources(book,tripId){
+  const [assetsResult,documentsResult]=await Promise.all([db.from('travel_book_assets').select('id,status,source_document_id_at_capture,width_px,height_px').eq('trip_id',tripId).eq('book_id',book.id).eq('status','ready').order('created_at',{ascending:true}),db.from('travel_documents').select('id,title,file_name').eq('trip_id',tripId).eq('category','Foto')]);
   if(assetsResult.error)throw assetsResult.error;
   if(documentsResult.error)throw documentsResult.error;
   const assets=assetsResult.data||[],documents=documentsResult.data||[],totalGallery=documents.length;
   const byDocument=new Map(documents.map(row=>[row.id,row]));
   if(!assets.length)return {photos:[],visuals:new Map(),ready:0,totalGallery,publishedByAsset:new Map()};
   const ingestionRows=await travelBookMapLimited(assets,4,async asset=>{
-    const result=await db.rpc('get_travel_book_ingestion_v1',{p_trip_id:trip.id,p_book_id:book.id,p_asset_id:asset.id});
+    const result=await db.rpc('get_travel_book_ingestion_v1',{p_trip_id:tripId,p_book_id:book.id,p_asset_id:asset.id});
     if(result.error)throw result.error;return {asset,result:result.data};
   });
   const snapshotIds=[...new Set(ingestionRows.map(row=>row.result?.snapshot_id).filter(Boolean))];
@@ -3067,7 +3185,7 @@ async function loadTravelBookProposalSources(book){
   for(const row of variantRows){if(row.kind==='preview'||!dimensions.has(row.asset_id))dimensions.set(row.asset_id,row);}
   // C2.5: only voluntarily published captions, never the private diary.
   const photoIds=[...new Set(assets.map(asset=>asset.source_document_id_at_capture).filter(id=>byDocument.has(id)))];
-  const captionsResult=photoIds.length?await db.from('trip_photo_journal_captions').select('photo_document_id,caption,link_id').eq('trip_id',trip.id).in('photo_document_id',photoIds).order('created_at',{ascending:true}).limit(800):{data:[],error:null};
+  const captionsResult=photoIds.length?await db.from('trip_photo_journal_captions').select('photo_document_id,caption,link_id').eq('trip_id',tripId).in('photo_document_id',photoIds).order('created_at',{ascending:true}).limit(800):{data:[],error:null};
   if(captionsResult.error)throw captionsResult.error;
   const captionsByDocument=new Map();
   for(const row of captionsResult.data||[]){const rows=captionsByDocument.get(row.photo_document_id)||[];rows.push(row.caption);captionsByDocument.set(row.photo_document_id,rows)}
@@ -3081,86 +3199,103 @@ async function loadTravelBookProposalSources(book){
 }
 
 function travelBookBatchCurrent(scope){return !!scope&&trip?.id===scope.tripId&&session?.user?.id===scope.userId}
-function setTravelBookBatchUi({done=0,total=0,errors=0,message='',running=false}={}){
-  const progress=$('travelBookBatchProgress'),errorChip=$('travelBookBatchErrors'),button=$('travelBookBatchButton'),status=$('travelBookBatchStatus');
-  if(progress)progress.textContent=done+' / '+total;
-  if(errorChip){errorChip.textContent=errors+' '+(errors===1?'incidència':'incidències');errorChip.classList.toggle('hidden',!errors)}
-  if(status&&message)status.textContent=message;
-  if(button){button.disabled=running;button.textContent=running?'Preparant fotos…':(done<total?'Reprendre preparació':'Fotos preparades')}
+function setTravelBookBatchUi({done=0,total=0,running=false,failed=false}={}){
+  const pending=failed||done<total;
+  $('travelBookBatchCard').classList.toggle('hidden',!running&&!pending);
+  $('travelBookBatchButton').classList.toggle('hidden',running||!pending);
+  $('travelBookBatchStatus').textContent=running?dashboardText('albumPreparing')+(total?' '+done+' / '+total:''):pending?dashboardText('albumPhotosPending'):'';
 }
 async function travelBookRequestPhoto(bookId,documentId){
   const result=await db.rpc('request_travel_book_photo_v1',{p_trip_id:trip.id,p_book_id:bookId,p_document_id:documentId,p_operation_id:crypto.randomUUID()});
   if(result.error)throw result.error;
   return result.data;
 }
-async function travelBookIngestAsset(assetId,api){
+async function travelBookIngestAsset(assetId,api,scope){
+  const token=session.access_token;
   let last={state:'failed',retry:false};
   for(let attempt=0;attempt<4;attempt++){
-    const response=await fetch(SUPABASE_URL+'/functions/v1/travel-book-ingest',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({asset_id:assetId})});
+    if(!travelBookBatchCurrent(scope))throw Error(dashboardText('albumLoadFailed'));
+    const response=await fetch(SUPABASE_URL+'/functions/v1/travel-book-ingest',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({asset_id:assetId})});
     const body=await response.json().catch(()=>({}));
     last=api.classifyTravelBookProcessResponse({status:response.status,body});
     if(last.state==='ready')return {status:'ready'};
-    if(last.state==='derivative_pending'){
-      const worker=await fetch('https://travel-book-derivatives-production.up.railway.app/process',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({asset_id:assetId})});
+    if(last.state==='derivative_pending'&&travelBookBatchCurrent(scope)){
+      const worker=await fetch('https://travel-book-derivatives-production.up.railway.app/process',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({asset_id:assetId})});
       const workerBody=await worker.json().catch(()=>({}));
       const workerState=api.classifyTravelBookProcessResponse({status:worker.status,body:workerBody});
       if(workerState.state==='ready')return {status:'ready'};
       last=workerState;
     }
-    if(!last.retry)break;
+    if(!last.retry||attempt===3)break;
     await new Promise(resolve=>setTimeout(resolve,api.batchBackoffMs(attempt)));
   }
   const error=new Error(last.state==='auth'?'La sessió ha caducat. Torna a entrar a Freya i reprèn la preparació.':'No s’ha pogut preparar aquesta foto ara mateix.');
   error.code=last.state;throw error;
 }
-async function currentTravelBookCoverage(bookId){
+async function currentTravelBookCoverage(bookId,tripId){
   const [docs,assets]=await Promise.all([
-    db.from('travel_documents').select('id').eq('trip_id',trip.id).eq('category','Foto').order('created_at',{ascending:true}),
-    db.from('travel_book_assets').select('source_document_id_at_capture,status').eq('trip_id',trip.id).eq('book_id',bookId).eq('status','ready')
+    db.from('travel_documents').select('id').eq('trip_id',tripId).eq('category','Foto').order('created_at',{ascending:true}),
+    bookId?db.from('travel_book_assets').select('source_document_id_at_capture,status').eq('trip_id',tripId).eq('book_id',bookId).eq('status','ready'):{data:[]}
   ]);
   if(docs.error)throw docs.error;if(assets.error)throw assets.error;
   const ready=new Set((assets.data||[]).map(row=>row.source_document_id_at_capture).filter(Boolean));
   return {documents:docs.data||[],ready};
 }
-async function runTravelBookBatch({automatic=false}={}){
-  if(travelBookBatchRunning||!trip||!session||isLondonTrip())return;
-  const scope={tripId:trip.id,userId:session.user.id};travelBookBatchRunning=true;
-  let done=0,total=0,errors=0;
+async function runTravelBookBatch({create=false}={}){
+  if(travelBookBatchCurrent(travelBookBatch)||!trip||!session||isLondonTrip())return;
+  const job={tripId:trip.id,userId:session.user.id,done:0,total:0,running:true};
+  travelBookBatch=job;
+  const current=()=>travelBookBatch===job&&travelBookBatchCurrent(job);
+  const visible=()=>current()&&visibleAppView()==='travelBookView';
+  if(visible()){setTravelBookBatchUi(job);msg('travelBookMessage','');$('travelBookEdit').disabled=true}
   try{
-    const book=await ensureTravelBookProject();if(!travelBookBatchCurrent(scope))return;
-    const coverage=await currentTravelBookCoverage(book.id),api=await travelBookBatchApi(),plan=api.planTravelBookIngestion(coverage.documents);
-    total=plan.length;done=plan.filter(id=>coverage.ready.has(id)).length;
-    setTravelBookBatchUi({done,total,errors,message:done===total?'Totes les fotos ja estan preparades.':'Preparant només les fotos que encara falten…',running:true});
+    let book=await findTravelBookProject(job.tripId);
+    if(!current())return;
+    const coverage=await currentTravelBookCoverage(book?.id,job.tripId),api=await travelBookBatchApi();
+    if(!current())return;
+    const plan=api.planTravelBookIngestion(coverage.documents);
+    job.total=plan.length;job.done=plan.filter(id=>coverage.ready.has(id)).length;
+    if(!plan.length&&!book){
+      if(visible())msg('travelBookMessage',dashboardText('albumNoPhotos'));
+      return;
+    }
+    book??=await ensureTravelBookProject();
+    if(!current())return;
     for(const documentId of plan){
-      if(!travelBookBatchCurrent(scope))return;
+      if(!current())return;
       if(coverage.ready.has(documentId))continue;
+      if(visible())setTravelBookBatchUi(job);
       try{
         const request=await travelBookRequestPhoto(book.id,documentId);
-        if(!travelBookBatchCurrent(scope))return;
-        const state=await db.rpc('get_travel_book_ingestion_v1',{p_trip_id:scope.tripId,p_book_id:book.id,p_asset_id:request.asset_id});
+        if(!current())return;
+        const state=await db.rpc('get_travel_book_ingestion_v1',{p_trip_id:job.tripId,p_book_id:book.id,p_asset_id:request.asset_id});
         if(state.error)throw state.error;
-        if(state.data?.processing_state!=='ready')await travelBookIngestAsset(request.asset_id,api);
-        done++;
+        if(!current())return;
+        if(state.data?.processing_state!=='ready')await travelBookIngestAsset(request.asset_id,api,job);
+        job.done++;
       }catch(error){
-        errors++;
-        if(error?.code==='auth'||error?.code==='stale_lease')throw error;
+        job.failed=true;
+        if(error?.code==='auth'||error?.code==='stale_lease')break;
       }
-      setTravelBookBatchUi({done,total,errors,message:'Preparades '+done+' de '+total+' fotos. Pots sortir de la pantalla: si iOS suspèn Freya, després reprendrà les pendents sense duplicar-les.',running:true});
     }
-    if(!travelBookBatchCurrent(scope))return;
-    setTravelBookBatchUi({done,total,errors,message:errors?'La preparació ha acabat amb algunes incidències reintentables. Pots prémer «Reprendre preparació».':'✅ Fotos editorials preparades. Freya ja pot construir la proposta completa.',running:false});
-    await loadTravelBookView();
+    if(visible()&&(create||job.done||!plan.length)){
+      const rendered=await loadTravelBookView({prepare:true,book});
+      if(create&&rendered&&visible()&&travelBookHasPages())openTravelBookEditor();
+    }
   }catch(error){
-    if(travelBookBatchCurrent(scope))setTravelBookBatchUi({done,total,errors,message:error?.message||'La preparació s’ha interromput. Pots reprendre-la.',running:false});
+    job.failed=true;
   }finally{
-    travelBookBatchRunning=false;
-    if(travelBookBatchCurrent(scope))$('travelBookBatchButton').disabled=false;
+    if(visible()){
+      job.running=false;
+      setTravelBookBatchUi(job);
+      refreshTravelBookActions();
+    }
+    if(travelBookBatch===job)travelBookBatch=null;
   }
 }
-
 function formatTravelBookDate(value){
   if(!value)return 'Records sense data';
-  try{return new Intl.DateTimeFormat('ca-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'))}catch{return value}
+  try{return new Intl.DateTimeFormat(insightsLanguage,{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'))}catch{return value}
 }
 function travelBookVisual(visuals,assetId,preferPreview=false){
   const value=visuals.get(assetId);if(!value)return '';
@@ -3176,11 +3311,13 @@ function travelBookStickerHtml(sticker,page){
   return `<span class="travel-book-sticker" data-sticker="${esc(sticker)}" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${rotation}deg)" aria-label="Decoració ${esc(sticker)}. Arrossega per moure-la.">${esc(content)}</span>`;
 }
 function travelBookPageAt(sectionIndex,pageIndex){return travelBookProposalState?.proposal?.sections?.[sectionIndex]?.pages?.[pageIndex]||null}
-async function ensureTravelBookEdition(book,proposal){
+async function ensureTravelBookEdition(book,proposal,{prepare=false,current=()=>true,api,sources}={}){
   let editionResult=await db.from('travel_book_editions').select('id,title,structure_version,created_at').eq('trip_id',proposal.trip_id).eq('book_id',book.id).order('created_at',{ascending:true}).limit(1);
   if(editionResult.error)throw editionResult.error;
+  if(!current())return null;
   let edition=editionResult.data?.[0]||null;
   if(!edition){
+    if(!prepare||!proposal.sections.length)return null;
     const editionId=crypto.randomUUID(),created=await db.rpc('create_travel_book_edition_v1',{p_trip_id:proposal.trip_id,p_book_id:book.id,p_edition_id:editionId,p_title:(book.title||'Travel Book').slice(0,160),p_operation_id:crypto.randomUUID()});
     if(created.error)throw created.error;
     edition={id:editionId,title:book.title||'Travel Book',structure_version:created.data?.structure_version||1};
@@ -3197,10 +3334,29 @@ async function ensureTravelBookEdition(book,proposal){
   const versions=ids.length?await db.from('travel_book_composition_versions').select('composition_id,version,document').in('composition_id',ids):{data:[],error:null};
   if(versions.error)throw versions.error;
   const currentDocs=new Map((versions.data||[]).map(row=>[`${row.composition_id}:${row.version}`,row.document]));
+  if(!current())return null;
   if(active.some(row=>!currentDocs.has(`${row.id}:${row.current_version}`)))throw Error('No s’ha pogut recuperar la versió desada de totes les pàgines.');
   proposal=editor.applyTravelBookDocuments(proposal,active.map(row=>({document:currentDocs.get(`${row.id}:${row.current_version}`)||null})));
+  if(!prepare){
+    // The existing editor can reconstruct legacy pages without a composition
+    // document. Only display the existing slots during a read.
+    let remaining=active.length;
+    const sections=proposal.sections.flatMap(section=>{
+      const pages=section.pages.slice(0,remaining);
+      remaining-=pages.length;
+      return pages.length?[{...section,pages,items:pages.flatMap(page=>page.items)}]:[];
+    });
+    const assetIds=new Set(sections.flatMap(section=>section.items.map(item=>item.asset_id)));
+    if(proposal.stats.ready_photos!==assetIds.size){
+      const albumSources=api.buildInitialTravelBookProposal({
+        trip_id:proposal.trip_id,book_id:book.id,title:proposal.title,
+        photos:sources.photos.filter(photo=>assetIds.has(photo.asset_id))
+      });
+      proposal={...proposal,sections,cover:albumSources.cover,stats:albumSources.stats,warnings:albumSources.warnings};
+    }
+  }
   const flat=editor.flattenTravelBookPages(proposal);
-  if(active.length<flat.length){
+  if(prepare&&active.length<flat.length){
     const keep=active,remove=[],add=[];
     for(let i=keep.length;i<flat.length;i++)add.push({id:crypto.randomUUID(),page_ids:[crypto.randomUUID()]});
     const order=[...keep.map(row=>row.id),...add.map(row=>row.id)];
@@ -3255,7 +3411,7 @@ async function forgetTravelBookEdits(state){
 function travelBookSaveStatus(state){
  if(state!==travelBookProposalState||!travelBookEditScope(state))return;
  const records=state.persistence?.records||[],error=records.find(r=>r.error),pending=records.some(r=>r.dirty||r.pending);
- msg('travelBookMessage',error?'No s’han desat tots els canvis. Es conserven pendents. '+(error.error.code==='40001'?'Una altra sessió ha modificat la pàgina; no se sobreescriurà.':error.error.message||'Reintenta el desament.'):pending?'Canvis pendents · Desant…':'✓ Canvis desats.',!!error);
+ msg('travelBookMessage',error?'No s’han desat tots els canvis. Es conserven pendents. '+(error.error.code==='40001'?'Una altra sessió ha modificat la pàgina; no se sobreescriurà.':error.error.message||'Reintenta el desament.'):pending?dashboardText('albumSaving'):dashboardText('albumSaved'),!!error);
  if(state.localError)msg('travelBookMessage','Canvis pendents. No s’ha pogut conservar la còpia local; mantén l’editor obert fins que es desi al servidor.',true);
  $('travelBookRetrySave').classList.toggle('hidden',!error&&!state.localError);
 }
@@ -3414,7 +3570,7 @@ function travelBookFormatControls(page,si,pi){
  const state=travelBookProposalState,editor=travelBookModuleLoads.get('travel-book-editor-state.mjs')?.api;
  const index=state.proposal.sections.flatMap((s,i)=>s.pages.map((p,j)=>({i,j}))).findIndex(p=>p.i===si&&p.j===pi),record=state.persistence?.records?.[index];
  const reason=!editor||!record?'Preparant la pàgina…':editor.travelBookAppearanceRestriction(record.pending?.document||record.document);
- return `<div class="tb-format-tools"><label>Format <select data-tb-format${reason?' disabled':''}><option value=""${!page.editorial_format?' selected':''}>Original desat</option><option value="landscape"${page.editorial_format==='landscape'?' selected':''}>Horitzontal</option><option value="portrait"${page.editorial_format==='portrait'?' selected':''}>Vertical</option></select></label><button type="button" data-tb-format-save hidden>Confirma i desa el format</button><button type="button" data-tb-format-cancel hidden>Descarta</button><button type="button" data-tb-zoom>Amplia / pàgina completa</button><small data-tb-format-status>${esc(reason||'Les fotos conserven la zona desada, sense cap retall addicional. Ampliar només canvia la vista.')}</small></div>`;
+ return `<div class="tb-format-tools"><label>${dashboardText('albumPageFormat')} <select data-tb-format${reason?' disabled':''}><option value=""${!page.editorial_format?' selected':''}>${dashboardText('albumSavedFormat')}</option><option value="landscape"${page.editorial_format==='landscape'?' selected':''}>${dashboardText('albumHorizontal')}</option><option value="portrait"${page.editorial_format==='portrait'?' selected':''}>${dashboardText('albumPortrait')}</option></select></label><button type="button" data-tb-format-save hidden>${dashboardText('albumSaveFormat')}</button><button type="button" data-tb-format-cancel hidden>${dashboardText('albumDiscard')}</button><button type="button" data-tb-zoom>${dashboardText('albumZoom')}</button><small data-tb-format-status>${esc(reason||'Les fotos conserven la zona desada, sense cap retall addicional. Ampliar només canvia la vista.')}</small></div>`;
 }
 
 function travelBookTemplateChoices(page,sectionIndex,pageIndex){
@@ -3422,8 +3578,8 @@ function travelBookTemplateChoices(page,sectionIndex,pageIndex){
  const index=state.proposal.sections.flatMap((s,si)=>s.pages.map((p,pi)=>({si,pi}))).findIndex(p=>p.si===sectionIndex&&p.pi===pageIndex),record=state.persistence?.records?.[index];
  const reason=!record||!editor?'Preparant les plantilles…':editor.travelBookTemplateRestriction(record.pending?.document||record.document);
  const hint='tb-template-hint-'+sectionIndex+'-'+pageIndex;
- const options=[['hero_editorial','Foto protagonista'],['scrapbook','Collage'],['narrative','Història']];
- return `<div class="travel-book-templates" role="group" aria-label="Plantilla visual de la pàgina" aria-describedby="${hint}">${options.map(([style,label])=>{
+ const options=[['hero_editorial',dashboardText('albumTemplateHero')],['scrapbook','Collage'],['narrative',dashboardText('albumTemplateStory')]];
+ return `<div class="travel-book-templates" role="group" aria-label="${dashboardText('albumTemplate')}" aria-describedby="${hint}">${options.map(([style,label])=>{
   const selected=style===page.creative_style;
   const photos=page.items.map((item,i)=>{const url=travelBookVisual(state.visuals,item.asset_id);return `<span class="travel-book-template-photo">${url?`<img src="${esc(url)}" alt="" loading="lazy" decoding="async">`:i+1}</span>`}).join('');
   return `<button type="button" class="travel-book-template" data-tb-template="${style}" aria-pressed="${selected}" aria-describedby="${hint}"${reason&&!selected?' disabled':''}><span class="travel-book-template-preview" data-template="${style}" data-layout="${esc(page.layout_hint)}" aria-hidden="true"><span class="travel-book-template-copy">${esc(page.title)}</span><span class="travel-book-template-grid">${photos}</span></span><span>${selected?'✓ ':''}${label}</span></button>`;
@@ -3660,10 +3816,10 @@ function travelBookPersonalization(page,sectionIndex,pageIndex){
  const record=travelBookProposalState.persistence?.records?.[index];
  const reason=!record?'La pàgina encara no es pot desar.':editor?.travelBookAppearanceRestriction(record.pending?.document||record.document);
  const visual=page.visual||[0,0,0],colors=editor?.travelBookAppearanceColors(visual,page.creative_style);
- const options=[['Colors',(editor?.travelBookPalettes||[]).map(v=>v[0])],['Fons',(editor?.travelBookBackgrounds||[]).map(v=>v[0])],['Tipografies',['Plantilla','Editorial','Moderna','Clàssica']]];
+ const options=[[dashboardText('albumPalette'),(editor?.travelBookPalettes||[]).map(v=>v[0])],[dashboardText('albumBackground'),(editor?.travelBookBackgrounds||[]).map(v=>v[0])],[dashboardText('albumFonts'),[dashboardText('albumTemplate'),'Editorial',dashboardText('albumModern'),dashboardText('albumClassic')]]];
  const contrast=editor?.travelBookAppearanceContrast(visual,page.creative_style);
  const hint='tb-appearance-status-'+sectionIndex+'-'+pageIndex;
- return `<details class="travel-book-personalization"><summary>Personalització</summary><fieldset${reason?' disabled':''}><legend>Aspecte de la pàgina</legend>${options.map(([label,values],i)=>`<label>${label}<select data-tb-appearance="${i}" aria-describedby="${hint}">${values.map((name,n)=>`<option value="${n}"${visual[i]===n?' selected':''}>${name}</option>`).join('')}${i<2?`<option value="custom"${typeof visual[i]==='string'?' selected':''}>Personalitzat</option>`:''}</select></label>${i<2?`<label data-tb-custom-label="${i}"${typeof visual[i]==='string'?'':' class="hidden"'}>Color personalitzat de ${i===0?'text i accents':'fons'}<input type="color" data-tb-custom-color="${i}" aria-describedby="${hint}" value="${esc(typeof visual[i]==='string'?visual[i]:i===0?(colors?.ink||'#37263d'):(colors?.fill||colors?.stops[0]||'#ffffff'))}"></label>`:''}`).join('')}<button type="button" data-tb-appearance-reset>Recupera l’aspecte de la plantilla</button><button type="button" data-tb-appearance-save${contrast&&!contrast.valid?' disabled':''}>Desa l’aspecte</button></fieldset><small id="${hint}" data-tb-appearance-status role="status">${esc(reason||contrast?.message||'Previsualitza abans de desar. Les fotos i els textos es conserven.')}</small></details>`;
+ return `<details class="travel-book-personalization"><summary>${dashboardText('albumCustomize')}</summary><fieldset${reason?' disabled':''}><legend>${dashboardText('albumAppearance')}</legend>${options.map(([label,values],i)=>`<label>${label}<select data-tb-appearance="${i}" aria-describedby="${hint}">${values.map((name,n)=>`<option value="${n}"${visual[i]===n?' selected':''}>${name}</option>`).join('')}${i<2?`<option value="custom"${typeof visual[i]==='string'?' selected':''}>${dashboardText('albumCustom')}</option>`:''}</select></label>${i<2?`<label data-tb-custom-label="${i}"${typeof visual[i]==='string'?'':' class="hidden"'}>${dashboardText(i===0?'albumInk':'albumBackgroundColor')}<input type="color" data-tb-custom-color="${i}" aria-describedby="${hint}" value="${esc(typeof visual[i]==='string'?visual[i]:i===0?(colors?.ink||'#37263d'):(colors?.fill||colors?.stops[0]||'#ffffff'))}"></label>`:''}`).join('')}<button type="button" data-tb-appearance-reset>${dashboardText('albumResetAppearance')}</button><button type="button" data-tb-appearance-save${contrast&&!contrast.valid?' disabled':''}>${dashboardText('albumSaveAppearance')}</button></fieldset><small id="${hint}" data-tb-appearance-status role="status">${esc(reason||contrast?.message||'Previsualitza abans de desar. Les fotos i els textos es conserven.')}</small></details>`;
 }
 function paintTravelBookAppearance(article,visual){
  const editor=travelBookModuleLoads.get('travel-book-editor-state.mjs')?.api;if(!editor)return;
@@ -3676,7 +3832,8 @@ function paintTravelBookAppearance(article,visual){
 }
 function travelBookPageTools(page,sectionIndex,pageIndex){
   const selected=new Set(page.stickers.map(sticker=>sticker==='tape'?'flower':sticker));
-  const stickerButtons=['sparkle','heart','flower','leaf','sun','postcard','quote'].map(sticker=>`<button type="button" data-tb-sticker="${sticker}" aria-pressed="${selected.has(sticker)}" class="${selected.has(sticker)?'active':''}" title="${selected.has(sticker)?'Treure':'Afegir'} decoració">${({sparkle:'✨ Brilli',heart:'♥ Cor',flower:'🌸 Flor',leaf:'🌿 Fulla',sun:'☀️ Sol',postcard:'▱ Postal',quote:'“ Cometes'})[sticker]}</button>`).join('');
+  const names=dashboardText('albumStickerNames').split('|');
+  const stickerButtons=['sparkle','heart','flower','leaf','sun','postcard','quote'].map((sticker,index)=>`<button type="button" data-tb-sticker="${sticker}" aria-pressed="${selected.has(sticker)}" class="${selected.has(sticker)?'active':''}">${names[index]}</button>`).join('');
   const journalChoices=page.items.flatMap((item,itemIndex)=>(travelBookProposalState?.publishedByAsset?.get(item.asset_id)||[]).map((caption,captionIndex)=>{
     const small=caption.length<=320?caption:'';
     return `<details class="travel-book-journal-import"><summary>📖 Text autoritzat de la foto ${itemIndex+1}${captionIndex?' · '+(captionIndex+1):''}</summary><p>${esc(caption)}</p><label>Text per a aquesta pàgina (màxim 320 caràcters)<textarea data-tb-journal-draft maxlength="320" rows="3">${esc(small)}</textarea></label><small>En desar-lo, serà text propi del Travel Book. Amagar el comentari de Fotos no l’esborrarà d’aquesta pàgina.</small><button type="button" data-tb-journal-apply>Incorpora el text a la pàgina</button></details>`;
@@ -3686,24 +3843,32 @@ function travelBookPageTools(page,sectionIndex,pageIndex){
     ${travelBookTemplateChoices(page,sectionIndex,pageIndex)}
     ${travelBookPersonalization(page,sectionIndex,pageIndex)}
     ${journalChoices}
-    <button type="button" data-tb-alt-title>✨ Proposa’m un altre text</button>
-    <div class="travel-book-sticker-tools" aria-label="Decoracions">${stickerButtons}<small class="travel-book-sticker-hint">Toca una decoració per afegir-la o treure-la.</small></div>
+    <button type="button" data-tb-alt-title>✨ ${dashboardText('albumOtherTitle')}</button>
+    <div class="travel-book-sticker-tools" aria-label="${dashboardText('albumDecorations')}">${stickerButtons}</div>
   </div>`;
 }
 function renderTravelBookProposal(proposal,visuals,totalGallery=proposal.stats.ready_photos,persistence=travelBookProposalState?.persistence||null,publishedByAsset=null){
   const prior=travelBookProposalState?.persistence===persistence?travelBookProposalState:{};
   travelBookProposalState=Object.assign(prior,{proposal,visuals,totalGallery,persistence,userId:session?.user?.id,publishedByAsset:publishedByAsset??prior.publishedByAsset??new Map()});
-  $('travelBookTitle').textContent=proposal.title;
+  $('travelBookTitle').textContent=trip?.name||proposal.title;
   const totalPages=proposal.sections.reduce((sum,section)=>sum+(section.pages?.length||0),0);
   const cards=persistence?.postcards||[];
   $('travelBookPostcards').innerHTML=cards.map(card=>'<article data-editorial="landscape" style="padding:16px;background:#fff9ed;width:min(100%,720px);box-sizing:border-box"><h3>'+esc(postcardTitle(card))+'</h3><img style="display:block;width:100%;height:auto" src="'+esc(card.image)+'" alt="'+esc(dashboardText('maps'))+'"></article>').join('');
   $('travelBookOpenReader').disabled=!totalPages&&!proposal.cover&&!cards.length;
   clearTravelBookPortable();
-  $('travelBookSummary').innerHTML=`<span class="travel-book-chip">${proposal.stats.ready_photos} de ${totalGallery} fotos preparades</span><span class="travel-book-chip">${proposal.sections.length} dies/blocs</span><span class="travel-book-chip">${totalPages+cards.length} pàgines proposades</span>`;
+  const days=new Set(proposal.sections.map(section=>section.local_date).filter(Boolean)).size;
+  const pages=totalPages+cards.length+Number(!!proposal.cover);
+  $('travelBookSummary').textContent=[
+    pages&&dashboardCount('albumPageCount',pages),
+    days&&dashboardCount('albumDayCount',days),
+    proposal.stats.ready_photos&&dashboardCount('unitPhoto',proposal.stats.ready_photos)
+  ].filter(Boolean).join(' · ');
+  $('travelBookExport').disabled=!totalPages&&!cards.length;
   const cover=$('travelBookCover'),coverUrl=proposal.cover?travelBookVisual(visuals,proposal.cover.asset_id,true):'';
   cover.classList.toggle('hidden',!proposal.cover);
   cover.innerHTML=proposal.cover?`${coverUrl?`<img src="${esc(coverUrl)}" alt="Portada proposada" loading="eager">`:''}<div class="travel-book-cover-copy"><small>Portada proposada</small><h3>${esc(proposal.title)}</h3></div>`:'';
   const nav=$('travelBookNav');
+  nav.setAttribute('aria-label',dashboardText('albumDays'));
   nav.innerHTML=proposal.sections.map((section,index)=>`<button type="button" data-tb-target="${travelBookSectionId(section,index)}">${esc(section.local_date?formatTravelBookDate(section.local_date):'Records')}</button>`).join('');
   nav.classList.toggle('hidden',!proposal.sections.length);
   nav.onclick=event=>{const button=event.target.closest('[data-tb-target]');if(button)document.getElementById(button.dataset.tbTarget)?.scrollIntoView({behavior:'smooth',block:'start'})};
@@ -3896,7 +4061,7 @@ function clearTravelBookPortable(){
  const job=travelBookPortableJob;travelBookPortableJob=null;
  if(job){job.controller.abort();if(job.url)URL.revokeObjectURL(job.url);}
  const button=$('travelBookPortable'),status=$('travelBookPortableStatus');
- if(button){button.textContent='Descarrega el teu llibre';button.disabled=$('travelBookOpenReader').disabled;}
+ if(button){button.textContent=dashboardText('albumPortable');button.disabled=$('travelBookOpenReader').disabled;}
  if(status)status.textContent='';
 }
 function travelBookPortableCurrent(job){
@@ -3985,9 +4150,9 @@ async function travelBookPortableImage(visual,signal,budget){
 async function prepareTravelBookPortable(){
  const state=travelBookProposalState,entries=travelBookReaderEntries(),status=$('travelBookPortableStatus'),button=$('travelBookPortable');
  if(!state||!entries.length||!travelBookEditScope(state)||$('travelBookView').classList.contains('hidden'))return;
- if(state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending||r.error)){status.textContent='Espera que tots els canvis estiguin desats.';return;}
+ if(state.saving||state.persistence?.records?.some(r=>r.dirty||r.pending||r.error)){status.textContent=dashboardText('albumWaitSave');return;}
  if(travelBookPortableJob?.url&&travelBookPortableCurrent(travelBookPortableJob)){
-  const job=travelBookPortableJob,a=document.createElement('a');a.href=job.url;a.download=job.name;document.body.append(a);a.click();a.remove();status.textContent='Descàrrega iniciada. El fitxer conté fotos privades; comparteix-lo només amb qui vulguis.';return;
+  const job=travelBookPortableJob,a=document.createElement('a');a.href=job.url;a.download=job.name;document.body.append(a);a.click();a.remove();status.textContent=dashboardText('albumPrivateDownload');return;
  }
  clearTravelBookPortable();
  const job={state,signature:JSON.stringify(state.proposal),controller:new AbortController()};travelBookPortableJob=job;button.disabled=true;
@@ -4008,7 +4173,7 @@ async function prepareTravelBookPortable(){
   let remaining=TB_PORTABLE_MAX_BYTES-travelBookPortableFile(title,pages,[]).size-3*assets.size;
   for(const [assetId,{index,pageIndex,postcard}] of assets){
    if(!travelBookPortableCurrent(job))throw Error('L’àlbum ha canviat. Torna a exportar.');
-   status.textContent='Preparant pàgina '+(pageIndex+1)+' / '+pages.length+'…';
+   status.textContent=dashboardText('pdfProgress').replace('{page}',pageIndex+1).replace('{total}',pages.length);
    const budget=Math.floor(remaining/(assets.size-index));
    if(budget<=32)throw Error('L’àlbum supera el límit de mida de l’edició portable.');
    const data=postcard||await travelBookPortableImage(state.visuals.get(assetId),job.controller.signal,budget);
@@ -4019,8 +4184,8 @@ async function prepareTravelBookPortable(){
   const file=travelBookPortableFile(title,pages,images);
   if(file.size>TB_PORTABLE_MAX_BYTES)throw Error('L’àlbum supera el límit de mida de l’edició portable.');
   job.name='Travel Book - '+String(state.proposal.title).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)+'.html';
-  job.url=URL.createObjectURL(file);button.textContent='Desa el fitxer HTML';status.textContent='Llibre preparat · '+(file.size/1024/1024).toFixed(1)+' MB. Toca el botó per desar-lo.';
- }catch(error){if(travelBookPortableJob===job){clearTravelBookPortable();status.textContent=error?.name==='AbortError'?'La preparació s’ha interromput. Torna-ho a provar.':error?.message||'No s’ha pogut preparar el llibre.';}}
+  job.url=URL.createObjectURL(file);button.textContent=dashboardText('albumSaveHtml');status.textContent=dashboardText('albumHtmlReady').replace('{size}',dashboardNumber.format(Math.round(file.size/1024/1024*10)/10));
+ }catch(error){if(travelBookPortableJob===job){clearTravelBookPortable();status.textContent=insightsLanguage==='ca'&&error?.message?error.message:dashboardText('albumHtmlFailed');}}
  finally{if(travelBookPortableJob===job)button.disabled=false;}
 }
 $('travelBookPortable').onclick=prepareTravelBookPortable;
@@ -4047,7 +4212,10 @@ function moveTravelBookReader(delta){
  const next=travelBookReaderIndex+delta;
  if(next>=0&&next<travelBookReaderEntries().length)showTravelBookReaderPage(next);
 }
-$('travelBookOpenReader').onclick=openTravelBookReader;
+$('travelBookOpenReader').onclick=()=>{
+ $('travelBookDigitalDialog').close();
+ openTravelBookReader();
+};
 $('travelBookReaderClose').onclick=()=>$('travelBookReader').close();
 $('travelBookReaderPrev').onclick=()=>moveTravelBookReader(-1);
 $('travelBookReaderNext').onclick=()=>moveTravelBookReader(1);
@@ -4075,6 +4243,7 @@ $('travelBookReader').addEventListener('close',()=>{
  closeTravelBookReaderZoom();
  travelBookReaderPhotos=[];
  $('travelBookReaderContent').replaceChildren();
+ if(visibleAppView()==='travelBookView')$('travelBookDigital').focus({preventScroll:true});
 });
 $('travelBookReader').addEventListener('keydown',event=>{
  if(!$('travelBookReaderZoom').classList.contains('hidden'))return;
@@ -4120,7 +4289,7 @@ $('travelBookFormatAllPreview').onclick=()=>{
   }
   const cover=$('travelBookCover');if(!cover.classList.contains('hidden')){cover.dataset.editorial='landscape';sizeTravelBookPage(cover)}
   $('travelBookFormatAllPreview').hidden=true;$('travelBookFormatAllSave').hidden=false;$('travelBookFormatAllCancel').hidden=false;
-  $('travelBookFormatAllStatus').textContent='Previsualització de '+pages.length+' pàgines. Revisa les fotos i els textos. No s’ha desat res.';
+  $('travelBookFormatAllStatus').textContent=dashboardText('albumPreviewPages').replace('{pages}',dashboardCount('albumPageCount',pages.length));
  }catch(error){msg('travelBookMessage',error.message,true)}
 };
 $('travelBookFormatAllCancel').onclick=travelBookBulkPreviewClear;
@@ -4138,75 +4307,157 @@ $('travelBookFormatAllSave').onclick=async()=>{
    if(reason)throw Error('Pàgina '+(index+1)+': '+reason);
    editor.compositionFromTravelBookPage({page:{...pages[index].page,editorial_format:'landscape'},compositionId:record.composition_id,pageId:record.page_id,previousDocument:record.document});
   }
-  $('travelBookFormatAllStatus').textContent='Desant '+targets.length+' pàgines. No tanquis l’àlbum.';
-  for(let i=0;i<targets.length;i++){
-   const {si,pi}=targets[i];
-   await travelBookApplyPageEdit(si,pi,{editorial_format:'landscape'});
-   $('travelBookFormatAllStatus').textContent='Canvis preparats: '+(i+1)+' de '+targets.length+'. Esperant el desament.';
-  }
+  $('travelBookFormatAllStatus').textContent=dashboardText('albumSavingPages').replace('{pages}',dashboardCount('albumPageCount',targets.length));
+  for(const {si,pi} of targets)await travelBookApplyPageEdit(si,pi,{editorial_format:'landscape'});
   if(state.saving)await state.saving;
   if(state.persistence.records.some(r=>r.dirty||r.pending||r.error))throw Error('No s’han pogut desar tots els canvis. Reintenta desar-los abans d’exportar.');
-  $('travelBookFormatAllStatus').textContent='Àlbum horitzontal desat: '+pages.length+' pàgines. Ja pots exportar el PDF.';
- }catch(error){msg('travelBookMessage',error.message,true);$('travelBookFormatAllStatus').textContent='Desament no completat. Revisa l’avís abans d’exportar.'}
+  $('travelBookFormatAllStatus').textContent=dashboardText('albumSavedLandscape');
+ }catch(error){msg('travelBookMessage',error.message,true);$('travelBookFormatAllStatus').textContent=dashboardText('albumSaveFailed')}
  finally{button.disabled=false}
 };
-async function loadTravelBookView(){
-  if(!trip||isLondonTrip())return;
-  const loadScope={userId:session?.user?.id,proposal:{trip_id:trip.id}};
+let travelBookInterfaceReady=false;
+function travelBookHasPages(){
+ return travelBookReaderEntries().some(entry=>entry.type==='page');
+}
+function refreshTravelBookActions(){
+ const hasAlbum=travelBookHasPages();
+ $('travelBookEditLabel').textContent=dashboardText(hasAlbum?'albumEdit':'albumCreate');
+ $('travelBookEdit').disabled=!travelBookInterfaceReady||(travelBookBatchCurrent(travelBookBatch)&&travelBookBatch.running);
+ $('travelBookDigital').disabled=!travelBookInterfaceReady;
+}
+async function loadTravelBookView({prepare=false,book=null}={}){
+  if(!trip||!session||isLondonTrip())return false;
+  const load={tripId:trip.id,userId:session.user.id};
+  travelBookLoad=load;
+  const current=()=>travelBookLoad===load&&travelBookBatchCurrent(load)&&visibleAppView()==='travelBookView';
   const pending=[...travelBookPendingEdits.values()].find(state=>travelBookEditScope(state));
-
-  msg('travelBookMessage','Preparant la primera proposta…');
+  travelBookInterfaceReady=false;
+  refreshTravelBookActions();
+  $('travelBookExport').disabled=true;
+  $('travelBookOpenReader').disabled=true;
+  clearTravelBookPortable();
+  $('travelBookRetryLoad').classList.add('hidden');
+  $('travelBookRetrySave').classList.add('hidden');
+  $('travelBookTitle').textContent=trip.name||'Travel Book';
+  $('travelBookSummary').textContent='';
+  setTravelBookBatchUi(travelBookBatchCurrent(travelBookBatch)?travelBookBatch:undefined);
+  msg('travelBookMessage',prepare?'':dashboardText('albumLoading'));
   try{
-    const book=pending?.persistence?.book||await ensureTravelBookProject();
-    if(!travelBookEditScope(loadScope))return;
-    const cards=await db.from('travel_book_map_postcards').select('map_day,image').eq('trip_id',loadScope.proposal.trip_id).eq('book_id',book.id).order('map_day');
-    if(!travelBookEditScope(loadScope))return;
+    book=pending?.persistence?.book||book||await findTravelBookProject(load.tripId);
+    if(!current())return false;
+    if(!book){
+      travelBookProposalState=null;
+      msg('travelBookMessage','');
+      travelBookInterfaceReady=true;
+      return true;
+    }
+    const [cards,coverage,sources,api]=await Promise.all([
+      db.from('travel_book_map_postcards').select('map_day,image').eq('trip_id',load.tripId).eq('book_id',book.id).order('map_day'),
+      currentTravelBookCoverage(book.id,load.tripId),
+      pending?null:loadTravelBookProposalSources(book,load.tripId),
+      travelBookProposalApi()
+    ]);
+    if(!current())return false;
     if(cards.error)throw cards.error;
     const postcards=cards.data||[];
-    if(pending){
-     pending.persistence.postcards=postcards;
-     travelBookProposalState=pending;renderTravelBookProposal(pending.proposal,pending.visuals,pending.totalGallery,pending.persistence);travelBookSaveStatus(pending);return;
-    }
-    const sources=await loadTravelBookProposalSources(book),api=await travelBookProposalApi(),editor=await travelBookEditorApi();
-    if(!travelBookEditScope(loadScope))return;
-    const recovered=await recoverTravelBookEdits(book,api);
-    if(!travelBookEditScope(loadScope))return;
+    const recovered=pending||await recoverTravelBookEdits(book,api);
+    if(!current())return false;
     if(recovered){
-     recovered.persistence.postcards=postcards;
-     travelBookProposalState={...recovered,visuals:sources.visuals,totalGallery:sources.totalGallery};
-     travelBookPendingEdits.set(travelBookEditKey(travelBookProposalState),travelBookProposalState);
-     renderTravelBookProposal(recovered.proposal,sources.visuals,sources.totalGallery,recovered.persistence,sources.publishedByAsset);
-     msg('travelBookMessage','Edicions pendents recuperades. Reintenta desar-les.');$('travelBookRetrySave').classList.remove('hidden');return;
+      recovered.persistence.postcards=postcards;
+      if(sources)Object.assign(recovered,{visuals:sources.visuals,totalGallery:sources.totalGallery,publishedByAsset:sources.publishedByAsset});
+      travelBookPendingEdits.set(travelBookEditKey(recovered),recovered);
+      travelBookProposalState=recovered;
+      renderTravelBookProposal(recovered.proposal,recovered.visuals,recovered.totalGallery,recovered.persistence,recovered.publishedByAsset);
+      travelBookSaveStatus(recovered);
+      if(!pending){
+        msg('travelBookMessage',dashboardText('albumRecovered'));
+        $('travelBookRetrySave').classList.remove('hidden');
+      }
+    }else{
+      const input={trip_id:load.tripId,book_id:book.id,title:book.title};
+      const draft=api.buildInitialTravelBookProposal({...input,photos:sources.photos});
+      const saved=await ensureTravelBookEdition(book,draft,{prepare,current,api,sources});
+      if(!current())return false;
+      const proposal=saved?.proposal||api.buildInitialTravelBookProposal(input);
+      if(!api.validateInitialTravelBookProposal(proposal))throw Error(dashboardText('albumLoadFailed'));
+      renderTravelBookProposal(proposal,sources.visuals,sources.totalGallery,{book,edition:saved?.edition,records:saved?.records||[],postcards},sources.publishedByAsset);
+      travelBookProposalState.api=api;
+      msg('travelBookMessage',prepare&&!coverage.documents.length&&!postcards.length?dashboardText('albumNoPhotos'):'');
     }
-    let proposal=api.buildInitialTravelBookProposal({trip_id:trip.id,book_id:book.id,title:book.title,photos:sources.photos});
-    if(!api.validateInitialTravelBookProposal(proposal))throw new Error('La proposta no ha superat la validació.');
-    const persistence=await ensureTravelBookEdition(book,proposal);
-    if(!travelBookEditScope(loadScope))return;
-    proposal=persistence.proposal;
-    if(!api.validateInitialTravelBookProposal(proposal))throw new Error('L’edició desada no ha superat la validació.');
-    renderTravelBookProposal(proposal,sources.visuals,sources.totalGallery,{book,edition:persistence.edition,records:persistence.records,postcards},sources.publishedByAsset);
-    travelBookProposalState.api=api;
-    $('travelBookRetrySave').classList.add('hidden');
-    setTravelBookBatchUi({done:proposal.stats.ready_photos,total:sources.totalGallery,errors:0,message:proposal.stats.ready_photos===sources.totalGallery?'Totes les fotos ja estan preparades.':'Hi ha fotos pendents de preparar. Freya pot continuar sense duplicar les que ja estan fetes.',running:travelBookBatchRunning});
-    msg('travelBookMessage',proposal.stats.ready_photos||postcards.length?'':'Encara no hi ha fotos editorials en estat ready.');
-  }catch(error){msg('travelBookMessage',error?.message||'No s’ha pogut preparar la proposta.',true)}
+    const done=coverage.documents.filter(row=>coverage.ready.has(row.id)).length;
+    setTravelBookBatchUi(travelBookBatchCurrent(travelBookBatch)?travelBookBatch:{done,total:coverage.documents.length});
+    travelBookInterfaceReady=true;
+    return true;
+  }catch(error){
+    if(current()){
+      travelBookProposalState=null;
+      msg('travelBookMessage',dashboardText('albumLoadFailed'),true);
+      $('travelBookRetryLoad').classList.remove('hidden');
+    }
+    return false;
+  }finally{
+    if(current()){
+      travelBookLoad=null;
+      refreshTravelBookActions();
+    }
+  }
 }
-async function openTravelBookFromPhotos(){
-  if(!trip||isLondonTrip())return;
-  const button=$('createTravelBookButton'),status=$('travelBookEntryMessage'),tripId=trip.id;
-  button.disabled=true;status.textContent='Freya està preparant la proposta…';
-  try{
-    const book=await ensureTravelBookProject();
-    if(trip?.id!==tripId)return;
-    travelBookReturnView='photosView';
-    setAppView('travelBookView');
-    status.textContent='';
-    runTravelBookBatch({automatic:true});
-  }catch(error){if(trip?.id===tripId)status.textContent=error?.message||'No s’ha pogut obrir el Travel Book.'}
-  finally{if(trip?.id===tripId)button.disabled=false}
+function setTravelBookEditor(open){
+ $('travelBookEditor').inert=!open;
+ if(!open)$('travelBookEditor').querySelector('.tb-editor-settings').open=false;
+ $('travelBookHome').classList.toggle('hidden',open);
+ $('travelBookBack').textContent=dashboardText(open?'albumBackHome':'albumBack');
+ window.scrollTo(0,0);
+ if(open)$('travelBookEditorHeading').focus({preventScroll:true});
 }
-$('createTravelBookButton').onclick=openTravelBookFromPhotos;
-$('travelBookBatchButton').onclick=()=>runTravelBookBatch();
+function enterTravelBook(origin){
+ if(!trip||!session?.user?.id||isLondonTrip())return;
+ travelBookReturnView=origin;
+ travelBookNavigation={token:crypto.randomUUID(),origin,tripId:trip.id,userId:session.user.id};
+ pushTravelBookHistory('home');
+ setTravelBookEditor(false);
+ setAppView('travelBookView');
+}
+function pushTravelBookHistory(screen){
+ history.pushState({...history.state,travelBook:{...travelBookNavigation,screen}},'');
+}
+function openTravelBookEditor(){
+ if(travelBookNavigation)pushTravelBookHistory('editor');
+ setTravelBookEditor(true);
+}
+function handleTravelBookHistory(event){
+ const view=visibleAppView(),marker=event.state?.travelBook,nav=travelBookNavigation;
+ if(!travelBookBatchCurrent(nav)||![nav.origin,'travelBookView','memoryMapView'].includes(view))return false;
+ if(marker?.token!==nav.token){
+   if(view!=='travelBookView'&&!(view==='memoryMapView'&&memoryMapReturnView==='travelBookView'))return false;
+   setAppView(nav.origin);
+   return true;
+ }
+ if(marker.screen==='map'){
+   memoryMapReturnView='travelBookView';
+   setAppView('memoryMapView');
+ }else{
+   if(view!=='travelBookView')setAppView('travelBookView');
+   else{
+     $('travelBookDigitalDialog').close();
+     if($('travelBookReader').open)$('travelBookReader').close();
+     if($('travelBookPrintDialog'))closeTravelBookPrint();
+   }
+   if(marker.screen!=='editor'&&!$('travelBookEditor').inert){
+     void flushTravelBookEdits();
+     if(travelBookProposalState)travelBookBulkPreviewClear();
+   }
+   setTravelBookEditor(marker.screen==='editor');
+   if(marker.screen==='home')$('travelBookEdit').focus({preventScroll:true});
+ }
+ return true;
+}
+$('createTravelBookButton').onclick=()=>enterTravelBook('photosView');
+$('travelBookEdit').onclick=()=>travelBookHasPages()?openTravelBookEditor():void runTravelBookBatch({create:true});
+$('travelBookBatchButton').onclick=()=>void runTravelBookBatch();
+$('travelBookRetryLoad').onclick=()=>void loadTravelBookView();
+$('travelBookDigital').onclick=()=>$('travelBookDigitalDialog').showModal();
+$('travelBookDigitalClose').onclick=()=>$('travelBookDigitalDialog').close();
 function selectedTripStorageKey(){return session?.user?.id?`freya-selected-trip-${session.user.id}`:null}
 function readSelectedTripId(){const key=selectedTripStorageKey();if(!key)return null;try{return localStorage.getItem(key)}catch(_){return null}}
 function rememberSelectedTrip(){const key=selectedTripStorageKey();if(!key||!trip)return;try{localStorage.setItem(key,trip.id)}catch(_){}}
@@ -6888,10 +7139,14 @@ function persistNavigationState(view){
   if(session?.user?.id)clearNavigationState(session.user.id);
 }
 function visibleAppView(){return APP_VIEWS.find(id=>!$(id)?.classList.contains('hidden'))||'tripsHomeView'}
-function renderContextHeader(id){const home=['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(id);$('tripTitleTop').textContent=home?'':trip?.name||'';$('userEmail2').textContent='';}
+function renderContextHeader(id){const home=['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(id);$('tripTitleTop').textContent=home||id==='travelBookView'?'':trip?.name||'';$('userEmail2').textContent='';}
 function setAppView(id){
   if(id!=='journalView'&&visibleAppView()==='journalView')closeTripJournal();
-  if(id!=='travelBookView'&&visibleAppView()==='travelBookView'){clearTravelBookPortable();closeTravelBookPrint()}
+  if(id!=='travelBookView'&&visibleAppView()==='travelBookView'){
+    travelBookLoad=null;
+    $('travelBookDigitalDialog').close();
+    clearTravelBookPortable();closeTravelBookPrint();
+  }
   if(visibleAppView()==='sharedExpensesView'&&id!=='sharedExpensesView'){
     sharedExpensesController?.dispose();sharedExpensesController=null;
   }
@@ -10195,8 +10450,11 @@ async function toggleItem(id,done){if(!trip)return;if(connectionUnavailable()){m
 async function deleteItem(id,templateKey=''){if(!trip)return;if(connectionUnavailable()){msg('checklistMsg','📵 Sense connexió. No eliminarem res fins que torni la xarxa.',true);return}const tripId=trip.id,generation=tripLoadGeneration,dismissTemplate=!isLondonTrip()&&!!templateKey;const query=dismissTemplate?db.from('checklist_items').update({dismissed:true}).eq('id',id).eq('trip_id',tripId):db.from('checklist_items').delete().eq('id',id).eq('trip_id',tripId);const {error}=await query;if(!tripRequestIsCurrent(tripId,generation))return;if(error)msg('checklistMsg',error.message,true);else loadItems()}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
   const fromBuild=!!b.closest('#buildView');
-  if(b.dataset.open==='travelBookView')travelBookReturnView=visibleAppView();
-  if(b.dataset.open==='memoryMapView')memoryMapReturnView=visibleAppView();
+  if(b.dataset.open==='travelBookView'&&trip&&session){enterTravelBook(visibleAppView());return}
+  if(b.dataset.open==='memoryMapView'){
+    memoryMapReturnView=visibleAppView();
+    if(memoryMapReturnView==='travelBookView'&&travelBookNavigation)pushTravelBookHistory('map');
+  }
   if(fromBuild&&['genericFlightsView','accommodationView','activitiesView','localTransportView','carRentalView'].includes(b.dataset.open))setOperationalReturnRoute(b.dataset.open,'buildView');
   else if(!['documentsView'].includes(b.dataset.open))clearModuleReturnContext();
   if(b.dataset.open==='documentsView'){clearDocumentsReturnContext();clearAccommodationVoucherFocus()}
@@ -10208,9 +10466,16 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
   }
   updateItinerarySourceBack();setAppView(b.dataset.open)
 });
-$('travelBookBack').onclick=()=>setAppView(travelBookReturnView||tripDashboardId());
+$('travelBookBack').onclick=()=>{
+ if(travelBookNavigation&&history.state?.travelBook?.token===travelBookNavigation.token)history.back();
+ else if(!$('travelBookEditor').inert){void flushTravelBookEdits();setTravelBookEditor(false)}
+ else setAppView(travelBookReturnView||tripDashboardId());
+};
 $('tripJournalBack').onclick=()=>setAppView(tripDashboardId());
- $('memoryMapBack').onclick=()=>setAppView(memoryMapReturnView&&memoryMapReturnView!=='memoryMapView'?memoryMapReturnView:tripDashboardId());
+$('memoryMapBack').onclick=()=>{
+ if(memoryMapReturnView==='travelBookView'&&history.state?.travelBook?.screen==='map'){history.back();return}
+ setAppView(memoryMapReturnView&&memoryMapReturnView!=='memoryMapView'?memoryMapReturnView:tripDashboardId());
+};
 $('currencyBack').onclick=()=>{if(currentCurrencyHistory())history.back();else closeTripCurrency()};
 $('insightsRefresh').onclick=()=>void renderTripInsights({force:true});
  $('tripReviewBack').onclick=()=>setAppView('buildView');$('backToTrips').onclick=returnFromHomeTrip;document.querySelectorAll('[data-trips-home]').forEach(b=>b.onclick=returnFromHomeTrip);document.querySelectorAll('[data-quick-view]').forEach(b=>b.onclick=()=>setAppView(b.dataset.quickView));document.querySelectorAll('[data-generic-module]').forEach(b=>b.onclick=()=>openGenericModule(b.dataset.genericModule));document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(visibleAppView()==='itineraryView'&&validOperationalReturnRoute('itineraryView')?.parentView==='activitiesView'){if(history.state?.activityPlanning?.view==='itineraryView'){history.back();return}clearOperationalReturnRoute('itineraryView');setAppView('activitiesView');return}setAppView(tripDashboardId())});document.getElementById('refreshWeather').onclick=()=>loadWeather(true);
@@ -11546,7 +11811,7 @@ function handleFreyaPopState(event){
   // Closing clears the viewer before native history traversal finishes. Its return
   // entry has no photo marker, but still belongs to the pending photo transition.
   if(typeof photoNavigation!=='undefined'&&(photoNavigation||photoHistoryPending||event.state?.freyaPhoto)){handlePhotoHistory(event);return}
-  if(handleHomeTripPopState(event))return;
+  if(handleTravelBookHistory(event)||handleHomeTripPopState(event))return;
   handleBuilderPopState(event);
 }
 window.addEventListener('popstate',handleFreyaPopState);

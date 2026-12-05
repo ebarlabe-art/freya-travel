@@ -1,5 +1,19 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## C1 · Travel Book simplificat · PWA v109 EN BRANCA (05/12/2026)
+
+La pantalla del Travel Book mostra el nom del viatge, els recomptes disponibles i tres accions sobre el mateix àlbum principal. **Crea/Edita el teu àlbum** obre l’editor, amb format global i per pàgina, personalització i accés als dies. **Àlbum digital** agrupa el lector immersiu, el llibre HTML autònom i els Mapes del record. **Descarrega en PDF** obre el diàleg validat amb descàrrega directa i impressió nativa. Tornar des de l’editor o el mapa recupera el Travel Book. Tornar des del Travel Book recupera el tauler o Fotos, segons l’entrada.
+
+Obrir l’àlbum consulta l’edició i les pàgines existents. La creació i la represa explícites reutilitzen les comandes i la cobertura editorial existents. Cada lot salta les fotos preparades i deixa una acció de represa si en queden de pendents. Les pàgines antigues sense document de composició continuen reconstruint-se amb les fonts editorials disponibles, dins dels espais ja desats en una consulta. La recuperació explícita pot afegir pàgines al mateix àlbum. No hi ha canvis a Supabase, el motor editorial, l’exportador HTML autònom ni el motor i el blindatge del PDF.
+
+**Base i estat.** Branca `feat/travel-book-simple-ux` sobre `main` `62599f2`. Les PR #296 i #297 ja són a `main`. El workflow de Pages de #297 consta com a completat correctament. L’entrada antiga del roadmap que qualifica el PDF d’experimental és anterior a la validació física de la descàrrega directa de #297. La impressió professional continua pendent. La branca del Travel Book simplificat es lliura en una [PR independent en esborrany](https://github.com/ebarlabe-art/freya-travel/pulls?q=is%3Apr+head%3Afeat%2Ftravel-book-simple-ux).
+
+**Verificació focal.** Build de Pages i paritat de les dues entrades. Proves de navegador amb dades sintètiques a 390 px i comprovació d’amplada a 320 px. El recorregut comprova l’entrada sense escriptures, la creació, l’edició, la represa exclusiva de la foto pendent, Back/Forward, l’accés al mapa, la lectura i les dues descàrregues. La regressió existent comprova el llibre autònom llarg, el desament/reintent editorial i la impressió. La prova del PDF es manté amb la tolerància raster original i el fixture amaga el formulari de login per reproduir la posició de desplaçament d’una sessió autenticada. El mòdul PDF empaquetat coincideix byte a byte amb `62599f2`. Les captures mòbils s’adjunten al lliurament del xat.
+
+**Relleu.** Revisar les captures i la CI de la PR. WebKit local pendent per un bloqueig de la descàrrega del navegador. La prova física de la nova interfície a iPhone/PWA també queda pendent. Qualsevol fusió o desplegament requereix autorització expressa.
+
+---
+
 ## C1 · Travel Book v108, descàrrega directa del PDF EN BRANCA (05/12/2026)
 
 La validació física comunicada a l’iPhone confirma que «Descarrega el PDF» funciona i ha detectat un problema de maquetació amb «Comparteix o desa a Fitxers». Sobre la fusió de #296 (`6887eca`), la branca `fix/travel-book-pdf-download` retira l’acció de compartir i els textos i el codi exclusius d’aquesta acció. «Descarrega el PDF» queda com a via principal. Es mantenen «Imprimeix» i «Tanca».
