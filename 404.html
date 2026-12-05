@@ -2937,7 +2937,6 @@ const tripDashboardCopy={
   pdfClose:["Tanca","Cerrar","Close","Fermer","Chiudi"],
   pdfPrint:["Imprimeix","Imprimir","Print","Imprimer","Stampa"],
   pdfDownload:["Descarrega el PDF","Descargar el PDF","Download PDF","Télécharger le PDF","Scarica il PDF"],
-  pdfShare:["Comparteix o desa a Fitxers","Compartir o guardar en Archivos","Share or save to Files","Partager ou enregistrer dans Fichiers","Condividi o salva in File"],
   pdfStarting:["Creant el fitxer PDF…","Creando el archivo PDF…","Creating the PDF…","Création du PDF…","Creazione del PDF…"],
   pdfProgress:["Preparant pàgina {page} de {total}…","Preparando página {page} de {total}…","Preparing page {page} of {total}…","Préparation de la page {page} sur {total}…","Preparazione della pagina {page} di {total}…"],
   pdfReady:["El PDF ja està preparat.","El PDF está listo.","Your PDF is ready.","Le PDF est prêt.","Il PDF è pronto."],
@@ -2947,7 +2946,6 @@ const tripDashboardCopy={
   pdfChanged:["L’àlbum ha canviat. Torna a exportar-lo.","El álbum ha cambiado. Vuelve a exportarlo.","The album changed. Export it again.","L’album a changé. Exportez-le à nouveau.","L’album è cambiato. Esportalo di nuovo."],
   photoTimeout:["Una fotografia triga massa a carregar. Comprova la connexió.","Una fotografía tarda demasiado en cargar. Comprueba la conexión.","A photo took too long to load. Check your connection.","Une photo a mis trop de temps à charger. Vérifiez la connexion.","Una foto ha impiegato troppo tempo a caricarsi. Controlla la connessione."],
   photoUnavailable:["No s’ha pogut carregar una fotografia. Si el problema continua, torna a obrir l’àlbum.","No se ha podido cargar una foto. Si el problema continúa, vuelve a abrir el álbum.","A photo could not be loaded. Reopen the album if the problem persists.","Impossible de charger une photo. Rouvrez l’album si le problème persiste.","Impossibile caricare una foto. Riapri l’album se il problema persiste."],
-  pdfShareFailed:["Pots desar el fitxer amb «Descarrega el PDF».","Puedes guardar el archivo con «Descargar el PDF».","You can save the file with Download PDF.","Vous pouvez enregistrer le fichier avec « Télécharger le PDF ».","Puoi salvare il file con «Scarica il PDF»."],
   pdfPrintUnavailable:["La impressió no està disponible. Torna al diàleg del PDF per crear el fitxer.","La impresión no está disponible. Vuelve al diálogo del PDF para crear el archivo.","Printing is unavailable. Return to the PDF dialog to create the file.","L’impression est indisponible. Revenez au dialogue PDF pour créer le fichier.","Stampa non disponibile. Torna alla finestra PDF per creare il file."],
   unitUnpriced:["component sense preu|components sense preu","componente sin precio|componentes sin precio","unpriced item|unpriced items","élément sans prix|éléments sans prix","voce senza prezzo|voci senza prezzo"]
 };
@@ -3600,14 +3598,13 @@ $('travelBookExport').onclick=()=>{
   <button id="travelBookMakePdf" type="button">${dashboardText('pdfMake')}</button>
   <button id="travelBookCancelPdf" type="button" hidden>${dashboardText('pdfCancel')}</button>
   <a id="travelBookPdfFile" hidden>${dashboardText('pdfDownload')}</a>
-  <button id="travelBookSharePdf" type="button" hidden>${dashboardText('pdfShare')}</button>
   <button id="travelBookPreparePrint" type="button" class="secondary">${dashboardText('pdfPrint')}</button>
   <button id="travelBookPdfClose" type="button" class="secondary">${dashboardText('pdfClose')}</button>`;
  document.body.append(dialog);
  dialog.addEventListener('cancel',event=>{event.preventDefault();closeTravelBookPrint()});
  $('travelBookPdfClose').onclick=closeTravelBookPrint;
  const make=$('travelBookMakePdf'),cancel=$('travelBookCancelPdf'),print=$('travelBookPreparePrint');
- const link=$('travelBookPdfFile'),share=$('travelBookSharePdf'),status=dialog.querySelector('[role="status"]');
+ const link=$('travelBookPdfFile'),status=dialog.querySelector('[role="status"]');
  print.onclick=async()=>{
   try{await prepareTravelBookNativePrint()}catch(error){msg('travelBookMessage',error.message||dashboardText('pdfFailed'),true)}
  };
@@ -3635,13 +3632,9 @@ $('travelBookExport').onclick=()=>{
    check();
    if(signature!==JSON.stringify(state.proposal))throw Error('pdfChanged');
    const name=String(state.proposal.title||'Travel Book').replace(/[/\\]/g,'-')+'.pdf';
-   const file=new File([blob],name,{type:'application/pdf'});
    link.href=URL.createObjectURL(blob);link.download=name;link.hidden=false;make.hidden=true;
    status.textContent=dashboardText('pdfReady');
-   if(navigator.canShare?.({files:[file]})){
-    share.hidden=false;
-    share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(error){if(error.name!=='AbortError')status.textContent=dashboardText('pdfShareFailed')}};
-   }
+
   }catch(error){
    if(active()){
     const reason=['photoTimeout','photoUnavailable','pdfChanged'].includes(error?.message)?dashboardText(error.message):error?.albumValidation;

@@ -223,11 +223,16 @@ try {
  await openBook('current',3);
  await make.click();
  const currentPdf=await download();
+ assert.equal(await page.locator('#travelBookSharePdf').count(),0);
+ assert.equal(await page.locator('#travelBookPdfClose').isVisible(),true);
  await page.locator('#travelBookPreparePrint').click();
  await page.evaluate(()=>{window.print=()=>{window.printActivated=navigator.userActivation.isActive}});
  await page.locator('#travelBookPrintNow').click();
  assert.equal(await page.evaluate(()=>window.printActivated),true);
  assert.equal(await page.locator('.travel-book-print-sheet').count(),4);
+ await page.locator('#travelBookPrintReadyClose').click();
+ assert.equal(await page.locator('#travelBookPrintDialog').count(),0);
+ assert.equal(await page.locator('#travelBookPrintPages').count(),0);
 
  await openBook('base',3);
  await make.click();

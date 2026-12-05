@@ -1,6 +1,16 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-## C1 · Travel Book v108, exportació directa a PDF EN BRANCA (04/12/2026)
+## C1 · Travel Book v108, descàrrega directa del PDF EN BRANCA (05/12/2026)
+
+La validació física comunicada a l’iPhone confirma que «Descarrega el PDF» funciona i ha detectat un problema de maquetació amb «Comparteix o desa a Fitxers». Sobre la fusió de #296 (`6887eca`), la branca `fix/travel-book-pdf-download` retira l’acció de compartir i els textos i el codi exclusius d’aquesta acció. «Descarrega el PDF» queda com a via principal. Es mantenen «Imprimeix» i «Tanca».
+
+**Verificació focal.** Build de Pages, paritat byte a byte de les dues entrades i test existent d’identificadors únics i de sintaxi superats. En Chromium a 390 px, la prova del diàleg comprova que es descarrega el PDF, que l’acció de compartir és absent i que es pot imprimir i tancar el diàleg. Les quatre pàgines del PDF de prova coincideixen píxel a píxel amb #296, incloses les imatges incrustades. El mòdul PDF empaquetat és idèntic byte a byte.
+
+**Relleu.** [PR de la branca `fix/travel-book-pdf-download`](https://github.com/ebarlabe-art/freya-travel/pulls?q=is%3Apr+head%3Afix%2Ftravel-book-pdf-download) en esborrany. Revisió i autorització expressa pendents per fusionar o desplegar el canvi.
+
+---
+
+## C1 · Travel Book v108, blindatge de l’exportació directa a PDF (04/12/2026)
 
 La branca `fix/travel-book-v108-pdf-resilience` parteix de `f209e427`, fusió de la PR #295 a `main`. El diàleg permet iniciar el PDF directe sense preparar l’àlbum sencer per imprimir. «Imprimeix» prepara a part les pàgines per a la impressió nativa i el segon toc obre el diàleg del sistema.
 
@@ -12,7 +22,7 @@ El PDF directe carrega i descodifica les fotos d’una sola pàgina cada vegada,
 
 **Reproducció.** Executa `scripts/check-travel-book-pdf-browser.mjs` amb `PAGES_DIST` apuntant al paquet actual, `PDF_BASELINE_DIST` al paquet de `f209e427`, `PLAYWRIGHT_MODULE` a Playwright i `pdfimages` i `pdftoppm` disponibles. `CHROME_PATH` permet indicar un Chromium instal·lat.
 
-**Relleu.** [PR #296](https://github.com/ebarlabe-art/freya-travel/pull/296) independent en esborrany. El canvi i aquesta entrada són a la branca de la PR. La validació física a Safari/iPhone queda pendent. El següent pas és revisar la PR i decidir la validació física abans d’autoritzar cap fusió o desplegament.
+**Estat.** [PR #296](https://github.com/ebarlabe-art/freya-travel/pull/296) fusionada a `main` amb `6887eca`. La validació física i el seguiment del diàleg consten a l’entrada del 05/12/2026.
 
 ---
 
