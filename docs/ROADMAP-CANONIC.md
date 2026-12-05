@@ -295,6 +295,14 @@ Validació de Londres, Riga i Tallinn i Eivissa a 390 i 1280 px, amb comprovaci�
 
 ---
 
+### UX-02. Simplificar «Tinc una idea» i «Ja sé on vull anar»
+
+**Prioritat P1 · Desenvolupament pendent.** Simplificar les dues entrades al Builder. Retirar formularis, textos i controls redundants. Fer fàcil introduir o revisar destinacions, dates, preferències i pressupost. A «Tinc una idea», facilitar que la persona expliqui la idea amb les seves paraules. Reutilitzar el Trip Brief, el desament progressiu, la generació de propostes i el resolutor d’ubicacions existents. Verificar una ubicació quan sigui pertinent i deixar visibles les ambigüitats que requereixen confirmació.
+
+**Criteri de tancament.** Cada flux ofereix una acció principal clara per generar propostes. Les dades conegudes es recuperen en reprendre l’esborrany. El desament automàtic mostra l’estat real i només confirma els canvis persistits. El flux respecta les prioritats P0 vigents. [Entrada del Builder](travel-builder-tb02.md) · [Brief viu](live-trip-brief-tb03.md)
+
+---
+
 ## FASE B · Tancar DURANT: Freya viatja amb tu
 
 La base DURANT ja és funcional. Aquesta fase és de completar, no de reconstruir.
@@ -336,9 +344,9 @@ Prova física real:
 
 La consulta de les peces principals, la reobertura en mode avió, el gestor de documents i el tancament voluntari amb recuperació del mateix compte tenen validació física prèvia. El gate de caducitat real i reconnexió encara està obert. El dèficit històric d’obrir només l’esquelet de la PWA va motivar la primera capa següent.
 
-**Incidència P0 · Obertura sense cobertura a Brussel·les.** Durant el viatge, la Product Owner informa que no va poder obrir Freya Travel quan es va quedar sense cobertura. Pendent de diagnòstic i resolució abans de publicar. Cal recollir la versió, la via d’obertura i l’estat de la sessió i de les dades locals, si es poden acreditar. La relació amb la caducitat de sessió és per determinar.
+**Incidència P0 · Pantalla blanca sense cobertura a Brussel·les.** La Product Owner confirma que, en obrir la PWA sense cobertura durant el viatge, va veure una pantalla completament blanca. La revisió inicial a `main` prioritza l’entrega de la pàgina inicial i l’estat del service worker i de la memòria cau. La recuperació de sessió és una segona via a contrastar si el document ja s’ha carregat. La causa al dispositiu i la relació amb la caducitat de sessió continuen pendents de confirmar. [Diagnòstic inicial a l’inventari](PROJECT-INVENTORY.md#b3--revisió-inicial-de-la-pantalla-blanca-a-brusselles)
 
-**Criteri de tancament de la incidència.** Identificar la causa, corregir-la i acreditar l’obertura en les condicions afectades, amb consulta de les dades autoritzades que ja estan disponibles al dispositiu.
+**Criteri de tancament de la incidència.** Amb la PWA prèviament preparada, ha d’arrencar sense cobertura i permetre consultar les dades locals autoritzades. Qualsevol fallada de connexió ha de deixar una pantalla visible, amb un estat explicatiu i una acció de recuperació si manca una còpia utilitzable. Cal acreditar-ho en les condicions afectades.
 
 **Primera capa obligatòria (P0): consulta offline fiable**
 - Home Ara/Següent;
@@ -575,13 +583,14 @@ No forma part del camí crític fins a publicació:
 
 | Prioritat | Bloc | Estat a v109 | Dependència o bloqueig per resoldre | Criteri de tancament |
 | --- | --- | --- | --- | --- |
-| **P0 · Tancament funcional** | B3 · Incidència d’obertura offline a Brussel·les | Fallada real reportada per la Product Owner. Diagnòstic i resolució pendents | Condicions d’obertura i estat local del dispositiu per acreditar | Causa identificada, correcció validada i obertura sense cobertura acreditada en les condicions afectades |
+| **P0 · Tancament funcional** | B3 · Incidència d’obertura offline a Brussel·les | Pantalla blanca confirmada per la Product Owner. Revisió inicial feta i causa pendent de confirmar | Una obertura focalitzada amb la mateixa icona per distingir pàgina inicial, memòria cau i sessió | Arrencada sense cobertura i consulta autoritzada amb la PWA preparada. Pantalla i recuperació visibles davant d’una fallada |
 | **P0 · Tancament funcional** | A2 · Importació intel·ligent | Implementada per als fluxos principals. Validació física pendent en les variants amb evidència incompleta | iPhone amb la PWA, documents de referència autoritzats i lector remot existent | Els casos pendents conserven dies, hores, llocs i evidència. Les excepcions són revisables, la confirmació és explícita i la tornada a importar evita duplicats |
 | **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | Consulta, documents i sortida voluntària acreditats. Falta el gate de caducitat real | Sessió prèviament verificada, dades preparades al dispositiu i expiració observada sense xarxa | La PWA reobre amb consulta local autoritzada mentre ha caducat el token. En reconnectar revalida el compte i els permisos, i les escriptures requereixen sessió vàlida |
 | **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
 | **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Ajustos puntuals i onboarding pendents | Friccions observades i abast inicial acordat | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
 | **P1 · Qualitat comercial** | B4 · Checklist de tornada | Desenvolupament pendent | Motor de checklist i dades de retorn existents. Moment d’aparició per definir | Les tasques apareixen prop del retorn, es poden personalitzar i es desen a la checklist existent |
 | **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | Base TB-06 implementada; captura v109 amb 0/0 i estat «Complet», causa pendent | Verificar integració de reserves i despeses existents; preservar monedes i permisos | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
+| **P1 · Qualitat comercial** | UX-02 · «Tinc una idea» i «Ja sé on vull anar» | Desenvolupament pendent | Builder, Trip Brief, desament, generació i verificació d’ubicacions existents | Entrada simple en llenguatge natural, dades recuperables, estat de desament fiable i una acció principal clara per generar propostes |
 | **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |
 | **Prepublicació** | Seguretat, privacitat, condicions d’ús, comptes, monitoratge i manteniment, dossier, beta externa i llançament | Pendent de preparació i aprovació del Release Candidate | P0 tancat, abast inicial acordat, proves acreditades i responsables d’operació identificats | Dossier i polítiques revisats, beta externa amb incidències classificades, Release Candidate aprovat i autorització expressa de llançament |
 
@@ -631,6 +640,6 @@ No es crea un roadmap paral·lel.
 
 ## Pròxim pas
 
-**B3 · Diagnosticar l’obertura offline a Brussel·les.** Recollir el context de la incidència reportada i delimitar les condicions de reproducció abans de proposar la correcció.
+**B3 · Confirmar on s’interromp l’obertura offline de Brussel·les.** Amb la mateixa icona i la PWA prèviament preparada, documentar una sola obertura quan es perd cobertura. Comprovar si arriba la pàgina inicial des de la memòria cau o si l’arrencada arriba a la comprovació de sessió. Conservar les dades locals i acotar la correcció al tram que falli.
 
 **Següent validació d’A2 · Revisar a l’iPhone el PDF original de la Vall d’Aran amb la PWA v109.** Amb el document autoritzat i el lector remot, obrir la proposta des d’Itinerari. Contrastar els dies, les associacions hora–títol i les alternatives, comprovar que les ambigüitats es mostren i cancel·lar abans del desament. Registrar la versió i el resultat amb evidència sense dades personals. Si apareix una divergència, documentar el cas reproduïble i limitar la correcció a aquell punt. Aquesta prova tanca la validació de lectura i revisió del cas, amb el desament real subjecte a una autorització separada. [PR #214](https://github.com/ebarlabe-art/freya-travel/pull/214)
