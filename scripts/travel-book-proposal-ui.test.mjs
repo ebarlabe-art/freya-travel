@@ -31,7 +31,8 @@ test('ALB-04 runtime module is packaged and cached for the PWA',()=>{
 
 test('ALB-04 preview communicates partial source coverage instead of pretending the full gallery is ready',()=>{
  assert.match(html,/totalGallery=documents\.length/);
- assert.match(html,/\$\{proposal\.stats\.ready_photos\} de \$\{totalGallery\} fotos preparades/);
+ assert.match(html,/dashboardCount\('unitPhoto',proposal\.stats\.ready_photos\)/);
+ assert.match(html,/const pending=failed\|\|done<total/);
 });
 
 test('ALB-04 bulk preparation is server-resumable and uses bounded reads',()=>{
@@ -58,7 +59,7 @@ test('ALB-05.3 exposes direct page editing without replacing the creative propos
  assert.match(html,/contenteditable="true"[^>]*data-tb-edit="title"/);
  assert.match(html,/contenteditable="true"[^>]*data-tb-edit="subtitle"/);
  assert.match(html,/data-tb-template/);
- assert.match(html,/Proposa’m un altre text/);
+ assert.match(html,/data-tb-alt-title>✨ \$\{dashboardText\('albumOtherTitle'\)\}/);
  assert.match(html,/data-tb-sticker/);
  assert.match(html,/editTravelBookPage/);
  assert.match(html,/proposeAlternativeTravelBookTitle/);
@@ -73,9 +74,9 @@ test('ALB-05.3 keeps page edits scoped to the selected page and preserves index\
 
 
 test('ALB-05.4 uses understandable composition names and exposes visible decoration labels',()=>{
- assert.match(html,/\['hero_editorial','Foto protagonista'\]/);
+ assert.match(html,/\['hero_editorial',dashboardText\('albumTemplateHero'\)\]/);
  assert.match(html,/\['scrapbook','Collage'\]/);
- assert.match(html,/\['narrative','Història'\]/);
+ assert.match(html,/\['narrative',dashboardText\('albumTemplateStory'\)\]/);
  assert.match(html,/✨ Brilli/);
  assert.match(html,/♥ Cor/);
  assert.match(html,/▱ Postal/);
@@ -136,5 +137,6 @@ test('C2.5 consumes only published gallery excerpts and preserves existing edito
  assert.match(html,/data-tb-journal-apply/);
  assert.match(html,/page\?\.subtitle&&page\.subtitle!==value/);
  assert.match(html,/travelBookApplyPageEdit\(sectionIndex,pageIndex,\{subtitle:value\}\)/);
- assert.match(html,/renderTravelBookProposal\(recovered\.proposal,sources\.visuals,sources\.totalGallery,recovered\.persistence,sources\.publishedByAsset\)/);
+ assert.match(html,/if\(sources\)Object\.assign\(recovered,\{[^}]*publishedByAsset:sources\.publishedByAsset/);
+ assert.match(html,/renderTravelBookProposal\(recovered\.proposal,recovered\.visuals,recovered\.totalGallery,recovered\.persistence,recovered\.publishedByAsset\)/);
 });

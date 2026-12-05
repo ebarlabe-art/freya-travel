@@ -149,6 +149,9 @@ jobs:
         if: matrix.engine == 'chromium'
         timeout-minutes: 5
         run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" node scripts/check-travel-book-runtime-browser.mjs
+      - name: Travel Book mobile entry, editing and export
+        timeout-minutes: 3
+        run: TRAVEL_BOOK_ENGINE=${{ matrix.engine }} node scripts/check-travel-book-ux-browser.mjs
       - name: Travel Book print layout WebKit
         if: matrix.engine == 'webkit'
         timeout-minutes: 5

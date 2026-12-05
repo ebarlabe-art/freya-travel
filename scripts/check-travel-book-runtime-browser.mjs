@@ -30,7 +30,7 @@ async function context(options={}){
 }
 try{
   // #213: real DOM events and encrypted browser storage; synthetic RPC receipts only.
-  const saveCtx=await context({serviceWorkers:'block',viewport:{width:390,height:844}}),savePage=await saveCtx.newPage();
+  const saveCtx=await context({locale:'ca-ES',serviceWorkers:'block',viewport:{width:390,height:844}}),savePage=await saveCtx.newPage();
   let saved=null,version=1,failing=false,loseReceipt=false;const receipts=new Map(),requests=[];
   await saveCtx.route('**/rest/v1/rpc/save_travel_book_compositions_v1',async route=>{
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS'}});
@@ -60,6 +60,9 @@ try{
     // Match setAppView visibility; the synthetic loader bypasses its remote data fetch.
     APP_VIEWS.forEach(view=>document.getElementById(view)?.classList.toggle('hidden',view!=='travelBookView'));
     for(let el=document.getElementById('travelBookView');el;el=el.parentElement)el.classList.remove('hidden');
+    document.getElementById('travelBookEditor').inert=false;
+    document.querySelector('.tb-editor-settings').open=true;
+    document.getElementById('travelBookDigital').disabled=false;
     if(recovered){travelBookSaveStatus(travelBookProposalState);document.getElementById('travelBookRetrySave').classList.remove('hidden')}
    },{saved,version,recover});
   }
@@ -78,6 +81,7 @@ try{
     travelBookProposalState.api=api;
     APP_VIEWS.forEach(view=>document.getElementById(view)?.classList.toggle('hidden',view!=='travelBookView'));
     for(let el=document.getElementById('travelBookView');el;el=el.parentElement)el.classList.remove('hidden');
+    document.getElementById('travelBookEditor').inert=false;
   });
   assert.equal(await journalPage.locator('[data-tb-journal-apply]').count(),1);
   assert.equal(await journalPage.getByText('NO_PUBLICAR').count(),0);
@@ -92,6 +96,7 @@ try{
   console.log('PASS C2.5 authorized photo excerpt -> editable Travel Book page, no private diary');
   // Digital album: one read-only, mobile-first reader over the same persisted proposal.
   const readerRequests=requests.length,readerSaved=structuredClone(saved);
+  await savePage.locator('#travelBookDigital').click();
   await savePage.locator('#travelBookOpenReader').click();
   assert.equal(await savePage.locator('#travelBookReader').evaluate(el=>el.open),true);
   assert.equal(await savePage.locator('#travelBookReaderCounter').textContent(),'1 / 2');
@@ -128,6 +133,7 @@ try{
     state.visuals.set(cover,{preview:'/unavailable-portable-preview',thumbnail:state.visuals.get(cover)});
     return original;
   });
+  await savePage.locator('#travelBookDigital').click();
   await savePage.locator('#travelBookPortable').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookPortable').textContent==='Desa el fitxer HTML');
   assert.equal(unavailablePreviewRequests,1);
@@ -234,6 +240,7 @@ try{
     });
     assert.equal(requests.length,readerRequests);assert.deepEqual(saved,readerSaved);
   }
+  await savePage.locator('#travelBookDigitalClose').click();
   for(const [selector,value] of [['[data-tb-edit="title"]','Títol desat'],['[data-tb-edit="subtitle"]','Comentari desat'],['[data-tb-photo-edit]','Text de fotografia']]){
    await savePage.locator(selector).first().fill(value);await savePage.locator(selector).first().press('Tab');
    await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent==='✓ Canvis desats.');
@@ -658,6 +665,7 @@ try{
     };
     renderTravelBookProposal(proposal,new Map(),1,{});
     for(let el=document.getElementById('travelBookView');el;el=el.parentElement)el.classList.remove('hidden');
+    document.getElementById('travelBookEditor').inert=false;
   });
   const sticker=dragPage.locator('.travel-book-sticker').first();
   await sticker.waitFor({state:'visible'});
