@@ -4,11 +4,17 @@ const ASSETS=['./domain/trip-journal.mjs','./domain/trip-departure.mjs','./domai
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(CACHE_FAMILY)&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 // A connected-but-stalled request or HTTP error must not hide a cached shell/SDK.
-async function shellResponse(request,fallbackKey){
+async function shellResponse(request,fallbackKey,checkBody=false){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
   try{
     const response=await fetch(request,{cache:'no-cache',signal:controller.signal});
     if(!response.ok)throw new Error('Shell unavailable');
+    if(checkBody){
+      // A fetch can resolve at the headers even when the document never finishes.
+      // Check the whole document separately so storage errors can stay optional.
+      await response.clone().arrayBuffer();
+      clearTimeout(timer);
+    }
     try{const cache=await caches.open(CACHE);await cache.put(fallbackKey,response.clone())}catch(_){}
     return response;
   }catch(error){
@@ -35,7 +41,7 @@ self.addEventListener('fetch',event=>{
     const nestedItineraryPath=new URL('./freya-travel-v1.5/itinerary.html',self.location.href).pathname;
     const isNestedIndex=url.pathname===nestedIndexPath||url.pathname===nestedAppPath||url.pathname===nestedAppPath.slice(0,-1);
     const fallbackKey=url.pathname===rootItineraryPath?'./itinerary.html':url.pathname===nestedItineraryPath?'./freya-travel-v1.5/itinerary.html':isNestedIndex?'./freya-travel-v1.5/index.html':'./index.html';
-    event.respondWith(shellResponse(request,fallbackKey));
+    event.respondWith(shellResponse(request,fallbackKey,true));
     return;
   }
   const isCodeAsset=['script','worker','sharedworker'].includes(request.destination)||/\.(?:m?js|css)$/i.test(url.pathname);
