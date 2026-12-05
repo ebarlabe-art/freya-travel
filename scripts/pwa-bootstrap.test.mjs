@@ -16,6 +16,26 @@ test('stalled shell request is aborted and recovers cache within the bounded dea
  const h=shell((_r,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('aborted')))));
  const pending=h.c.shellResponse('request','key');h.abort();assert.equal(await pending,h.cached);
 });
+test('navigation falls back when the HTML body stalls after successful headers',async()=>{
+ let bodyOpened;
+ const started=new Promise(resolve=>{bodyOpened=resolve});
+ const h=shell(async(_request,{signal})=>new Response(new ReadableStream({
+  start(controller){
+   signal.addEventListener('abort',()=>controller.error(signal.reason),{once:true});
+   bodyOpened();
+  },
+ }),{status:200,headers:{'Content-Type':'text/html'}}));
+ h.c.caches.open=async()=>({
+  match:async()=>h.cached,
+  put:async(key,response)=>{await response.text();h.puts.push([key,response])},
+ });
+ let pending;
+ h.handlers.fetch({request:{method:'GET',mode:'navigate',destination:'document',url:'https://test/freya-travel/'},respondWith:value=>pending=value});
+ await started;
+ h.abort();
+ assert.equal(await pending,h.cached);
+ assert.equal(h.puts.length,0);
+});
 test('worker does not intercept sibling app resources',()=>{
  const h=shell(()=>{throw Error('unexpected fetch')});let captured=false;
  h.handlers.fetch({request:{method:'GET',url:'https://test/another-app/app.js',destination:'script'},respondWith:()=>{captured=true}});assert.equal(captured,false);
@@ -46,8 +66,9 @@ test('legacy worker retirement preserves caches; bootstrap never deletes local s
 });
 
 test('storage quota/cache failure cannot discard a successful online shell response',async()=>{
- const response={ok:true,clone(){return this}},h=shell(async()=>response);
- h.c.caches.open=async()=>{throw Error('quota')};assert.equal(await h.c.shellResponse('request','key'),response);
+ const response=new Response('complete online shell'),h=shell(async()=>response);
+ h.c.caches.open=async()=>{throw Error('quota')};
+ assert.equal(await (await h.c.shellResponse('request','key',true)).text(),'complete online shell');
 });
 
 test('regression reproduced: previous worker delivered HTTP 503 instead of its cached entry',async()=>{

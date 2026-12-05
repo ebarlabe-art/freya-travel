@@ -31,9 +31,19 @@ L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-
 
 **P1 · UX-02 · «Tinc una idea» i «Ja sé on vull anar».** Simplificar l’entrada de destinacions, dates, preferències i pressupost. Retirar formularis, textos i controls redundants, facilitar les idees en llenguatge natural i deixar una acció principal per generar propostes. Reutilitzar els motors, contractes i dades del Builder, el desament automàtic amb confirmació acreditada i la verificació d’ubicacions quan calgui. Desenvolupament pendent després dels P0. [UX-02 al roadmap](ROADMAP-CANONIC.md#ux-02-simplificar-tinc-una-idea-i-ja-sé-on-vull-anar)
 
-**Següent encàrrec.** Confirmar en una sola obertura amb la mateixa icona si la pantalla blanca de Brussel·les es produeix abans de carregar la pàgina inicial o durant la recuperació de sessió. Es manté com a següent validació d’A2 la prova física de la lectura i revisió del PDF original autoritzat de la Vall d’Aran a la PWA v109 de l’iPhone. Contrastar les dates, les associacions hora–títol, les alternatives i els avisos, i cancel·lar abans del desament. Registrar el resultat i només obrir una correcció si hi ha una divergència reproduïble. [#214](https://github.com/ebarlabe-art/freya-travel/pull/214)
+**Següent encàrrec.** Revisar la correcció del service worker a la PR de B3. Si la pantalla blanca es repeteix, distingir l’entrega del document inicial de la recuperació de sessió. La validació física del 05/12 en mode avió ja està acreditada. Es manté com a següent validació d’A2 la prova física de la lectura i revisió del PDF original autoritzat de la Vall d’Aran a la PWA v109 de l’iPhone. Contrastar les dates, les associacions hora–títol, les alternatives i els avisos, i cancel·lar abans del desament. Registrar el resultat i només obrir una correcció si hi ha una divergència reproduïble. [#214](https://github.com/ebarlabe-art/freya-travel/pull/214)
 
 **Estat documental.** Aquest relleu correspon a la branca `docs/roadmap-v1-6-20261205`, preparada com a PR documental independent. La fusió i la publicació d’aquesta revisió queden pendents d’autorització. Les entrades següents són històriques i conserven els pendents i les decisions que reflectien en el seu moment.
+
+---
+
+## B3 · Validació física v109 i correcció del cos de l’HTML (05/12/2026)
+
+**Validació física confirmada per la Product Owner.** A l’iPhone amb la PWA v109, després de tancar l’app, activar el mode avió i desactivar el Wi-Fi, es van verificar l’arrencada normal, la pantalla d’inici, l’accés al viatge de Riga i Tallinn, l’itinerari i els documents prèviament disponibles. La pantalla blanca de Brussel·les no es va reproduir. Aquesta comprovació acredita el tall complet abans d’obrir. El tall durant la descàrrega i la caducitat real de la sessió tenen evidència separada.
+
+**Resultat focalitzat amb dades sintètiques.** Sobre `main` `b1051a2`, una navegació controlada pel worker de Chromium, amb l’HTML complet a la memòria cau, rebia capçaleres HTTP 200 mentre el servidor deixava el cos pendent. El termini avortava la descàrrega i la navegació fallava amb `ERR_FAILED`. El mateix cas, amb el worker corregit, obre l’HTML desat. La regressió s’ha incorporat a `scripts/pwa-bootstrap.test.mjs`, amb 10 comprovacions aprovades. La prova acredita el defecte del worker. La causa a Brussel·les continua sense confirmar.
+
+**Correcció preparada a la branca `fix/b3-interrupted-offline-shell`.** La navegació i les peticions a l’entrada HTML validen el cos sencer abans d’intentar desar-lo. Si la lectura s’interromp o supera el termini existent, el worker serveix la còpia desada. Si el cos és complet i falla l’escriptura a la memòria cau, es conserva la resposta vàlida. Es reutilitza la memòria cau de la v109, on hi ha els mateixos recursos. El codi de recuperació de sessió queda com a segona via d’investigació si l’HTML arriba i apareix un bloqueig. Fusió i desplegament pendents d’autorització.
 
 ---
 
