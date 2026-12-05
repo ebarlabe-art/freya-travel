@@ -10,8 +10,13 @@ const playwright=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(proces
 const engine=process.env.TRAVEL_BOOK_ENGINE||'chromium';
 const browser=await playwright[engine].launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
+let photo;
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
+  if(path==='/freya-travel/fixture-photo.png'&&photo){
+    res.writeHead(200,{'Content-Type':'image/png'}).end(photo);
+    return;
+  }
   const file=resolve(dist,path.slice('/freya-travel/'.length)||'index.html');
   if(!path.startsWith('/freya-travel/')||!file.startsWith(dist+sep)){res.writeHead(404).end();return}
   try{
@@ -47,7 +52,7 @@ const capture=async(page,name)=>{
 
 try{
   const {context,page}=await boot();
-  await page.evaluate(()=>{
+  const fixtureImage=await page.evaluate(()=>{
     const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
     session={user:{id:id(90)},access_token:'synthetic'};
     trip={id:id(91),name:'Eivissa i Formentera',experience_key:null};
@@ -60,7 +65,7 @@ try{
     ctx.fillStyle=sky;ctx.fillRect(0,0,360,240);
     ctx.fillStyle='#ffddb0';ctx.beginPath();ctx.arc(245,99,19,0,2*Math.PI);ctx.fill();
     ctx.fillStyle='#50627b';ctx.beginPath();ctx.moveTo(0,180);ctx.lineTo(58,145);ctx.lineTo(101,58);ctx.lineTo(150,129);ctx.lineTo(188,152);ctx.lineTo(0,203);ctx.fill();
-    const image=canvas.toDataURL('image/png');
+    const image=new URL('fixture-photo.png',location.href).href;
     let book=null,edition=null;
     window.albumFixture={calls:[],allowSecond:false};
     const data=rows=>({data:rows,error:null});
@@ -122,7 +127,9 @@ try{
     document.querySelectorAll('#genericDashboardView [data-open="travelBookView"]').forEach(button=>{
       for(let root=button;root&&root.id!=='genericDashboardView';root=root.parentElement)root.classList.remove('hidden');
     });
+    return canvas.toDataURL('image/png').split(',')[1];
   });
+  photo=Buffer.from(fixtureImage,'base64');
   const entry=page.locator('#genericDashboardView [data-open="travelBookView"]');
   const edit=page.locator('#travelBookEdit'),back=page.locator('#travelBookBack'),pdf=page.locator('#travelBookExport');
   const calls=()=>page.evaluate(()=>window.albumFixture.calls);
@@ -178,8 +185,10 @@ try{
   await page.locator('#travelBookReaderClose').click();
   await page.locator('#travelBookDigital').click();
   await page.locator('#travelBookPortable').click();
-  await page.getByRole('button',{name:'Desa el fitxer HTML'}).waitFor();
-  const [book]=await Promise.all([page.waitForEvent('download'),page.locator('#travelBookPortable').click()]);
+  const portableButton=page.locator('#travelBookPortable');
+  await page.waitForFunction(()=>!document.getElementById('travelBookPortable').disabled);
+  assert.equal(await portableButton.textContent(),'Desa el fitxer HTML',await page.locator('#travelBookPortableStatus').textContent());
+  const [book]=await Promise.all([page.waitForEvent('download'),portableButton.click()]);
   assert.match(await readFile(await book.path(),'utf8'),/Capvespre a la costa/);
   await page.locator('#travelBookDigitalDialog [data-open=memoryMapView]').click();
   await page.locator('#memoryMapTitle').waitFor();
