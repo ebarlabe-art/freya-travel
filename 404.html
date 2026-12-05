@@ -362,7 +362,7 @@
     .travel-book-hero small{display:block;color:#ede0fb;font-size:.81rem;font-weight:700}
     .travel-book-hero h2{margin:6px 0 0;font:700 clamp(1.65rem,6vw,2.4rem)/1.12 Georgia,serif;overflow-wrap:anywhere}
     .tb-home #travelBookSummary{margin-top:12px;color:#f5ebff;font-size:.9rem}
-    .tb-home #travelBookSummary:empty{display:none}
+    .tb-home #travelBookSummary:empty,.tb-feedback:not(:has(> :not(.hidden))){display:none}
     .tb-actions{display:grid;gap:9px}
     .tb-actions button{display:flex;align-items:center;text-align:start;gap:11px;min-height:54px;padding:8px 13px;border-radius:15px}
     .tb-action-icon{display:grid;place-items:center;flex:0 0 33px;height:33px;border-radius:10px;background:#a986e026;font-size:1.04rem}
@@ -1908,7 +1908,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <button id="travelBookBatchButton" class="secondary" type="button" data-trip-text="albumResume">Reprèn la preparació</button>
         </div>
       </div>
-      <div class="travel-book-shell tb-home">
+      <div class="travel-book-shell tb-home tb-feedback">
         <p id="travelBookMessage" class="message hidden" role="status"></p>
         <button id="travelBookRetrySave" class="secondary hidden" type="button" data-trip-text="albumRetrySave">Reintenta desar els canvis</button>
         <button id="travelBookRetryLoad" class="secondary hidden" type="button" data-trip-text="pdfRetry">Torna-ho a provar</button>
@@ -3880,7 +3880,7 @@ function renderTravelBookProposal(proposal,visuals,totalGallery=proposal.stats.r
       const styleLabel={hero_editorial:'Foto protagonista',scrapbook:'Collage',narrative:'Història'}[page.creative_style]||'Composició';
       return `<div class="travel-book-page-editor">${travelBookPageTools(page,sectionIndex,pageIndex)}<div class="tb-page-viewport"><div class="tb-page-stage"><article class="travel-book-page" data-section-index="${sectionIndex}" data-page-index="${pageIndex}" data-layout="${esc(page.layout_hint)}" data-creative="${esc(page.creative_style)}" data-palette="0" data-background="0" data-fonts="${page.visual?.[2]||0}"><div class="travel-book-page-label">Pàgina ${pageIndex+1} · ${esc(styleLabel)}</div>${stickers}${copy}<div class="travel-book-page-grid">${photos}</div></article></div></div></div>`;
     }).join('');
-    return `<section id="${travelBookSectionId(section,sectionIndex)}" class="travel-book-section"><div class="travel-book-section-head"><div><small>${section.role==='day'?'Dia del viatge':'Records'}</small><h3>${esc(formatTravelBookDate(section.local_date))}</h3></div><small>${section.items.length} fotos · ${section.pages?.length||0} pàgines</small></div><div class="travel-book-pages">${pages}</div></section>`;
+    return `<section id="${travelBookSectionId(section,sectionIndex)}" class="travel-book-section"><div class="travel-book-section-head"><div><small>${section.role==='day'?'Dia del viatge':'Records'}</small><h3>${esc(formatTravelBookDate(section.local_date))}</h3></div><small>${dashboardCount('unitPhoto',section.items.length)} · ${dashboardCount('albumPageCount',section.pages?.length||0)}</small></div><div class="travel-book-pages">${pages}</div></section>`;
   }).join(''):cards.length?'':'<div class="travel-book-empty">Encara no hi ha cap foto editorial preparada per construir la proposta.</div>';
   $('travelBookSections').querySelectorAll('.travel-book-page').forEach(article=>paintTravelBookAppearance(article,proposal.sections[Number(article.dataset.sectionIndex)].pages[Number(article.dataset.pageIndex)].visual));
   $('travelBookSections').querySelectorAll('.travel-book-page').forEach(article=>{const page=proposal.sections[Number(article.dataset.sectionIndex)].pages[Number(article.dataset.pageIndex)];paintTravelBookFormat(article,page,page.editorial_format)});
