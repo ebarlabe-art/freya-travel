@@ -422,6 +422,7 @@ test('FOTOS-01 suspended queue keeps IDs, context and errors on restore; no auto
  test('real popstate dispatcher completes close after navigation and marker are cleared',async()=>{
  const h=savedContextHarness();await h.s.loadGenericPhotos();
  h.s.handleHomeTripPopState=()=>assert.fail('photo return must not reach home');
+ h.s.handleTravelBookHistory=()=>assert.fail('photo return must not reach Travel Book');
  h.s.handleBuilderPopState=()=>assert.fail('photo return must not reach builder');
  for(let i=0;i<12;i++){
   h.s.openGenericPhoto('photo');assert.equal(h.get('photoNavigation.id'),'photo');
@@ -430,6 +431,7 @@ test('FOTOS-01 suspended queue keeps IDs, context and errors on restore; no auto
   h.s.history.state=null;h.s.handleFreyaPopState({state:null});
   assert.equal(h.get('photoHistoryPending'),false);assert.equal(h.get('photoReturnPosition'),null);
  }
+ h.s.handleTravelBookHistory=()=>false;
  let home=0,builder=0;h.s.handleHomeTripPopState=()=>{home++;return false};h.s.handleBuilderPopState=()=>builder++;
  h.s.handleFreyaPopState({state:null});assert.equal(home,1);assert.equal(builder,1);
  });
