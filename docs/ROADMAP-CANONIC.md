@@ -1,15 +1,23 @@
-# Freya Travel · Roadmap canònic
+# Vola Vola · Roadmap canònic
 
-**Versió:** 1.5
-**Data de tall:** 27 de novembre de 2026  
-**Versió de referència:** PWA v94 (`61f68a6`), ús físic confirmat per la Product Owner.  
-**Estat del document:** CANÒNIC
+- **Versió del document** · 1.6
+- **Data de tall** · 5 de desembre de 2026
+- **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
+- **Estat del document** · CANÒNIC
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
 
 ---
 
-## Actualització operativa · 27/11/2026
+## Actualització operativa · 05/12/2026
+
+- **C1 · Travel Book CLOSED.** Lector digital i Portable (HTML autònom), descàrrega directa a PDF amb blindatge i nova pantalla de tres accions sobre el mateix àlbum. La Product Owner confirma, el 05/12, la validació física a l’iPhone de «Crea/Edita el teu àlbum», «Àlbum digital» i «Descarrega en PDF». [#275](https://github.com/ebarlabe-art/freya-travel/pull/275) · [#296](https://github.com/ebarlabe-art/freya-travel/pull/296) · [#297](https://github.com/ebarlabe-art/freya-travel/pull/297) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298)
+- **C2 · Diari C2.1–C2.5 implementat.** Les validacions acreditades i les pendents es detallen a [C2](#c2-diari-de-viatge-pensat-per-capturar-sense-robar-temps). L’abast de la prova del Travel Book és el de les tres accions principals.
+- **C3 · Mapes del record implementats.** Accés des de Records i «Àlbum digital», amb postals incorporables al Travel Book. [#286](https://github.com/ebarlabe-art/freya-travel/pull/286) · [#293](https://github.com/ebarlabe-art/freya-travel/pull/293) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298)
+
+La [taula de prioritats](#7-ordre-de-treball-canònic) fixa l’ordre aprovat fins a la publicació. Els blocs resolts es reobren quan hi ha una incidència real. Les entrades datades conserven l’estat i les decisions del moment. Aquesta revisió i el [relleu de l’inventari](PROJECT-INVENTORY.md#relleu-vigent--roadmap-v16--pwa-v109-05122026) recullen l’estat vigent.
+
+## Historial operatiu · 27/11/2026 (v1.5)
 
 - ✅ C1 · Travel Book digital i Portable: v92, PR #275, `bd9c233`. Exportació HTML autònoma amb fotos optimitzades i originals preservats; prova real d'un àlbum de 22 pàgines aprovada a l'iPhone. PDF natiu experimental i impressió professional fora del camí crític.
 - ✅ B1.1 · Planificació de trajectes: prova física a l'iPhone de selecció, càlcul, marge, avís de temps insuficient i obertura de Google Maps, després de les correccions v87-v89.
@@ -21,7 +29,7 @@
 - C2 · Següent desenvolupament: Diari de viatge, captura ràpida amb veu i text, amb reutilització del context i dels records. Avançar sense desplaçar els gates P0 pendents.
 - E3/E4 · Preparar un dossier tècnic i funcional de l'aplicació abans de la publicació: inventari de mòduls, arquitectura i mapa del codi, model de dades, integracions, seguretat, proves, desplegament, manteniment i costos. Referències al codi i a la documentació existent; no crear un segon roadmap ni incloure credencials o dades personals.
 
-Les anotacions històriques inferiors es conserven; en cas de discrepància amb estats antics preval aquesta actualització datada. Les validacions físiques es basen en el retorn de la Product Owner, no en una nova auditoria.
+Les validacions físiques d’aquesta entrada reflecteixen el retorn de la Product Owner a la data indicada. L’ordre de treball anterior es conserva a la [revisió v1.5](https://github.com/ebarlabe-art/freya-travel/blob/c8f247fca3bf69d1e36d06c252eb9f628453a0a/docs/ROADMAP-CANONIC.md#7-ordre-de-treball-can%C3%B2nic).
 
 ## 1. Nord del producte
 
@@ -91,9 +99,9 @@ Principis que continuen sent obligatoris:
 | --- | :---: | --- |
 | Fotos compartides | ✅ | Operatives |
 | Fotos contextuals | ✅ | Dia/activitat/planning, editor i navegació |
-| Crear àlbum | ✅ | Editor i lector digital operatius; prova física C1 |
-| Diari | ⬜ | Pendent |
-| Travel Book | ✅ | Lector digital i exportació Portable v92 validada físicament; impressió futura |
+| Travel Book (C1) | ✅ CLOSED | Creació/edició, digital i Portable, i PDF directe amb blindatge. Tres accions principals validades físicament a l’iPhone el 05/12/2026 |
+| Diari (C2) | ✅ Implementat | C2.1–C2.5 a `main`. Les proves físiques tenen abasts diferents segons el lliurament |
+| Mapes del record (C3) | ✅ Implementats | Mapes per dia i viatge i postals dins del Travel Book. Validació física específica del mapa i la postal per acreditar |
 
 ### 3.4 Col·laboració
 
@@ -102,7 +110,7 @@ Principis que continuen sent obligatoris:
 | Membres per viatge | ✅ | Infraestructura i permisos existents |
 | Unir-se amb codi | ✅ | Flux existent |
 | Edició compartida / Realtime | ✅ | Present en els principals mòduls |
-| Gestió completa de participants | 🟡 | Falta una experiència pròpia per veure, convidar, retirar i gestionar accés |
+| Gestió de participants (A3) | ✅ CLOSED | Llista, invitació i revocació amb rotació de codi. La validació física amb dos comptes cobreix la llista i la visibilitat del control, segons A3 |
 
 ---
 
@@ -162,6 +170,11 @@ Ha d'arribar a poder detectar/proposar, entre altres:
 
 ### A2. Importació intel·ligent
 
+**Estat vigent v1.6 · P0 de validació.** El flux d’importació i conciliació de PDF ja permet extreure, revisar i confirmar abans de desar. El cas de vols BCN/BRU i la reimportació idèntica de les sis activitats de Barcelona tenen validació física acotada. La correcció de dates de les taules de Brussel·les es va validar físicament i està integrada a #269. Per a la Vall d’Aran, #214 està fusionada i conserva evidència de lectura amb el proveïdor i del flux amb respostes capturades. Queda pendent la prova física a l’iPhone amb el lector remot i el PDF original. La prova s’ha de centrar en les variants amb evidència pendent i registrar cada fallada concreta abans d’encarregar desenvolupament. [#214](https://github.com/ebarlabe-art/freya-travel/pull/214) · [#269](https://github.com/ebarlabe-art/freya-travel/pull/269) · [#273](https://github.com/ebarlabe-art/freya-travel/pull/273)
+
+**Relleus històrics d’A2 (novembre de 2026)**
+
+
 **P0 · Programa de Brussel·les (25/11/2026, v84 preparada).** Sobre la v83, cal convertir les propostes de taules horàries amb evidència vàlida en activitats incorporables. El selector de fitxers s’obre directament. Es revisen les activitats agrupades per dia, amb correccions al costat de les files afectades i conciliació avançada disponible. Confirmació expressa i desament atòmic existents. Cas sintètic de dos dies i 17 activitats. Validació física privada i publicació pendents d’autorització.
 
 **P0 · Vall d’Aran (3/11/2026, branca no publicada).** Bloqueig de lectura de PDF llegible: associació visual hora/títol, dates contextuals del període global i alternatives opt-in. Reutilitzar extractor i RIG, amb cites verificables, confirmació humana i prova del PDF original. Branca `codex/p0-aran-pdf-import`; preval sobre noves funcionalitats. Tests anotats no acrediten lectura IA real ni validació física: aquestes dues proves són gates pendents. Es mantenen tots els pendents A2/A3 següents.
@@ -184,9 +197,8 @@ Aquesta correcció és un **bloqueig funcional d'A2**, no una línia de desenvol
 
 La base d'importació de reserves ja està implementada per PDF/imatge en vols, allotjament, activitats, transport local i cotxe, amb revisió abans d'escriure.
 
-Pendents i ampliacions:
-- correu/reserva quan sigui útil;
-- Word/Excel quan aporti valor;
+L’abast funcional següent orienta les validacions del flux existent. Les fonts addicionals (correu, Word i Excel) es valoraran segons ús i queden fora del P0 de publicació.
+
 - **importar un itinerari complet des d'un PDF**: detectar dies, hores, llocs, activitats i altres elements del planning, mostrar una previsualització editable i, només després de confirmació, construir l'itinerari dins Freya;
 - **revisar la coherència de l'itinerari abans d'escriure**: detectar solapaments, seqüències horàries incoherents, marges insuficients entre punts, canvis de dia o zona horària problemàtics i altres conflictes que es puguin acreditar amb les dades disponibles; reutilitzar les regles de revisió de TB-09 sempre que sigui possible;
 - mostrar els conflictes com a avisos amb explicació, sense corregir ni reordenar automàticament el viatge;
@@ -269,7 +281,7 @@ Validació de Londres, Riga i Tallinn i Eivissa a 390 i 1280 px, amb comprovaci�
 La base DURANT ja és funcional. Aquesta fase és de completar, no de reconstruir.
 
 ### B1. Temps per arribar / logística immediata
-**Prioritat: P1 · PWA v82 a `main` (PR #264)**
+**Estat: implementat des de la PWA v82 (PR #264) · pendent de validació P0 amb B2 en viatge real**
 
 Ara i Següent mostra una estimació per a la propera visita amb hora concreta i punt d’arribada verificable. L’origen pot ser la ubicació puntual del dispositiu, l’activitat anterior, un lloc desat o una adreça triada explícitament. El marge de seguretat és de 10 minuts per defecte. Freya mostra la durada, l’hora local recomanada de sortida, el marge restant, un avís i els accessos a la ruta i als documents vinculats.
 
@@ -303,7 +315,7 @@ Prova física real:
 ### B3. Offline V2
 **Prioritat: P0 abans de publicació**
 
-La prova real ja ha demostrat que l'offline actual no és suficient: la PWA pot obrir l'esquelet de l'app, però no garanteix l'accés útil a les dades del viatge quan no hi ha xarxa.
+La consulta de les peces principals, la reobertura en mode avió, el gestor de documents i el tancament voluntari amb recuperació del mateix compte tenen validació física prèvia. El gate de caducitat real i reconnexió encara està obert. El dèficit històric d’obrir només l’esquelet de la PWA va motivar la primera capa següent.
 
 **Primera capa obligatòria (P0): consulta offline fiable**
 - Home Ara/Següent;
@@ -357,9 +369,11 @@ Records agrupa, sense duplicar dades:
 Les fotos deixen de presentar-se com una eina independent en els viatges passats i passen a formar part de Records. La mateixa galeria i les mateixes dades es reutilitzen; només canvia la navegació.
 
 ### C1. Crear àlbum / Travel Book
-**Prioritat: P0 dins de DESPRÉS · nucli digital CLOSED (v92, 26/11/2026)**
+**Estat: CLOSED · PWA v109 · 05/12/2026.**
 
-A partir de les fotos contextuals existents:
+C1 es tanca amb la validació física de la Product Owner de les tres accions principals de #298. El Portable autònom v92 ja s’havia validat amb un àlbum de 22 pàgines. #296 va blindar el PDF directe amb càrrega acotada per pàgina, cancel·lació i reintent. #297 va mantenir la descàrrega validada a iPhone i la impressió nativa independent. La impressió professional amb partner queda per a una fase posterior. [#275](https://github.com/ebarlabe-art/freya-travel/pull/275) · [#296](https://github.com/ebarlabe-art/freya-travel/pull/296) · [#297](https://github.com/ebarlabe-art/freya-travel/pull/297) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298)
+
+Abast editorial de referència, amb ampliacions opcionals fora del tancament C1:
 - agrupar per viatge/dia/activitat;
 - drecera “Crear àlbum”;
 - selecció/reordenació;
@@ -377,12 +391,10 @@ A partir de les fotos contextuals existents:
 
 **CLOSED quan:** un viatge acabat pot transformar-se en un record coherent sense reconstruir-lo manualment.
 
-**Decisió 21/11/2026:** després de la validació a l'iPhone, l'exportació PDF nativa es considera experimental i no bloquejarà la publicació del producte digital. Es prioritza l'experiència de lectura amb fotografies grans i els records ja desats. El format per a impremta i la connexió amb partners es valoraran després, sense crear una aplicació paral·lela.
-
-**C2.4.1 · Fotos reconeixibles i comentari opcional.** Després de la v99 l'Eva ha validat vinculació/desvinculació a iPhone però ha detectat que les fotos apareixen identificades per noms numèrics. La v100 en branca prepara miniatures en la selecció, vinculació també des de Fotos i publicació **separada, opcional i explícita** d'un fragment del Diari a l'àlbum compartit de Fotos, sense compartir el Diari complet ni les gravacions. Migració incremental i prova física pendents. La integració amb Travel Book continua a C2.5.
+**Decisió històrica del 21/11/2026, anterior al PDF directe:** després de la validació a l'iPhone, l'exportació PDF nativa es considera experimental i no bloquejarà la publicació del producte digital. Es prioritza l'experiència de lectura amb fotografies grans i els records ja desats. El format per a impremta i la connexió amb partners es valoraran després, sense crear una aplicació paral·lela.
 
 ### C2. Diari de viatge, pensat per capturar sense robar temps
-**Prioritat: P1 · pròxim desenvolupament acordat el 27/11/2026**
+**Estat: C2.1–C2.5 implementats a `main`.** El 27/11/2026 es va acordar que el Diari fos el desenvolupament següent. Avui les validacions pendents s’acoten als punts següents.
 
 **Criteris aprovats per la Product Owner (27/11/2026):** records privats per defecte, compartició explícita amb companys de viatge; captura de veu sense cobertura amb conservació local fins a recuperar connexió; redacció assistida opcional, sense inventar vivències ni substituir el text original sense confirmació.
 
@@ -392,9 +404,13 @@ A partir de les fotos contextuals existents:
 
 **C2.3 · PWA v97 publicada, recuperada a v98 i validada a iPhone (30/11/2026).** Redacció assistida opcional amb consentiment específic i connexió per iniciar la generació. Prioritza la correcció de l’autor, mostra la font i permet editar, acceptar o descartar un únic suggeriment. El record conserva la font i els originals. Pilot amb el compte verificat de l’Eva i quotes conjuntes de transcripció i redacció (una activa per compte, 20 intents per compte i 500 globals en 24 h). `gpt-6-luna` amb 4.000 caràcters d’entrada, 2.200 tokens de sortida i 35 segons al proveïdor. Estimació de 0,072 USD per 100 propostes amb 1.200 tokens d’entrada i de sortida per proposta. Contractes locals amb respostes simulades, prova SQL, flux mòbil Chromium i WebKit, compilació de Pages i paritat d’entrades verificats. La prova real d'edició en català ha funcionat a l'iPhone. Després de la incidència de càrrega v97, PR #282 (`168e110`) ha publicat v98 i l'accés al Diari s'ha verificat físicament. [Tarifa oficial](https://developers.openai.com/api/docs/models/gpt-6-luna).
 
-**C2.4 · PWA v99 en branca, no publicada.** Vinculacions privades i explícites del record amb fotos de `travel_documents`, activitats de `trip_activities` i llocs/plans de `trip_itinerary_items`, associades al dia existent. Sense copiar originals ni dades de reserva, sense presumir visites fetes. Migració incremental aplicada al Supabase original amb versió remota `20261130142643` i RLS verificades; les proves de permisos i la prova focalitzada del navegador han passat. Pendent fusió/publicació de la PR #283 i prova física a l'iPhone. Les vinculacions guardades es poden consultar offline; crear-les o retirar-les requereix connexió.
+**C2.4 · PWA v99 publicada.** Vinculacions privades del record amb fotos, activitats i llocs/plans del dia existent. Migració aplicada amb versió remota `20261130142643` i RLS verificades segons el relleu. L’Eva va confirmar en un iPhone que es poden vincular i desvincular fotos. La prova de navegador cobreix també l’activitat, la reobertura i la lectura offline. Les vinculacions noves i les retirades requereixen connexió. L’ús físic complet amb activitats, llocs i reobertura offline continua pendent d’acreditar. [#283](https://github.com/ebarlabe-art/freya-travel/pull/283) · [Pages v99](https://github.com/ebarlabe-art/freya-travel/actions/runs/46439215168)
 
-**C2.5 · En preparació a la PWA v101, PR pendent.** L'editor del Travel Book reutilitza només el fragment expressament publicat a Fotos per a la mateixa fotografia. Proposta de subtítol per a pàgines noves; als llibres existents, revisió i incorporació voluntària sense sobreescriure textos guardats. L'import crea una còpia editorial modificable: retirar posteriorment la publicació de Fotos no elimina automàticament el text de la pàgina. No es consulta el Diari privat. Pendent CI, UX de revocació, validació visual i publicació autoritzada.
+**C2.4.1 · PWA v100 publicada.** Miniatures per identificar les fotos, vinculació des de Fotos i publicació explícita d’un fragment a la galeria compartida. L’estat d’aplicació de la migració `20261130224500` i la prova física del circuit de publicació i retirada queden per acreditar. [#284](https://github.com/ebarlabe-art/freya-travel/pull/284) · [Pages v100](https://github.com/ebarlabe-art/freya-travel/actions/runs/46525752823)
+
+**C2.5 · PWA v101 publicada.** Només reutilitza el fragment autoritzat a Fotos per a la mateixa fotografia. En pàgines noves pot suggerir un subtítol. En un àlbum existent l’autor revisa i incorpora el fragment, amb confirmació per substituir un text. L’editor avisa que retirar el fragment de Fotos manté la còpia editorial ja desada. El flux sintètic s’ha verificat a la CI de #298. Continuen pendents la prova física d’incorporació i retirada i l’acreditació de la dependència remota de #284. [#285](https://github.com/ebarlabe-art/freya-travel/pull/285) · [Pages v101](https://github.com/ebarlabe-art/freya-travel/actions/runs/46534688884) · [CI de #298](https://github.com/ebarlabe-art/freya-travel/actions/runs/47541375514)
+
+L’àudio es conserva després de transcriure i l’autor decideix quan eliminar-lo, segons els criteris aprovats recollits a l’inventari.
 
 El diari s'ha de poder alimentar durant el viatge amb el mínim esforç, especialment **amb veu** des del mòbil. L'objectiu no és obligar a escriure mentre es viatja.
 
@@ -411,9 +427,11 @@ Per dia:
 La veu s'ha de convertir en contingut reutilitzable pel Diari i pel Travel Book. No duplicar informació ja existent ni demanar a l'usuari que torni a explicar allò que Freya ja sap.
 
 ### C3. Mapes del record
-**Prioritat: P1**
+**Estat: implementats i integrats al Travel Book.**
 
-**C3.1 · Implementació inicial en branca v102 (01/12/2026):** mapa esquemàtic global i per dia amb punts geogràfics existents de l’itinerari, les activitats i els allotjaments. Separació estricta entre plans i visites marcades com a fetes, sense fer inferències ni rastreig de la ubicació. Accés des de Records i consulta des del Travel Book; encara no és una pàgina editorial exportable. No introdueix costos, proveïdors ni migracions. Pendent CI i validació. L'àlbum de la Vall d'Aran i el servei de processament de fotos de Railway es posposen expressament fins a prepublicació, sense activar cap nova subscripció.
+La primera entrega v102 es va fusionar amb #286. Les PR #288–#293 van incorporar cartografia, trajectes previstos i la postal il·lustrada. Es pot desar la postal del dia o del viatge com a pàgina del Travel Book i veure-la al lector i al PDF. La v109 manté l’accés a Records i des d’«Àlbum digital». Hi ha evidència sintètica del recorregut i l’exportació. La validació física de les tres accions de C1 acredita el punt d’entrada a «Àlbum digital». L’ús físic complet de les vistes, els trajectes i la postal queda per acreditar. [#286](https://github.com/ebarlabe-art/freya-travel/pull/286) · [#289](https://github.com/ebarlabe-art/freya-travel/pull/289) · [#293](https://github.com/ebarlabe-art/freya-travel/pull/293) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298)
+
+**Relleu històric del 01/12/2026 · proposta inicial v102:** mapa esquemàtic global i per dia amb punts geogràfics existents de l’itinerari, les activitats i els allotjaments. Separació estricta entre plans i visites marcades com a fetes, sense fer inferències ni rastreig de la ubicació. Accés des de Records i consulta des del Travel Book; encara no és una pàgina editorial exportable. No introdueix costos, proveïdors ni migracions. Pendent CI i validació. L'àlbum de la Vall d'Aran i el servei de processament de fotos de Railway es posposen expressament fins a prepublicació, sense activar cap nova subscripció.
 
 Crear una representació visual del que es va fer:
 - mapa de cada dia;
@@ -428,7 +446,7 @@ Per defecte Freya **no ha de rastrejar contínuament la ubicació**. El mapa es 
 
 ## FASE D · Proveïdors i capa comercial
 
-**Només després que el nucli Freya estigui funcionalment complet.**
+**Prioritat P2.** Decidir l’abast comercial i verificar la viabilitat després del tancament funcional i els ajustos de qualitat del llançament.
 
 ### D1. Hotels live
 Activar un o més proveïdors reals sobre el contracte ja preparat.
@@ -437,7 +455,11 @@ Activar un o més proveïdors reals sobre el contracte ja preparat.
 Activar cerca real quan el mòdul de cotxe i el Builder estiguin definitivament tancats.
 
 ### D3. Ampliació de vols
-Valorar nous proveïdors només si aporten cobertura/preu/fiabilitat respecte a l'actual.
+Valorar nous proveïdors només si aporten cobertura/preu/fiabilitat respecte a l'actual. És una ampliació futura.
+
+### D4. Afiliació, Vola Vola Bàsic/Pro i costos
+
+Definir què inclou cada pla, el recorregut d’afiliació i els costos de proveïdors, IA, allotjament i suport. La decisió comercial ha de fixar quines integracions entren al llançament, com s’informa d’una redirecció afiliada i com es controla el consum. L’activació de serveis fora de l’abast aprovat queda per a una iteració posterior.
 
 Regles:
 - cap resultat comercial es converteix automàticament en reserva;
@@ -461,6 +483,9 @@ Tots els mòduls principals han de tenir:
 - comportament amb mala connexió.
 
 ### E2. Proves reals
+
+Reutilitzar l’evidència acreditada de les versions anteriors quan el flux i el contracte es mantenen. La llista serveix per preparar la beta i el Release Candidate. La caducitat real i el recorregut DURANT són els gates P0 pendents de B3 i B1/B2.
+
 🧪 iPhone/PWA  
 🧪 Android/web si entra en abast de publicació  
 🧪 dos usuaris simultanis  
@@ -469,9 +494,10 @@ Tots els mòduls principals han de tenir:
 🧪 documents i fotos grans  
 🧪 recuperació de sessió/contrasenya  
 🧪 caducitat real del token offline, reobertura sense xarxa i reconnexió  
-🧪 tancament de sessió: bloqueig d'accés, persistència de còpies xifrades, reentrada del mateix compte amb Internet i comprovació que no cal tornar a descarregar  
 🧪 errors de login comprensibles quan no hi ha xarxa  
 🧪 notificacions reals
+
+El tancament voluntari de sessió i la recuperació del mateix compte ja estan validats al B3.
 
 ### E3. Qualitat de producte
 - coherència visual;
@@ -480,11 +506,14 @@ Tots els mòduls principals han de tenir:
 - accessibilitat bàsica;
 - rendiment;
 - gestió d'errors;
-- monitoratge;
-- privacitat i condicions necessàries per a publicació;
-- neteja del llegat específic de Londres quan sigui segur fer-ho.
+- monitoratge, manteniment i responsables de suport i resposta a incidències;
+- revisió de seguretat i privacitat i condicions d’ús aprovades;
+- gestió de comptes, inclosos accés, recuperació i baixa;
+- dossier tècnic i funcional sobre el codi i l’inventari vigents, amb arquitectura, dades, permisos, integracions, proves, desplegament, operació i costos.
 
-### E4. Release candidate
+### E4. Beta externa, Release Candidate i llançament comercial
+
+La beta requereix un abast aprovat, accés i baixa de comptes, condicions d’ús i privacitat, monitoratge i un canal de suport. L’entrada al Release Candidate requereix haver classificat les incidències de beta i resolt les que bloquegen el llançament. El llançament comercial requereix la decisió expressa de la Product Owner sobre el Release Candidate.
 Una versió es considera candidata a publicació només si:
 1. no hi ha P0 oberts;
 2. les dades no es perden;
@@ -506,24 +535,23 @@ No forma part del camí crític fins a publicació:
 - 🔵 Xarxa social o sistema d'“amics”.
 - 🔵 Automatitzacions que decideixin o modifiquin el viatge sense confirmació.
 - 🔵 Escriptures offline amb cua i resolució de conflictes, si l'ús real ho justifica.
+- 🔵 Impressió professional del Travel Book, Face ID per a la consulta local, seguiment GPS del viatge i ampliació de formats d’importació.
+- 🔵 Neteja del llegat de Londres quan es pugui fer de manera segura i aporti valor.
 
 ---
 
 # 7. Ordre de treball canònic
 
-A partir d'aquest document, l'ordre per defecte és:
+| Prioritat | Bloc | Estat a v109 | Dependència o bloqueig per resoldre | Criteri de tancament |
+| --- | --- | --- | --- | --- |
+| **P0 · Tancament funcional** | A2 · Importació intel·ligent | Implementada per als fluxos principals. Validació física pendent en les variants amb evidència incompleta | iPhone amb la PWA, documents de referència autoritzats i lector remot existent | Els casos pendents conserven dies, hores, llocs i evidència. Les excepcions són revisables, la confirmació és explícita i la tornada a importar evita duplicats |
+| **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | Consulta, documents i sortida voluntària acreditats. Falta el gate de caducitat real | Sessió prèviament verificada, dades preparades al dispositiu i expiració observada sense xarxa | La PWA reobre amb consulta local autoritzada mentre ha caducat el token. En reconnectar revalida el compte i els permisos, i les escriptures requereixen sessió vàlida |
+| **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
+| **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Ajustos puntuals i onboarding pendents | Friccions observades i abast inicial acordat | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
+| **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |
+| **Prepublicació** | Seguretat, privacitat, condicions d’ús, comptes, monitoratge i manteniment, dossier, beta externa i llançament | Pendent de preparació i aprovació del Release Candidate | P0 tancat, abast inicial acordat, proves acreditades i responsables d’operació identificats | Dossier i polítiques revisats, beta externa amb incidències classificades, Release Candidate aprovat i autorització expressa de llançament |
 
-1. **TB-09 · Ajustos assistits**
-2. **Importació intel·ligent**
-3. **Participants (A3)**
-4. **Freya Insights (A4) i divises (A5), lliurament progressiu sense desplaçar gates P0 DURANT**
-5. **Tancar DURANT / temps per arribar + E2E**
-6. **Crear àlbum**
-7. **Diari**
-8. **Travel Book**
-9. **Proveïdors hotels/cotxes i ampliacions comercials**
-10. **Prepublicació i Release Candidate**
-11. **IA personalitzada**, ja com a evolució posterior
+**Seqüència aprovada.** Tancar els gates P0, fer els ajustos P1 necessaris, decidir l’abast i la viabilitat P2 i preparar el llançament. Els desplegaments i les validacions històriques continuen servint com a evidència. Els pendents d’ús físic de C2 i C3 es verifiquen en la beta quan entrin en l’abast aprovat, amb la dependència remota de C2 explícita.
 
 Una nova idea només altera aquest ordre si:
 - resol un P0 real;
@@ -569,8 +597,4 @@ No es crea un roadmap paral·lel.
 
 ## Pròxim pas
 
-**C2 · Diari de viatge amb veu.** Preparar el primer lliurament útil per a un viatge real: captura ràpida, text manual, transcripció editable, context del dia i vinculacions amb dades existents. Privacitat, compartició explícita i captura offline aprovades. La política de conservació permanent de l'àudio després de transcriure queda pendent de decisió. Reutilitzar Travel Book, fotos i notes sense duplicar fonts.
-
-En paral·lel, completar quan sigui possible la prova física de caducitat real del token offline (B3) i B1/B2 durant un viatge real. No es reobren Travel Book Portable, B1.1, consulta offline, desament/gestor offline ni tancament voluntari de sessió sense incidència nova. Mantenir la resta de pendents del roadmap.
-
-Dossier tècnic i funcional a E3/E4, basat en l'inventari i en el codi real.
+**A2 · Validar a l’iPhone la revisió del PDF original de la Vall d’Aran amb la PWA v109.** Amb el document autoritzat i el lector remot, obrir la proposta des d’Itinerari. Contrastar els dies, les associacions hora–títol i les alternatives, comprovar que les ambigüitats es mostren i cancel·lar abans del desament. Registrar la versió i el resultat amb evidència sense dades personals. Si apareix una divergència, documentar el cas reproduïble i limitar la correcció a aquell punt. Aquesta prova tanca la validació de lectura i revisió del cas, amb el desament real subjecte a una autorització separada. [PR #214](https://github.com/ebarlabe-art/freya-travel/pull/214)

@@ -1,5 +1,34 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## Relleu vigent · Roadmap v1.6 · PWA v109 (05/12/2026)
+
+**Base verificada.** `main` és a `c8f247f`, fusió de #298, amb el marcador PWA v109. GitHub Pages confirma el desplegament del frontend. La Product Owner confirma el mateix dia que ha validat a l’iPhone les tres accions principals del nou Travel Book. L’abast d’aquesta confirmació es limita a aquestes tres accions. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [CI de #298](https://github.com/ebarlabe-art/freya-travel/actions/runs/47541375514) · [Desplegament v109](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
+
+### Fites contrastades
+
+| Bloc | Implementació i publicació | Validació física acreditada i pendent |
+| --- | --- | --- |
+| **C1 · Travel Book CLOSED** | Lector immersiu, Portable, PDF directe blindat i pantalla simplificada sobre el mateix àlbum. La impressió nativa és una acció independent. [#245](https://github.com/ebarlabe-art/freya-travel/pull/245) · [#275](https://github.com/ebarlabe-art/freya-travel/pull/275) · [#296](https://github.com/ebarlabe-art/freya-travel/pull/296) · [#297](https://github.com/ebarlabe-art/freya-travel/pull/297) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298) | Lector v71, Portable v92 amb 22 pàgines, descàrrega directa i, el 05/12, creació/edició, àlbum digital i PDF a la v109. La impressió professional és futura. |
+| **C2.1 · Captura i sincronització** | v95 publicada. Migració aplicada segons el relleu. [#279](https://github.com/ebarlabe-art/freya-travel/pull/279) | 9/9 comprovacions físiques a iPhone. |
+| **C2.2 · Transcripció editable** | v96 publicada. Migració i funció remotes documentades al relleu. [#280](https://github.com/ebarlabe-art/freya-travel/pull/280) | Transcripció real en català confirmada el 29/11. La confirmació acredita aquest cas i la resta de variants mantenen l’estat del seu relleu. |
+| **C2.3 · Redacció assistida** | v97 publicada amb migració i funció remotes segons el relleu. Hotfix d’obertura publicat a v98. [#281](https://github.com/ebarlabe-art/freya-travel/pull/281) · [#282](https://github.com/ebarlabe-art/freya-travel/pull/282) | Redacció real en català i recuperació de l’obertura del Diari confirmades el 30/11 a iPhone. |
+| **C2.4 · Context del Diari** | v99 publicada. Aplicació remota `20261130142643` i RLS verificades al relleu. [#283](https://github.com/ebarlabe-art/freya-travel/pull/283) · [Pages v99](https://github.com/ebarlabe-art/freya-travel/actions/runs/46439215168) | Vincular i desvincular fotos confirmat per l’Eva a iPhone. Activitats i lectura offline cobertes pel navegador amb fixtures. Falta evidència física del circuit complet amb activitats, llocs i reobertura offline. |
+| **C2.4.1 · Miniatures i fragment a Fotos** | v100 fusionada i frontend publicat. El registre inicial de branca indica migració `20261130224500` encara per aplicar. L’aplicació posterior al projecte remot queda per acreditar. [#284](https://github.com/ebarlabe-art/freya-travel/pull/284) · [Pages v100](https://github.com/ebarlabe-art/freya-travel/actions/runs/46525752823) | La prova física de v99 va identificar els títols opacs. Queda pendent acreditar a iPhone les miniatures, la vinculació des de Fotos i la publicació i retirada del fragment a la galeria. |
+| **C2.5 · Text autoritzat al Travel Book** | v101 fusionada i frontend publicat. Reutilitza els fragments explícitament compartits a Fotos i la seva RLS. L’editor explica que el text desat com a còpia editorial es manté si es retira el fragment a la galeria. [#285](https://github.com/ebarlabe-art/freya-travel/pull/285) · [Pages v101](https://github.com/ebarlabe-art/freya-travel/actions/runs/46534688884) | CI amb fragments sintètics. Pendent acreditar la dependència remota de #284 i validar físicament la incorporació i la retirada en un cas autoritzat. |
+| **C3 · Mapes del record** | Mapes del dia i del viatge a Records i al Travel Book. Vistes cartogràfica i il·lustrada, trajectes previstos i postal incorporable al lector i al PDF. L’obertura de #287 en esborrany correspon a una proposta històrica. [#286](https://github.com/ebarlabe-art/freya-travel/pull/286) · [#289](https://github.com/ebarlabe-art/freya-travel/pull/289) · [#293](https://github.com/ebarlabe-art/freya-travel/pull/293) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298) | Accés i postal coberts amb evidència sintètica. L’entrada d’Àlbum digital queda acreditada dins C1. Pendent evidència física específica de mapa, trajectes i postal. |
+
+El desplegament de Pages acredita el frontend. Les migracions i les funcions remotes tenen la seva pròpia evidència. En aquest relleu s’han consultat el repositori, les PR i els desplegaments registrats. La Product Owner és la font de la confirmació física de v109.
+
+### Prioritat i represa
+
+L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-CANONIC.md#7-ordre-de-treball-canònic). Els pendents P0 principals són de **validació**. A2 conserva els casos físics resolts de Barcelona, Brussel·les i els vols BCN/BRU amb el seu abast original. B3 conserva la consulta i la sortida voluntària acreditades i manté obert el gate de caducitat real i reconnexió. B1.1 conserva la validació física i B1/B2 depenen del recorregut en un viatge actiu. Els retocs P1 es prioritzaran per fricció observada. P2 necessita una decisió de model i viabilitat. Prepublicació defineix les condicions per entrar a beta i aprovar el Release Candidate.
+
+**Següent encàrrec.** A2, prova física de la lectura i revisió del PDF original autoritzat de la Vall d’Aran a la PWA v109 de l’iPhone. Contrastar les dates, les associacions hora–títol, les alternatives i els avisos, i cancel·lar abans del desament. Registrar el resultat i només obrir una correcció si hi ha una divergència reproduïble. [#214](https://github.com/ebarlabe-art/freya-travel/pull/214)
+
+**Estat documental.** Aquest relleu correspon a la branca `docs/roadmap-v1-6-20261205`, preparada com a PR documental independent. La fusió i la publicació d’aquesta revisió queden pendents d’autorització. Les entrades següents són històriques i conserven els pendents i les decisions que reflectien en el seu moment.
+
+---
+
 ## C1 · Travel Book simplificat · PWA v109 EN BRANCA (05/12/2026)
 
 La pantalla del Travel Book mostra el nom del viatge, els recomptes disponibles i tres accions sobre el mateix àlbum principal. **Crea/Edita el teu àlbum** obre l’editor, amb format global i per pàgina, personalització i accés als dies. **Àlbum digital** agrupa el lector immersiu, el llibre HTML autònom i els Mapes del record. **Descarrega en PDF** obre el diàleg validat amb descàrrega directa i impressió nativa. Tornar des de l’editor o el mapa recupera el Travel Book. Tornar des del Travel Book recupera el tauler o Fotos, segons l’entrada.
