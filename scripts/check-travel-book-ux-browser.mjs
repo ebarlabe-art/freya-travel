@@ -29,7 +29,8 @@ const url='http://127.0.0.1:'+server.address().port+'/freya-travel/';
 
 async function boot(locale='ca-ES',width=390){
   const context=await browser.newContext({locale,viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,serviceWorkers:'block'});
-  await context.route('**/*',route=>{
+  // Isolate network traffic while leaving the exporter's data and blob URLs local.
+  await context.route(/^https?:\/\//,route=>{
     const target=route.request().url();
     if(target.startsWith(url))return route.continue();
     if(target==='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'){
