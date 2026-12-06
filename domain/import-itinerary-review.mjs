@@ -1,6 +1,6 @@
 import {flightReviewIdentity,resolveIncompleteFlightJourneys,flightJourneyKey} from './flight-journey-identity.mjs';
 import {normalizePointName} from './itinerary-place-points.mjs';
-import {normalizeItineraryImportProposal} from './import-itinerary-proposal.mjs';
+import {normalizeItineraryImportProposal,itineraryImportDetailValue} from './import-itinerary-proposal.mjs';
 
 // A2.7 — pure, in-memory review. Never mutate evidence or write to a trip.
 const EDITABLE=new Set(['title','local_date','start_local_time','end_local_time','time_zone','location_name','city','address','notes']);
@@ -46,7 +46,8 @@ export function importReviewTime(values){
 }
 export function reviewItemValue(item,key){
  if(!EDITABLE.has(key))return '';
- return Object.hasOwn(item.edits,key)?item.edits[key]:item.original[key]||'';
+ const value=Object.hasOwn(item.edits,key)?item.edits[key]:item.original[key]||'';
+ return itineraryImportDetailValue(key,value);
 }
 export function changeItineraryReviewItem(review,index,key,value){
  if(!review?.read_only||!Array.isArray(review.items)||!Number.isInteger(index)||!review.items[index])throw Error('Revisió no disponible.');
@@ -176,12 +177,9 @@ export function compareImportActivity(values,existing=[]){
  const generic=/^(?:museu|museum|parc|park|esmorzar|breakfast|dinar|lunch|sopar|dinner|passeig|walk|centre historic)$/i.test(normalizePointName(values.title));
  if(candidates.length!==1||generic)return {kind:'ambiguous',changes:[]};
  const target=candidates[0],before=existingReviewValues(target);
- // A lone ':' was imported as a note for a Barcelona row with no notes in
- // the original PDF. It contains no user information and is not a change.
  const compared=(key,value)=>{
   if(key==='timing_kind'&&value==='exact')return '';
-  const normalized=text(value);
-  return key==='notes'&&/^:+$/.test(normalized)?'':normalized;
+  return text(itineraryImportDetailValue(key,value));
  };
  // An omitted field describes no proposed change, even when the agenda
  // already holds a value for it. Exact and approximate clocks remain distinct.
@@ -199,6 +197,9 @@ export function excludeExistingImportItems(review,existing=[]){
  }
  return removed;
 }
+function reviewConfidenceEntries(item){
+ return Object.entries(item.confidence).filter(([key])=>itineraryImportDetailValue(key,item.original[key])!=='');
+}
 function candidateFlags(item,existing){
  const c=effective(item),issues=[];
  if(!c.title)issues.push('missing_title');
@@ -211,7 +212,7 @@ function candidateFlags(item,existing){
  if(c.start_local_time&&!c.local_date)issues.push('date_required_for_time');
  if(c.start_local_time&&!c.time_zone)issues.push('timezone_needs_confirmation');
  if(c.start_local_time&&c.end_local_time&&TIME.test(c.start_local_time)&&TIME.test(c.end_local_time)&&c.end_local_time<=c.start_local_time)issues.push('time_order_needs_review');
- if(Object.entries(item.confidence).some(([key,v])=>v!=='high'&&!Object.hasOwn(item.edits,key)))issues.push('uncertain_extraction');
+ if(reviewConfidenceEntries(item).some(([key,v])=>v!=='high'&&!Object.hasOwn(item.edits,key)))issues.push('uncertain_extraction');
  for(const match of matchingExistingImportItems(c,existing))if(!issues.includes(match.reason))issues.push(match.reason);
  return issues;
 }
@@ -219,7 +220,7 @@ export function summarizeItineraryReview(review,existing=[]){
  if(!review?.read_only||!Array.isArray(review.items))throw Error('Revisió no disponible.');
  const snapshot=review.items.map((item,index)=>({
   index,source_order:item.source_order,classification_hint:item.classification_hint,
-  included:item.included,values:effective(item),confidence:{...item.confidence},
+  included:item.included,values:effective(item),confidence:Object.fromEntries(reviewConfidenceEntries(item)),
   evidence:item.evidence,source_warnings:item.source_warnings.slice(),
   source_flags:item.source_flags.slice(),edited_fields:Object.keys(item.edits),
   existing_matches:matchingExistingImportItems(effective(item),existing),

@@ -5,6 +5,12 @@ const FIELD_NAMES=Object.freeze([
  'daypart','timing_kind','optionality','location_name','address','city','notes'
 ]);
 const FIELD_SET=new Set(FIELD_NAMES);
+const DETAIL_FIELDS=new Set(['location_name','address','city','notes']);
+
+// Empty document cells can be transcribed as an isolated slash, dash or colon.
+export function itineraryImportDetailValue(key,value){
+ return DETAIL_FIELDS.has(key)&&typeof value==='string'&&/^[\p{P}\s]+$/u.test(value)?'':value;
+}
 const CONFIDENCE=new Set(['high','medium','low']);
 const SOURCE_KINDS=new Set(['document','screenshot','email','manual']);
 const HINTS=new Set(['manual','activity','local_transport','flight','accommodation','car_rental']);
@@ -88,6 +94,7 @@ function splitInlinePlace(fields,warnings){
  const place=original.slice(match.index+match[0].length).trim();
  if(!title||!/[\p{L}]/u.test(title))return;
  fields.title={...fields.title,value:title};
+ if(place&&!itineraryImportDetailValue('location_name',place))return;
  // This is a human-readable site, not a verified address/geocode.
  if(place&&[...place].length<=200){
   if(!fields.location_name||fields.location_name.confidence!=='high')
@@ -103,7 +110,9 @@ function normalizeCandidate(raw){
  if(!HINTS.has(raw.classification_hint))fail('Classificació no admesa.');
  if(!isObject(raw.fields))fail('Camps d’itinerari invàlids.');
  keysOnly(raw.fields,FIELD_SET,'Camps d’itinerari');
- const fields=Object.fromEntries(Object.entries(raw.fields).map(([key,value])=>[key,normalizeField(key,value)]));
+ const fields=Object.fromEntries(Object.entries(raw.fields)
+  .map(([key,value])=>[key,normalizeField(key,value)])
+  .filter(([key,field])=>itineraryImportDetailValue(key,field.value)));
  if(!fields.title)fail('Cada element necessita un títol acreditat.');
  const warnings=normalizeList(raw.warnings,'Avisos');
  splitInlinePlace(fields,warnings);

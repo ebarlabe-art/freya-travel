@@ -76,6 +76,19 @@ test('RIG04 actual PDF classification: unchanged activity skips flash and only m
  assert.equal(compareImportActivity(row.values,existing).kind,'unchanged','the UI comparison labels it unchanged');
  assert.equal(compareImportActivity({...row.values,notes:''},[{...stored,notes:':'}]).kind,'unchanged',
   'A punctuation-only note imported from an empty PDF note is not an activity change');
+ const placeholders={notes:'/',location_name:'—',address:'…',city:' : / '};
+ const padded={...row,values:{...row.values,...placeholders}},agendaWithNote=[{...stored,notes:'Reserva confirmada'}];
+ assert.equal(compareImportActivity(padded.values,agendaWithNote).kind,'unchanged');
+ assert.equal(automaticEquivalentDecisions({items:[padded]},agendaWithNote)[0].action,'keep');
+ const cached=createItineraryReview({schema_version:1,source:{kind:'document',document_id:id(151)},
+  candidates:[{source_order:0,classification_hint:'manual',fields:{title:{value:stored.title,confidence:'high',evidence:[{kind:'text',excerpt:stored.title}]}}}]},
+  {tripId:id(152),userId:id(153),documentId:id(151)});
+ cached.items[0].original.notes='/';cached.items[0].confidence.notes='low';
+ cached.items[0].edits.address='—';
+ const restored=summarizeItineraryReview(cached).items[0];
+ assert.equal(restored.values.notes,'');
+ assert.equal(restored.values.address,'');
+ assert.ok(!restored.review_flags.includes('uncertain_extraction'));
  assert.equal(compareImportActivity({...row.values,notes:'Reserva confirmada'},[{...stored,notes:':'}]).kind,'modified',
   'Meaningful notes must never be hidden');
  const decisions=automaticEquivalentDecisions(snapshot,existing);
