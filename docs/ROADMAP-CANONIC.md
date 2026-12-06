@@ -392,9 +392,15 @@ La consulta de les peces principals, la reobertura en mode avió, el gestor de d
 
 **Prioritat P1 · Implementació en branca per a la PWA v110.** Una sola pantalla amb Anada i Tornada, totes dues accessibles des de l’inici i amb progrés propi. La Tornada pren protagonisme al tauler durant les 48 hores prèvies a una sortida de retorn reservada o confirmada que es pugui identificar. Amb només la data, el tauler usa els dos dies naturals anteriors i el dia de fi segons el fus del viatge.
 
-Les tasques derivades de vols, transports, allotjaments, cotxes i altres serveis vigents es proposen per afegir o descartar. Les decisions es comparteixen a `checklist_items`, amb sortida històrica a Anada, descart persistent de plantilles, Realtime i consulta de les còpies preparades offline. La proposta utilitza les dades acreditades i aquesta fase manté les notificacions existents.
+Anada arrenca amb quatre preparatius universals de documentació, còpies, equipatge i dispositius. Els membres hi afegeixen les seves tasques amb els permisos compartits existents. La v110 deixa de generar tasques personals de Londres i manté les que ja hi eren. Els suggeriments d’Anada aprofiten la destinació verificada, les dates i les reserves per proposar comprovacions d’entrada i salut, adaptadors, moneda, connectivitat i equipatge. Les propostes de Tornada reutilitzen vols, transports, allotjaments, cotxes i altres serveis registrats.
+
+Les decisions es comparteixen a `checklist_items`, amb les files històriques a Anada, descart persistent de plantilles, Realtime i consulta de les còpies preparades offline. Les comprovacions d’ESTA, ETA, ETIAS i visats indiquen quan cal consultar la font oficial. Aquesta fase manté les notificacions existents.
 
 **Criteri de tancament.** Validar amb les dues fases a iPhone el progrés, l’edició, el descart, el canvi a Tornada i la consulta offline. La publicació necessita aplicar primer la migració de fases i després publicar la PWA amb autorització. La prova física de caducitat real i reconnexió de B3 continua pendent.
+
+#### Futur · Verificació personalitzada dels requisits
+
+Per determinar si un tràmit concret és aplicable caldrien dades suficients i consentides sobre passaport, residència, trànsits, dates i tipus d’estada, a més d’una font oficial amb vigència acreditada per a cada regla. Freya Insights ja permet consultar fonts per destinació i dates. Una integració que determini l’elegibilitat individual és una línia separada de B4 i queda fora del camí crític.
 
 ---
 

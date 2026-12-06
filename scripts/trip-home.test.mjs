@@ -242,7 +242,7 @@ test('fresh app open never resumes a durable Builder pointer',()=>{
 
 test('opening a trip card still opens its operational dashboard',()=>{
   assert.match(html,/async function openHomeTrip\(id\)\{recordHomeTripEntry\(id\);await selectTrip\(id,\{open:true\}\)\}/);
-  const select=html.slice(html.indexOf('async function selectTrip('),html.indexOf('async function initializeGenericChecklistDefaults('));
+  const select=html.slice(html.indexOf('async function selectTrip('),html.indexOf('async function initializeChecklistDefaults('));
   assert.match(select,/if\(open\)\{deactivateBuilderNavigation\(\);setAppView\(tripDashboardId\(\)\)\}/);
 });
 
@@ -298,7 +298,7 @@ test('NAV-03 operational trip entry deactivates every Builder navigation authori
   assert.match(deactivate,/delete state\.route/);
   assert.match(deactivate,/builderController\?\.clearRoute\(\)/);
   assert.match(deactivate,/delete state\.builderNav/);
-  const select=html.slice(html.indexOf('async function selectTrip('),html.indexOf('async function initializeGenericChecklistDefaults('));
+  const select=html.slice(html.indexOf('async function selectTrip('),html.indexOf('async function initializeChecklistDefaults('));
   assert.match(select,/if\(open\)\{deactivateBuilderNavigation\(\);setAppView\(tripDashboardId\(\)\)\}/);
 });
 

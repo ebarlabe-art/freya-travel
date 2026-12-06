@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -7,7 +7,8 @@ import {pathToFileURL} from 'node:url';
 const engine=process.env.CHECKLIST_ENGINE||'chromium';
 const engines=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
 const browser=await engines[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
-const root=resolve('dist');
+const root=resolve('dist'),captures=process.env.CHECKLIST_CAPTURES;
+if(captures)await mkdir(captures,{recursive:true});
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
 const server=createServer(async(req,res)=>{
   const route=new URL(req.url,'http://localhost').pathname.replace(/^\/freya-travel\//,'');
@@ -18,10 +19,10 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(ready=>server.listen(0,'127.0.0.1',ready));
 const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
-const trip={id:'fixture-trip',owner_id:'member',name:'Viatge de prova B4',start_date:'2027-03-26',end_date:'2027-03-30',time_zone:'Europe/Riga',is_owner:true};
+const trip={id:'fixture-trip',owner_id:'member',name:'Londres · viatge de mostra',start_date:'2027-03-26',end_date:'2027-03-30',time_zone:'Europe/London',is_owner:true};
 const other={...trip,id:'other-trip',name:'Altre viatge de prova'};
 try{
-  const ctx=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,locale:'ca',serviceWorkers:'allow'});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ca',serviceWorkers:'allow'});
   const externalWrites=[];
   await ctx.route('**/*',route=>{
     if(route.request().url().startsWith(url))return route.continue();
@@ -39,6 +40,12 @@ try{
   await page.evaluate(async({fixtureTrip,fixtureOther})=>{
     window.fixture={writes:[],items:[
       {id:'legacy',trip_id:fixtureTrip.id,text:'Tasca antiga feta',category:'documents',done:true},
+      ...[
+        ['documents-review-personal','Revisar documentació personal necessària','documents'],
+        ['documents-save-copies','Guardar còpies dels documents importants','documents'],
+        ['luggage-prepare',"Preparar l'equipatge",'luggage'],
+        ['technology-prepare-devices','Preparar mòbil i carregadors','technology']
+      ].map(([key,text,category])=>({id:key,trip_id:fixtureTrip.id,text,category,phase:'outbound',template_key:'universal-'+key,done:false})),
       {id:'hidden-template',trip_id:fixtureTrip.id,text:'Descartada',phase:'return',template_key:'return-documents',dismissed:true},
       {id:'other',trip_id:fixtureOther.id,text:'Tasca de l’altre viatge',category:'documents',done:true}
     ]};
@@ -49,7 +56,12 @@ try{
       const query=new Proxy({}, {get(_,key){
         if(key==='then')return resolve=>{
           const matches=item=>[...filters].every(([field,value])=>(field==='dismissed'?!!item[field]:item[field])===value);
-          if(table!=='checklist_items')return resolve({data:one?null:[],error:null});
+          if(table!=='checklist_items'){
+            const primary=filters.get('trip_id')===fixtureTrip.id;
+            const data=primary&&table==='trip_stops'?[{id:'london',canonical_name:'Londres',country_code:'GB',time_zone:'Europe/London'}]:
+              primary&&table==='trip_flights'?[{id:'outgoing',trip_id:fixtureTrip.id,flight_status:'reserved',departure_at:'2027-03-26T14:00:00Z',arrival_at:'2027-03-26T16:30:00Z',departure_airport_code:'BCN',arrival_airport_code:'LHR',departure_time_zone:'Europe/Madrid',arrival_time_zone:'Europe/London'}]:[];
+            return resolve({data:one?null:data,error:null});
+          }
           if(action==='select')return resolve({data:fixture.items.filter(matches),error:null});
           fixture.writes.push({action,payload});
           if(action==='update')fixture.items.filter(matches).forEach(item=>Object.assign(item,payload));
@@ -82,12 +94,29 @@ try{
       return channel;
     };
     db.removeChannel=async()=>{};
+    Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async name=>({error:null,data:name==='trip-insights'?{
+      checked_at:'2027-03-26',items:[{destination:'Londres',topic:'entry',title:'Consulta els requisits d’entrada',detail:'Comprova la documentació segons el teu passaport.',source_title:'GOV.UK',source_url:'https://www.gov.uk/check-uk-visa'}]
+    }:{}})}});
     await renderSession({access_token:'fixture-token',user:{id:fixtureTrip.owner_id,email:'b4@example.invalid'}});
     await selectTrip(fixtureTrip.id,{open:true});
   },{fixtureTrip:trip,fixtureOther:other});
   const shortcut=page.locator('#genericDashboardView [data-checklist-return]');
   assert.equal(await shortcut.isVisible(),false);
   await page.locator('#genericDashboardView [data-open="checklistView"]').click();
+  const eta=page.locator('.checklist-row').filter({hasText:'Comprova si et cal ETA'});
+  assert.equal(await eta.getByRole('link',{name:'Font oficial'}).getAttribute('href'),'https://www.gov.uk/check-uk-visa');
+  assert.equal(await page.locator('[data-keep-suggestion="outbound-entry-us"]').count(),0);
+  assert.equal(await page.locator('[data-keep-suggestion="outbound-baggage"]').count(),1);
+  if(captures)await page.screenshot({path:resolve(captures,'b4-anada.png'),fullPage:true});
+  await page.locator('#checklistTripSources').click();
+  await page.locator('#insightsContent').getByText('Comprova la documentació segons el teu passaport.').waitFor();
+  await page.locator('#insightsBack').click();
+  assert.equal(await page.locator('#checklistOutboundTab').getAttribute('aria-selected'),'true');
+  await page.locator('[data-keep-suggestion="outbound-entry-gb"]').click();
+  await page.locator('#items').getByText('Comprova si et cal ETA o visat per al Regne Unit').waitFor();
+  await page.locator('#items .checklist-row').filter({hasText:'Comprova si et cal ETA'}).locator('[data-remove-checklist]').click();
+  await page.waitForFunction(()=>document.querySelector('#checklistOutboundCount').textContent==='1/5');
+  assert.equal(await page.locator('[data-keep-suggestion="outbound-entry-gb"]').count(),0);
   await page.locator('#checklistReturnTab').click();
   assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
   await page.locator('#checklistView [data-back]').click();
@@ -95,7 +124,7 @@ try{
   await page.evaluate(()=>updateTripHomeClock());
   await shortcut.click();
   assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
-  assert.equal(await page.locator('#checklistOutboundCount').innerText(),'1/1');
+  assert.equal(await page.locator('#checklistOutboundCount').innerText(),'1/5');
   assert.equal(await page.locator('[data-keep-suggestion="return-documents"]').count(),0);
   await page.locator('[data-keep-suggestion="return-pack"]').click();
   await page.locator('#items').getByText('Prepara l’equipatge de tornada').waitFor();
@@ -105,6 +134,7 @@ try{
   const task=page.locator('.checklist-row').filter({hasText:'Revisar els carregadors'});
   await task.getByRole('checkbox').check();
   await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='1/2');
+  if(captures)await page.screenshot({path:resolve(captures,'b4-tornada.png'),fullPage:true});
   await task.locator('[data-edit-checklist]').click();
   await page.locator('#newItem').fill('Recollir els carregadors');
   await page.locator('#checklistSave').click();
@@ -129,7 +159,7 @@ try{
     fixture.items.find(item=>item.id==='legacy').done=false;
     fixture.refreshChecklist();
   });
-  await page.waitForFunction(()=>document.querySelector('#checklistOutboundCount').textContent==='0/1');
+  await page.waitForFunction(()=>document.querySelector('#checklistOutboundCount').textContent==='0/5');
   await page.evaluate(id=>selectTrip(id,{open:true}),other.id);
   await page.locator('#genericDashboardView [data-open="checklistView"]').click();
   await page.locator('#checklistOutboundTab').click();

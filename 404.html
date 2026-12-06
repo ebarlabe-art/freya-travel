@@ -816,7 +816,9 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
     .checklist-list,.checklist-list ul{margin:.4rem 0;padding:0;list-style:none}
     .checklist-list h3{margin:.5rem 0 .1rem;font-size:.82rem}
     .checklist-row{display:flex;align-items:center;gap:.15rem;min-width:0;border-bottom:1px solid var(--line)}
-    .checklist-row label,.checklist-row > span{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem;min-height:44px;overflow-wrap:anywhere}
+    .checklist-row label{display:flex;align-items:center;gap:.5rem;min-height:44px}
+    .checklist-task-label{flex:1;min-width:0;display:grid;align-content:center;gap:.15rem;min-height:44px;padding:.3rem 0;overflow-wrap:anywhere}
+    .checklist-task-label a{color:var(--purple)}
     .checklist-row input[type="checkbox"]{width:1.15rem;height:1.15rem;flex:none;margin:0}
     .checklist-row.done label span{text-decoration:line-through}
     .checklist-row button{min-width:44px;min-height:44px;padding:.3rem;flex:none}
@@ -1082,7 +1084,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       </div>
     </div>
     <div id="insightsView" class="hidden">
-      <button type="button" class="ghost back" data-back><span aria-hidden="true">←</span> <span data-insight-text="back"></span></button>
+      <button type="button" id="insightsBack" class="ghost back" data-back><span aria-hidden="true">←</span> <span data-insight-text="back"></span></button>
       <header class="insights-hero">
         <span class="insights-hero-kicker" data-insight-text="kicker"></span>
         <h1><span aria-hidden="true">✨</span> <span data-insight-text="name"></span></h1>
@@ -1750,8 +1752,9 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <p id="checklistMsg" class="message hidden" role="status"></p>
           <div id="items" class="checklist-list"></div>
           <p id="itemsEmpty" class="muted" data-trip-text="checklistEmpty">Cap tasca</p>
-          <details id="checklistSuggestions" class="checklist-suggestions" hidden>
+          <details id="checklistSuggestions" class="checklist-suggestions" open hidden>
             <summary data-trip-text="checklistSuggestions">Tasques suggerides</summary>
+            <button type="button" class="ghost" id="checklistTripSources" data-trip-text="checklistTripSources" hidden>Consulta les fonts del viatge</button>
             <ul id="checklistSuggestionItems" class="checklist-list"></ul>
           </details>
         </div>
@@ -2952,6 +2955,8 @@ const tripDashboardCopy={
   checklistCancel:["Cancel·la","Cancelar","Cancel","Annuler","Annulla"],
   checklistDiscard:["Descarta el suggeriment","Descartar sugerencia","Dismiss suggestion","Écarter la suggestion","Ignora il suggerimento"],
   checklistSuggestions:["Tasques suggerides","Tareas sugeridas","Suggested tasks","Tâches suggérées","Attività suggerite"],
+  checklistTripSources:["Consulta les fonts del viatge","Consulta las fuentes del viaje","Check trip sources","Consultez les sources du voyage","Consulta le fonti del viaggio"],
+  checklistOfficialSource:["Font oficial","Fuente oficial","Official source","Source officielle","Fonte ufficiale"],
   checklistProgress:["{done} de {total} tasques completades","{done} de {total} tareas completadas","{done} of {total} tasks complete","{done} tâches sur {total} terminées","{done} attività su {total} completate"],
   checklistLoading:["Carregant les tasques…","Cargando tareas…","Loading tasks…","Chargement des tâches…","Caricamento delle attività…"],
   checklistOffline:["Només consulta. Cal connexió per desar canvis.","Solo consulta. Conéctate para guardar cambios.","Read-only. Connect to save changes.","Lecture seule. Connectez-vous pour enregistrer.","Sola lettura. Connettiti per salvare le modifiche."],
@@ -2968,9 +2973,19 @@ const tripDashboardCopy={
   checklistCatBookings:["Reserves","Reservas","Bookings","Réservations","Prenotazioni"],
   checklistCatHome:["Casa","Casa","Home","Maison","Casa"],
   checklistCatOther:["Altres","Otros","Other","Autres","Altro"],
-  checklistCatCar:["Cotxe i aparcament","Coche y aparcamiento","Car and parking","Voiture et parking","Auto e parcheggio"],
-  checklistCatPets:["Piki i Ghost","Piki y Ghost","Piki and Ghost","Piki et Ghost","Piki e Ghost"],
-  checklistCatAirport:["Aeroport i vol","Aeropuerto y vuelo","Airport and flight","Aéroport et vol","Aeroporto e volo"],
+  checklistBaseDocuments:["Revisar documentació personal necessària","Revisar la documentación personal necesaria","Check the personal documents you need","Vérifier les documents personnels nécessaires","Controllare i documenti personali necessari"],
+  checklistBaseCopies:["Guardar còpies dels documents importants","Guardar copias de los documentos importantes","Save copies of important documents","Conserver des copies des documents importants","Salvare copie dei documenti importanti"],
+  checklistBasePack:["Preparar l'equipatge","Preparar el equipaje","Pack your bags","Préparer les bagages","Preparare i bagagli"],
+  checklistBaseDevices:["Preparar mòbil i carregadors","Preparar el móvil y los cargadores","Pack your phone and chargers","Préparer le téléphone et les chargeurs","Preparare telefono e caricabatterie"],
+  checklistEntry:["Consulta els visats i requisits d’entrada per a les teves dates amb les autoritats del destí","Consulta los visados y requisitos de entrada para tus fechas con las autoridades del destino","Check visa and entry rules for your dates with the destination’s authorities","Vérifiez les visas et les conditions d’entrée pour vos dates auprès des autorités de destination","Verifica visti e requisiti d’ingresso per le tue date con le autorità della destinazione"],
+  checklistEntryUS:["Comprova si et cal ESTA o visat per als Estats Units","Comprueba si necesitas ESTA o visado para Estados Unidos","Check whether you need ESTA or a visa for the United States","Vérifiez si vous avez besoin d’une ESTA ou d’un visa pour les États-Unis","Verifica se ti serve un’ESTA o un visto per gli Stati Uniti"],
+  checklistEntryGB:["Comprova si et cal ETA o visat per al Regne Unit","Comprueba si necesitas ETA o visado para el Reino Unido","Check whether you need an ETA or a visa for the United Kingdom","Vérifiez si vous avez besoin d’une ETA ou d’un visa pour le Royaume-Uni","Verifica se ti serve un’ETA o un visto per il Regno Unito"],
+  checklistEntryETIAS:["Comprova si et cal visat o si l’ETIAS és aplicable per a les teves dates","Comprueba si necesitas visado o si ETIAS es aplicable para tus fechas","Check if you need a visa or if ETIAS applies to your travel dates","Vérifiez si un visa est nécessaire ou si l’ETIAS s’applique à vos dates","Verifica se ti serve un visto o se l’ETIAS si applica alle tue date"],
+  checklistTravelHealth:["Revisa les recomanacions i els requisits sanitaris del viatge amb fonts oficials","Revisa las recomendaciones y los requisitos sanitarios del viaje con fuentes oficiales","Check travel health advice and requirements with official sources","Vérifiez les conseils et exigences sanitaires auprès de sources officielles","Verifica i consigli e i requisiti sanitari del viaggio su fonti ufficiali"],
+  checklistAdapters:["Comprova els endolls i si et cal un adaptador","Comprueba los enchufes y si necesitas un adaptador","Check which plugs are used and whether you need an adapter","Vérifiez les prises et si un adaptateur est nécessaire","Controlla le prese e se ti serve un adattatore"],
+  checklistCurrency:["Consulta la moneda i els mitjans de pagament del destí","Consulta la moneda y los medios de pago del destino","Check the destination’s currency and payment options","Vérifiez la monnaie et les moyens de paiement à destination","Controlla la valuta e i metodi di pagamento della destinazione"],
+  checklistConnectivity:["Revisa el roaming o la connexió mòbil al destí","Revisa el roaming o la conexión móvil en el destino","Check roaming or mobile data at the destination","Vérifiez l’itinérance ou la connexion mobile à destination","Controlla il roaming o la connessione mobile a destinazione"],
+  checklistBaggage:["Comprova l’equipatge inclòs amb el transportista","Comprueba el equipaje incluido con el transportista","Check the baggage included with your carrier","Vérifiez les bagages inclus auprès du transporteur","Controlla i bagagli inclusi con il vettore"],
   checklistPack:["Prepara l’equipatge de tornada","Prepara el equipaje de vuelta","Pack for the return journey","Préparez les bagages du retour","Prepara i bagagli per il ritorno"],
   checklistTravelDocs:["Tingues a mà la documentació del viatge","Ten a mano la documentación del viaje","Keep your travel documents handy","Gardez vos documents de voyage à portée de main","Tieni a portata di mano i documenti di viaggio"],
   checklistFlight:["Revisa el vol i les instruccions de facturació de la companyia","Revisa el vuelo y las instrucciones de facturación de la compañía","Check the flight and the airline’s check-in instructions","Vérifiez le vol et les consignes d’enregistrement de la compagnie","Controlla il volo e le istruzioni per il check-in della compagnia"],
@@ -5805,7 +5820,7 @@ function globalSearchEntries(){
     {icon:'🎧',title:'Descobreix Londres',text:'Història, curiositats, informació dels llocs i audioguies',type:'Guia',view:'discoverView'},
     {icon:'🍽️',title:'Restaurants',text:'Menjar per zona, pubs, esmorzars, carn, Flat Iron, preferits',type:'Restaurants',view:'restaurantsView'},
     {icon:'📄',title:'Documents',text:'Entrades, reserves, targetes d’embarcament, PDFs i codis QR',type:'Documents',view:'documentsView'},
-    {icon:'✅',title:'Checklist',text:'Equipatge, documentació, casa, Piki, Ghost, aeroport i tecnologia',type:'Checklist',view:'checklistView'},
+    {icon:'✅',title:'Checklist',text:'Equipatge, documentació i preparatius del viatge',type:'Checklist',view:'checklistView'},
     {icon:'🚗',title:'Aparcament',text:'Reserva parking, planta, zona, plaça, foto i ubicació GPS',type:'Aparcament',view:'parkingView'},
     {icon:'🌦️',title:'Temps',text:'Previsió meteorològica, pluja, temperatura i consells',type:'Temps',view:'weatherView'},
     {icon:'🚇',title:'Transport',text:'Metro, Oyster, contactless, Citymapper i desplaçaments',type:'Transport',view:'transportView'},
@@ -9884,7 +9899,7 @@ function configureItineraryContent(){
   ['d6','d7','d8','d9','d10','d11'].forEach(id=>$(id)?.classList.toggle('hidden',!london));
   if(london)resetManualItineraryFormUi();
 }
-const OPERATIONAL_RETURN_VIEWS=new Set(['buildView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','itineraryView','documentsView', 'genericDashboardView','dashboardView']);
+const OPERATIONAL_RETURN_VIEWS=new Set(['buildView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','itineraryView','documentsView','checklistView','genericDashboardView','dashboardView']);
 function validOperationalReturnRoute(childView=null){
   const route=operationalReturnRoute;
   if(!route||route.userId!==session?.user?.id||route.tripId!==trip?.id||(childView&&route.childView!==childView)||!OPERATIONAL_RETURN_VIEWS.has(route.parentView)){if(route&&(route.userId!==session?.user?.id||route.tripId!==trip?.id))operationalReturnRoute=null;return null}
@@ -10336,16 +10351,16 @@ async function selectTrip(tripId,{open=false,applyDeepLink=false}={}){
   updateTripPresentation();
   if(open){deactivateBuilderNavigation();setAppView(tripDashboardId())}else setAppView('tripsHomeView');
   if(!isLondonTrip()&&connectionUnavailable()){restoreOfflineAgendaSnapshot();restoreOfflineCarRentals();restoreOfflineDocuments()}
-  if(!isLondonTrip()&&!connectionUnavailable()){await initializeGenericChecklistDefaults();if(!tripRequestIsCurrent(selected.id,generation))return false}
+  if(!connectionUnavailable()){await initializeChecklistDefaults();if(!tripRequestIsCurrent(selected.id,generation))return false}
   await Promise.all([loadItems(),loadDocuments(true),...(isLondonTrip()?[loadExpenses(true)]:[ensureTripAgenda(),loadParkingSummary(),loadCarRentals(true)])]);if(!tripRequestIsCurrent(selected.id,generation))return false;
-  if(isLondonTrip()){if(!connectionUnavailable())await ensureDefaultChecklistItems();if(!tripRequestIsCurrent(selected.id,generation))return false;addFavoriteButtons();initFlightChecklist()}
+  if(isLondonTrip()){addFavoriteButtons();initFlightChecklist()}
   if(!connectionUnavailable()){subscribe();subscribeDocuments();if(isLondonTrip())subscribeExpenses();else{subscribeAccommodations();subscribeFlights();subscribeActivities();subscribeCarRentals();subscribeManualItineraryItems();subscribeTripDayMetadata()}}
   if(applyDeepLink)applyPendingInitialView();
   refreshPushUi();
   if(open&&!applyDeepLink&&!isLondonTrip())await refreshImportDraftButton(true);
   return true;
 }
-async function initializeGenericChecklistDefaults(){
+async function initializeChecklistDefaults(){
   if(!trip||!session||isLondonTrip())return;
   const tripId=trip.id,generation=tripLoadGeneration;
   let error=null;
@@ -10452,6 +10467,26 @@ async function renderSession(next){
   }catch(error){if(renderGeneration!==sessionRenderGeneration)return;hide('tripView');show('noTrip');$('tripLoadError').textContent=error?.message||'Error desconegut';window.freyaBoot?.ready()}
 }
 // CHECKLIST_CONTEXT_START
+const OUTBOUND_CHECKLIST_TEMPLATES={
+  'outbound-entry':['documents','checklistEntry'],
+  'outbound-entry-us':['documents','checklistEntryUS','https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visa-waiver-program.html'],
+  'outbound-entry-gb':['documents','checklistEntryGB','https://www.gov.uk/check-uk-visa'],
+  'outbound-entry-etias':['documents','checklistEntryETIAS','https://travel-europe.europa.eu/etias/faq'],
+  'outbound-health':['health','checklistTravelHealth','https://www.who.int/health-topics/travel-and-health'],
+  'outbound-adapters':['technology','checklistAdapters'],
+  'outbound-currency':['money','checklistCurrency'],
+  'outbound-connectivity':['technology','checklistConnectivity'],
+  'outbound-baggage':['luggage','checklistBaggage']
+};
+// Destination routing for a consultation link only. The official source
+// determines current rollout and applicability to a traveller.
+const ETIAS_DESTINATIONS=new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH'.split(' '));
+const BASIC_CHECKLIST_COPY={
+  'universal-documents-review-personal':'checklistBaseDocuments',
+  'universal-documents-save-copies':'checklistBaseCopies',
+  'universal-luggage-prepare':'checklistBasePack',
+  'universal-technology-prepare-devices':'checklistBaseDevices'
+};
 const RETURN_CHECKLIST_TEMPLATES={
   'return-pack':['luggage','checklistPack'],
   'return-documents':['documents','checklistTravelDocs'],
@@ -10473,6 +10508,32 @@ function checklistInstant(value){
   if(typeof value!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/i.test(value))return null;
   const instant=Date.parse(value);
   return Number.isFinite(instant)?instant:null;
+}
+function deriveOutboundChecklistTemplates({trip,stops,flights,activities},now=new Date()){
+  if(!trip)return [];
+  const end=checklistDayOffset(trip.end_date,0);
+  const today=tripHomeLocalDate(now,trip.time_zone);
+  if(end&&today&&today>end)return [];
+  const countries=new Set(stops.map(stop=>String(stop.country_code||'').trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code)));
+  if(trip.experience_key==='london-2026')countries.add('GB');
+  const hasDestination=countries.size>0||stops.some(stop=>!!stop.canonical_name?.trim());
+  const keys=[];
+  if(hasDestination){
+    if(!countries.size||[...countries].some(code=>code!=='US'&&code!=='GB'&&!ETIAS_DESTINATIONS.has(code)))keys.push('outbound-entry');
+    if(countries.has('US'))keys.push('outbound-entry-us');
+    if(countries.has('GB'))keys.push('outbound-entry-gb');
+    if([...countries].some(code=>ETIAS_DESTINATIONS.has(code)))keys.push('outbound-entry-etias');
+    keys.push('outbound-health','outbound-adapters','outbound-currency','outbound-connectivity');
+  }
+  const withinTrip=(status,instant)=>{
+    if(status!=='reserved'&&status!=='confirmed')return false;
+    const time=checklistInstant(instant),day=time===null?null:tripHomeLocalDate(time,trip.time_zone);
+    return !day||((!trip.start_date||day>=trip.start_date)&&(!end||day<=end));
+  };
+  if(flights.some(row=>withinTrip(row.flight_status,row.departure_at))||
+    activities.some(row=>isLocalTransportActivity(row)&&['train','bus','ferry'].includes(row.transport_mode)&&withinTrip(row.reservation_status,row.start_at)))
+    keys.push('outbound-baggage');
+  return keys;
 }
 function deriveChecklistContext({trip,flights,activities,stays,rentals},now=new Date()){
   const templates=['return-pack','return-documents'];
@@ -10530,17 +10591,7 @@ function deriveChecklistContext({trip,flights,activities,stays,rentals},now=new 
   return {templates,highlight};
 }
 // CHECKLIST_CONTEXT_END
-const LONDON_CHECKLIST_CATEGORIES=[
-  {id:'equipment',icon:'🧳',label:'checklistCatLuggage'},
-  {id:'documents',icon:'📄',label:'checklistCatDocuments'},
-  {id:'car',icon:'🚗',label:'checklistCatCar'},
-  {id:'home',icon:'🏠',label:'checklistCatHome'},
-  {id:'cats',icon:'🐈',label:'checklistCatPets'},
-  {id:'airport',icon:'✈️',label:'checklistCatAirport'},
-  {id:'technology',icon:'📱',label:'checklistCatTechnology'},
-  {id:'other',icon:'✨',label:'checklistCatOther'}
-];
-const GENERIC_CHECKLIST_CATEGORIES=[
+const CHECKLIST_CATEGORIES=[
   {id:'documents',icon:'📄',label:'checklistCatDocuments'},
   {id:'luggage',icon:'🧳',label:'checklistCatLuggage'},
   {id:'health',icon:'🩺',label:'checklistCatHealth'},
@@ -10551,32 +10602,18 @@ const GENERIC_CHECKLIST_CATEGORIES=[
   {id:'home',icon:'🏠',label:'checklistCatHome'},
   {id:'other',icon:'✨',label:'checklistCatOther'}
 ];
-function checklistCategories(phase=checklistViewState.phase){return isLondonTrip()&&phase==='outbound'?LONDON_CHECKLIST_CATEGORIES:GENERIC_CHECKLIST_CATEGORIES}
-function checklistTextParts(value,structuredCategory,phase){
+function checklistTextParts(value,structuredCategory){
   const raw=String(value||'');
   const match=raw.match(/^\[\[cat:([a-z-]+)\]\]\s*/i);
   const text=raw.replace(/^\[\[cat:[a-z-]+\]\]\s*/i,'').trim();
   const normalized=normalizeSearchText(text);
-  let rules;
-  if(isLondonTrip()&&phase==='outbound'){
-    if(LONDON_CHECKLIST_CATEGORIES.some(item=>item.id===structuredCategory))return {category:structuredCategory,text};
-    if(match&&LONDON_CHECKLIST_CATEGORIES.some(c=>c.id===match[1].toLowerCase()))return {category:match[1].toLowerCase(),text};
-    rules={
-      cats:['gat','gats','piki','ghost','sorra','menjadora','veterinari'],
-      car:['parking','parquing','aparcament','cotxe','placa','planta','combustible','gps'],
-      airport:['aeroport','vol','check-in','check in','embarcament','terminal','maleta de cabina','equipatge de ma'],
-      documents:['passaport','dni','document','entrada','reserva','asseguranca','targeta sanitaria','boarding pass'],
-      technology:['mobil','carregador','cable','bateria','adaptador','auricular','roaming','dades','app'],
-      home:['casa','finestra','persiana','llum','nevera','escombraries','aigua','gas','planta','claus'],
-      equipment:['roba','calcat','sabata','necesser','medicacio','paraigua','motxilla','maleta','ulleres']
-    };
-  }else{
-    const category=String(structuredCategory||'').toLowerCase();
-    if(GENERIC_CHECKLIST_CATEGORIES.some(item=>item.id===category))return {category,text};
-    const legacyCategory=match?.[1]?.toLowerCase();
-    const legacyMap={equipment:'luggage',documents:'documents',car:'transport',home:'home',cats:'other',airport:'transport',technology:'technology',other:'other'};
-    if(legacyCategory&&legacyMap[legacyCategory])return {category:legacyMap[legacyCategory],text};
-    rules={
+  const legacyCategories={equipment:'luggage',car:'transport',cats:'other',airport:'transport'};
+  for(const key of [structuredCategory,match?.[1]]){
+    const category=String(key||'').toLowerCase();
+    const mapped=Object.hasOwn(legacyCategories,category)?legacyCategories[category]:category;
+    if(CHECKLIST_CATEGORIES.some(item=>item.id===mapped))return {category:mapped,text};
+  }
+  const rules={
       health:['medicacio','medicament','farmaciola','salut','recepta'],
       money:['targeta','diners','efectiu','pagament','banc'],
       technology:['mobil','carregador','cable','bateria','adaptador','auricular','roaming','dades','app'],
@@ -10585,12 +10622,12 @@ function checklistTextParts(value,structuredCategory,phase){
       documents:['passaport','dni','document','asseguranca','targeta sanitaria'],
       home:['casa','finestra','persiana','llum','nevera','escombraries','aigua','gas','planta','claus'],
       luggage:['roba','calcat','sabata','necesser','paraigua','motxilla','maleta','equipatge','ulleres']
-    };
-  }
+  };
   for(const [category,words] of Object.entries(rules))if(words.some(word=>normalized.includes(word)))return {category,text};
   return {category:'other',text};
 }
 let checklistViewState={phase:'outbound',rows:null,usingCache:false,editor:null,busy:false};
+const CHECKLIST_TEMPLATES={...OUTBOUND_CHECKLIST_TEMPLATES,...RETURN_CHECKLIST_TEMPLATES};
 function currentChecklistContext(){
   return deriveChecklistContext({trip,flights:flightRows,activities:activityRows,stays:accommodationRows,rentals:carRentalRows});
 }
@@ -10602,19 +10639,26 @@ function syncChecklistShortcut(){
 function resetChecklistTrip(){
   checklistViewState={phase:'outbound',rows:null,usingCache:false,editor:null,busy:false};
   closeChecklistEditor();
-  $('checklistSuggestions').open=false;
+  $('checklistSuggestions').open=true;
 }
 function checklistReadOnly(){return connectionUnavailable()||checklistViewState.usingCache||!checklistViewState.rows}
 function checklistRowText(row){
-  const copy=RETURN_CHECKLIST_TEMPLATES[row.template_key]?.[1];
+  const copy=CHECKLIST_TEMPLATES[row.template_key]?.[1]||BASIC_CHECKLIST_COPY[row.template_key];
   return copy&&tripDashboardCopy[copy].includes(row.text)?dashboardText(copy):row.text;
 }
+function checklistOfficialLink(key){
+  const source=CHECKLIST_TEMPLATES[key]?.[2];
+  return source?`<small><a href="${esc(source)}" target="_blank" rel="noopener noreferrer">${esc(dashboardText('checklistOfficialSource'))}</a></small>`:'';
+}
 function checklistSuggestions(){
-  const rows=checklistViewState.rows||[];
+  const {rows=[],phase}=checklistViewState;
+  if(!rows)return [];
   const known=new Set(rows.map(row=>row.template_key));
-  const titles=new Set(rows.filter(row=>checklistPhase(row)==='return'&&!row.dismissed).map(row=>normalizeSearchText(checklistRowText(row))));
-  return currentChecklistContext().templates.filter(key=>{
-    const copy=RETURN_CHECKLIST_TEMPLATES[key][1];
+  const titles=new Set(rows.filter(row=>checklistPhase(row)===phase&&!row.dismissed).map(row=>normalizeSearchText(checklistRowText(row))));
+  const keys=phase==='return'?currentChecklistContext().templates:
+    deriveOutboundChecklistTemplates({trip,stops:tripStopRows,flights:flightRows,activities:activityRows});
+  return keys.filter(key=>{
+    const copy=CHECKLIST_TEMPLATES[key][1];
     return !known.has(key)&&!tripDashboardCopy[copy].some(title=>titles.has(normalizeSearchText(title)));
   });
 }
@@ -10646,7 +10690,8 @@ function renderChecklist(){
   $('checklistAdd').disabled=disabled;
   for(const control of ['newItem','newItemCategory','checklistSave'])$(control).disabled=disabled;
   $('checklistCancel').disabled=busy;
-  const emphasized=syncChecklistShortcut()?'return':'outbound',overview=counts[emphasized];
+  const showReturn=syncChecklistShortcut();
+  const overview=showReturn&&counts.return.total?counts.return:counts.outbound;
   $('overviewChecklist').textContent=overview.done+'/'+overview.total;
   $('overviewProgress').style.width=overview.total?Math.round(overview.done*100/overview.total)+'%':'0%';
   $('genericChecklistModuleStatus').textContent=overview.total?(overview.done<overview.total?dashboardCount('unitPending',overview.total-overview.done):dashboardText('checklistReady')):dashboardText('checklistEmpty');
@@ -10657,19 +10702,23 @@ function renderChecklist(){
   $('itemsEmpty').textContent=dashboardText(rows?'checklistEmpty':readOnly&&connectionUnavailable()?'checklistNoCopy':'checklistLoading');
   $('itemsEmpty').hidden=!!items.length;
   const lock=disabled?' disabled':'';
-  list.innerHTML=checklistCategories().map(category=>{
+  list.innerHTML=CHECKLIST_CATEGORIES.map(category=>{
     const group=items.filter(row=>row.category===category.id);
     if(!group.length)return '';
     return `<section><h3><span aria-hidden="true">${category.icon}</span> ${esc(dashboardText(category.label))}</h3><ul>${group.map(row=>`<li class="checklist-row${row.done?' done':''}">
-      <label><input type="checkbox" data-toggle="${esc(row.id)}"${row.done?' checked':''}${lock}><span>${esc(checklistRowText(row))}</span></label>
+      <div class="checklist-task-label"><label><input type="checkbox" data-toggle="${esc(row.id)}"${row.done?' checked':''}${lock}><span>${esc(checklistRowText(row))}</span></label>${checklistOfficialLink(row.template_key)}</div>
       <button type="button" class="ghost" data-edit-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistEdit'))}"${lock}>✎</button>
       <button type="button" class="ghost" data-remove-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistRemove'))}"${lock}>×</button></li>`).join('')}</ul></section>`;
   }).join('');
   if(focusedAction&&!disabled)Array.from(list.querySelectorAll('button,input')).find(control=>control.dataset[focusedAction]===focused.dataset[focusedAction])?.focus({preventScroll:true});
-  const suggestions=phase==='return'&&rows?checklistSuggestions():[];
-  $('checklistSuggestions').hidden=!suggestions.length;
+  const suggestions=checklistSuggestions();
+  const today=tripHomeLocalDate(new Date(),trip?.time_zone);
+  const sources=phase==='outbound'&&!isLondonTrip()&&tripStopRows.some(stop=>stop.canonical_name||stop.label)
+    &&(!trip?.end_date||!today||today<=trip.end_date);
+  $('checklistTripSources').hidden=!sources;
+  $('checklistSuggestions').hidden=!sources&&!suggestions.length;
   $('checklistSuggestionItems').innerHTML=suggestions.map(key=>`<li class="checklist-row">
-    <span>${esc(dashboardText(RETURN_CHECKLIST_TEMPLATES[key][1]))}</span>
+    <span class="checklist-task-label"><span>${esc(dashboardText(CHECKLIST_TEMPLATES[key][1]))}</span>${checklistOfficialLink(key)}</span>
     <button type="button" class="secondary" data-keep-suggestion="${key}"${lock}>${esc(dashboardText('checklistAddSuggestion'))}</button>
     <button type="button" class="ghost" data-dismiss-suggestion="${key}" aria-label="${esc(dashboardText('checklistDiscard'))}"${lock}>×</button></li>`).join('');
 }
@@ -10693,7 +10742,7 @@ async function loadItems(){
     const checklistItems=(data||[]).map(row=>row.dismissed?{template_key:row.template_key,dismissed:true}:row);
     mergeOfflineTripSnapshot({checklistItems},tripId,userId);
   }
-  state.rows=data?.map(row=>({...row,phase:checklistPhase(row),...checklistTextParts(row.text,row.category,checklistPhase(row))}))||null;
+  state.rows=data?.map(row=>({...row,phase:checklistPhase(row),...checklistTextParts(row.text,row.category)}))||null;
   state.usingCache=usingOfflineCache;
   if(!state.busy){
     const message=usingOfflineCache?data?'checklistOffline':error?'checklistLoadError':'checklistNoCopy':'';
@@ -10702,7 +10751,7 @@ async function loadItems(){
   renderChecklist();
 }
 function updateChecklistLabels(category='other'){
-  $('newItemCategory').innerHTML=checklistCategories().map(item=>`<option value="${esc(item.id)}">${esc(item.icon)} ${esc(dashboardText(item.label))}</option>`).join('');
+  $('newItemCategory').innerHTML=CHECKLIST_CATEGORIES.map(item=>`<option value="${esc(item.id)}">${esc(item.icon)} ${esc(dashboardText(item.label))}</option>`).join('');
   $('newItemCategory').value=category;
 }
 function closeChecklistEditor(){
@@ -10717,7 +10766,7 @@ function openChecklistEditor(row=null){
   $('itemForm').hidden=false;$('newItem').focus();
 }
 function selectChecklistPhase(phase){
-  if(checklistViewState.phase!==phase){closeChecklistEditor();$('checklistSuggestions').open=phase==='return'}
+  if(checklistViewState.phase!==phase){closeChecklistEditor();$('checklistSuggestions').open=true}
   checklistViewState.phase=phase;
   renderChecklist();
 }
@@ -10756,10 +10805,10 @@ function updateChecklistRow(row,changes){
   });
 }
 function keepChecklistSuggestion(key,dismissed){
-  if(checklistViewState.phase!=='return'||!checklistSuggestions().includes(key))return;
-  const [category,copy]=RETURN_CHECKLIST_TEMPLATES[key];
+  if(!checklistSuggestions().includes(key))return;
+  const phase=checklistViewState.phase,[category,copy]=CHECKLIST_TEMPLATES[key];
   void writeChecklist((table,tripId,userId)=>table.upsert({
-    trip_id:tripId,created_by:userId,text:dashboardText(copy),category,phase:'return',template_key:key,dismissed
+    trip_id:tripId,created_by:userId,text:dashboardText(copy),category,phase,template_key:key,dismissed
   },{onConflict:'trip_id,template_key',ignoreDuplicates:true}));
 }
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
@@ -14608,28 +14657,6 @@ function parkingOfflinePhotoDocument(path){
   return {id:'freya-parking-photo-v1',file_path:path,
     file_name:String(path||'').split('/').pop()||'parking.jpg',mime_type:''};
 }
-async function ensureDefaultChecklistItems(){
-  if(!trip||!session||!isLondonTrip()||connectionUnavailable())return;
-  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
-  const defaults=[
-    ['london-parking-reservation','Reservar el pàrquing de l’aeroport'],
-    ['london-parking-location','Guardar la planta i la plaça del cotxe'],
-    ['london-parking-photo','Fer una foto del lloc on hem aparcat'],
-    ['london-pets-food','Preparar menjar i aigua per als dos gats'],
-    ['london-pets-litter','Revisar la sorra dels gats'],
-    ['london-pets-care','Confirmar qui cuidarà els gats i deixar-li les claus']
-  ];
-  try{
-    const {data,error}=await db.from('checklist_items').upsert(defaults.map(([template_key,text])=>({
-      trip_id:tripId,created_by:userId,text,template_key,phase:'outbound'
-    })),{onConflict:'trip_id,template_key',ignoreDuplicates:true}).select('id');
-    if(!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;
-    if(error)throw error;
-    if(data?.length)await loadItems();
-  }catch(_){
-    if(tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId)msg('checklistMsg',dashboardText('checklistLoadError'),true);
-  }
-}
 function parkingValue(id,value=''){const el=$(id);if(el)el.value=value??''}
 function parkingText(id,value=''){const el=$(id);if(el)el.textContent=value??''}
 function parkingMessage(message,error=false){msg('parkingMsg',message,error)}
@@ -14985,6 +15012,14 @@ for(const [index,tab] of checklistTabs.entries()){
 }
 document.querySelectorAll('[data-checklist-return]').forEach(button=>button.onclick=()=>openChecklist('return'));
 $('checklistAdd').onclick=()=>openChecklistEditor();
+$('checklistTripSources').onclick=()=>{
+  if(setOperationalReturnRoute('insightsView','checklistView'))setAppView('insightsView');
+};
+$('insightsBack').onclick=()=>{
+  const route=validOperationalReturnRoute('insightsView');
+  clearOperationalReturnRoute('insightsView');
+  setAppView(route?.parentView||tripDashboardId());
+};
 $('checklistCancel').onclick=()=>{closeChecklistEditor();$('checklistAdd').focus()};
 $('items').onchange=event=>{
   const checkbox=event.target.closest('input[data-toggle]');

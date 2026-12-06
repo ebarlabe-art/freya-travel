@@ -8,29 +8,35 @@ drop index public.checklist_items_trip_template_key_idx;
 create unique index checklist_items_trip_template_key_idx
   on public.checklist_items (trip_id, template_key);
 
--- Give the original London defaults an identity without altering their text
--- or completion. The previous initializer recognized these same exact titles.
-with defaults (title, template_key) as (
+-- Keep the existing initializer and membership check for all trips. Only
+-- future inserts use this short baseline. Existing tasks and dismissals stay.
+create or replace function public.initialize_generic_trip_checklist(p_trip_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  authenticated_user_id uuid := auth.uid();
+  inserted_count integer;
+begin
+  if authenticated_user_id is null or not exists (
+    select 1 from public.trip_members
+    where trip_id = p_trip_id and user_id = authenticated_user_id
+  ) then
+    raise exception 'Cal formar part del viatge'
+      using errcode = '42501';
+  end if;
+
+  insert into public.checklist_items (trip_id, text, category, template_key, created_by)
   values
-    ('Reservar el pàrquing de l’aeroport', 'london-parking-reservation'),
-    ('Guardar la planta i la plaça del cotxe', 'london-parking-location'),
-    ('Fer una foto del lloc on hem aparcat', 'london-parking-photo'),
-    ('Preparar menjar i aigua per als dos gats', 'london-pets-food'),
-    ('Revisar la sorra dels gats', 'london-pets-litter'),
-    ('Confirmar qui cuidarà els gats i deixar-li les claus', 'london-pets-care')
-), existing as (
-  select distinct on (item.trip_id, defaults.template_key) item.id, defaults.template_key
-  from public.checklist_items item
-  join public.trips trip on trip.id = item.trip_id and trip.experience_key = 'london-2026'
-  join defaults on lower(btrim(item.text)) = lower(defaults.title)
-  where item.template_key is null
-    and not exists (
-      select 1 from public.checklist_items keyed
-      where keyed.trip_id = item.trip_id and keyed.template_key = defaults.template_key
-    )
-  order by item.trip_id, defaults.template_key, item.created_at, item.id
-)
-update public.checklist_items item
-set template_key = existing.template_key
-from existing
-where item.id = existing.id;
+    (p_trip_id, 'Revisar documentació personal necessària', 'documents', 'universal-documents-review-personal', authenticated_user_id),
+    (p_trip_id, 'Guardar còpies dels documents importants', 'documents', 'universal-documents-save-copies', authenticated_user_id),
+    (p_trip_id, 'Preparar l''equipatge', 'luggage', 'universal-luggage-prepare', authenticated_user_id),
+    (p_trip_id, 'Preparar mòbil i carregadors', 'technology', 'universal-technology-prepare-devices', authenticated_user_id)
+  on conflict (trip_id, template_key) do nothing;
+
+  get diagnostics inserted_count = row_count;
+  return inserted_count;
+end;
+$$;

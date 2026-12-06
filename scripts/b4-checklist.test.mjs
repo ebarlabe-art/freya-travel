@@ -8,7 +8,7 @@ const contextSource=html.split('// CHECKLIST_CONTEXT_START')[1].split('// CHECKL
 const calendar=html.slice(html.indexOf('function tripHomeLocalDate('),html.indexOf('function deriveTripHomeState('));
 const transport=html.match(/^function isLocalTransportActivity.*$/m)[0];
 const counts=html.slice(html.indexOf('function checklistCounts('),html.indexOf('function renderChecklist('));
-const api=runInNewContext(calendar+transport+contextSource+counts+';({deriveChecklistContext,checklistCounts})');
+const api=runInNewContext(calendar+transport+contextSource+counts+';({deriveChecklistContext,deriveOutboundChecklistTemplates,checklistCounts})');
 const trip={start_date:'2027-03-26',end_date:'2027-03-30',time_zone:'Europe/Riga'};
 function context(now,overrides={}){
   return api.deriveChecklistContext({trip,flights:[],activities:[],stays:[],rentals:[],...overrides},new Date(now));
@@ -16,6 +16,27 @@ function context(now,overrides={}){
 const flight=(departure_at,arrival_at,departure_airport_code,arrival_airport_code,flight_status='confirmed')=>(
   {departure_at,arrival_at,departure_airport_code,arrival_airport_code,flight_status}
 );
+function outbound(overrides={},now='2027-03-26T12:00:00Z'){
+  return [...api.deriveOutboundChecklistTemplates({trip,flights:[],activities:[],stops:[],...overrides},new Date(now))];
+}
+
+test('Outbound administrative checks are conditional and use verified stop countries only',()=>{
+  assert.deepEqual(outbound({trip:{...trip,name:'London, New York and Rome'}}),[]);
+  assert.deepEqual(outbound({stops:[{canonical_name:'London'}]}),
+    ['outbound-entry','outbound-health','outbound-adapters','outbound-currency','outbound-connectivity']);
+  const keys=outbound({stops:[{country_code:'GB'},{country_code:'US'},{country_code:'LV'},{country_code:'JP'},{country_code:'GB'}]});
+  assert.deepEqual(keys,['outbound-entry','outbound-entry-us','outbound-entry-gb','outbound-entry-etias','outbound-health','outbound-adapters','outbound-currency','outbound-connectivity']);
+  assert.ok(outbound({trip:{...trip,experience_key:'london-2026'}}).includes('outbound-entry-gb'));
+  assert.deepEqual(outbound({stops:[{country_code:'GB'}]},'2027-03-30T21:00:01Z'),[]);
+});
+
+test('Baggage checks use dated bookings with a carrier and never invent an allowance',()=>{
+  assert.deepEqual(outbound({flights:[flight('2027-03-23T12:00:00Z','2027-03-23T16:00:00Z','BCN','LHR')]}),[]);
+  assert.deepEqual(outbound({flights:[flight('2027-03-26T12:00:00Z','2027-03-26T16:00:00Z','BCN','LHR','planning')]}),[]);
+  assert.deepEqual(outbound({flights:[flight('2027-03-26T12:00:00Z','2027-03-26T16:00:00Z','BCN','LHR')]}),['outbound-baggage']);
+  assert.deepEqual(outbound({activities:[{activity_type:'transport',transport_mode:'taxi',reservation_status:'reserved'}]}),[]);
+  assert.deepEqual(outbound({activities:[{activity_type:'transport',transport_mode:'train',reservation_status:'confirmed'}]}),['outbound-baggage']);
+});
 
 test('Date-only returns use the two preceding calendar days in the trip zone, after trip start',()=>{
   assert.equal(context('2027-03-27T21:59:59Z').highlight,false);

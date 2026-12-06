@@ -13,7 +13,7 @@ const workerCache=/^(const CACHE='freya-travel-release-6444-v)\d+(';)/m;
 assert.match(currentWorker,workerCache,'Missing cache declaration for the versioned worker fixtures');
 const previousWorker=version=>currentWorker.replace(workerCache,(_,prefix,suffix)=>prefix+version+suffix);
 let fault='',oldWorker=null;
-const server=createServer(async(req,res)=>{
+const serve=async(req,res)=>{
  if(fault==='offline'){req.socket.destroy();return}
  const name=new URL(req.url,'http://local').pathname.replace(/^\/freya-travel\//,''),path=resolve(dist,name||'index.html');
  if(!path.startsWith(dist+sep)){res.writeHead(404).end();return}
@@ -34,8 +34,15 @@ const server=createServer(async(req,res)=>{
   }
   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',({'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.webmanifest':'application/manifest+json'})[extname(path)]||'application/octet-stream');res.end(body);
  }catch{res.writeHead(404).end()}
-});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));let url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
+};
+const servers=[];
+async function newFixtureOrigin(){
+ const server=createServer(serve);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ servers.push(server);
+ return `http://127.0.0.1:${server.address().port}/freya-travel/`;
+}
+let url=await newFixtureOrigin();
 const browser=await pw[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const uid='13200000-0000-4000-8000-000000000001',tid='13200000-0000-4000-8000-000000000002';
 const trip={id:tid,name:'Synthetic Baltic trip',owner_id:uid,is_owner:true,start_date:'2026-12-26',end_date:'2027-01-02',time_zone:'Europe/Riga'};
@@ -129,14 +136,29 @@ try{
  }
  // Real old SW scripts, shell/SDK caches and activation. Never delete the legacy data cache.
  for(const version of [18,19,20,52,53,54,55,56,57,58,59]){
-  // Give each closed/recreated browser context its own origin. Reuse the same
-  // loopback server; previous WebKit contexts must not share CacheStorage identity.
-  await new Promise(r=>server.close(r));
-  await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
+  // Keep the earlier ports bound until the run ends so the OS cannot reuse
+  // an origin still known to a WebKit service-worker process.
+  url=await newFixtureOrigin();
   oldWorker=version;const ctx=await context({sw:true}),page=await ctx.newPage();page.setDefaultTimeout(25000);
-  await page.goto(url);await page.waitForFunction(()=>navigator.serviceWorker.controller);await page.locator('#loginCard').waitFor({state:'visible'});
   const oldCache='freya-travel-release-6444-v'+version;
+  await page.goto(url);
+  try{
+   await waitForAsyncCondition(page,async name=>{
+    const r=await navigator.serviceWorker.getRegistration();
+    return r?.active?.state==='activated'&&await caches.has(name);
+   },oldCache);
+   // Once the fixture worker has actually activated, a first navigation
+   // still outside its control can acquire it through normal navigation.
+   if(!await page.evaluate(()=>!!navigator.serviceWorker.controller))await page.reload();
+   await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+  }catch(error){
+   console.error('Initial worker fixture state',version,await page.evaluate(async()=>{
+    const r=await navigator.serviceWorker.getRegistration();
+    return {origin:location.origin,installing:r?.installing?.state,waiting:r?.waiting?.state,active:r?.active?.state,controller:navigator.serviceWorker.controller?.state,keys:await caches.keys()};
+   }).catch(()=>null));
+   throw error;
+  }
+  await page.locator('#loginCard').waitFor({state:'visible'});
   assert.ok(await page.evaluate(async name=>await caches.has(name),oldCache),'The installed worker must use its fixture cache');
   await page.evaluate(async()=>{const c=await caches.open('freya-travel-v1.5');await c.put('/freya-travel/local-copy',new Response('keep'));});
   assert.equal(await page.evaluate(async()=>await (await (await caches.open('freya-travel-v1.5')).match('/freya-travel/local-copy')).text()),'keep','Legacy fixture must be readable before upgrade');
@@ -171,4 +193,4 @@ try{
   assert.equal(await page.evaluate(()=>localStorage.getItem('freya-unsynced-test-draft')),'preserve');await ctx.close();console.log('PASS '+engine+' SW v'+version+' upgrade, cached 503 recovery, legacy entry, cold offline');
  }
  assert.equal(writes,0);console.log('PASS '+engine+' bootstrap; no remote writes. Physical installed iPhone pending.');
-}finally{fault='';await browser.close();await new Promise(r=>server.close(r))}
+}finally{fault='';await browser.close();await Promise.all(servers.map(server=>new Promise(r=>server.close(r))))}

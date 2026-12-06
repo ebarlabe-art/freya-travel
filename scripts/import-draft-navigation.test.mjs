@@ -16,9 +16,9 @@ function fixture({found=true}={}){
   visibleAppView:()=>c.view,setAppView:v=>{c.view=v},tripRequestIsCurrent:()=>true,
   db:{from:()=>({select(){return this},eq(){return this},order:async()=>({data:[],error:null})})}
  });
- for(const name of ['closeItineraryImport','clearGenericItineraryState','disconnectTripRealtime','clearTripScopedState','rememberSelectedTrip','mergeOfflineTripSnapshot','updateTripPresentation','deactivateBuilderNavigation','initializeGenericChecklistDefaults','loadItems','loadDocuments','ensureTripAgenda','loadParkingSummary','loadCarRentals','subscribe','subscribeDocuments','subscribeAccommodations','subscribeFlights','subscribeActivities','subscribeCarRentals','subscribeManualItineraryItems','subscribeTripDayMetadata','refreshPushUi'])c[name]=()=>{};
+ for(const name of ['closeItineraryImport','clearGenericItineraryState','disconnectTripRealtime','clearTripScopedState','rememberSelectedTrip','mergeOfflineTripSnapshot','updateTripPresentation','deactivateBuilderNavigation','initializeChecklistDefaults','loadItems','loadDocuments','ensureTripAgenda','loadParkingSummary','loadCarRentals','subscribe','subscribeDocuments','subscribeAccommodations','subscribeFlights','subscribeActivities','subscribeCarRentals','subscribeManualItineraryItems','subscribeTripDayMetadata','refreshPushUi'])c[name]=()=>{};
  c.applyPendingInitialView=()=>{c.view='documentsView'};
- vm.runInContext(block('async function selectTrip(','async function initializeGenericChecklistDefaults(')+block('async function refreshImportDraftButton(','function importDraftContext('),c);
+ vm.runInContext(block('async function selectTrip(','async function initializeChecklistDefaults(')+block('async function refreshImportDraftButton(','function importDraftContext('),c);
  return {c,calls,button,notice};
 }
 test('#202 opening a trip automatically resumes its saved proposal; ordinary renders do not reopen it',async()=>{

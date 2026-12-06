@@ -36,22 +36,31 @@ try{
   await db.exec(await migration('20260904151039_generic_trip_universal_checklist.sql'));
   const generic='00000000-0000-0000-0000-000000000001',london='00000000-0000-0000-0000-000000000002';
   const member='00000000-0000-0000-0000-000000000003',outsider='00000000-0000-0000-0000-000000000004';
-  await db.query('insert into public.checklist_items(trip_id,text,done,created_by) values ($1,$2,true,$3),($4,$5,true,$3)',
-    [generic,'Legacy',member,london,'Reservar el pàrquing de l’aeroport']);
+  await db.query(`insert into public.checklist_items(trip_id,text,done,created_by,category,template_key,dismissed)
+    values ($1,'Legacy',true,$3,null,null,false),
+           ($1,'Plantilla anterior',true,$3,'transport','universal-transport-review-bookings',true),
+           ($2,'Reservar el pàrquing de l’aeroport',true,$3,'car',null,false),
+           ($2,'Preparar menjar i aigua per als dos gats',true,$3,'cats',null,true)`,[generic,london,member]);
   const policies="select * from pg_policies where schemaname='public' and tablename='checklist_items'";
   const before=await db.query(policies);
+  const history=await db.query('select * from public.checklist_items order by id');
   await db.exec(await migration('20261206154921_b4_checklist_phases.sql'));
   assert.deepEqual((await db.query(policies)).rows,before.rows);
-  assert.deepEqual((await db.query('select text, phase, done, template_key from public.checklist_items order by text')).rows,[
-    {text:'Legacy',phase:'outbound',done:true,template_key:null},
-    {text:'Reservar el pàrquing de l’aeroport',phase:'outbound',done:true,template_key:'london-parking-reservation'}
-  ]);
+  assert.deepEqual((await db.query('select * from public.checklist_items order by id')).rows,history.rows.map(row=>({...row,phase:'outbound'})));
   await db.exec('set role authenticated');
   const authenticate=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
   await authenticate(member);
-  await db.query('select public.initialize_generic_trip_checklist($1)',[generic]);
-  await db.query('select public.initialize_generic_trip_checklist($1)',[generic]);
-  assert.equal((await db.query("select count(*)::int as n from public.checklist_items where trip_id=$1 and phase='outbound'",[generic])).rows[0].n,11);
+  for(const trip of [generic,london]){
+    const seed=async()=> (await db.query('select public.initialize_generic_trip_checklist($1) as inserted',[trip])).rows[0].inserted;
+    assert.equal(await seed(),4);
+    assert.equal(await seed(),0);
+    const tasks=await db.query("select text from public.checklist_items where trip_id=$1 and phase='outbound'",[trip]);
+    assert.equal(tasks.rows.length,6,'Keep both old rows and add four basic templates');
+    assert.equal(tasks.rows.filter(row=>/gats/.test(row.text)).length,trip===london?1:0);
+  }
+  await db.query("update public.checklist_items set dismissed=true where trip_id=$1 and template_key='universal-documents-save-copies'",[london]);
+  assert.equal((await db.query('select public.initialize_generic_trip_checklist($1) as inserted',[london])).rows[0].inserted,0);
+  assert.equal((await db.query("select dismissed from public.checklist_items where trip_id=$1 and template_key='universal-documents-save-copies'",[london])).rows[0].dismissed,true);
   const addReturn=(text,dismissed)=>db.query(`
     insert into public.checklist_items(trip_id,text,created_by,phase,template_key,dismissed)
     values($1,$2,$3,'return','return-pack',$4) on conflict(trip_id,template_key) do nothing
@@ -60,15 +69,10 @@ try{
   await addReturn('New attempt',false);
   assert.deepEqual((await db.query("select text, dismissed from public.checklist_items where phase='return'")).rows,[{text:'Discarded suggestion',dismissed:true}]);
   await assert.rejects(db.query("insert into public.checklist_items(trip_id,text,created_by,phase) values($1,'Invalid',$2,'other')",[generic,member]),{code:'23514'});
-  await db.query("update public.checklist_items set dismissed=true where template_key='london-parking-reservation'");
-  await db.query(`
-    insert into public.checklist_items(trip_id,text,created_by,template_key)
-    values($1,'Retry',$2,'london-parking-reservation') on conflict(trip_id,template_key) do nothing
-  `,[london,member]);
-  assert.deepEqual((await db.query("select done, dismissed from public.checklist_items where template_key='london-parking-reservation'")).rows,[{done:true,dismissed:true}]);
   await authenticate(outsider);
   assert.deepEqual((await db.query('select id from public.checklist_items')).rows,[]);
   assert.deepEqual((await db.query('update public.checklist_items set done=false returning id')).rows,[]);
+  await assert.rejects(db.query('select public.initialize_generic_trip_checklist($1)',[london]),{code:'42501'});
   await assert.rejects(addReturn('Outsider',false),{code:'42501'});
   console.log('B4 database: migration, historical completion, membership, template uniqueness and tombstones passed');
 }finally{
