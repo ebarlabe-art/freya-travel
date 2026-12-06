@@ -47,7 +47,19 @@ test('#194 actual Edge accepts ephemeral PDF only after JWT/RLS read; no storage
   providerTranscript.blocks=providerTranscript.blocks.filter(b=>b.role!=='alternative');
   providerTranscript.blocks.find(b=>b.role==='activity').time='02.23';
   assert.equal((await handler(request({trip_id:id,document_id:id,file:original}))).status,409);
-  assert.equal((await handler(request({trip_id:id,document_id:id,file:original,reader_version:3}))).status,400);
+  assert.equal((await handler(request({trip_id:id,document_id:id,file:original,reader_version:4}))).status,400);
+  providerTranscript={complete:true,warnings:[],pages:[{page:1,text:[
+   'Horaris orientatius','27/12/2030','Hora | Activitat','10.00 | Visita al museu sintètic (activitat opcional)'
+  ].join('\n')}]};
+  const previous=await handler(request({trip_id:id,document_id:id,file,reader_version:2}));
+  assert.equal(previous.status,409);
+  assert.equal((await previous.json()).error,'reader_update_required');
+  const current=await handler(request({trip_id:id,document_id:id,file,reader_version:3}));
+  assert.equal(current.status,200);
+  const fields=(await current.json()).proposal.candidates[0].fields;
+  assert.equal(fields.start_local_time.value,'10:00');
+  assert.equal(fields.timing_kind.value,'approximate');
+  assert.equal(fields.optionality.value,'optional');
   assert.ok(calls.filter(c=>c.url.includes('/rest/')).every(c=>c.method==='GET'));
   assert.ok(calls.every(c=>!c.url.includes('/storage/')));
 

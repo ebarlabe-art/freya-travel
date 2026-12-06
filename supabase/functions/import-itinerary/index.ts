@@ -130,7 +130,7 @@ Deno.serve(async request=>{
   const input=await readImportRequest(request);
   if(!input||typeof input!=='object'||Array.isArray(input)||
      Object.keys(input).some(k=>!['trip_id','document_id','file','reader_version'].includes(k))||
-     (input.reader_version!==undefined&&input.reader_version!==2)||
+     (input.reader_version!==undefined&&input.reader_version!==2&&input.reader_version!==3)||
      typeof input.trip_id!=='string'||!UUID.test(input.trip_id)||
      typeof input.document_id!=='string'||!UUID.test(input.document_id))
    return json({error:'invalid_request'},400);
@@ -173,7 +173,9 @@ Deno.serve(async request=>{
   if(!proposal)throw firstError||errorCode('invalid_transcript');
   // Cached older frontends include all candidates by default. Never expose
   // optional choices to a client that cannot preserve opt-in semantics.
-  if(input.reader_version!==2&&proposal.candidates.some((item:any)=>item.warnings.some((w:string)=>w.startsWith('Alternativa opcional:')||w.startsWith('Evidència pendent:'))))
+  if(proposal.candidates.some((item:any)=>
+   (input.reader_version!==3&&(item.fields.timing_kind||item.fields.optionality))||
+   (input.reader_version===undefined&&item.warnings.some((w:string)=>w.startsWith('Alternativa opcional:')||w.startsWith('Evidència pendent:')))))
    throw errorCode('reader_update_required');
   // Validate origin/destination against the authenticated place resolver.
   // The PDF is never sent to this service; only short place names.

@@ -19,7 +19,7 @@ test('A2.7: AI PDF processing requires explicit opt-in, with no silent document 
  assert.match(html,/servei d.IA d.OpenAI/);
  assert.match(script,/\$\('itineraryImportConsent'\)\.checked/);
  assert.match(script,/db\.functions\.invoke\('import-itinerary'/);
- assert.match(script,/const body=\{trip_id:state\.tripId,document_id:doc\.id,reader_version:2\}/);
+ assert.match(script,/const body=\{trip_id:state\.tripId,document_id:doc\.id,reader_version:3\}/);
  assert.doesNotMatch(script,/setInterval\(/);
 });
 test('A2.7: a chosen existing document is reused, file upload is user initiated',()=>{

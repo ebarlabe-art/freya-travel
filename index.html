@@ -12645,6 +12645,7 @@ const itineraryImportCopy={
  advanced:['Detalls avançats','Detalles avanzados','Advanced details','Détails avancés','Dettagli avanzati'],
  details:['Dades del document','Datos del documento','Document details','Détails du document','Dati del documento'],
  comparison:['Comparació i conflictes','Comparación y conflictos','Comparison and conflicts','Comparaison et conflits','Confronto e conflitti'],
+ optionalActivity:['Activitat opcional','Actividad opcional','Optional activity','Activité facultative','Attività facoltativa'],
  other:['Plans alternatius','Planes alternativos','Alternative plans','Autres possibilités','Piani alternativi'],
  include:['Inclou aquesta activitat','Incluye esta actividad','Include this activity','Inclure cette activité','Includi questa attività'],
  titleField:['Títol','Título','Title','Titre','Titolo'],
@@ -12772,7 +12773,7 @@ async function processItineraryImportDocument(doc){
  state.readFailed=false;
  $('itineraryImportStatus').textContent=itineraryImportText('reading');
  try{
-  const body={trip_id:state.tripId,document_id:doc.id,reader_version:2};
+  const body={trip_id:state.tripId,document_id:doc.id,reader_version:3};
   if(doc.transient)body.file=doc.transient;
   const {data,error}=await db.functions.invoke('import-itinerary',{body});
   if(!itineraryImportContextIsCurrent(state)||state.epoch!==requestEpoch)return;
@@ -12872,7 +12873,7 @@ function renderItineraryImportPreview(){
   const warnings=[...item.important_warnings,...item.important_flags.map(flag=>itineraryImportReviewLabels[flag]||flag)];
   const information=item.information.map(w=>'<p class="muted">Informació: '+esc(w)+'</p>').join('');
   const matches=item.existing_matches.map(row=>'<p class="itinerary-import-warning"><strong>'+(row.reason==='possible_existing_replanned'?'Possible visita ja programada en un altre dia o horari:':'Activitat existent:')+'</strong> '+esc(row.localDate)+' · '+esc(row.timeLabel)+' — '+esc(row.title)+'</p>').join('');
-  const day=item.values.local_date||'Dia pendent',time=item.values.start_local_time||'Sense hora';
+  const day=item.values.local_date||'Dia pendent',time=state.api.importReviewTime(item.values)||'Sense hora';
   return '<details class="itinerary-import-candidate" data-import-candidate="'+i+'"'+((!state.collapseExcluded||item.included)&&(expanded.has(i)||(keepFirstOpen&&i===0))?' open':'')+'>'+
    '<summary>'+esc(day)+' · '+esc(time)+' — '+esc(item.values.title||'Sense títol')+
    ' <span>'+ (dateConflict(item)?'Conflicte de data · ':item.existing_matches.length?'Possible coincidència · ':'')+'('+warnings.length+' avisos)</span></summary>'+matches+
@@ -12903,6 +12904,7 @@ function renderItineraryImportPreview(){
    entries.map(({item,index})=>{
     const uncertain=item.source_warnings.some(w=>w.startsWith('Evidència pendent:')||w.startsWith('Data ambigua:'));
     return '<label class="itinerary-import-alternative"><input type="checkbox" data-import-alternative="'+index+'" aria-label="Seleccionar '+esc(item.values.title||'alternativa')+'"'+(item.included?' checked':'')+(state.busy||state.saveCompleted||!!state.reconciliation?.pendingRequest?' disabled':'')+'><span><strong>'+esc(item.values.title||'Alternativa sense títol')+'</strong><small>'+(item.values.start_local_time?esc(item.values.start_local_time)+' · ':'')+(item.included?'Seleccionada per revisar i confirmar':'Opcional · no seleccionada')+'</small>'+
+     (item.values.notes?'<small>'+esc(item.values.notes)+'</small>':'')+
      (uncertain?'<small class="itinerary-import-warning">⚠ Data o evidència pendent: revisa els detalls abans de desar.</small>':'')+'</span></label>';
    }).join('')+'</section>';
  }).join('');
@@ -12926,7 +12928,7 @@ function renderItineraryImportPreview(){
  renderItineraryReconciliation(state,result);
  renderItineraryPlanning(state,result);
  if(state.unified){
-  $('itineraryImportSummary').textContent=itineraryImportText('found',{total:result.total});
+  $('itineraryImportSummary').textContent=itineraryImportText('found',{total:result.total-alternatives.length});
   if(state.reconciliation?.plan)$('itineraryImportRemaining').textContent=itineraryImportText('counts',state.reconciliation.plan.summary);
   renderItineraryImportDays(state,result);
  }
@@ -12973,7 +12975,7 @@ function renderItineraryImportDays(state,snapshot){
   let issue=conflicts.get(item.source_order);
   if(!plan&&state.reconciliation&&item.included&&state.reconciliation.api.importScheduleIssue(item,context))issue='decision_required';
   if(issue==='decision_required'&&state.flashApi?.flashMatches(item,state.reconciliation,context).length)issue='possible_existing_match';
-  if(!item.included&&!issue)continue;
+  if(!item.included&&!issue&&!item.values.optionality)continue;
   const day=item.values.local_date||'';
   if(!days.has(day))days.set(day,[]);
   days.get(day).push({item,issue});
@@ -12984,13 +12986,14 @@ function renderItineraryImportDays(state,snapshot){
   const date=new Date(day+'T12:00:00Z');
   const label=Number.isFinite(date.getTime())?formatDay.format(date):itineraryImportText('pendingDay');
   return '<section class="itinerary-import-day-preview" data-import-preview-day="'+esc(day)+'"><h4>'+esc(label)+'</h4><ul>'+
-   rows.map(({item,issue})=>{
+   rows.sort((a,b)=>(a.item.values.start_local_time||'99:99').localeCompare(b.item.values.start_local_time||'99:99')).map(({item,issue})=>{
     const v=item.values,problem=itineraryImportProblem(item,issue,state,context);
     const useZone=problem&&suggestedZone&&item.included&&issue==='decision_required'&&
      item.review_flags.includes('timezone_needs_confirmation');
-    const time=[v.start_local_time,v.end_local_time].filter(Boolean).join('–');
+    const time=state.api.importReviewTime(v);
     const place=[...new Set([v.location_name,v.address,v.city].filter(Boolean))].join(' · ');
     return '<li>'+(time?'<time>'+esc(time)+'</time>':'')+'<strong>'+esc(v.title||itineraryImportText('missingTitle'))+'</strong>'+
+     (v.optionality?'<label><input type="checkbox" data-import-programme-optional="'+item.index+'" '+(item.included?'checked ':'')+(disabled||state.saveCompleted?'disabled':'')+'> '+esc(itineraryImportText('include'))+' · '+esc(itineraryImportText('optionalActivity'))+'</label>':'')+
      (place?'<p>'+esc(place)+'</p>':'')+(v.notes?'<p class="muted">'+esc(v.notes)+'</p>':'')+
      (problem?'<p class="itinerary-import-warning">'+esc(problem)+'</p><div class="trip-home-actions">'+
       '<button type="button" class="secondary" data-import-item-edit="'+item.index+'" '+(disabled?'disabled':'')+'>'+esc(itineraryImportText('edit'))+'</button>'+
@@ -13173,7 +13176,7 @@ function renderItineraryReconciliation(state,snapshot){
    excluded.map(row=>{
     const item=snapshot.items.find(x=>x.source_order===row.source_order);
     return '<div class="itinerary-reconcile-quick"><p><strong>'+esc(item.values.title)+'</strong> · '+
-     esc(item.values.local_date||'Dia pendent')+' · '+esc(item.values.start_local_time||'Sense hora')+'</p>'+
+     esc(item.values.local_date||'Dia pendent')+' · '+esc(state.api.importReviewTime(item.values)||'Sense hora')+'</p>'+
      '<button type="button" data-excluded-review-action="include" data-excluded-review-order="'+row.source_order+'" '+(state.busy||r.pendingRequest?'disabled':'')+'>Inclou al viatge</button> '+
      '<button type="button" class="secondary" data-excluded-review-action="skip" data-excluded-review-order="'+row.source_order+'" '+(state.busy||r.pendingRequest?'disabled':'')+'>No incorporis</button></div>';
    }).join('');
@@ -13332,6 +13335,17 @@ $('itineraryImportCancel').onclick=()=>{
  $('openItineraryImport').focus({preventScroll:true});
 };
 $('itineraryImportEdit').onclick=()=>openItineraryImportEditor();
+$('itineraryImportDayPreview').addEventListener('change',event=>{
+ const state=itineraryImportState,target=event.target;
+ if(target.dataset.importProgrammeOptional===undefined||!itineraryImportContextIsCurrent(state)||state.busy||state.saveCompleted||state.reconciliation?.pendingRequest)return;
+ const index=Number(target.dataset.importProgrammeOptional);
+ const item=state.review?.items[index],r=state.reconciliation;
+ if(item?.original.optionality!=='optional')return;
+ state.api.changeItineraryReviewItem(state.review,index,'included',target.checked);
+ if(r)r.decisions=r.decisions.filter(d=>d.source_order!==item.source_order);
+ renderItineraryImportPreview();
+ $('itineraryImportDayPreview').querySelector('[data-import-programme-optional="'+index+'"]')?.focus({preventScroll:true});
+});
 $('itineraryImportDayPreview').addEventListener('click',event=>{
  const state=itineraryImportState,button=event.target.closest('button');
  if(!button||!itineraryImportContextIsCurrent(state)||state.busy||state.reconciliation?.pendingRequest)return;

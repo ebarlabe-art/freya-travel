@@ -7,8 +7,8 @@ export function classifyReconciliationTiming(values={}){
  const text=wording.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ');
  const conditional=/\b(?:opcionals?|optionals?|a confirmar|per confirmar|pendent de (?:reserva|confirmacio)|sense reserva|segons (?:la )?(?:reserva|disponibilitat|operador)|si (?:no )?hi ha neu|si s'ha tornat|en funcio de la neu|condicionat? a la neu)\b/;
  const tentative=/\b(?:orientatiu|orientativa|orientatius|orientatives|aproximat|aproximada|aproximadament|aprox|hora a confirmar|horari a confirmar|hora pendent|subjecte a confirmacio)\b/;
- const optional=conditional.test(text);
- return {is_optional:optional,is_tentative:optional||tentative.test(text)};
+ const optional=values.optionality==='optional'||conditional.test(text);
+ return {is_optional:optional,is_tentative:values.timing_kind==='approximate'||optional||tentative.test(text)};
 }
 
 const requiredScheduleFlags=['missing_title','invalid_title','invalid_date','invalid_start_time','invalid_end_time',
@@ -21,7 +21,7 @@ export function importScheduleIssue(item,{startDate,endDate,convertLocalTime}={}
  if(invalid)return invalid;
  if(!day)return 'missingDate';
  if((startDate&&day<startDate)||(endDate&&day>endDate))return 'outsideTrip';
- if(start&&convertLocalTime){
+ if(start&&item.values.timing_kind!=='approximate'&&convertLocalTime){
   try{
    const departure=Date.parse(convertLocalTime(day+'T'+start,zone));
    const finish=end?Date.parse(convertLocalTime(day+'T'+end,zone)):null;

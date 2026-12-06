@@ -1,7 +1,7 @@
 import {canonicalPlanningFlights} from './flight-journey-identity.mjs';
 // RIG-04: orchestration of existing matching, reconciliation and route contracts.
 // Every result is an in-memory proposal. No persistence or provider calls here.
-import {equivalentItineraryPlace,existingReviewValues,compareImportActivity,changeItineraryReviewItem} from './import-itinerary-review.mjs';
+import {equivalentItineraryPlace,existingReviewValues,compareImportActivity,changeItineraryReviewItem,importReviewTime} from './import-itinerary-review.mjs';
 import {planItineraryReconciliation,classifyReconciliationTiming,proposeUnmatchedReconciliationDecisions} from './import-itinerary-reconciliation.mjs';
 import {routeFeasibility,routeIsVerified} from './itinerary-route.mjs';
 const clean=v=>String(v||'').normalize('NFKC').trim().toLowerCase();
@@ -75,7 +75,7 @@ export function refreshAutomaticDecisions(snapshot,state){
  return [...manual,...automaticEquivalentDecisions(snapshot,state.existing,manual).filter(d=>orders.has(d.source_order))];
 }
 
-const projection=row=>({key:'manual:'+row.id,sourceId:row.id,sourceType:'manual',title:row.title,localDate:row.localDate||row.local_date||(row.starts_at&&local(row.starts_at,row.time_zone)?.local_date)||'',startsAt:row.starts_at,endsAt:row.ends_at,timeZone:row.time_zone,timingKind:row.timing_kind,status:row.status,sourceUpdatedAt:row.updated_at,location_name:row.location_name||'',address:row.address||'',city:row.city||'',fixed:!!row.is_fixed,mutable:false});
+const projection=row=>({key:'manual:'+row.id,sourceId:row.id,sourceType:'manual',title:row.title,localDate:row.localDate||row.local_date||(row.starts_at&&local(row.starts_at,row.time_zone)?.local_date)||'',startsAt:row.starts_at,endsAt:row.ends_at,timeZone:row.time_zone,timingKind:row.timing_kind,timeLabel:row.timing_kind==='approximate'?importReviewTime(existingReviewValues(row)):row.timeLabel,status:row.status,sourceUpdatedAt:row.updated_at,location_name:row.location_name||'',address:row.address||'',city:row.city||'',fixed:!!row.is_fixed,mutable:false});
 export function combineImportItinerary(snapshot,state,{projection:agenda=[],convertLocalTime}={}){
  const plan=planItineraryReconciliation({snapshot,existing:state.existing,decisions:state.decisions,retireExistingIds:state.retire});
  const replaced=new Set([...plan.retire.map(r=>r.id),...plan.rows.filter(r=>r.action==='update').map(r=>r.target_id)]);
@@ -83,10 +83,11 @@ export function combineImportItinerary(snapshot,state,{projection:agenda=[],conv
  // Copy only scheduling fields, never documents, booking codes or private details.
  for(const row of agenda.filter(r=>r.sourceType!=='manual'&&!r.isCancelled&&r.status!=='cancelled'))items.push(Object.fromEntries(['key','sourceId','sourceType','title','localDate','startsAt','endsAt','timeZone','timingKind','status','sourceUpdatedAt','tripId','flightIdentity'].map(k=>[k,row[k]])));
  for(const row of plan.rows.filter(r=>['add','update'].includes(r.action))){
-  const item=snapshot.items.find(i=>i.source_order===row.source_order),v=row.values,conditional=classifyReconciliationTiming(v).is_tentative;
+  const item=snapshot.items.find(i=>i.source_order===row.source_order),v=row.values,timing=classifyReconciliationTiming(v);
+  const conditional=timing.is_optional||(item.source_warnings||[]).some(w=>w.startsWith('Alternativa opcional:'));
   const convert=t=>t&&v.local_date&&v.time_zone?convertLocalTime(v.local_date+'T'+t,v.time_zone):null;
   const old=state.existing.find(r=>r.id===row.target_id);
-  items.push({key:'pdf:'+row.source_order,sourceType:'manual',sourceId:row.target_id,sourceOrder:row.source_order,title:v.title,localDate:v.local_date,startsAt:convert(v.start_local_time),endsAt:convert(v.end_local_time),timeZone:v.time_zone,timingKind:conditional?'approximate':v.start_local_time?'exact':'date',sourceUpdatedAt:old?.updated_at,location_name:v.location_name,address:v.address,city:v.city,values:{...v},conditional,mutable:item.classification_hint==='manual'&&!old?.is_fixed&&!/reserva(?:da|t|tada)?|confirmad[ao]|confirmed|booked|ticket|bitllet|entrada|entrades|transport|tren\b|train\b|autob[uú]s|bus\b|ferry|vol\b|flight\b/i.test(v.title+' '+(v.notes||'')),status:'planned',fixed:false});
+  items.push({key:'pdf:'+row.source_order,sourceType:'manual',sourceId:row.target_id,sourceOrder:row.source_order,title:v.title,localDate:v.local_date,startsAt:v.timing_kind==='approximate'?null:convert(v.start_local_time),endsAt:v.timing_kind==='approximate'?null:convert(v.end_local_time),timeZone:v.time_zone,timingKind:v.start_local_time?(timing.is_tentative?'approximate':'exact'):'date',sourceUpdatedAt:old?.updated_at,location_name:v.location_name,address:v.address,city:v.city,values:{...v},conditional,mutable:item.classification_hint==='manual'&&!old?.is_fixed&&!/reserva(?:da|t|tada)?|confirmad[ao]|confirmed|booked|ticket|bitllet|entrada|entrades|transport|tren\b|train\b|autob[uú]s|bus\b|ferry|vol\b|flight\b/i.test(v.title+' '+(v.notes||'')),status:'planned',fixed:false});
  }
  if(items.length>200)throw Error('Limita la revisió a 200 elements per analitzar-la al mòbil.');
  return {items,plan,complete:plan.complete};
