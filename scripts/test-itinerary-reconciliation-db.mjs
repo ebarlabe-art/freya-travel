@@ -29,6 +29,7 @@ try{
  const progress=await migration('20260918174037_shared_trip_progress.sql');await db.exec(progress.slice(0,progress.indexOf('create function public.set_trip_event_completed')));
  await db.exec(`create table trip_photo_metadata(document_id uuid primary key references travel_documents(id),trip_id uuid not null,itinerary_item_id uuid,foreign key(trip_id,itinerary_item_id) references trip_itinerary_items(trip_id,id) on delete set null(itinerary_item_id));`);
  await db.exec(await migration('20261029141108_itinerary_reconciliation_atomic.sql'));
+ await db.exec(await migration('20261206100000_preserve_partial_itinerary_reconciliation.sql'));
  await as(owner);
  for(let i=0;i<13;i++)await db.query(`insert into trip_itinerary_items(id,trip_id,title,timing_kind,starts_at,time_zone,notes) values($1,$2,$3,'exact','2030-12-27T08:00Z','Europe/Riga','Original note')`,[id(20+i),trip,'Visita '+i]);
  await db.exec('reset role');
@@ -95,6 +96,30 @@ try{
  assert.equal((await db.query('select enabled from trip_reminders where source_id=$1',[id(20)])).rows[0].enabled,false,'no more exact reminder after tentative update');
  assert.equal((await db.query('select count(*)::int n from trip_reminders where source_id=$1',[id(70)])).rows[0].n,0,'tentative new visit never receives an exact reminder');
  await as(owner);
+ // A partial PDF update carries nulls for missing fields. Keep stored agenda data.
+ await db.query(`update trip_itinerary_items set location_name='Punt de trobada',address='Adreça confirmada',
+  city='Riga',sort_order=230,ends_at='2030-12-27T09:30Z' where id=$1`,[id(26)]);
+ const partialFields={...fields('Pla reanomenat'),timing_kind:'date',local_date:'2030-12-27',
+  starts_at:null,time_zone:null,location_name:null,address:'  ',city:null,notes:null,is_optional:false};
+ const partialBase=await snapshot(),stored=partialBase.find(row=>row.id===id(26));
+ await commit(partialBase,[{action:'update',id:stored.id,fields:partialFields}],id(103));
+ const partialAfter=await snapshot(),preserved=partialAfter.find(row=>row.id===stored.id);
+ assert.equal(preserved.title,partialFields.title);
+ for(const key of ['location_name','address','city','notes','sort_order','timing_kind','starts_at','ends_at','time_zone'])
+  assert.deepEqual(preserved[key],stored[key],key);
+ for(const n of [21,22,23])assert.deepEqual(partialAfter.find(row=>row.id===id(n)),partialBase.find(row=>row.id===id(n)));
+ await commit(partialAfter,[{action:'update',id:stored.id,fields:{
+  ...partialFields,timing_kind:'exact',local_date:null,starts_at:'2030-12-28T08:30Z',time_zone:'Europe/Riga',city:'Jūrmala'
+ }}],id(104));
+ const moved=(await snapshot()).find(row=>row.id===stored.id);
+ assert.equal(new Date(moved.ends_at).toISOString(),'2030-12-28T09:30:00.000Z');
+ assert.equal(moved.city,'Jūrmala');
+ assert.equal(moved.sort_order,230);
+ const beforeInvalid=await snapshot();
+ await assert.rejects(commit(beforeInvalid,[{action:'update',id:stored.id,fields:{
+  ...partialFields,timing_kind:'exact',local_date:null,starts_at:'2030-12-28T12:00Z',time_zone:'Europe/Riga'
+ }}],id(105)),/RIG_END_TIME/);
+ assert.deepEqual(await snapshot(),beforeInvalid);
  // Full 13→25 change set in a second synthetic trip: 13 updates + 12 additions.
  await as(outsider);
  for(let i=0;i<13;i++)await db.query(`insert into trip_itinerary_items(id,trip_id,title,timing_kind,starts_at,time_zone) values($1,$2,$3,'exact','2030-12-27T08:00Z','Europe/Riga')`,[id(200+i),other,'Pla anterior '+i]);

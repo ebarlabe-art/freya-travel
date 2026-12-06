@@ -76,6 +76,20 @@ test('dated tables recover repeated departures and page continuation, excluding 
  assert.ok(review.items.filter(row=>!row.included).every(row=>row.original.title===optional||weather.some(([title])=>title===row.original.title)));
 });
 
+test('one combined or omitted weather block becomes two individually selectable literal alternatives',()=>{
+ for(const merged of [false,true]){
+  const raw=transcript();
+  raw.blocks=raw.blocks.filter(block=>!weather.some(([title])=>title===block.title));
+  if(merged)raw.blocks.push({page:2,heading:'',time:'',title:weather[0][0],role:'alternative',
+   excerpt:weather.map(([,condition])=>condition).join(' ')});
+  const review=createItineraryReview(itineraryPdfTranscriptToProposal(raw,source),scope);
+  const reviewAlternatives=review.items.filter(item=>item.source_warnings.some(w=>w.startsWith('Alternativa opcional:')));
+  assert.deepEqual(reviewAlternatives.map(item=>[item.original.title,item.original.notes,item.included]),
+   weather.map(([title,condition])=>[title,condition,false]));
+  assert.ok(reviewAlternatives.every(item=>item.evidence.notes[0].page===2));
+ }
+});
+
 test('review shows local approximate clocks and confirms a draft without re-adding saved visits',async()=>{
  const raw=transcript(),proposal=itineraryPdfTranscriptToProposal(raw,source);
  const enriched=await itineraryPdfEnrichTimeZones(proposal,{source,transcript:raw,resolvePlace:async city=>city==='Arties'?'Europe/Madrid':null});

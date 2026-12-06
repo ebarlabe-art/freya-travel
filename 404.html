@@ -2381,11 +2381,11 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
             <h3 id="itineraryImportPreviewTitle">Revisa només els canvis</h3>
             <p id="itineraryImportSummary" class="muted"></p>
             <section id="itineraryImportNoChanges" class="itinerary-import-no-changes hidden" role="status" aria-live="polite"><h4>✅ Ja ho tens tot al viatge!</h4><p id="itineraryImportNoChangesText">No hi ha canvis per incorporar.</p><button type="button" id="itineraryImportDone">Torna a l’agenda</button></section>
-            <details id="itineraryImportAlternatives" class="itinerary-import-alternatives hidden">
-              <summary><strong id="itineraryImportAlternativesTitle">Plans alternatius</strong> <span id="itineraryImportAlternativesCount"></span></summary>
+            <section id="itineraryImportAlternatives" class="itinerary-import-alternatives hidden" aria-labelledby="itineraryImportAlternativesHeading">
+              <h4 id="itineraryImportAlternativesHeading"><span id="itineraryImportAlternativesTitle">Plans alternatius</span> <span id="itineraryImportAlternativesCount"></span></h4>
               <p>Opcions del document agrupades per dia. <strong>Estan desmarcades per defecte</strong> i només s’afegiran al planning si les selecciones i confirmes el desament.</p>
               <div id="itineraryImportAlternativesByDay"></div>
-            </details>
+            </section>
             <div id="itineraryImportReviewWork">
             <p id="itineraryImportRemaining" role="status" aria-live="polite"></p>
             <div id="itineraryImportActions" class="trip-home-actions">
@@ -12582,7 +12582,7 @@ function closeItineraryImport(){
  $('itineraryImportConsentWrap').classList.add('hidden');
  $('itineraryImportCandidates').replaceChildren();
  $('itineraryImportAlternativesByDay').replaceChildren();
- $('itineraryImportAlternatives').classList.add('hidden');$('itineraryImportAlternatives').open=false;
+ $('itineraryImportAlternatives').classList.add('hidden');
  $('itineraryImportDecisionDetails').open=true;
  $('itineraryImportPlanDetails').open=false;$('itineraryImportPlanDetails').classList.add('hidden');
  $('itineraryPlanningReport').replaceChildren();$('itineraryPlanningReport').classList.add('hidden');

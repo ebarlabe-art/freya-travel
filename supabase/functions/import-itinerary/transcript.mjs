@@ -43,6 +43,7 @@ export function itineraryPdfTextInstructions(){
   'role separa activity (programa, incloses les files marcades com a activitat opcional), alternative (substitució o pla B condicional separat del programa), recommendation (restaurant recomanat, no reserva) i context (consells/informació). No converteixis el resum de portada ni les descripcions de les visites en activitats duplicades. Una alternativa continua sent opcional, encara que tingui hora.',
   'Si una taula continua en una altra pàgina, conserva la pàgina real de la fila i reutilitza la capçalera del dia que continua fins a la capçalera següent. No confonguis un encapçalament de columnes repetit amb un nou dia.',
   'Conserva els avisos literals que indiquen hores orientatives de tot el programa. Separa notes de logística, files opcionals del programa i alternatives condicionals, incloent-hi la condició en l’excerpt.',
+  'Si una vinyeta de notes conté diverses frases amb una condició i una substitució diferents, retorna cada alternativa en un block propi amb la seva frase literal completa a excerpt.',
   'Conserva blocs sense hora i dates contextuals en heading, sense completar-les amb coneixement extern. Uneix només fragments visualment relacionats; conserva totes les paraules del títol com una cita literal.',
   'En una taula, separa l’acció del lloc físic. Si la fila conté un establiment, una institució, un monument, un aeroport, una adreça o un enllaç cartogràfic a les observacions, conserva la cita literal i la seva fila. Utilitza Lloc:, Adreça:, Ciutat: o Enllaç: si la columna o l’evidència explícita identifica el camp. No tradueixis ni dedueixis adreces.',
   'Per a cada activitat, transcriu literalment a pages.text totes les línies etiquetades Lloc, Adreça i Ciutat (i equivalents) immediatament a continuació del títol corresponent. Inclou-les també a excerpt si hi caben. No les ometis, no les traspassis a altres activitats i no inventis dades.',
@@ -193,6 +194,16 @@ function labelledBlockPlaceFields(excerpt){
  }
  return values;
 }
+// A notes bullet may contain multiple literal conditions and replacements.
+const NOTE_REPLACEMENT=/^(si\s+[^,]+),\s*(?:substituir(?:-[\p{L}]+)?\s+(?:per|[^,.;]+?\s+per)|optar\s+per|sustituir(?:l[ao])?\s+(?:por|[^,.;]+?\s+por)|optar\s+por)\s+(.+?)\.?$/iu;
+const WEATHER_OR_ACCESS=/\b(?:neu|gel|pluja|boira|nieve|hielo|lluvia|niebla|no (?:és|es) segur[ao]?)\b/iu;
+function noteAlternatives(notes){
+ return [...notes.matchAll(/(?:^|(?<=[.!?;•]))\s*(?:-\s*)?(si\s+[^.!?;•]+[.]?)/giu)].flatMap(([,clause])=>{
+  const match=clause.match(NOTE_REPLACEMENT);
+  if(!match||!WEATHER_OR_ACCESS.test(match[1])||clause.length>500||[...match[2]].length>200)return [];
+  return [{clause,title:match[2]}];
+ });
+}
 function semanticBlocksToProposal(transcript,source){
  const candidates=[],warnings=[],seen=new Set();
  // Reuse the deterministic page reader to recover evidenced labelled fields
@@ -209,8 +220,14 @@ function semanticBlocksToProposal(transcript,source){
   const end=lines.findIndex((line,index)=>index>start&&resolveItineraryDateHeading(line,transcript.pages));
   return [page,literal(lines.slice(start+1,end<0?undefined:end).join('\n'))];
  }));
+ const weatherByPage=new Map([...noteSections].map(([page,notes])=>[page,noteAlternatives(notes)]));
+ const noteTitle=value=>literal(value).toLowerCase().replace(/^(?:un|una|el|la|els|les)\s+/u,'').replace(/\.$/u,'');
  for(const block of transcript.blocks){
   if(['context','recommendation'].includes(block.role))continue;
+  const covered=weatherByPage.get(block.page)?.some(({clause,title})=>
+   literal(block.excerpt).includes(clause.replace(/\.$/,''))||
+   noteTitle(block.title)===noteTitle(title));
+  if(covered&&!block.time&&(block.role==='alternative'||!block.heading))continue;
   const blockDate=resolveBlockDate(block.heading,transcript.pages);
   // A dated, literal clock/title row from an explicit table takes precedence
   // over page-wide title searches. Restore omitted rows from that same table.
@@ -321,6 +338,16 @@ function semanticBlocksToProposal(transcript,source){
    const {classification_hint,fields,warnings}=row;
    candidates.push({source_order:candidates.length,classification_hint,fields,warnings});
   }
+ }
+ const weatherSeen=new Set();
+ for(const [page,list] of weatherByPage)for(const {clause,title} of list){
+  if(weatherSeen.has(clause)||candidates.length>=200)continue;
+  weatherSeen.add(clause);
+  const field=value=>({value,confidence:'high',evidence:[{kind:'text',excerpt:clause,page}]});
+  candidates.push({source_order:candidates.length,classification_hint:'manual',
+   fields:{title:field(title),notes:field(clause)},
+   warnings:['Alternativa opcional: exclosa inicialment; selecciona-la només si la vols incorporar.',
+    'Data ambigua: confirma el dia de l’activitat amb el document.']});
  }
  if(!candidates.length)fail('no_itinerary_candidates');
  const skipped=transcript.blocks.filter(b=>['context','recommendation'].includes(b.role)).length;

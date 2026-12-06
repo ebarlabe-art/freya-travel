@@ -16,7 +16,7 @@ function exactPlanningDuplicate(item,existing,snapshot,used){
  if(!['activity','manual'].includes(item.classification_hint))return null;
  if((item.source_warnings||[]).some(w=>w.startsWith('Alternativa opcional:')))return null;
  const v=item.values;
- if(!v?.title||!v.local_date||!v.start_local_time||!v.time_zone)return null;
+ if(!v?.title||!v.local_date||!v.start_local_time)return null;
  const sameSlot=x=>['title','local_date','start_local_time'].every(k=>clean(x.values?.[k])===clean(v[k]));
  // Ambiguity within the PDF always requires review, even if one row matches.
  if(snapshot.items.filter(sameSlot).length!==1)return null;

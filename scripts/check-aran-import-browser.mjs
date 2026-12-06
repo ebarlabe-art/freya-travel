@@ -40,10 +40,9 @@ try{
  assert.equal(items.filter(i=>i.original.local_date==='2026-11-09').length,2);
  assert.equal(await page.evaluate(()=>fixture.writes.length),0);
  assert.doesNotMatch(await page.locator('#itineraryPlanningReport').innerText(),/00:00/);
- // Alternatives remain available under a single optional disclosure.
+ // Alternatives are available without opening a disclosure.
  assert.equal(await page.locator('#itineraryImportAlternatives').isVisible(),true);
- await page.locator('#itineraryImportAlternatives > summary').tap();
- assert.equal(await page.locator('[data-import-alternative]').count(),4);
+ assert.equal(await page.locator('[data-import-alternative]:visible').count(),4);
  assert.equal(await page.locator('[data-alternative-day="2026-11-09"] [data-import-alternative]').count(),2);
  const alternative=page.locator('[data-import-alternative="14"]');
  assert.equal(await alternative.isChecked(),false);

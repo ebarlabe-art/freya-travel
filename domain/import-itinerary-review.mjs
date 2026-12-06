@@ -183,8 +183,10 @@ export function compareImportActivity(values,existing=[]){
   const normalized=text(value);
   return key==='notes'&&/^:+$/.test(normalized)?'':normalized;
  };
- const keys=[...EDITABLE];
- if(values.timing_kind==='approximate'||before.timing_kind==='approximate')keys.push('timing_kind');
+ // An omitted field describes no proposed change, even when the agenda
+ // already holds a value for it. Exact and approximate clocks remain distinct.
+ const keys=[...EDITABLE].filter(key=>compared(key,values[key]));
+ if(values.start_local_time&&(values.timing_kind==='approximate'||before.timing_kind==='approximate'))keys.push('timing_kind');
  const changes=keys.filter(key=>compared(key,values[key])!==compared(key,before[key]))
   .map(key=>({key,before:before[key]||'',after:values[key]||''}));
  return {kind:changes.length?'modified':'unchanged',targetId:target.id,changes};
