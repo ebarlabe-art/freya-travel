@@ -19,6 +19,20 @@ test('A2.5 preserves source order, confidence and evidence, read-only',()=>{
  assert.equal(v.requires_user_confirmation,true);
  assert.equal(itineraryImportProposalCanWrite(),false);
 });
+test('optional details with only punctuation disappear without changing literal text',()=>{
+ const p=proposal();
+ const first=p.candidates[0].fields,second=p.candidates[1].fields;
+ first.title=field('Museu | Lloc: /');
+ Object.assign(first,{location_name:field('—','medium'),address:field(' / — '),city:field('…'),notes:field('/','low')});
+ second.notes=field('Entrada / Nord — 10 €');
+ const {candidates:[blank,real]}=normalizeItineraryImportProposal(p);
+ assert.equal(blank.fields.title.value,'Museu');
+ for(const key of ['location_name','address','city','notes'])assert.equal(blank.fields[key],undefined);
+ assert.ok(!blank.review_flags.includes('uncertain_extraction'));
+ assert.deepEqual(blank.warnings,[]);
+ assert.equal(real.fields.notes.value,'Entrada / Nord — 10 €');
+ assert.equal(first.notes.evidence[0].excerpt,'/');
+});
 test('refuses privileged fields and arbitrary keys',()=>{
  for(const key of ['trip_id','created_by','id','document_id','sql']){
   const p=proposal();p.candidates[0].fields[key]=field('X');

@@ -1,4 +1,5 @@
 import {canonicalPlanningFlights} from './flight-journey-identity.mjs';
+import {itineraryImportDetailValue} from './import-itinerary-proposal.mjs';
 // RIG-04: orchestration of existing matching, reconciliation and route contracts.
 // Every result is an in-memory proposal. No persistence or provider calls here.
 import {equivalentItineraryPlace,existingReviewValues,compareImportActivity,changeItineraryReviewItem,importReviewTime} from './import-itinerary-review.mjs';
@@ -49,8 +50,9 @@ export function automaticEquivalentDecisions(snapshot,existing,decisions=[]){
   const old=found[0],start=old.starts_at&&local(old.starts_at,old.time_zone),end=old.ends_at&&local(old.ends_at,old.time_zone);
   if(used.has(old.id)||old.status!=='planned'||old.is_optional||classifyReconciliationTiming(v).is_tentative||old.timing_kind!=='exact'||!v.start_local_time||!v.end_local_time)continue;
   if(v.local_date!==start?.local_date||v.start_local_time!==start?.time||v.end_local_time!==end?.time||end.local_date!==v.local_date||v.time_zone!==old.time_zone)continue;
-  if(['notes','address'].some(k=>clean(v[k])!==clean(old[k])))continue;
-  if(clean(v.location_name)!==clean(old.location_name)&&!equivalentItineraryPlace({title:v.location_name,city:v.city},{title:old.location_name,city:old.city}))continue;
+  const detail=(row,key)=>clean(itineraryImportDetailValue(key,row[key]));
+  if(['notes','address'].some(k=>detail(v,k)!==detail(old,k)))continue;
+  if(detail(v,'location_name')!==detail(old,'location_name')&&!equivalentItineraryPlace({title:v.location_name,city:v.city},{title:old.location_name,city:old.city}))continue;
   // A second PDF entry for this same landmark remains explicitly reviewable.
   if(snapshot.items.filter(other=>other.included&&equivalentItineraryPlace(other.values,v)).length!==1)continue;
   additions.push({source_order:item.source_order,action:'keep',target_id:old.id,automatic:true});used.add(old.id);

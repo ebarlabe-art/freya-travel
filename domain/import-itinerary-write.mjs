@@ -1,3 +1,4 @@
+import {itineraryImportDetailValue} from './import-itinerary-proposal.mjs';
 import {matchingExistingImportItems} from './import-itinerary-review.mjs';
 // A2.8 — user-confirmed, idempotent itinerary draft materialization.
 // Pure conversion: this module performs no network or database writes.
@@ -96,14 +97,18 @@ export async function prepareItineraryImportRows(snapshot,{tripId,userId,documen
     abort('No s’han pogut verificar els horaris de «'+title+'».');
   }else if(date&&part){kind='daypart';local_date=date;daypart=part;time_zone=zone||null}
   else if(date){kind='date';local_date=date;time_zone=zone||null}
-  const optional=(value,max)=>{const v=trim(value);if([...v].length>max)abort('Un camp de «'+title+'» és massa llarg.');return v||null};
+  const optional=(key,max)=>{
+   const value=trim(v[key]);
+   if([...value].length>max)abort('Un camp de «'+title+'» és massa llarg.');
+   return itineraryImportDetailValue(key,value)||null;
+  };
   rows.push({
    id,
    trip_id:tripId,created_by:userId,title,timing_kind:kind,
    starts_at,ends_at,local_date,daypart,time_zone,
    approximate_start_time:kind==='approximate'?start:null,approximate_end_time:kind==='approximate'&&end?end:null,
-   location_name:optional(v.location_name,200),address:optional(v.address,500),
-   city:optional(v.city,200),notes:optional(v.notes,4000),
+   location_name:optional('location_name',200),address:optional('address',500),
+   city:optional('city',200),notes:optional('notes',4000),
    status:'planned',is_fixed:false,is_optional:v.optionality==='optional'||(item.source_warnings||[]).some(w=>w.startsWith('Alternativa opcional:')),
    sort_order:Number.isInteger(item.source_order)?item.source_order:0
   });

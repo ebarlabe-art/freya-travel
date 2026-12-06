@@ -39,6 +39,15 @@ test('A2.8: 13 unique Riga activities can be prepared with exact day and zone',a
  assert.ok(rows.every(row=>row.trip_id===tripId&&row.created_by===userId&&row.status==='planned'));
 });
 
+test('A2.8: absent PDF details reach the confirmed import as null even in older drafts',async()=>{
+ const empty=item(0,'Mirador de Riga'),real=item(1,'Museu de Riga');
+ Object.assign(empty.values,{location_name:'—',address:'/ /',city:'…',notes:' / : '});
+ Object.assign(real.values,{location_name:'Museu / Annex',notes:'Entrada / Nord — 10 €'});
+ const [first,second]=await prepareItineraryImportRows(snapshot(empty,real),base);
+ for(const key of ['location_name','address','city','notes'])assert.equal(first[key],null,key);
+ assert.equal(second.location_name,'Museu / Annex');
+ assert.equal(second.notes,'Entrada / Nord — 10 €');
+});
 test('A2.8: same document and row deterministically share a UUID; different rows do not',async()=>{
  const a=await stableItineraryImportId(tripId,documentId,3);
  const b=await stableItineraryImportId(tripId,documentId,3);
