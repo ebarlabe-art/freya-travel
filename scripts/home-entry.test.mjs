@@ -11,6 +11,9 @@ function harness(){
  const $=id=>{if(!nodes.has(id)){const hidden=new Set();nodes.set(id,{value:'',textContent:'',innerHTML:'',removeAttribute(){},setAttribute(){},disabled:false,classList:{add:k=>hidden.add(k),contains:k=>hidden.has(k),toggle(k,yes){yes?hidden.add(k):hidden.delete(k)}},querySelectorAll:()=>[]})}return nodes.get(id)};
  const ctx=vm.createContext({setInterval,clearInterval,console,Date,Intl,session:{user:{id:'u'}},trips:[],trip:null,history:{state:null,pushState(s){this.state=s},replaceState(s){this.state=s},back(){this.backCalled=true}},window:{addEventListener:(k,f)=>(listeners[k]??=[]).push(f)},photoNavigation:null,photoHistoryPending:false,handleCulturalGuideHistory:()=>false,handleActivityPlanningHistory:()=>false,handlePhotoHistory:()=>{},document:{visibilityState:'visible',querySelectorAll:()=>[],addEventListener:(k,f)=>docListeners[k]=f},sessionStorage:{getItem:()=>null,setItem(){}},confirm:()=>true,$,esc:String,db:{},visibleAppView:()=>ctx.view||'tripsHomeView',setAppView:v=>ctx.view=v,selectTrip:async(id)=>{ctx.selected=id;ctx.view='genericDashboardView'},tripDuration:()=>1,isLondonTrip:()=>false,tripDateRange:()=>'',clearTimeout:()=>{},setTimeout:(fn,ms)=>{ctx.timer={fn,ms};return 1}});
  vm.runInContext(builder,ctx);vm.runInContext(home,ctx);
+ ctx.operationalReturnRoute=null;
+ vm.runInContext(html.slice(html.indexOf('const OPERATIONAL_RETURN_VIEWS='),html.indexOf('function validModuleReturnContext(')),ctx);
+ vm.runInContext(html.slice(html.indexOf('function currentBudgetExpenseHistory('),html.indexOf('let sharedExpensesController=')),ctx);
  ctx.travelBookNavigation=null;
  vm.runInContext(html.slice(html.indexOf('function travelBookBatchCurrent('),html.indexOf('function setTravelBookBatchUi(')),ctx);
  vm.runInContext(html.slice(html.indexOf('function handleTravelBookHistory('),html.indexOf("$('createTravelBookButton').onclick=")),ctx);
@@ -62,6 +65,22 @@ test('category → trip → Back and forward, plus detail refresh',async()=>{
 });
 test('manual/join parents preserved; photo and operational navigation not hijacked',async()=>{
  for(const parent of ['manualTripView','joinTripView','designTripView']){const h=harness();h.s.view=parent;h.s.recordHomeTripEntry('t');assert.equal(h.s.history.state.homeTripDetail.parent,parent);for(const view of ['photosView','documentsView','itineraryView']){h.s.view=view;h.pop({builderNav:{owner:'u',view:parent}});assert.equal(h.s.view,view)}}
+});
+test('budget expense history only reopens for the active account and trip',()=>{
+ const h=harness();
+ h.s.trip=trip();
+ h.s.view='budgetView';
+ for(const budgetExpense of [{tripId:'other',userId:'u'},{tripId:'t',userId:'other'}]){
+  h.pop({budgetExpense});
+  assert.equal(h.s.view,'budgetView');
+  assert.equal(h.s.validOperationalReturnRoute('sharedExpensesView'),null);
+ }
+ h.pop({budgetExpense:{tripId:'t',userId:'u'}});
+ assert.equal(h.s.view,'sharedExpensesView');
+ assert.equal(h.s.validOperationalReturnRoute('sharedExpensesView').parentView,'budgetView');
+ h.pop(null);
+ assert.equal(h.s.view,'budgetView');
+ assert.equal(h.s.validOperationalReturnRoute('sharedExpensesView'),null);
 });
 test('owned undated Builder trips can still be discarded; dates are not invented',()=>{
  const {s,$}=harness();
