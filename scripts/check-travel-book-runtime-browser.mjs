@@ -359,12 +359,25 @@ try{
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent==='✓ Canvis desats.');
   assert.deepEqual(requests.at(-1),original);assert.equal(version,beforeVersion+1);
   console.log('PASS #213 lost server receipt retries the same operation without duplicate version');
-  // The mobile collage's existing scrollable caption genuinely clips this long text.
+  // Use wide glyphs within the caption limit so the mobile collage clips across fonts.
+  const clippedCaption=savePage.locator('[data-tb-photo-edit]').first();
+  const wideCaption='WWWWW '.repeat(20).trim();
+  await clippedCaption.fill(wideCaption);
+  await clippedCaption.press('Tab');
+  await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent==='✓ Canvis desats.');
+  const clipWrites=requests.length;
   await savePage.locator('#travelBookExport').click();
+  const clip=await clippedCaption.evaluate(async el=>{
+   await document.fonts.ready;
+   return {text:el.textContent,height:el.clientHeight,contentHeight:el.scrollHeight,overflow:getComputedStyle(el).overflowY};
+  });
+  assert.equal(clip.text,wideCaption);
+  assert.ok(clip.overflow!=='visible'&&clip.contentHeight>clip.height+2,JSON.stringify(clip));
   await savePage.locator('#travelBookPreparePrint').click();
   await savePage.waitForFunction(()=>document.getElementById('travelBookMessage').textContent.includes('text que no cap'));
   assert.equal(await savePage.locator('#travelBookPrintNow').count(),0);
   assert.equal(await savePage.locator('#travelBookPrintDialog[open] [role="status"]').textContent(),await savePage.locator('#travelBookMessage').textContent());
+  assert.equal(requests.length,clipWrites,'A rejected export must not save changes');
   await savePage.locator('#travelBookPrintClose').click();
   await savePage.locator('[data-tb-photo-edit]').first().fill('Foto');
   await savePage.locator('[data-tb-photo-edit]').first().press('Tab');

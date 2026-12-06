@@ -97,7 +97,26 @@ try{
  await page.waitForFunction(()=>itineraryImportState?.planning&&!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
  assert.match(await page.locator('#itineraryImportFlash').innerText(),/Viabilitat pendent/);assert.match(await page.locator('#itineraryImportFlash').innerText(),/durada/);
  assert.equal(await page.locator('#itineraryImportFlash .flash-recommended').count(),0);
- assert.match(await page.locator('#itineraryImportFlash').innerText(),/Abans · Final/);assert.match(await page.locator('#itineraryImportFlash').innerText(),/Sense dades/);
+ const cathedralComparison=await page.locator('#itineraryImportFlash [data-import-comparison="modified"]').innerText();
+ assert.match(cathedralComparison,/Abans · Inici\s+10:00/);
+ assert.match(cathedralComparison,/Després · Inici\s+09:30/);
+ assert.match(cathedralComparison,/Abans · Dia\s+2026-12-27/);
+ assert.match(cathedralComparison,/Després · Dia\s+2026-12-28/);
+ assert.doesNotMatch(cathedralComparison,/(?:Abans|Després) · Final/);
+ const cathedralUpdate=await page.evaluate(async()=>{
+  const s=itineraryImportState,r=s.reconciliation,old=r.existing[0];
+  const snapshot=s.api.summarizeItineraryReview(s.review,r.existing);
+  const item=snapshot.items.find(item=>item.source_order===0);
+  const request=await r.api.prepareReconciliationRequest({...snapshot,items:[item]},{
+   ...r,decisions:[{source_order:item.source_order,action:'update',target_id:old.id}],retire:[]
+  },{tripId:s.tripId,userId:s.userId,documentId:s.documentId,convertLocalTime:zonedLocalToIso,tripStartDate:trip.start_date,tripEndDate:trip.end_date});
+  return {existingEnd:old.ends_at,fields:request.p_changes[0].fields,expected:request.p_expected_existing.find(row=>row.id===old.id)};
+ });
+ assert.equal(cathedralUpdate.existingEnd,'2026-12-27T09:00Z');
+ assert.equal(new Date(cathedralUpdate.fields.starts_at).toISOString(),'2026-12-28T07:30:00.000Z');
+ // The reconciliation RPC retains the stored end when a proposed end is absent.
+ assert.equal(cathedralUpdate.fields.ends_at,null);
+ assert.equal(cathedralUpdate.expected.updated_at,'2026-11-02T12:00Z');
  assert.equal(await page.evaluate(()=>fixture.writes.length),0);
  console.log('PASS #210 '+engine+': one IB7848 agenda journey, individual tickets/documents/actions, refresh, different flights, actual cathedral PDF without duration has no preferred date.');
  assert.deepEqual(errors,[]);console.log('PASS #208 '+engine+': real PDF flow, shared-flight projection, before/after, keep/update, park priority, confidence, edit/cancel/accept, final cancel/confirm, original tickets unchanged.');

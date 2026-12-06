@@ -85,6 +85,14 @@ test('RIG04 actual PDF classification: unchanged activity skips flash and only m
  assert.equal(flashHtml(snapshot,state,{projection:[]},{deferred:[],history:[],targets:{}},{combined:{items:[]},assessment:{issues:[]},solutions:[]}), '');
  assert.equal(planItineraryReconciliation({snapshot,existing,decisions}).can_commit,false);
  assert.deepEqual({snapshot,existing},before);
+ const partial={...row,values:{title:stored.title,local_date:'2027-04-10',start_local_time:'10:00'}};
+ const enrichedExisting=[{...stored,is_fixed:true,notes:'Anotació particular'}];
+ assert.equal(compareImportActivity(partial.values,enrichedExisting).kind,'unchanged');
+ const preserved=automaticEquivalentDecisions({items:[partial]},enrichedExisting);
+ assert.deepEqual(preserved,decisions);
+ assert.equal(flashQueue({items:[partial]},{existing:enrichedExisting,decisions:preserved},
+  {projection:[]},{deferred:[]}).length,0);
+
  const changed={...row,values:{...row.values,end_local_time:'11:30'}};
  assert.equal(compareImportActivity(changed.values,existing).kind,'modified');
  assert.deepEqual(automaticEquivalentDecisions({items:[changed]},existing),[]);

@@ -7,8 +7,11 @@ import {pathToFileURL} from 'node:url';
 const engine=process.env.PWA_ENGINE||'chromium';
 const pw=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
 const dist=resolve('dist'),legacy=await readFile(new URL('./fixtures/pwa-sw-v20.js',import.meta.url),'utf8');
-// Same SW policy as v52/v53/v54: exercise the immediately previous cache as well.
-const previousWorker=(await readFile(new URL('../sw.js',import.meta.url),'utf8')).replace('6444-v70','6444-v52');
+// The v52–v57 fixtures use the same policy with distinct cache names.
+const currentWorker=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+const workerCache=/^(const CACHE='freya-travel-release-6444-v)\d+(';)/m;
+assert.match(currentWorker,workerCache,'Missing cache declaration for the versioned worker fixtures');
+const previousWorker=version=>currentWorker.replace(workerCache,(_,prefix,suffix)=>prefix+version+suffix);
 let fault='',oldWorker=null;
 const server=createServer(async(req,res)=>{
  if(fault==='offline'){req.socket.destroy();return}
@@ -19,7 +22,7 @@ const server=createServer(async(req,res)=>{
  if(fault==='worker'&&name==='sw.js'){res.writeHead(503).end();return}
  try{
   let body=await readFile(path);
-  if(name==='sw.js'&&oldWorker)body=[52,53,54,55,56,57].includes(oldWorker)?previousWorker.replace('6444-v52','6444-v'+oldWorker):legacy.replaceAll('6444-v20','6444-v'+oldWorker);
+  if(name==='sw.js'&&oldWorker)body=[52,53,54,55,56,57].includes(oldWorker)?previousWorker(oldWorker):legacy.replaceAll('6444-v20','6444-v'+oldWorker);
   if(fault==='syntax'&&(!name||name==='index.html'))body=body.toString().replace("const FREYA_FRONTEND_RELEASE=","const deliberatelyBroken = ; const FREYA_FRONTEND_RELEASE=");
   if(['sdk','init','session'].includes(fault)&&(!name||name==='index.html')){
    const marker="window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');";
@@ -133,6 +136,8 @@ try{
   url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
   oldWorker=version;const ctx=await context({sw:true}),page=await ctx.newPage();page.setDefaultTimeout(25000);
   await page.goto(url);await page.waitForFunction(()=>navigator.serviceWorker.controller);await page.locator('#loginCard').waitFor({state:'visible'});
+  const oldCache='freya-travel-release-6444-v'+version;
+  assert.ok(await page.evaluate(async name=>await caches.has(name),oldCache),'The installed worker must use its fixture cache');
   await page.evaluate(async()=>{const c=await caches.open('freya-travel-v1.5');await c.put('/freya-travel/local-copy',new Response('keep'));});
   assert.equal(await page.evaluate(async()=>await (await (await caches.open('freya-travel-v1.5')).match('/freya-travel/local-copy')).text()),'keep','Legacy fixture must be readable before upgrade');
   assert.equal(await page.locator('#updateToast').isVisible(),false,'First installation is not an app update');
