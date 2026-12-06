@@ -136,8 +136,8 @@ begin
   where item.trip_id = created_trip_id
     and item.template_key is not null;
 
-  if template_count <> 10 then
-    raise exception 'create_trip_v2 inserted % template items, expected 10', template_count;
+  if template_count <> 4 then
+    raise exception 'create_trip_v2 inserted % template items, expected 4', template_count;
   end if;
 
   if exists (
@@ -146,13 +146,7 @@ begin
         ('universal-documents-review-personal', 'documents', 'Revisar documentació personal necessària'),
         ('universal-documents-save-copies', 'documents', 'Guardar còpies dels documents importants'),
         ('universal-luggage-prepare', 'luggage', 'Preparar l''equipatge'),
-        ('universal-luggage-review-restrictions', 'luggage', 'Revisar les restriccions d''equipatge'),
-        ('universal-health-prepare-medication', 'health', 'Preparar medicació personal necessària'),
-        ('universal-money-review-payment-methods', 'money', 'Revisar targetes i mitjans de pagament'),
-        ('universal-technology-prepare-devices', 'technology', 'Preparar mòbil, carregadors i adaptadors necessaris'),
-        ('universal-transport-review-bookings', 'transport', 'Revisar les reserves de transport'),
-        ('universal-reservations-review-trip', 'reservations', 'Revisar les reserves del viatge'),
-        ('universal-home-prepare-before-leaving', 'home', 'Deixar la casa preparada abans de marxar')
+        ('universal-technology-prepare-devices', 'technology', 'Preparar mòbil i carregadors')
     ), mismatches as (
       (
         select expected.template_key, expected.category, expected.text
@@ -288,8 +282,8 @@ begin
   where item.trip_id = '31000000-0000-4000-8000-000000000101'
     and item.template_key is not null;
 
-  if template_count <> 10 then
-    raise exception 'repeated initialization left % template items, expected 10', template_count;
+  if template_count <> 4 then
+    raise exception 'repeated initialization left % template items, expected 4', template_count;
   end if;
 
   select count(*) into visible_template_count
@@ -298,8 +292,8 @@ begin
     and item.template_key is not null
     and not item.dismissed;
 
-  if visible_template_count <> 9 then
-    raise exception 'dismissed template reappeared; visible count was %, expected 9', visible_template_count;
+  if visible_template_count <> 3 then
+    raise exception 'dismissed template reappeared; visible count was %, expected 3', visible_template_count;
   end if;
 
   if not exists (
@@ -356,8 +350,8 @@ do $$
 begin
   if public.initialize_generic_trip_checklist(
     '31000000-0000-4000-8000-000000000102'
-  ) <> 0 then
-    raise exception 'London initializer did not return zero';
+  ) <> 4 then
+    raise exception 'London initializer did not insert the same four basic templates';
   end if;
 end;
 $$;
@@ -390,13 +384,13 @@ reset role;
 
 do $$
 begin
-  if exists (
-    select 1
-    from public.checklist_items as item
-    where item.trip_id = '31000000-0000-4000-8000-000000000102'
-      and item.template_key is not null
-  ) then
-    raise exception 'universal defaults were inserted into London';
+  if (select count(*) from public.checklist_items item
+      where item.trip_id = '31000000-0000-4000-8000-000000000102'
+        and item.template_key in (
+          'universal-documents-review-personal', 'universal-documents-save-copies',
+          'universal-luggage-prepare', 'universal-technology-prepare-devices'
+        )) <> 4 then
+    raise exception 'London baseline differs from the universal baseline';
   end if;
 
   raise notice 'generic trip universal checklist rollback test passed';

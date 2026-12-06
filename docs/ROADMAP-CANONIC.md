@@ -390,9 +390,17 @@ La consulta de les peces principals, la reobertura en mode avió, el gestor de d
 
 ### B4. Checklist de tornada
 
-**Prioritat P1 · Desenvolupament pendent.** Mostrar un checklist contextual quan s’apropa el retorn del viatge. Reutilitzar el motor de checklist i les dades del viatge existents per suggerir les tasques pertinents, amb opcions per afegir, editar o retirar tasques.
+**Prioritat P1 · Implementació en branca per a la PWA v110.** Una sola pantalla amb Anada i Tornada, totes dues accessibles des de l’inici i amb progrés propi. La Tornada pren protagonisme al tauler durant les 48 hores prèvies a una sortida de retorn reservada o confirmada que es pugui identificar. Amb només la data, el tauler usa els dos dies naturals anteriors i el dia de fi segons el fus del viatge.
 
-**Criteri de tancament.** El checklist apareix quan toca segons les dades del viatge, és personalitzable i conserva l’estat de les tasques dins del motor existent. El moment exacte d’aparició queda per definir en l’encàrrec funcional.
+Anada arrenca amb quatre preparatius universals de documentació, còpies, equipatge i dispositius. Els membres hi afegeixen les seves tasques amb els permisos compartits existents. La v110 deixa de generar tasques personals de Londres i manté les que ja hi eren. Els suggeriments d’Anada aprofiten la destinació verificada, les dates i les reserves per proposar comprovacions d’entrada i salut, adaptadors, moneda, connectivitat i equipatge. Les propostes de Tornada reutilitzen vols, transports, allotjaments, cotxes i altres serveis registrats.
+
+Les decisions es comparteixen a `checklist_items`, amb les files històriques a Anada, descart persistent de plantilles, Realtime i consulta de les còpies preparades offline. Les comprovacions d’ESTA, ETA, ETIAS i visats indiquen quan cal consultar la font oficial. Aquesta fase manté les notificacions existents.
+
+**Criteri de tancament.** Validar amb les dues fases a iPhone el progrés, l’edició, el descart, el canvi a Tornada i la consulta offline. La publicació necessita aplicar primer la migració de fases i després publicar la PWA amb autorització. La prova física de caducitat real i reconnexió de B3 continua pendent.
+
+#### Futur · Verificació personalitzada dels requisits
+
+Per determinar si un tràmit concret és aplicable caldrien dades suficients i consentides sobre passaport, residència, trànsits, dates i tipus d’estada, a més d’una font oficial amb vigència acreditada per a cada regla. Freya Insights ja permet consultar fonts per destinació i dates. Una integració que determini l’elegibilitat individual és una línia separada de B4 i queda fora del camí crític.
 
 ---
 
@@ -592,7 +600,7 @@ No forma part del camí crític fins a publicació:
 | **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | Consulta, documents i sortida voluntària acreditats. Falta el gate de caducitat real | Sessió prèviament verificada, dades preparades al dispositiu i expiració observada sense xarxa | La PWA reobre amb consulta local autoritzada mentre ha caducat el token. En reconnectar revalida el compte i els permisos, i les escriptures requereixen sessió vàlida |
 | **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
 | **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Ajustos puntuals i onboarding pendents | Friccions observades i abast inicial acordat | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
-| **P1 · Qualitat comercial** | B4 · Checklist de tornada | Desenvolupament pendent | Motor de checklist i dades de retorn existents. Moment d’aparició per definir | Les tasques apareixen prop del retorn, es poden personalitzar i es desen a la checklist existent |
+| **P1 · Qualitat comercial** | B4 · Checklist d’anada i tornada | Implementada en branca v110. Pendent CI de PR, publicació i prova a l’iPhone | Migració de fases abans del frontend i actualització de la PWA | Dues llistes amb progrés propi, suggeriments contextuals sense duplicats ni reaparicions, permisos i consulta offline |
 | **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | Base TB-06 implementada; captura v109 amb 0/0 i estat «Complet», causa pendent | Verificar integració de reserves i despeses existents; preservar monedes i permisos | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
 | **P1 · Qualitat comercial** | UX-02 · «Tinc una idea» i «Ja sé on vull anar» | Desenvolupament pendent | Builder, Trip Brief, desament, generació i verificació d’ubicacions existents | Entrada simple en llenguatge natural, dades recuperables, estat de desament fiable i una acció principal clara per generar propostes |
 | **P1 · Qualitat comercial** | Targetes d’itinerari · simplificació visual | Millora pendent | Reutilitzar les dades, els estats i les accions disponibles a les targetes | Les targetes a l’iPhone mostren primer l’hora, el títol i l’estat rellevant, amb accions comprensibles i menys elements redundants |

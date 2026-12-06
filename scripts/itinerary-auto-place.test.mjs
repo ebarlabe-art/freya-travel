@@ -347,7 +347,7 @@ test('Bolonya: existing manual plans resolve, persist and are not written twice;
 });
 
 test('trip entry loads the country required by both automatic and manual resolution',()=>{
- const entry=html.slice(html.indexOf('async function selectTrip('),html.indexOf('async function initializeGenericChecklistDefaults('));
+ const entry=html.slice(html.indexOf('async function selectTrip('),html.indexOf('async function initializeChecklistDefaults('));
  const selected=entry.match(/from\('trip_stops'\)\.select\('([^']+)'\)/)?.[1].split(',');
  assert.ok(selected?.includes('country_code'),'PostgREST only returns explicitly selected columns');
 });

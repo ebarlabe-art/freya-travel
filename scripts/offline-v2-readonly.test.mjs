@@ -14,11 +14,12 @@ test('Offline V2 retains V1 user-scoped snapshots and parity',()=>{
 });
 
 test('Checklist online reads prime the offline cache, and offline reads never invoke Supabase',()=>{
-  assert.match(html,/if\(!isLondonTrip\(\)\&\&connectionUnavailable\(\)\)\{/);
-  assert.match(html,/Array\.isArray\(cached\?\.checklistItems\)/);
-  assert.match(html,/mergeOfflineTripSnapshot\(\{checklistItems:items\}\)/);
-  assert.match(html,/el\.disabled=connectionUnavailable\(\)\|\|usingOfflineCache/);
-  assert.match(html,/No s’ha desat; podràs afegir la tasca/);
+  const load=html.slice(html.indexOf('async function loadItems(){'),html.indexOf('function updateChecklistLabels('));
+  assert.match(load,/usingOfflineCache=connectionUnavailable\(\);\s*if\(!usingOfflineCache\)\{\s*try\{.*db\.from\('checklist_items'\)/);
+  assert.match(load,/Array\.isArray\(cached\?\.checklistItems\)/);
+  assert.match(load,/mergeOfflineTripSnapshot\(\{checklistItems\},tripId,userId\)/);
+  assert.match(html,/checklistReadOnly\(\)\{return connectionUnavailable\(\)\|\|checklistViewState\.usingCache/);
+  assert.match(html,/async function writeChecklist\(change\)\{[\s\S]{1,160}if\(!trip\|\|!session\|\|checklistReadOnly\(\)\|\|state\.busy\)return false/);
 });
 
 test('Parking summary and full details use cached data and block offline saves',()=>{
@@ -408,7 +409,7 @@ test('An SDK/bootstrap failure cannot keep an infinite splash on the iPhone',()=
   assert.ok(fallbackIndex>0&&fallbackIndex<sdkIndex);
   assert.match(html.slice(fallbackIndex,sdkIndex),/setTimeout\(/);
   assert.match(html.slice(fallbackIndex,sdkIndex),/No cal esborrar l’app ni les còpies offline/);
-  assert.match(worker,/const CACHE='freya-travel-release-6444-v109'/);
+  assert.match(worker,/const CACHE='freya-travel-release-6444-v110'/);
 });
 
 test('Parking offline leaves read-only Veure reserva enabled while disabling edits',()=>{
@@ -431,7 +432,7 @@ test('Parking offline leaves read-only Veure reserva enabled while disabling edi
   assert.ok(edits.every(e=>!e.disabled));
   assert.equal(selectors.length,2);
   assert.match(html,/button\.classList\.remove\('hidden'\);button\.disabled=false;\s*button\.onclick=\(\)=>openDocument\(doc\.id,documentRows,'parkingMsg'\)/);
-  assert.match(worker,/const CACHE='freya-travel-release-6444-v109'/);
+  assert.match(worker,/const CACHE='freya-travel-release-6444-v110'/);
 });
 
 test('Automatic encrypted document rules include useful screenshots and exclude travel photos',()=>{

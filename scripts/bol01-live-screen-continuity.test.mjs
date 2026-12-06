@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 // second implementation of the navigation rules.
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const start=html.indexOf('async function renderSession(next){');
-const end=html.indexOf('const LONDON_CHECKLIST_CATEGORIES=',start);
+const end=html.indexOf('// CHECKLIST_CONTEXT_START',start);
 assert.ok(start>0&&end>start,'renderSession boundary exists');
 const code=html.slice(start,end);
 
