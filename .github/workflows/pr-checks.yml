@@ -89,13 +89,16 @@ jobs:
   browser-tests:
     name: browser-${{ matrix.engine }}
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+      options: --ipc=host
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
     env:
-      PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: 30000
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -111,17 +114,31 @@ jobs:
       - name: Configure isolated browser paths
         run: |
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" >> "$GITHUB_ENV"
-          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/playwright-browsers" >> "$GITHUB_ENV"
           echo "CI_BROWSER_LOG_DIR=$RUNNER_TEMP/browser-install-logs" >> "$GITHUB_ENV"
       - name: Install pinned browser tooling
         timeout-minutes: 4
         run: bash scripts/ci-browser-install.sh tooling "${{ matrix.engine }}"
-      - name: Install browser system dependencies
-        timeout-minutes: 7
-        run: bash scripts/ci-browser-install.sh dependencies "${{ matrix.engine }}"
-      - name: Download and verify browser
-        timeout-minutes: 5
-        run: bash scripts/ci-browser-install.sh browser "${{ matrix.engine }}"
+      - name: Verify the browser bundled in the Playwright image
+        timeout-minutes: 2
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$CI_BROWSER_LOG_DIR"
+          node --input-type=module <<'JS' 2>&1 | tee "$CI_BROWSER_LOG_DIR/$BROWSER_ENGINE-image.log"
+          import {pathToFileURL} from 'node:url';
+          const playwright = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE));
+          const browser = await playwright[process.env.BROWSER_ENGINE].launch({headless:true});
+          try {
+            const page = await browser.newPage();
+            await page.setContent('<title>Freya CI</title>');
+            if (await page.title() !== 'Freya CI') throw new Error('Browser smoke test failed');
+            console.log('Verified bundled browser: ' + process.env.BROWSER_ENGINE);
+          } finally {
+            await browser.close();
+          }
+          JS
       - name: "Travel Book direct PDF against PR #295 in WebKit"
         if: matrix.engine == 'webkit'
         timeout-minutes: 5
@@ -130,7 +147,9 @@ jobs:
           VITE_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_validation_fixture
         run: |
-          sudo apt-get install -y --no-install-recommends poppler-utils
+          # The PDF comparison uses Poppler command-line tools independently of Playwright.
+          apt-get update
+          apt-get install -y --no-install-recommends poppler-utils
           baseline=f209e42707b30c21e9b11e411682c08fcf81ac9b
           git fetch --no-tags --depth=1 origin "$baseline"
           baseline_dir="$RUNNER_TEMP/travel-book-pdf-base"
