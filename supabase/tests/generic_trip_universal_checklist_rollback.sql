@@ -134,6 +134,7 @@ begin
   select count(*) into template_count
   from public.checklist_items as item
   where item.trip_id = created_trip_id
+    and item.phase = 'outbound'
     and item.template_key is not null;
 
   if template_count <> 4 then
@@ -155,6 +156,7 @@ begin
         select item.template_key, item.category, item.text
         from public.checklist_items as item
         where item.trip_id = created_trip_id
+          and item.phase = 'outbound'
           and item.template_key is not null
           and not item.dismissed
       )
@@ -163,6 +165,7 @@ begin
         select item.template_key, item.category, item.text
         from public.checklist_items as item
         where item.trip_id = created_trip_id
+          and item.phase = 'outbound'
           and item.template_key is not null
           and not item.dismissed
         except
@@ -195,6 +198,7 @@ begin
     from public.checklist_items as item
     where item.trip_id = created_trip_id
       and item.category = 'other'
+      and item.phase = 'outbound'
       and item.template_key is not null
   ) then
     raise exception 'universal template unexpectedly inserted an Other item';
@@ -280,6 +284,7 @@ begin
   select count(*) into template_count
   from public.checklist_items as item
   where item.trip_id = '31000000-0000-4000-8000-000000000101'
+    and item.phase = 'outbound'
     and item.template_key is not null;
 
   if template_count <> 4 then
@@ -289,6 +294,7 @@ begin
   select count(*) into visible_template_count
   from public.checklist_items as item
   where item.trip_id = '31000000-0000-4000-8000-000000000101'
+    and item.phase = 'outbound'
     and item.template_key is not null
     and not item.dismissed;
 
@@ -350,8 +356,8 @@ do $$
 begin
   if public.initialize_generic_trip_checklist(
     '31000000-0000-4000-8000-000000000102'
-  ) <> 4 then
-    raise exception 'London initializer did not insert the same four basic templates';
+  ) <> 6 then
+    raise exception 'London initializer did not insert the same six basic templates';
   end if;
 end;
 $$;

@@ -46,10 +46,21 @@ try{
         ['luggage-prepare',"Preparar l'equipatge",'luggage'],
         ['technology-prepare-devices','Preparar mòbil i carregadors','technology']
       ].map(([key,text,category])=>({id:key,trip_id:fixtureTrip.id,text,category,phase:'outbound',template_key:'universal-'+key,done:false})),
-      {id:'hidden-template',trip_id:fixtureTrip.id,text:'Descartada',phase:'return',template_key:'return-documents',dismissed:true},
+      {id:'hidden-template',trip_id:fixtureOther.id,text:'Descartada',phase:'return',template_key:'return-documents',dismissed:true},
       {id:'other',trip_id:fixtureOther.id,text:'Tasca de l’altre viatge',category:'documents',done:true}
     ]};
-    db.rpc=async name=>({data:name==='get_my_trips'?[fixtureTrip,fixtureOther]:[],error:null});
+    const insertReturn=(tripId,template_key,text,category)=>{
+      if(!fixture.items.some(item=>item.trip_id===tripId&&item.template_key===template_key))
+        fixture.items.push({id:crypto.randomUUID(),trip_id:tripId,phase:'return',template_key,text,category,done:false,dismissed:false});
+    };
+    db.rpc=async (name,args)=>{
+      if(name==='initialize_generic_trip_checklist'){
+        if(fixture.seedWait)await fixture.seedWait;
+        insertReturn(args.p_trip_id,'return-pack','Recull l’equipatge i les teves pertinences','luggage');
+        insertReturn(args.p_trip_id,'return-documents','Recull la documentació i els originals que hagis portat','documents');
+      }
+      return {data:name==='get_my_trips'?[fixtureTrip,fixtureOther]:[],error:null};
+    };
     db.from=table=>{
       let action='select',payload,options,one=false;
       const filters=new Map();
@@ -64,7 +75,11 @@ try{
           }
           if(action==='select')return resolve({data:fixture.items.filter(matches),error:null});
           fixture.writes.push({action,payload});
-          if(action==='update')fixture.items.filter(matches).forEach(item=>Object.assign(item,payload));
+          if(action==='update')fixture.items.filter(matches).forEach(item=>{
+            Object.assign(item,payload);
+            if(item.phase==='outbound'&&item.done&&item.return_task_text&&!item.dismissed)
+              insertReturn(item.trip_id,'return-item:'+item.id,item.return_task_text,item.category);
+          });
           if(action==='delete'){
             const removed=fixture.items.find(matches);
             fixture.items=fixture.items.filter(item=>!matches(item));
@@ -119,6 +134,8 @@ try{
   assert.equal(await page.locator('[data-keep-suggestion="outbound-entry-gb"]').count(),0);
   await page.locator('#checklistReturnTab').click();
   assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#checklistReturnCount').innerText(),'0/2');
+  await page.locator('#items').getByText('Recull la documentació i els originals que hagis portat').waitFor();
   await page.locator('#checklistView [data-back]').click();
   await page.clock.setFixedTime(new Date('2027-03-29T12:00:00Z'));
   await page.evaluate(()=>updateTripHomeClock());
@@ -126,14 +143,15 @@ try{
   assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
   assert.equal(await page.locator('#checklistOutboundCount').innerText(),'1/5');
   assert.equal(await page.locator('[data-keep-suggestion="return-documents"]').count(),0);
-  await page.locator('[data-keep-suggestion="return-pack"]').click();
-  await page.locator('#items').getByText('Prepara l’equipatge de tornada').waitFor();
+  assert.equal(await page.locator('[data-keep-suggestion="return-pack"]').count(),0);
+  await page.locator('#items').getByText('Recull l’equipatge i les teves pertinences').waitFor();
   await page.locator('#checklistAdd').click();
+  assert.equal(await page.locator('#checklistCarryOption').isVisible(),false);
   await page.locator('#newItem').fill('Revisar els carregadors');
   await page.locator('#checklistSave').click();
   const task=page.locator('.checklist-row').filter({hasText:'Revisar els carregadors'});
   await task.getByRole('checkbox').check();
-  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='1/2');
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='1/3');
   if(captures)await page.screenshot({path:resolve(captures,'b4-tornada.png'),fullPage:true});
   await task.locator('[data-edit-checklist]').click();
   await page.locator('#newItem').fill('Recollir els carregadors');
@@ -142,14 +160,14 @@ try{
   await edited.getByText('Recollir els carregadors').waitFor();
   assert.equal(await edited.getByRole('checkbox').isChecked(),true);
   await edited.getByRole('checkbox').uncheck();
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/3');
+  await page.locator('.checklist-row').filter({hasText:'Recull l’equipatge i les teves pertinences'}).locator('[data-remove-checklist]').click();
   await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/2');
-  await page.locator('.checklist-row').filter({hasText:'Prepara l’equipatge de tornada'}).locator('[data-remove-checklist]').click();
-  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/1');
   assert.equal(await page.locator('[data-keep-suggestion="return-pack"]').count(),0);
   const cachedDiscard=await page.evaluate(()=>readOfflineTripSnapshot().checklistItems.find(item=>item.template_key==='return-pack'));
   assert.deepEqual(cachedDiscard,{template_key:'return-pack',dismissed:true});
   await edited.locator('[data-remove-checklist]').click();
-  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/0');
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/1');
   await page.locator('#checklistReturnTab').focus();
   await page.keyboard.press('ArrowLeft');
   assert.equal(await page.locator('#checklistOutboundTab').getAttribute('aria-selected'),'true');
@@ -160,8 +178,30 @@ try{
     fixture.refreshChecklist();
   });
   await page.waitForFunction(()=>document.querySelector('#checklistOutboundCount').textContent==='0/5');
-  await page.evaluate(id=>selectTrip(id,{open:true}),other.id);
+  await page.locator('#checklistAdd').click();
+  await page.locator('#newItem').fill('Prepara la càmera');
+  await page.locator('#newItemCarry').check();
+  await page.locator('#newItemReturnTask').fill('Recull la càmera');
+  await page.locator('#checklistSave').click();
+  const personal=page.locator('#items .checklist-row').filter({hasText:'Prepara la càmera'});
+  await personal.waitFor();
+  assert.equal(await page.locator('#checklistReturnCount').innerText(),'0/1');
+  await personal.getByRole('checkbox').check();
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/2');
+  await page.locator('#checklistReturnTab').click();
+  const camera=page.locator('#items .checklist-row').filter({hasText:'Recull la càmera'});
+  await camera.waitFor();
+  assert.equal(await camera.getByRole('checkbox').isChecked(),false);
+  await page.evaluate(id=>{
+    fixture.seedWait=new Promise(resolve=>{fixture.releaseSeed=resolve});
+    void selectTrip(id,{open:true});
+  },other.id);
   await page.locator('#genericDashboardView [data-open="checklistView"]').click();
+  await page.locator('#checklistReturnTab').click();
+  assert.equal(await page.locator('#checklistReturnCount').innerText(),'');
+  assert.equal(await page.locator('#checklistAdd').isDisabled(),true);
+  await page.evaluate(()=>fixture.releaseSeed());
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/1');
   await page.locator('#checklistOutboundTab').click();
   await page.locator('#items').getByText('Tasca de l’altre viatge').waitFor();
   assert.equal(await page.locator('#items').getByText('Tasca antiga feta').count(),0);
@@ -176,6 +216,8 @@ try{
   assert.equal(await page.locator('#checklistAdd').isDisabled(),true);
   await page.locator('#checklistReturnTab').click();
   assert.equal(await page.locator('[data-keep-suggestion]').count(),0,'Discarded suggestions stay hidden on offline reentry');
+  assert.equal(await page.locator('#items').getByText('Recull l’equipatge i les teves pertinences').count(),0);
+  assert.equal(await camera.getByRole('checkbox').isDisabled(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);
   assert.deepEqual(externalWrites,[]);
