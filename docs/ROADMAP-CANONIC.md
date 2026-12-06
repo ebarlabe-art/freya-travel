@@ -126,7 +126,7 @@ Principis que continuen sent obligatoris:
 | TB-04.4.2 · Resolució de llocs | ✅ | Llocs i zona horària factuals |
 | TB-05 · Confirmació | ✅ | Confirmació manual i evidències |
 | TB-06 · Costos i pressupost | ✅ | Cost per peça + pressupost viu |
-| TB-06.1 · Pressupost intel·ligent i simplificació visual | ⬜ | Millora P1 pendent sobre la base TB-06 existent |
+| TB-06.1 · Pressupost intel·ligent i simplificació visual | 🟡 | Implementat en branca. Revisió, publicació i validació física pendents |
 | TB-07 · Cerca | ✅ | Contracte i infraestructura de cerca |
 | TB-08 · Build operatiu | ✅ | Vols, allotjament, jerarquia de peces i integració amb pressupost |
 | TB-08.5 · Cerca d'allotjament | 🟡 | UX/contracte fets; proveïdors d'hotel encara sense cerca live |
@@ -268,9 +268,9 @@ Capa d'ajuda contextual abans i durant el viatge, **no** un calaix genèric de �
 ---
 
 ### TB-06.1. Pressupost intel·ligent i simplificació visual (ABANS i DURANT)
-**Prioritat: P1 · PENDENT · 05/12/2026**
+**Prioritat P1 · Implementat en branca (06/12/2026).** Pendent de revisió, autorització de publicació i validació física.
 
-**Evidència física:** a la v109, les captures de Riga + Tallin mostren «Components amb preu 0 / 0», «Components sense preu 0», «Costos obligatoris desconeguts 0», estat «Complet» i cap component amb preu. La causa i la presència d'imports a les reserves originals no estan verificades. Comprovar de manera acotada la connexió amb les peces operatives abans de modificar el motor TB-06. Si es confirma una regressió funcional que afecta la fiabilitat del pressupost, valorar-la separadament segons la regla de prioritat P0.
+**Diagnòstic.** Les captures de la Product Owner mostren que Riga + Tallinn figurava amb 0/0 components, cap import i estat «Complet» a v109. `get_trip_budget_v1` només partia dels vincles TB-06, de manera que les reserves operatives sense vincle quedaven fora. La vista interpretava l’absència de components desconeguts com a pressupost complet, fins i tot amb zero components. El mecanisme es reprodueix amb reserves sintètiques sense vincles. Els imports del viatge real queden per contrastar en la validació autoritzada.
 
 - Reutilitzar els imports dels vols, allotjaments, transports, activitats i altres peces existents. Substituir l'estimació pel preu confirmat de la mateixa peça, sense comptar-los dues vegades.
 - Distingir el total previst, els imports confirmats i els efectivament pagats quan hi hagi evidència; indicar imports pendents o desconeguts. No mostrar «Complet» en un pressupost sense dades.
@@ -278,6 +278,8 @@ Capa d'ajuda contextual abans i durant el viatge, **no** un calaix genèric de �
 - Permetre afegir despeses manuals durant el viatge reutilitzant el mòdul de Despeses compartides (EXP-01) i els seus permisos. No duplicar imports, registres ni liquidacions; conservar la distinció entre cost previst, despesa i repartiment.
 - Preservar imports i monedes originals; no sumar divises diferents sense canvi verificat, font i data.
 - Simplificar la pantalla a una capçalera compacta amb totals, desglossament i accions clares; prioritzar iPhone/PWA i els cinc idiomes. Amagar diagnòstics tècnics darrere dels detalls pertinents.
+
+**Contracte de la correcció.** La lectura nova parteix de les reserves operatives i recupera el cost de TB-06 pel tipus i identificador de l’origen. L’import estructurat d’activitat o transport serveix de previsió si falta el cost de TB-06. Els pagaments verificables al llibre de despeses EXP-01 es poden vincular explícitament a la reserva i es mostren sense tornar a sumar el seu import. La pantalla separa les divises originals i deixa el marge sense calcular si caldria convertir-les.
 
 **Límits:** no refer TB-06 ni EXP-01 si els contractes existents són suficients. Cap canvi de dades reals, permisos o infraestructura sense autorització. Proves focals de viatge buit, reserves amb imports, substitució previst/confirmat, pagaments i despeses sense duplicació, imports desconeguts, divises i vista mòbil.
 
@@ -390,7 +392,7 @@ La consulta de les peces principals, la reobertura en mode avió, el gestor de d
 
 ### B4. Checklist de tornada
 
-**Prioritat P1 · PWA v110 publicada i 5/6 comprovacions físiques superades.** Una sola pantalla amb Anada i Tornada, totes dues accessibles des de l’inici i amb progrés propi. La Tornada pren protagonisme al tauler durant les 48 hores prèvies a una sortida de retorn reservada o confirmada que es pugui identificar. Amb només la data, el tauler usa els dos dies naturals anteriors i el dia de fi segons el fus del viatge. La comprovació pendent va detectar Tornada buida perquè les tasques bàsiques es mostraven com a suggeriments. [Inventari B4](PROJECT-INVENTORY.md#prioritat-i-represa)
+**Prioritat P1 · CLOSED. PWA v111 publicada i validada físicament per la Product Owner (06/12/2026).** Una sola pantalla amb Anada i Tornada, totes dues accessibles des de l’inici i amb progrés propi. La Tornada pren protagonisme al tauler durant les 48 hores prèvies a una sortida de retorn reservada o confirmada que es pugui identificar. Amb només la data, el tauler usa els dos dies naturals anteriors i el dia de fi segons el fus del viatge. La sisena comprovació de v110 havia detectat Tornada buida perquè les tasques bàsiques es mostraven com a suggeriments. [Inventari B4](PROJECT-INVENTORY.md#prioritat-i-represa)
 
 Anada arrenca amb quatre preparatius universals de documentació, còpies, equipatge i dispositius. Els membres hi afegeixen les seves tasques amb els permisos compartits existents. La v110 deixa de generar tasques personals de Londres i manté les que ja hi eren. Els suggeriments d’Anada aprofiten la destinació verificada, les dates i les reserves per proposar comprovacions d’entrada i salut, adaptadors, moneda, connectivitat i equipatge. Les propostes de Tornada reutilitzen vols, transports, allotjaments, cotxes i altres serveis registrats.
 
@@ -398,7 +400,7 @@ Les decisions es comparteixen a `checklist_items`, amb les files històriques a 
 
 **Seguiment v111.** Tornada rep una base d’equipatge i documentació. Les tasques acabades d’Anada amb una acció de retorn identificada creen una tasca pendent. Els membres poden indicar aquesta acció a les tasques personals. Les plantilles reutilitzen les claus existents i els canvis o descarts de Tornada prevalen.
 
-**Criteri de tancament.** Confirmar a l’iPhone una Tornada operativa des de l’obertura, amb les accions procedents d’Anada com a pendents i els descarts respectats. Es reutilitza l’evidència de les cinc comprovacions acreditades. La migració de seguiment i la PWA v111 queden pendents d’autorització. La prova física de caducitat real i reconnexió de B3 continua pendent.
+**Tancament.** La Product Owner confirma la validació física de v111 a l’iPhone. Aquesta confirmació completa l’evidència de les cinc comprovacions prèvies de v110. La prova física de caducitat real i reconnexió de B3 continua pendent. [PR #306](https://github.com/ebarlabe-art/freya-travel/pull/306) · [Pages v111](https://github.com/ebarlabe-art/freya-travel/actions/runs/47677359496)
 
 #### Futur · Verificació personalitzada dels requisits
 
@@ -602,8 +604,8 @@ No forma part del camí crític fins a publicació:
 | **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | Consulta, documents i sortida voluntària acreditats. Falta el gate de caducitat real | Sessió prèviament verificada, dades preparades al dispositiu i expiració observada sense xarxa | La PWA reobre amb consulta local autoritzada mentre ha caducat el token. En reconnectar revalida el compte i els permisos, i les escriptures requereixen sessió vàlida |
 | **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
 | **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Ajustos puntuals i onboarding pendents | Friccions observades i abast inicial acordat | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
-| **P1 · Qualitat comercial** | B4 · Checklist d’anada i tornada | v110 publicada amb 5/6 comprovacions físiques. Correcció de Tornada preparada en branca v111 | Migració de seguiment, actualització de la PWA i confirmació física | Tornada té tasques bàsiques des del primer moment i incorpora les accions pendents d’Anada sense duplicar ni reactivar descarts |
-| **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | Base TB-06 implementada; captura v109 amb 0/0 i estat «Complet», causa pendent | Verificar integració de reserves i despeses existents; preservar monedes i permisos | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
+| **P1 · Qualitat comercial** | B4 · Checklist d’anada i tornada | CLOSED. v111 publicada i validada físicament per la Product Owner | Migració de seguiment inclosa a #306. PWA v111 publicada | Tornada té tasques bàsiques des del primer moment i incorpora les accions pendents d’Anada sense duplicar ni reactivar descarts |
+| **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | Implementat en branca. Causa reproduïda amb reserves sense vincle | Revisió, migració abans del frontend i prova física autoritzada | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
 | **P1 · Qualitat comercial** | UX-02 · «Tinc una idea» i «Ja sé on vull anar» | Desenvolupament pendent | Builder, Trip Brief, desament, generació i verificació d’ubicacions existents | Entrada simple en llenguatge natural, dades recuperables, estat de desament fiable i una acció principal clara per generar propostes |
 | **P1 · Qualitat comercial** | Targetes d’itinerari · simplificació visual | Millora pendent | Reutilitzar les dades, els estats i les accions disponibles a les targetes | Les targetes a l’iPhone mostren primer l’hora, el títol i l’estat rellevant, amb accions comprensibles i menys elements redundants |
 | **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |
