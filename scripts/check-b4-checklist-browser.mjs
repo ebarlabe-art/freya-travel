@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {resolve,extname,sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const engine=process.env.CHECKLIST_ENGINE||'chromium';
+const engines=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
+const browser=await engines[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+const root=resolve('dist');
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+const server=createServer(async(req,res)=>{
+  const route=new URL(req.url,'http://localhost').pathname.replace(/^\/freya-travel\//,'');
+  const path=resolve(root,route||'index.html');
+  if(!path.startsWith(root+sep)){res.writeHead(404).end();return}
+  try{const body=await readFile(path);res.setHeader('content-type',mime[extname(path)]||'application/octet-stream');res.end(body)}
+  catch{res.writeHead(404).end()}
+});
+await new Promise(ready=>server.listen(0,'127.0.0.1',ready));
+const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
+const trip={id:'fixture-trip',owner_id:'member',name:'Viatge de prova B4',start_date:'2027-03-26',end_date:'2027-03-30',time_zone:'Europe/Riga',is_owner:true};
+const other={...trip,id:'other-trip',name:'Altre viatge de prova'};
+try{
+  const ctx=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,locale:'ca',serviceWorkers:'allow'});
+  const externalWrites=[];
+  await ctx.route('**/*',route=>{
+    if(route.request().url().startsWith(url))return route.continue();
+    if(['PATCH','DELETE','PUT'].includes(route.request().method()))externalWrites.push(route.request().url());
+    return route.abort();
+  });
+  await ctx.routeWebSocket('**/*',socket=>socket.close());
+  await ctx.addInitScript(()=>Object.defineProperty(navigator,'onLine',{get:()=>sessionStorage.getItem('b4Offline')!=='1'}));
+  const page=await ctx.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.setDefaultTimeout(10000);
+  await page.clock.setFixedTime(new Date('2027-03-26T12:00:00Z'));
+  await page.goto(url);
+  await page.locator('#loginCard').waitFor();
+  await page.evaluate(async({fixtureTrip,fixtureOther})=>{
+    window.fixture={writes:[],items:[
+      {id:'legacy',trip_id:fixtureTrip.id,text:'Tasca antiga feta',category:'documents',done:true},
+      {id:'hidden-template',trip_id:fixtureTrip.id,text:'Descartada',phase:'return',template_key:'return-documents',dismissed:true},
+      {id:'other',trip_id:fixtureOther.id,text:'Tasca de l’altre viatge',category:'documents',done:true}
+    ]};
+    db.rpc=async name=>({data:name==='get_my_trips'?[fixtureTrip,fixtureOther]:[],error:null});
+    db.from=table=>{
+      let action='select',payload,options,one=false;
+      const filters=new Map();
+      const query=new Proxy({}, {get(_,key){
+        if(key==='then')return resolve=>{
+          const matches=item=>[...filters].every(([field,value])=>(field==='dismissed'?!!item[field]:item[field])===value);
+          if(table!=='checklist_items')return resolve({data:one?null:[],error:null});
+          if(action==='select')return resolve({data:fixture.items.filter(matches),error:null});
+          fixture.writes.push({action,payload});
+          if(action==='update')fixture.items.filter(matches).forEach(item=>Object.assign(item,payload));
+          if(action==='delete'){
+            const removed=fixture.items.find(matches);
+            fixture.items=fixture.items.filter(item=>!matches(item));
+            return resolve({data:removed||null,error:null});
+          }
+          if(action==='upsert'){
+            const fields=options.onConflict.split(',');
+            if(!fixture.items.some(item=>fields.every(field=>item[field]===payload[field])))
+              fixture.items.push({id:payload.id||crypto.randomUUID(),done:false,dismissed:false,...payload});
+          }
+          return resolve({data:one?fixture.items.find(matches)||null:[],error:null});
+        };
+        return (...args)=>{
+          if(key==='eq')filters.set(args[0],args[1]);
+          if(key==='maybeSingle')one=true;
+          if(['update','delete','upsert'].includes(key)){action=key;[payload,options]=args}
+          return query;
+        };
+      }});
+      return query;
+    };
+    db.channel=name=>{
+      const channel={on:(event,filter,reload)=>{
+        if(name==='checklist-'+fixtureTrip.id)fixture.refreshChecklist=reload;
+        return channel;
+      },subscribe:()=>channel,unsubscribe:async()=>{}};
+      return channel;
+    };
+    db.removeChannel=async()=>{};
+    await renderSession({access_token:'fixture-token',user:{id:fixtureTrip.owner_id,email:'b4@example.invalid'}});
+    await selectTrip(fixtureTrip.id,{open:true});
+  },{fixtureTrip:trip,fixtureOther:other});
+  const shortcut=page.locator('#genericDashboardView [data-checklist-return]');
+  assert.equal(await shortcut.isVisible(),false);
+  await page.locator('#genericDashboardView [data-open="checklistView"]').click();
+  await page.locator('#checklistReturnTab').click();
+  assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
+  await page.locator('#checklistView [data-back]').click();
+  await page.clock.setFixedTime(new Date('2027-03-29T12:00:00Z'));
+  await page.evaluate(()=>updateTripHomeClock());
+  await shortcut.click();
+  assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#checklistOutboundCount').innerText(),'1/1');
+  assert.equal(await page.locator('[data-keep-suggestion="return-documents"]').count(),0);
+  await page.locator('[data-keep-suggestion="return-pack"]').click();
+  await page.locator('#items').getByText('Prepara l’equipatge de tornada').waitFor();
+  await page.locator('#checklistAdd').click();
+  await page.locator('#newItem').fill('Revisar els carregadors');
+  await page.locator('#checklistSave').click();
+  const task=page.locator('.checklist-row').filter({hasText:'Revisar els carregadors'});
+  await task.getByRole('checkbox').check();
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='1/2');
+  await task.locator('[data-edit-checklist]').click();
+  await page.locator('#newItem').fill('Recollir els carregadors');
+  await page.locator('#checklistSave').click();
+  const edited=page.locator('.checklist-row').filter({hasText:'Recollir els carregadors'});
+  await edited.getByText('Recollir els carregadors').waitFor();
+  assert.equal(await edited.getByRole('checkbox').isChecked(),true);
+  await edited.getByRole('checkbox').uncheck();
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/2');
+  await page.locator('.checklist-row').filter({hasText:'Prepara l’equipatge de tornada'}).locator('[data-remove-checklist]').click();
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/1');
+  assert.equal(await page.locator('[data-keep-suggestion="return-pack"]').count(),0);
+  await edited.locator('[data-remove-checklist]').click();
+  await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/0');
+  await page.locator('#checklistReturnTab').focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('#checklistOutboundTab').getAttribute('aria-selected'),'true');
+  await page.locator('#items').getByText('Tasca antiga feta').waitFor();
+  assert.equal(await page.locator('#items [data-toggle="legacy"]').isChecked(),true);
+  await page.evaluate(()=>{
+    fixture.items.find(item=>item.id==='legacy').done=false;
+    fixture.refreshChecklist();
+  });
+  await page.waitForFunction(()=>document.querySelector('#checklistOutboundCount').textContent==='0/1');
+  await page.evaluate(id=>selectTrip(id,{open:true}),other.id);
+  await page.locator('#genericDashboardView [data-open="checklistView"]').click();
+  await page.locator('#checklistOutboundTab').click();
+  await page.locator('#items').getByText('Tasca de l’altre viatge').waitFor();
+  assert.equal(await page.locator('#items').getByText('Tasca antiga feta').count(),0);
+  await page.evaluate(()=>sessionStorage.setItem('b4Offline','1'));
+  await page.reload();
+  await page.locator('#tripsHomeView').waitFor();
+  await page.getByRole('button',{name:trip.name,exact:false}).first().click();
+  await page.locator('#genericDashboardView [data-open="checklistView"]').click();
+  await page.locator('#checklistOutboundTab').click();
+  await page.locator('#items').getByText('Tasca antiga feta').waitFor();
+  assert.equal(await page.locator('#items [data-toggle="legacy"]').isDisabled(),true);
+  assert.equal(await page.locator('#checklistAdd').isDisabled(),true);
+  await page.locator('#checklistReturnTab').click();
+  assert.equal(await page.locator('[data-keep-suggestion]').count(),0,'Discarded suggestions stay hidden on offline reentry');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(externalWrites,[]);
+  console.log(`B4 ${engine}: phases, progress, CRUD, discard, trip switching and offline recovery passed`);
+}finally{
+  await browser.close();
+  await new Promise(done=>server.close(done));
+}

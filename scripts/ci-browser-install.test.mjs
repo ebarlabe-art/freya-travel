@@ -39,6 +39,7 @@ test('workflow retains every existing browser invocation on an independent requi
  expected.push('TRAVEL_BOOK_ENGINE=${{ matrix.engine }} node scripts/check-travel-book-ux-browser.mjs');
  expected.push('JOURNAL_ENGINE=${{ matrix.engine }} node scripts/check-trip-journal-browser.mjs');
  expected.push('OFFLINE_DOC_ENGINE=${{ matrix.engine }} node scripts/check-offline-documents-browser.mjs');
+ expected.push('CHECKLIST_ENGINE=${{ matrix.engine }} node scripts/check-b4-checklist-browser.mjs');
  expected.push('node scripts/check-trip-currency-browser.mjs');
  expected.push('node scripts/check-trip-dashboard-browser.mjs');
  expected.push('node scripts/check-trip-departure-browser.mjs');

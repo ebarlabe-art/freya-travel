@@ -64,6 +64,10 @@ jobs:
         run: node --test scripts/itinerary-place-points.test.mjs
       - name: Install isolated embedded Postgres test tooling
         run: npm install --prefix "$RUNNER_TEMP/v27-db" --no-package-lock --ignore-scripts @electric-sql/pglite@0.3.14
+      - name: Outbound and return checklist contracts
+        run: |
+          node --test scripts/b4-checklist.test.mjs
+          PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/check-b4-checklist-db.mjs
       - name: V27 geography migration and permissions
         run: PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-itinerary-location-db.mjs
       - name: Travel journal AI provider contracts
@@ -162,6 +166,9 @@ jobs:
       - name: Encrypted offline documents after browser restart
         timeout-minutes: 3
         run: OFFLINE_DOC_ENGINE=${{ matrix.engine }} node scripts/check-offline-documents-browser.mjs
+      - name: Shared checklist on mobile and offline
+        timeout-minutes: 3
+        run: CHECKLIST_ENGINE=${{ matrix.engine }} node scripts/check-b4-checklist-browser.mjs
       - name: Private travel journal capture and offline recovery
         timeout-minutes: 3
         run: JOURNAL_ENGINE=${{ matrix.engine }} node scripts/check-trip-journal-browser.mjs

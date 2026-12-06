@@ -802,6 +802,29 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #sharedExpensesView .card{margin-bottom:14px}
 #sharedExpensesView button{min-height:44px}
 @media(max-width:620px){.shared-expense-inline{grid-template-columns:1fr}.shared-expense-participant{grid-template-columns:minmax(0,1fr) 100px}}
+    .checklist-screen{display:grid;gap:.8rem}
+    .checklist-screen h2,.checklist-screen p{margin:0}
+    .checklist-tabs,.checklist-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:.45rem}
+    .checklist-tabs button{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;background:transparent;color:inherit;border:1px solid currentColor}
+    .checklist-tabs button[aria-selected="true"]{background:var(--purple);color:white;border-color:transparent}
+    .checklist-tabs small{font-variant-numeric:tabular-nums;font-weight:650}
+    .checklist-toolbar{margin:.65rem 0;grid-template-columns:minmax(0,1fr) auto}
+    .checklist-toolbar progress{width:100%;height:.65rem;accent-color:var(--purple)}
+    .checklist-editor{margin:.5rem 0;padding:.6rem;display:grid;gap:.5rem;border:1px solid var(--line);border-radius:12px}
+    .checklist-editor label{display:grid;gap:.25rem;font-size:.88rem}
+    .checklist-editor-actions{display:flex;flex-wrap:wrap;gap:.4rem}
+    .checklist-list,.checklist-list ul{margin:.4rem 0;padding:0;list-style:none}
+    .checklist-list h3{margin:.5rem 0 .1rem;font-size:.82rem}
+    .checklist-row{display:flex;align-items:center;gap:.15rem;min-width:0;border-bottom:1px solid var(--line)}
+    .checklist-row label,.checklist-row > span{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem;min-height:44px;overflow-wrap:anywhere}
+    .checklist-row input[type="checkbox"]{width:1.15rem;height:1.15rem;flex:none;margin:0}
+    .checklist-row.done label span{text-decoration:line-through}
+    .checklist-row button{min-width:44px;min-height:44px;padding:.3rem;flex:none}
+    .checklist-row button.ghost{width:44px}
+    .checklist-suggestions{margin-top:.7rem}
+    .checklist-suggestions summary{display:list-item;padding:.6rem 0;cursor:pointer}
+    .checklist-return-shortcut{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.5rem 0;min-height:44px;text-align:start}
+    .checklist-screen [hidden],.checklist-return-shortcut[hidden]{display:none}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -939,6 +962,9 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <button class="menu-card" type="button" data-open="memoryMapView"><span class="icon" aria-hidden="true">🗺️</span><strong data-trip-text="maps">Mapes del record</strong><small data-trip-text="mapsCopy">Mapa del viatge i per dies</small></button>
         </div>
       </section>
+      <button type="button" class="checklist-return-shortcut secondary" data-checklist-return hidden>
+        <span data-trip-text="checklistReturnShortcut">Prepara la tornada</span><span aria-hidden="true">→</span>
+      </button>
       <section id="tripHome" class="trip-home" aria-label="El viatge ara">
         <div id="tripHomeContent"></div>
         <p id="tripHomeMessage" class="message hidden" role="status"></p>
@@ -1635,6 +1661,9 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <div class="dashboard-head"><div>✈️ Freya Travel</div><h1 id="tripTitle"></h1><p>Eva ❤️ Xesc · 6–11 d’agost de 2026</p><div id="countdown" class="countdown"></div><div class="version-pill">✨ Versió 6.4.30 · Activitats i documents</div></div>
       <div id="installCard" class="install-card hidden"><div><strong>📱 Instal·la Freya Travel</strong><small>Obre-la com una app, sense barra del navegador.</small><div id="installHelp" class="install-help hidden"></div></div><button id="installApp" type="button">Instal·lar</button></div>
       <div id="pushCard" class="install-card"><div><strong>🔔 Notificacions</strong><small id="pushStatus" role="status" aria-live="polite">Comprovant compatibilitat…</small></div><button id="enablePush" type="button">Activa les notificacions</button></div>
+      <button type="button" class="checklist-return-shortcut secondary" data-checklist-return hidden>
+        <span data-trip-text="checklistReturnShortcut">Prepara la tornada</span><span aria-hidden="true">→</span>
+      </button>
       <section class="trip-overview" aria-label="Resum del viatge">
         <div class="overview-card"><span>✅</span><strong id="overviewChecklist">0/0</strong><small>Checklist completada</small><div class="progress-track"><div id="overviewProgress" class="progress-bar"></div></div></div>
         <div class="overview-card"><span>📄</span><strong id="overviewDocuments">0</strong><small>Documents guardats</small></div>
@@ -1697,7 +1726,37 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <div id="guideGrid" class="guide-grid"></div>
     </div>
 
-    <div id="checklistView" class="hidden"><button class="ghost back" data-back>← Torna al tauler</button><div class="card"><h2>Checklist compartida</h2><p class="muted">Preparatius ordenats per temes perquè trobeu ràpidament què falta.</p><form id="itemForm" class="checklist-add"><select id="newItemCategory" aria-label="Apartat"><option value="equipment">🧳 Equipatge</option><option value="documents">📄 Documentació</option><option value="car">🚗 Cotxe i aparcament</option><option value="home">🏠 Casa</option><option value="cats">🐈 Piki i Ghost</option><option value="airport">✈️ Aeroport i vol</option><option value="technology">📱 Tecnologia</option><option value="other">✨ Altres</option></select><input id="newItem" placeholder="Afegeix una tasca" required><button>Afegir</button></form><p id="checklistMsg" class="message hidden"></p><div id="checklistSummary" class="checklist-summary hidden"></div><div id="items" class="checklist-groups"></div><p id="itemsEmpty" class="muted">Encara no hi ha cap tasca.</p></div></div>
+    <div id="checklistView" class="hidden">
+      <button class="ghost back" data-back><span aria-hidden="true">←</span> <span data-trip-text="checklistBack">Torna al tauler</span></button>
+      <section class="card checklist-screen" aria-labelledby="checklistTitle">
+        <h2 id="checklistTitle" data-trip-text="checklist">Llista de tasques</h2>
+        <div class="checklist-tabs" role="tablist" aria-labelledby="checklistTitle">
+          <button type="button" id="checklistOutboundTab" role="tab" aria-selected="true" aria-controls="checklistPanel" data-checklist-phase="outbound"><span data-trip-text="checklistOutbound">Anada</span><small id="checklistOutboundCount"></small></button>
+          <button type="button" id="checklistReturnTab" role="tab" aria-selected="false" aria-controls="checklistPanel" data-checklist-phase="return" tabindex="-1"><span data-trip-text="checklistReturn">Tornada</span><small id="checklistReturnCount"></small></button>
+        </div>
+        <div id="checklistPanel" role="tabpanel" aria-labelledby="checklistOutboundTab" tabindex="0">
+          <div class="checklist-toolbar">
+            <progress id="checklistProgress" max="1" value="0"></progress>
+            <button type="button" id="checklistAdd" class="secondary" data-trip-text="checklistAdd">Afegeix una tasca</button>
+          </div>
+          <form id="itemForm" class="checklist-editor" hidden>
+            <label><span data-trip-text="checklistTask">Tasca</span><input id="newItem" required></label>
+            <label><span data-trip-text="checklistCategory">Categoria</span><select id="newItemCategory"></select></label>
+            <div class="checklist-editor-actions">
+              <button id="checklistSave" type="submit" data-trip-text="checklistSave">Desa</button>
+              <button id="checklistCancel" type="button" class="ghost" data-trip-text="checklistCancel">Cancel·la</button>
+            </div>
+          </form>
+          <p id="checklistMsg" class="message hidden" role="status"></p>
+          <div id="items" class="checklist-list"></div>
+          <p id="itemsEmpty" class="muted" data-trip-text="checklistEmpty">Cap tasca</p>
+          <details id="checklistSuggestions" class="checklist-suggestions" hidden>
+            <summary data-trip-text="checklistSuggestions">Tasques suggerides</summary>
+            <ul id="checklistSuggestionItems" class="checklist-list"></ul>
+          </details>
+        </div>
+      </section>
+    </div>
 
 
     <div id="flightsView" class="hidden">
@@ -2879,6 +2938,46 @@ const tripDashboardCopy={
   checklistCopy:["Preparatius compartits","Preparativos compartidos","Shared preparations","Préparatifs partagés","Preparativi condivisi"],
   checklistEmpty:["Cap tasca","Ninguna tarea","No tasks","Aucune tâche","Nessuna attività"],
   checklistReady:["Tot preparat","Todo preparado","All set","Tout est prêt","Tutto pronto"],
+  checklistOutbound:["Anada","Ida","Outbound","Aller","Andata"],
+  checklistReturn:["Tornada","Vuelta","Return","Retour","Ritorno"],
+  checklistReturnShortcut:["Prepara la tornada","Prepara la vuelta","Get ready to return","Préparez le retour","Prepara il ritorno"],
+  checklistBack:["Torna al tauler","Volver al panel","Back to trip","Retour au voyage","Torna al viaggio"],
+  checklistTask:["Tasca","Tarea","Task","Tâche","Attività"],
+  checklistCategory:["Categoria","Categoría","Category","Catégorie","Categoria"],
+  checklistAdd:["Afegeix una tasca","Añadir tarea","Add a task","Ajouter une tâche","Aggiungi attività"],
+  checklistAddSuggestion:["Afegeix","Añadir","Add","Ajouter","Aggiungi"],
+  checklistSave:["Desa","Guardar","Save","Enregistrer","Salva"],
+  checklistEdit:["Edita la tasca","Editar tarea","Edit task","Modifier la tâche","Modifica attività"],
+  checklistRemove:["Retira la tasca","Quitar tarea","Remove task","Retirer la tâche","Rimuovi attività"],
+  checklistCancel:["Cancel·la","Cancelar","Cancel","Annuler","Annulla"],
+  checklistDiscard:["Descarta el suggeriment","Descartar sugerencia","Dismiss suggestion","Écarter la suggestion","Ignora il suggerimento"],
+  checklistSuggestions:["Tasques suggerides","Tareas sugeridas","Suggested tasks","Tâches suggérées","Attività suggerite"],
+  checklistProgress:["{done} de {total} tasques completades","{done} de {total} tareas completadas","{done} of {total} tasks complete","{done} tâches sur {total} terminées","{done} attività su {total} completate"],
+  checklistLoading:["Carregant les tasques…","Cargando tareas…","Loading tasks…","Chargement des tâches…","Caricamento delle attività…"],
+  checklistOffline:["Només consulta. Cal connexió per desar canvis.","Solo consulta. Conéctate para guardar cambios.","Read-only. Connect to save changes.","Lecture seule. Connectez-vous pour enregistrer.","Sola lettura. Connettiti per salvare le modifiche."],
+  checklistNoCopy:["Obre el viatge amb connexió per preparar la còpia offline.","Abre el viaje con conexión para preparar la copia sin conexión.","Open the trip online to prepare the offline copy.","Ouvrez le voyage en ligne pour préparer la copie hors connexion.","Apri il viaggio online per preparare la copia offline."],
+  checklistLoadError:["No s’han pogut carregar les tasques.","No se han podido cargar las tareas.","Could not load tasks.","Impossible de charger les tâches.","Impossibile caricare le attività."],
+  checklistSaveError:["No s’ha pogut confirmar el canvi. Torna-ho a provar.","No se ha podido confirmar el cambio. Inténtalo de nuevo.","The change could not be confirmed. Try again.","Impossible de confirmer la modification. Réessayez.","Impossibile confermare la modifica. Riprova."],
+  checklistDuplicate:["Aquesta tasca ja és a la llista.","Esta tarea ya está en la lista.","This task is already on the list.","Cette tâche figure déjà dans la liste.","Questa attività è già nell’elenco."],
+  checklistCatDocuments:["Documentació","Documentación","Documents","Documents","Documenti"],
+  checklistCatLuggage:["Equipatge","Equipaje","Luggage","Bagages","Bagagli"],
+  checklistCatHealth:["Salut i medicació","Salud y medicación","Health and medication","Santé et médicaments","Salute e farmaci"],
+  checklistCatMoney:["Diners i targetes","Dinero y tarjetas","Money and cards","Argent et cartes","Denaro e carte"],
+  checklistCatTechnology:["Tecnologia","Tecnología","Technology","Technologie","Tecnologia"],
+  checklistCatTransport:["Transport","Transporte","Transport","Transport","Trasporti"],
+  checklistCatBookings:["Reserves","Reservas","Bookings","Réservations","Prenotazioni"],
+  checklistCatHome:["Casa","Casa","Home","Maison","Casa"],
+  checklistCatOther:["Altres","Otros","Other","Autres","Altro"],
+  checklistCatCar:["Cotxe i aparcament","Coche y aparcamiento","Car and parking","Voiture et parking","Auto e parcheggio"],
+  checklistCatPets:["Piki i Ghost","Piki y Ghost","Piki and Ghost","Piki et Ghost","Piki e Ghost"],
+  checklistCatAirport:["Aeroport i vol","Aeropuerto y vuelo","Airport and flight","Aéroport et vol","Aeroporto e volo"],
+  checklistPack:["Prepara l’equipatge de tornada","Prepara el equipaje de vuelta","Pack for the return journey","Préparez les bagages du retour","Prepara i bagagli per il ritorno"],
+  checklistTravelDocs:["Tingues a mà la documentació del viatge","Ten a mano la documentación del viaje","Keep your travel documents handy","Gardez vos documents de voyage à portée de main","Tieni a portata di mano i documenti di viaggio"],
+  checklistFlight:["Revisa el vol i les instruccions de facturació de la companyia","Revisa el vuelo y las instrucciones de facturación de la compañía","Check the flight and the airline’s check-in instructions","Vérifiez le vol et les consignes d’enregistrement de la compagnie","Controlla il volo e le istruzioni per il check-in della compagnia"],
+  checklistTransport:["Revisa els bitllets i el punt de sortida del transport","Revisa los billetes y el punto de salida del transporte","Check tickets and the departure point","Vérifiez les billets et le point de départ","Controlla i biglietti e il punto di partenza"],
+  checklistCheckout:["Revisa les instruccions de sortida de l’allotjament","Revisa las instrucciones de salida del alojamiento","Check the accommodation’s checkout instructions","Vérifiez les consignes de départ de l’hébergement","Controlla le istruzioni di check-out dell’alloggio"],
+  checklistCarReturn:["Revisa el lloc i les condicions de devolució del cotxe","Revisa el lugar y las condiciones de devolución del coche","Check the rental car return location and conditions","Vérifiez le lieu et les conditions de retour de la voiture","Controlla il luogo e le condizioni di riconsegna dell’auto"],
+  checklistLastBookings:["Revisa les reserves del tram final del viatge","Revisa las reservas del tramo final del viaje","Review bookings for the final part of the trip","Vérifiez les réservations de la fin du voyage","Controlla le prenotazioni per l’ultima parte del viaggio"],
   budget:["Pressupost","Presupuesto","Budget","Budget","Budget"],
   budgetCopy:["Previsió i cost del viatge","Previsión y coste del viaje","Trip estimates and costs","Prévisions et coût du voyage","Previsioni e costo del viaggio"],
   sharedExpenses:["Despeses compartides","Gastos compartidos","Shared expenses","Dépenses partagées","Spese condivise"],
@@ -3067,7 +3166,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-travel-book-v109';
+const FREYA_FRONTEND_RELEASE='pwa-checklist-v110';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -5500,7 +5599,8 @@ function markOfflineDataFresh(){
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
 }
 async function refreshAfterReconnect(){
-  if(offlineRefreshInFlight||connectionUnavailable()||!trip||!session||isLondonTrip())return;
+  if(offlineRefreshInFlight||connectionUnavailable()||!trip||!session)return;
+  if(isLondonTrip()){await loadItems();return}
   offlineRefreshInFlight=true;updateConnectivityBanner();
   try{
     const ready=await ensureTripAgenda(true);
@@ -7141,6 +7241,7 @@ function persistNavigationState(view){
 function visibleAppView(){return APP_VIEWS.find(id=>!$(id)?.classList.contains('hidden'))||'tripsHomeView'}
 function renderContextHeader(id){const home=['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(id);$('tripTitleTop').textContent=home||id==='travelBookView'?'':trip?.name||'';$('userEmail2').textContent='';}
 function setAppView(id){
+  if(id!=='checklistView'&&visibleAppView()==='checklistView')closeChecklistEditor();
   if(id!=='journalView'&&visibleAppView()==='journalView')closeTripJournal();
   if(id!=='travelBookView'&&visibleAppView()==='travelBookView'){
     travelBookLoad=null;
@@ -7173,6 +7274,7 @@ function setAppView(id){
   if(id!=='builderView'&&typeof coldStartNavigationPending!=='undefined'&&!coldStartNavigationPending)leaveBuilderPointer();
   persistNavigationState(id);
   updateTripHomeClock();updateHomeClock();
+  if(id==='checklistView')renderChecklist();
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
   if(id==='documentsView')updateDocumentsBack();if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
   if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='memoryMapView')void loadMemoryMapView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
@@ -7793,6 +7895,8 @@ function syncGenericConfirmedModules(){
   if($('genericActivitiesModuleStatus'))$('genericActivitiesModuleStatus').textContent=activities.length?activitySummary(activities):dashboardText('activitiesCopy');
   if($('genericLocalTransportModuleStatus'))$('genericLocalTransportModuleStatus').textContent=localTransport.length?localTransportSummary(localTransport):dashboardText('localTransportCopy');
   if($('genericCarRentalModuleStatus'))$('genericCarRentalModuleStatus').textContent=carRentals.length?carRentalSummary(carRentals):dashboardText('carCopy');
+  if(visibleAppView()==='checklistView')renderChecklist();
+  else syncChecklistShortcut();
 }
 
 function localTransportRows(){return activityRows.filter(isLocalTransportActivity)}
@@ -8761,7 +8865,7 @@ function deriveTripHomeState(snapshot,now){
 }
 // TRIP_HOME_PURE_END
 
-let tripHomeTimer=null,tripHomeChecklist=null,tripHomeChecklistSequence=0,tripHomeItineraryFocus=null;
+let tripHomeTimer=null,tripHomeChecklistSequence=0,tripHomeItineraryFocus=null;
 let agendaBatch=null,tripHomeAgendaAttempted=false;
 const agendaRequests=new Map();
 function loadAccommodations(silent=false,refresh=true){return loadAgendaSource('accommodation',()=>fetchAgendaAccommodations(silent),refresh)}
@@ -8958,8 +9062,9 @@ async function openTripHomeDocument(item,id,current){
 }
 function updateTripHomeClock(){
   if(tripHomeTimer)clearInterval(tripHomeTimer);tripHomeTimer=null;
-  if(!trip||!session||isLondonTrip()||passwordRecoveryMode||document.hidden||visibleAppView()!=='genericDashboardView'){clearTripDeparture();return}
-  renderTripHome();tripHomeTimer=setInterval(renderTripHome,30000);
+  if(!trip||!session||passwordRecoveryMode||document.hidden||visibleAppView()!==tripDashboardId()){clearTripDeparture();return}
+  const update=()=>{syncChecklistShortcut();if(!isLondonTrip())renderTripHome()};
+  update();tripHomeTimer=setInterval(update,30000);
 }
 document.addEventListener('visibilitychange',updateTripHomeClock);
 window.addEventListener('pageshow',updateTripHomeClock);
@@ -8967,7 +9072,7 @@ function clearTripHomeState(){
   clearTripDeparture();
   clearPlannedDeparture();
   tripProgressRequests.clear();
-  if(tripHomeTimer)clearInterval(tripHomeTimer);tripHomeTimer=null;tripHomeChecklist=null;tripHomeChecklistSequence+=1;tripHomeItineraryFocus=null;agendaBatch=null;tripHomeAgendaAttempted=false;agendaRequests.clear();
+  if(tripHomeTimer)clearInterval(tripHomeTimer);tripHomeTimer=null;tripHomeChecklistSequence+=1;tripHomeItineraryFocus=null;agendaBatch=null;tripHomeAgendaAttempted=false;agendaRequests.clear();
   if($('tripHomeContent')){$('tripHomeContent').innerHTML='';$('tripHomeContent')._homeHtml=null}
   if($('tripHomeMessage'))msg('tripHomeMessage','');
 }
@@ -9899,6 +10004,7 @@ function clearTripScopedState(){
   closeDocumentViewer();
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
+  resetChecklistTrip();
   clearTravelBookPortable();
   tripCurrencyController?.reset();hide('currencyBody');show('currencyOpening');
   clearDocumentsReturnContext();
@@ -9969,10 +10075,6 @@ function clearTripScopedState(){
 
   setParkingControlsDisabled(false);
   ['appMsg','genericAppMsg','checklistMsg','documentMsg','expenseMsg','parkingMsg','accommodationMsg','flightMsg','activityMsg','genericItineraryMessage'].forEach(id=>{if($(id))msg(id,'')});
-}
-function updateChecklistLabels(){
-  const select=$('newItemCategory');if(!select)return;
-  select.innerHTML=checklistCategories().map(category=>`<option value="${esc(category.id)}">${esc(category.icon)} ${esc(category.label)}</option>`).join('');
 }
 function renderTripsHome(){
   const groups=homeTripGroups(trips),rows=key=>groups.find(g=>g.key===key)?.rows||[];
@@ -10236,7 +10338,7 @@ async function selectTrip(tripId,{open=false,applyDeepLink=false}={}){
   if(!isLondonTrip()&&connectionUnavailable()){restoreOfflineAgendaSnapshot();restoreOfflineCarRentals();restoreOfflineDocuments()}
   if(!isLondonTrip()&&!connectionUnavailable()){await initializeGenericChecklistDefaults();if(!tripRequestIsCurrent(selected.id,generation))return false}
   await Promise.all([loadItems(),loadDocuments(true),...(isLondonTrip()?[loadExpenses(true)]:[ensureTripAgenda(),loadParkingSummary(),loadCarRentals(true)])]);if(!tripRequestIsCurrent(selected.id,generation))return false;
-  if(isLondonTrip()){await ensureDefaultChecklistItems();if(!tripRequestIsCurrent(selected.id,generation))return false;addFavoriteButtons();initFlightChecklist()}
+  if(isLondonTrip()){if(!connectionUnavailable())await ensureDefaultChecklistItems();if(!tripRequestIsCurrent(selected.id,generation))return false;addFavoriteButtons();initFlightChecklist()}
   if(!connectionUnavailable()){subscribe();subscribeDocuments();if(isLondonTrip())subscribeExpenses();else{subscribeAccommodations();subscribeFlights();subscribeActivities();subscribeCarRentals();subscribeManualItineraryItems();subscribeTripDayMetadata()}}
   if(applyDeepLink)applyPendingInitialView();
   refreshPushUi();
@@ -10349,35 +10451,115 @@ async function renderSession(next){
     }
   }catch(error){if(renderGeneration!==sessionRenderGeneration)return;hide('tripView');show('noTrip');$('tripLoadError').textContent=error?.message||'Error desconegut';window.freyaBoot?.ready()}
 }
+// CHECKLIST_CONTEXT_START
+const RETURN_CHECKLIST_TEMPLATES={
+  'return-pack':['luggage','checklistPack'],
+  'return-documents':['documents','checklistTravelDocs'],
+  'return-flight':['transport','checklistFlight'],
+  'return-transport':['transport','checklistTransport'],
+  'return-checkout':['reservations','checklistCheckout'],
+  'return-car':['transport','checklistCarReturn'],
+  'return-bookings':['reservations','checklistLastBookings']
+};
+function checklistPhase(row){return row.phase==='return'?'return':'outbound'}
+function checklistDayOffset(day,offset){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day||''))return null;
+  const date=new Date(day+'T00:00:00Z');
+  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return null;
+  date.setUTCDate(date.getUTCDate()+offset);
+  return date.toISOString().slice(0,10);
+}
+function checklistInstant(value){
+  if(typeof value!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/i.test(value))return null;
+  const instant=Date.parse(value);
+  return Number.isFinite(instant)?instant:null;
+}
+function deriveChecklistContext({trip,flights,activities,stays,rentals},now=new Date()){
+  const templates=['return-pack','return-documents'];
+  const start=checklistDayOffset(trip?.start_date,0),end=checklistDayOffset(trip?.end_date,0);
+  if(!end)return {templates,highlight:false};
+  const previousDay=checklistDayOffset(end,-1);
+  const days=new Map();
+  const localDay=value=>{
+    if(value==null)return null;
+    if(!days.has(value))days.set(value,tripHomeLocalDate(value,trip.time_zone));
+    return days.get(value);
+  };
+  const usable=status=>status==='reserved'||status==='confirmed';
+  const finalLeg=(departure,arrival)=>departure===end||(departure===previousDay&&arrival===end);
+  const station=value=>String(value||'').trim().normalize('NFC').toLowerCase();
+  const routes=[];
+  for(const row of flights.filter(row=>usable(row.flight_status))){
+    const depart=checklistInstant(row.departure_at),arrive=checklistInstant(row.arrival_at);
+    routes.push({kind:'flight',from:station(row.departure_airport_code),to:station(row.arrival_airport_code),depart,arrive});
+  }
+  const transport=activities.filter(row=>isLocalTransportActivity(row)&&usable(row.reservation_status));
+  for(const row of transport.filter(row=>!row.timing_kind||row.timing_kind==='exact')){
+    const depart=checklistInstant(row.start_at),arrive=checklistInstant(row.end_at);
+    routes.push({kind:'transport',from:station(row.transport_origin_name),to:station(row.transport_destination_name),depart,arrive});
+  }
+  const finalRoutes=routes.filter(route=>finalLeg(localDay(route.depart),localDay(route.arrive)));
+  const returnTimes=new Set();
+  for(const kind of ['flight','transport']){
+    const outgoing=routes.filter(route=>route.kind===kind&&route.from&&localDay(route.depart)===start);
+    const first=Math.min(...outgoing.map(route=>route.depart));
+    const origins=new Set(outgoing.filter(route=>route.depart===first).map(route=>route.from));
+    if(origins.size!==1||!start||start>=end)continue;
+    for(const route of finalRoutes){
+      if(route.kind!==kind||!route.from||route.from===route.to||!origins.has(route.to))continue;
+      let firstLeg=route,ambiguous=false;
+      while(firstLeg.from){
+        const connections=finalRoutes.filter(previous=>previous.kind===kind&&previous.to===firstLeg.from&&previous.depart<previous.arrive&&previous.arrive<=firstLeg.depart);
+        const departures=new Set(connections.map(connection=>connection.depart));
+        if(!departures.size)break;
+        if(departures.size>1){ambiguous=true;break}
+        firstLeg=connections[0];
+      }
+      if(!ambiguous)returnTimes.add(firstLeg.depart);
+    }
+  }
+  const returnAt=returnTimes.size===1?[...returnTimes][0]:null;
+  const lastDay=localDay(returnAt)||end;
+  if(finalRoutes.some(route=>route.kind==='flight'))templates.push('return-flight');
+  if(transport.some(row=>finalLeg(localDay(checklistInstant(row.start_at)),localDay(checklistInstant(row.end_at)))))templates.push('return-transport');
+  if(stays.some(row=>usable(row.reservation_status)&&(row.check_out_date||localDay(checklistInstant(row.check_out_at)))===lastDay))templates.push('return-checkout');
+  if(rentals.some(row=>usable(row.reservation_status)&&localDay(checklistInstant(row.return_at))===lastDay))templates.push('return-car');
+  if(activities.some(row=>!isLocalTransportActivity(row)&&usable(row.reservation_status)&&localDay(checklistInstant(row.start_at))===lastDay))templates.push('return-bookings');
+  const today=localDay(now),duringTrip=!!(start&&today&&today>=start&&today<=end);
+  const highlight=duringTrip&&(returnAt===null?today>=checklistDayOffset(end,-2):now>=returnAt-48*3600000&&now<returnAt);
+  return {templates,highlight};
+}
+// CHECKLIST_CONTEXT_END
 const LONDON_CHECKLIST_CATEGORIES=[
-  {id:'equipment',icon:'🧳',label:'Equipatge'},
-  {id:'documents',icon:'📄',label:'Documentació'},
-  {id:'car',icon:'🚗',label:'Cotxe i aparcament'},
-  {id:'home',icon:'🏠',label:'Casa'},
-  {id:'cats',icon:'🐈',label:'Piki i Ghost'},
-  {id:'airport',icon:'✈️',label:'Aeroport i vol'},
-  {id:'technology',icon:'📱',label:'Tecnologia'},
-  {id:'other',icon:'✨',label:'Altres'}
+  {id:'equipment',icon:'🧳',label:'checklistCatLuggage'},
+  {id:'documents',icon:'📄',label:'checklistCatDocuments'},
+  {id:'car',icon:'🚗',label:'checklistCatCar'},
+  {id:'home',icon:'🏠',label:'checklistCatHome'},
+  {id:'cats',icon:'🐈',label:'checklistCatPets'},
+  {id:'airport',icon:'✈️',label:'checklistCatAirport'},
+  {id:'technology',icon:'📱',label:'checklistCatTechnology'},
+  {id:'other',icon:'✨',label:'checklistCatOther'}
 ];
 const GENERIC_CHECKLIST_CATEGORIES=[
-  {id:'documents',icon:'📄',label:'Documentació'},
-  {id:'luggage',icon:'🧳',label:'Equipatge'},
-  {id:'health',icon:'🩺',label:'Salut i medicació'},
-  {id:'money',icon:'💳',label:'Diners i targetes'},
-  {id:'technology',icon:'📱',label:'Tecnologia'},
-  {id:'transport',icon:'🚆',label:'Transport'},
-  {id:'reservations',icon:'🎟️',label:'Reserves'},
-  {id:'home',icon:'🏠',label:'Casa abans de marxar'},
-  {id:'other',icon:'✨',label:'Altres'}
+  {id:'documents',icon:'📄',label:'checklistCatDocuments'},
+  {id:'luggage',icon:'🧳',label:'checklistCatLuggage'},
+  {id:'health',icon:'🩺',label:'checklistCatHealth'},
+  {id:'money',icon:'💳',label:'checklistCatMoney'},
+  {id:'technology',icon:'📱',label:'checklistCatTechnology'},
+  {id:'transport',icon:'🚆',label:'checklistCatTransport'},
+  {id:'reservations',icon:'🎟️',label:'checklistCatBookings'},
+  {id:'home',icon:'🏠',label:'checklistCatHome'},
+  {id:'other',icon:'✨',label:'checklistCatOther'}
 ];
-function checklistCategories(){return isLondonTrip()?LONDON_CHECKLIST_CATEGORIES:GENERIC_CHECKLIST_CATEGORIES}
-function checklistTextParts(value,structuredCategory){
+function checklistCategories(phase=checklistViewState.phase){return isLondonTrip()&&phase==='outbound'?LONDON_CHECKLIST_CATEGORIES:GENERIC_CHECKLIST_CATEGORIES}
+function checklistTextParts(value,structuredCategory,phase){
   const raw=String(value||'');
   const match=raw.match(/^\[\[cat:([a-z-]+)\]\]\s*/i);
   const text=raw.replace(/^\[\[cat:[a-z-]+\]\]\s*/i,'').trim();
   const normalized=normalizeSearchText(text);
   let rules;
-  if(isLondonTrip()){
+  if(isLondonTrip()&&phase==='outbound'){
+    if(LONDON_CHECKLIST_CATEGORIES.some(item=>item.id===structuredCategory))return {category:structuredCategory,text};
     if(match&&LONDON_CHECKLIST_CATEGORIES.some(c=>c.id===match[1].toLowerCase()))return {category:match[1].toLowerCase(),text};
     rules={
       cats:['gat','gats','piki','ghost','sorra','menjadora','veterinari'],
@@ -10408,48 +10590,180 @@ function checklistTextParts(value,structuredCategory){
   for(const [category,words] of Object.entries(rules))if(words.some(word=>normalized.includes(word)))return {category,text};
   return {category:'other',text};
 }
-async function loadItems(){
-  if(!trip)return;
-  const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,homeSequence=++tripHomeChecklistSequence;
-  let data,error=null,usingOfflineCache=false;
-  const cached=!isLondonTrip()?readOfflineTripSnapshot():null;
-  if(!isLondonTrip()&&connectionUnavailable()){
-    if(Array.isArray(cached?.checklistItems)){data=cached.checklistItems;usingOfflineCache=true}
-    else{msg('checklistMsg','Sense connexió i sense còpia de la checklist. Obre el viatge amb cobertura per preparar-la.',true);return}
-  }else{
-    try{({data,error}=await db.from('checklist_items').select('id,text,done,category,template_key,dismissed,created_at').eq('trip_id',tripId).order('created_at'))}
-    catch(fetchError){error=fetchError}
-    if(error&&!isLondonTrip()&&Array.isArray(cached?.checklistItems)){data=cached.checklistItems;usingOfflineCache=true;error=null}
-  }
-  if(usingOfflineCache){offlineSnapshotActive=true;offlineSnapshotSavedAt=cached.savedAt||offlineSnapshotSavedAt;updateConnectivityBanner()}
-  if(!tripRequestIsCurrent(tripId,generation))return;
-  if(error){if(!isLondonTrip()&&homeSequence===tripHomeChecklistSequence&&session?.user?.id===userId){tripHomeChecklist=null;renderTripHome()}msg('checklistMsg',error.message,true);return}
-  const items=(data||[]).filter(item=>!item.dismissed).map(item=>({...item,...checklistTextParts(item.text,item.category)}));
-  if(!isLondonTrip()&&!usingOfflineCache)mergeOfflineTripSnapshot({checklistItems:items});
-  if(!isLondonTrip()&&homeSequence===tripHomeChecklistSequence&&session?.user?.id===userId){tripHomeChecklist=items;renderTripHome()}
-  const doneCount=items.filter(i=>i.done).length;
-  const overviewChecklist=$('overviewChecklist'),overviewProgress=$('overviewProgress');
-  if(overviewChecklist)overviewChecklist.textContent=`${doneCount}/${items.length}`;
-  if(overviewProgress)overviewProgress.style.width=items.length?`${Math.round(doneCount/items.length*100)}%`:'0%';
-  if(!isLondonTrip()&&$('genericChecklistModuleStatus')){const pending=items.length-doneCount;$('genericChecklistModuleStatus').textContent=!items.length?dashboardText('checklistEmpty'):pending?dashboardCount('unitPending',pending):dashboardText('checklistReady')}
-  $('itemsEmpty').classList.toggle('hidden',items.length>0);
-  const summary=$('checklistSummary');
-  if(summary){summary.classList.toggle('hidden',items.length===0);summary.innerHTML=items.length?`<div><strong>Progrés general</strong><small>${doneCount} tasques completades de ${items.length}</small></div><span class="checklist-total">${doneCount}/${items.length}</span>`:''}
-  $('items').innerHTML=checklistCategories().map(category=>{
-    const group=items.filter(item=>item.category===category.id);
-    if(!group.length)return '';
-    const groupDone=group.filter(item=>item.done).length;
-    const percent=Math.round(groupDone/group.length*100);
-    return `<details class="check-group" open><summary><span class="check-group-icon">${category.icon}</span><span class="check-group-title"><strong>${esc(category.label)}</strong><small>${groupDone} de ${group.length} completades</small></span><span class="check-group-count">${groupDone}/${group.length}</span></summary><div class="check-group-progress"><span style="width:${percent}%"></span></div><div class="check-group-items">${group.map(i=>`<div class="item ${i.done?'done':''}"><label><input type="checkbox" data-toggle="${i.id}" ${i.done?'checked':''}><span>${esc(i.text)}</span></label><button class="delete" data-delete="${i.id}" data-template-key="${esc(i.template_key||'')}" aria-label="Eliminar">×</button></div>`).join('')}</div></details>`;
-  }).join('');
-  document.querySelectorAll('[data-toggle]').forEach(el=>{el.disabled=connectionUnavailable()||usingOfflineCache;el.onchange=()=>toggleItem(el.dataset.toggle,el.checked)});
-  document.querySelectorAll('[data-delete]').forEach(el=>{el.disabled=connectionUnavailable()||usingOfflineCache;el.onclick=()=>deleteItem(el.dataset.delete,el.dataset.templateKey)});
+let checklistViewState={phase:'outbound',rows:null,usingCache:false,editor:null,busy:false};
+function currentChecklistContext(){
+  return deriveChecklistContext({trip,flights:flightRows,activities:activityRows,stays:accommodationRows,rentals:carRentalRows});
 }
-
-async function toggleItem(id,done){if(!trip)return;if(connectionUnavailable()){msg('checklistMsg','📵 Sense connexió. La checklist és només de consulta.',true);await loadItems();return}const tripId=trip.id,generation=tripLoadGeneration;const {error}=await db.from('checklist_items').update({done}).eq('id',id).eq('trip_id',tripId);if(!tripRequestIsCurrent(tripId,generation))return;if(error)msg('checklistMsg',error.message,true);else loadItems()}
-async function deleteItem(id,templateKey=''){if(!trip)return;if(connectionUnavailable()){msg('checklistMsg','📵 Sense connexió. No eliminarem res fins que torni la xarxa.',true);return}const tripId=trip.id,generation=tripLoadGeneration,dismissTemplate=!isLondonTrip()&&!!templateKey;const query=dismissTemplate?db.from('checklist_items').update({dismissed:true}).eq('id',id).eq('trip_id',tripId):db.from('checklist_items').delete().eq('id',id).eq('trip_id',tripId);const {error}=await query;if(!tripRequestIsCurrent(tripId,generation))return;if(error)msg('checklistMsg',error.message,true);else loadItems()}
+function syncChecklistShortcut(){
+  const showReturn=currentChecklistContext().highlight;
+  document.querySelectorAll('[data-checklist-return]').forEach(button=>{button.hidden=!showReturn});
+  return showReturn;
+}
+function resetChecklistTrip(){
+  checklistViewState={phase:'outbound',rows:null,usingCache:false,editor:null,busy:false};
+  closeChecklistEditor();
+  $('checklistSuggestions').open=false;
+}
+function checklistReadOnly(){return connectionUnavailable()||checklistViewState.usingCache||!checklistViewState.rows}
+function checklistRowText(row){
+  const copy=RETURN_CHECKLIST_TEMPLATES[row.template_key]?.[1];
+  return copy&&tripDashboardCopy[copy].includes(row.text)?dashboardText(copy):row.text;
+}
+function checklistSuggestions(){
+  const rows=checklistViewState.rows||[];
+  const known=new Set(rows.map(row=>row.template_key));
+  const titles=new Set(rows.filter(row=>checklistPhase(row)==='return'&&!row.dismissed).map(row=>normalizeSearchText(checklistRowText(row))));
+  return currentChecklistContext().templates.filter(key=>{
+    const copy=RETURN_CHECKLIST_TEMPLATES[key][1];
+    return !known.has(key)&&!tripDashboardCopy[copy].some(title=>titles.has(normalizeSearchText(title)));
+  });
+}
+function checklistCounts(rows){
+  const counts={outbound:{done:0,total:0},return:{done:0,total:0}};
+  for(const row of rows){
+    if(row.dismissed)continue;
+    const count=counts[checklistPhase(row)];
+    count.total++;
+    if(row.done)count.done++;
+  }
+  return counts;
+}
+function renderChecklist(){
+  const {phase,rows,busy}=checklistViewState;
+  const readOnly=checklistReadOnly(),disabled=readOnly||busy;
+  const counts=checklistCounts(rows||[]);
+  const progressLabel=({done,total})=>dashboardText('checklistProgress').replace('{done}',dashboardNumber.format(done)).replace('{total}',dashboardNumber.format(total));
+  for(const button of document.querySelectorAll('[data-checklist-phase]')){
+    const selected=phase===button.dataset.checklistPhase;
+    button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
+    const count=counts[button.dataset.checklistPhase],counter=button.querySelector('small');
+    counter.textContent=rows?dashboardNumber.format(count.done)+'/'+dashboardNumber.format(count.total):'';
+    counter.setAttribute('aria-label',progressLabel(count));
+  }
+  $('checklistPanel').setAttribute('aria-labelledby',phase==='return'?'checklistReturnTab':'checklistOutboundTab');
+  const {done,total}=counts[phase],progress=$('checklistProgress');
+  progress.max=Math.max(total,1);progress.value=done;progress.setAttribute('aria-label',progressLabel(counts[phase]));
+  $('checklistAdd').disabled=disabled;
+  for(const control of ['newItem','newItemCategory','checklistSave'])$(control).disabled=disabled;
+  $('checklistCancel').disabled=busy;
+  const emphasized=syncChecklistShortcut()?'return':'outbound',overview=counts[emphasized];
+  $('overviewChecklist').textContent=overview.done+'/'+overview.total;
+  $('overviewProgress').style.width=overview.total?Math.round(overview.done*100/overview.total)+'%':'0%';
+  $('genericChecklistModuleStatus').textContent=overview.total?(overview.done<overview.total?dashboardCount('unitPending',overview.total-overview.done):dashboardText('checklistReady')):dashboardText('checklistEmpty');
+  if(visibleAppView()!=='checklistView')return;
+  const list=$('items'),focused=document.activeElement;
+  const focusedAction=list.contains(focused)?['toggle','editChecklist','removeChecklist'].find(key=>focused.dataset[key]):null;
+  const items=(rows||[]).filter(row=>!row.dismissed&&checklistPhase(row)===phase);
+  $('itemsEmpty').textContent=dashboardText(rows?'checklistEmpty':readOnly&&connectionUnavailable()?'checklistNoCopy':'checklistLoading');
+  $('itemsEmpty').hidden=!!items.length;
+  const lock=disabled?' disabled':'';
+  list.innerHTML=checklistCategories().map(category=>{
+    const group=items.filter(row=>row.category===category.id);
+    if(!group.length)return '';
+    return `<section><h3><span aria-hidden="true">${category.icon}</span> ${esc(dashboardText(category.label))}</h3><ul>${group.map(row=>`<li class="checklist-row${row.done?' done':''}">
+      <label><input type="checkbox" data-toggle="${esc(row.id)}"${row.done?' checked':''}${lock}><span>${esc(checklistRowText(row))}</span></label>
+      <button type="button" class="ghost" data-edit-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistEdit'))}"${lock}>✎</button>
+      <button type="button" class="ghost" data-remove-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistRemove'))}"${lock}>×</button></li>`).join('')}</ul></section>`;
+  }).join('');
+  if(focusedAction&&!disabled)Array.from(list.querySelectorAll('button,input')).find(control=>control.dataset[focusedAction]===focused.dataset[focusedAction])?.focus({preventScroll:true});
+  const suggestions=phase==='return'&&rows?checklistSuggestions():[];
+  $('checklistSuggestions').hidden=!suggestions.length;
+  $('checklistSuggestionItems').innerHTML=suggestions.map(key=>`<li class="checklist-row">
+    <span>${esc(dashboardText(RETURN_CHECKLIST_TEMPLATES[key][1]))}</span>
+    <button type="button" class="secondary" data-keep-suggestion="${key}"${lock}>${esc(dashboardText('checklistAddSuggestion'))}</button>
+    <button type="button" class="ghost" data-dismiss-suggestion="${key}" aria-label="${esc(dashboardText('checklistDiscard'))}"${lock}>×</button></li>`).join('');
+}
+async function loadItems(){
+  if(!trip||!session)return;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,sequence=++tripHomeChecklistSequence;
+  const state=checklistViewState,cached=readOfflineTripSnapshot();
+  const current=()=>tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId&&sequence===tripHomeChecklistSequence;
+  let data,error,status,usingOfflineCache=connectionUnavailable();
+  if(!usingOfflineCache){
+    try{({data,error,status}=await db.from('checklist_items').select('id,text,done,category,phase,template_key,dismissed,created_at').eq('trip_id',tripId).order('created_at').order('id'))}
+    catch(cause){error=cause}
+    usingOfflineCache=!!error||connectionUnavailable();
+  }
+  if(!current())return;
+  if(usingOfflineCache){
+    const denied=status===401||status===403||error?.code==='42501';
+    data=!denied&&Array.isArray(cached?.checklistItems)?cached.checklistItems:null;
+    if(data){offlineSnapshotActive=true;offlineSnapshotSavedAt=cached.savedAt||offlineSnapshotSavedAt;updateConnectivityBanner()}
+  }else{
+    mergeOfflineTripSnapshot({checklistItems:data||[]},tripId,userId);
+  }
+  state.rows=data?.map(row=>({...row,phase:checklistPhase(row),...checklistTextParts(row.text,row.category,checklistPhase(row))}))||null;
+  state.usingCache=usingOfflineCache;
+  if(!state.busy){
+    const message=usingOfflineCache?data?'checklistOffline':error?'checklistLoadError':'checklistNoCopy':'';
+    msg('checklistMsg',message?dashboardText(message):'',!!error&&!data);
+  }
+  renderChecklist();
+}
+function updateChecklistLabels(category='other'){
+  $('newItemCategory').innerHTML=checklistCategories().map(item=>`<option value="${esc(item.id)}">${esc(item.icon)} ${esc(dashboardText(item.label))}</option>`).join('');
+  $('newItemCategory').value=category;
+}
+function closeChecklistEditor(){
+  checklistViewState.editor=null;
+  $('itemForm').hidden=true;$('newItem').value='';
+}
+function openChecklistEditor(row=null){
+  if(checklistReadOnly()||checklistViewState.busy)return;
+  checklistViewState.editor={row,id:row?.id||crypto.randomUUID()};
+  updateChecklistLabels(row?.category);
+  $('newItem').value=row?checklistRowText(row):'';
+  $('itemForm').hidden=false;$('newItem').focus();
+}
+function selectChecklistPhase(phase){
+  if(checklistViewState.phase!==phase){closeChecklistEditor();$('checklistSuggestions').open=phase==='return'}
+  checklistViewState.phase=phase;
+  renderChecklist();
+}
+function openChecklist(phase=currentChecklistContext().highlight?'return':'outbound'){
+  clearModuleReturnContext();
+  selectChecklistPhase(phase);
+  setAppView('checklistView');
+  if(!checklistViewState.rows)void loadItems();
+}
+async function writeChecklist(change){
+  const state=checklistViewState;
+  if(!trip||!session||checklistReadOnly()||state.busy)return false;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
+  const matches=()=>tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId&&state===checklistViewState;
+  state.busy=true;
+  msg('checklistMsg','');
+  renderChecklist();
+  let saved=false;
+  try{
+    const {error}=await change(db.from('checklist_items'),tripId,userId);
+    if(!matches())return false;
+    await loadItems();
+    if(error)throw error;
+    saved=true;
+  }catch(_){
+    if(matches())msg('checklistMsg',dashboardText('checklistSaveError'),true);
+  }finally{
+    if(matches()){state.busy=false;renderChecklist()}
+  }
+  return saved&&matches();
+}
+function updateChecklistRow(row,changes){
+  return writeChecklist(async (table,tripId)=>{
+    const {data,error}=await table.update(changes).eq('id',row.id).eq('trip_id',tripId).eq('phase',row.phase).eq('dismissed',false).select('id').maybeSingle();
+    return {error:error||!data};
+  });
+}
+function keepChecklistSuggestion(key,dismissed){
+  if(checklistViewState.phase!=='return'||!checklistSuggestions().includes(key))return;
+  const [category,copy]=RETURN_CHECKLIST_TEMPLATES[key];
+  void writeChecklist((table,tripId,userId)=>table.upsert({
+    trip_id:tripId,created_by:userId,text:dashboardText(copy),category,phase:'return',template_key:key,dismissed
+  },{onConflict:'trip_id,template_key',ignoreDuplicates:true}));
+}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
   const fromBuild=!!b.closest('#buildView');
+  if(b.dataset.open==='checklistView'&&trip&&session){openChecklist();return}
   if(b.dataset.open==='travelBookView'&&trip&&session){enterTravelBook(visibleAppView());return}
   if(b.dataset.open==='memoryMapView'){
     memoryMapReturnView=visibleAppView();
@@ -14294,25 +14608,25 @@ function parkingOfflinePhotoDocument(path){
     file_name:String(path||'').split('/').pop()||'parking.jpg',mime_type:''};
 }
 async function ensureDefaultChecklistItems(){
-  if(!trip||!session||!isLondonTrip())return;
-  const tripId=trip.id,generation=tripLoadGeneration;
+  if(!trip||!session||!isLondonTrip()||connectionUnavailable())return;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
   const defaults=[
-    'Reservar el pàrquing de l’aeroport',
-    'Guardar la planta i la plaça del cotxe',
-    'Fer una foto del lloc on hem aparcat',
-    'Preparar menjar i aigua per als dos gats',
-    'Netejar la sorra dels gats',
-    'Confirmar qui cuidarà els gats i deixar-li les claus'
+    ['london-parking-reservation','Reservar el pàrquing de l’aeroport'],
+    ['london-parking-location','Guardar la planta i la plaça del cotxe'],
+    ['london-parking-photo','Fer una foto del lloc on hem aparcat'],
+    ['london-pets-food','Preparar menjar i aigua per als dos gats'],
+    ['london-pets-litter','Revisar la sorra dels gats'],
+    ['london-pets-care','Confirmar qui cuidarà els gats i deixar-li les claus']
   ];
-  const {data,error}=await db.from('checklist_items').select('text').eq('trip_id',tripId);
-  if(error||!tripRequestIsCurrent(tripId,generation))return;
-  const existing=new Set((data||[]).map(x=>String(x.text).trim().toLowerCase()));
-  const missing=defaults.filter(x=>!existing.has(x.toLowerCase())).map(text=>({trip_id:tripId,text,created_by:session.user.id}));
-  if(missing.length){
-    const {error:insertError}=await db.from('checklist_items').insert(missing);
-    if(!tripRequestIsCurrent(tripId,generation))return;
-    if(insertError){msg('checklistMsg',insertError.message,true);return}
-    await loadItems();
+  try{
+    const {data,error}=await db.from('checklist_items').upsert(defaults.map(([template_key,text])=>({
+      trip_id:tripId,created_by:userId,text,template_key,phase:'outbound'
+    })),{onConflict:'trip_id,template_key',ignoreDuplicates:true}).select('id');
+    if(!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;
+    if(error)throw error;
+    if(data?.length)await loadItems();
+  }catch(_){
+    if(tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId)msg('checklistMsg',dashboardText('checklistLoadError'),true);
   }
 }
 function parkingValue(id,value=''){const el=$(id);if(el)el.value=value??''}
@@ -14658,7 +14972,54 @@ $('parkingRemovePhoto').onclick=async()=>{
 };
 
 
-$('itemForm').onsubmit=async e=>{e.preventDefault();if(!trip||!session)return;if(connectionUnavailable()){msg('checklistMsg','📵 Sense connexió. No s’ha desat; podràs afegir la tasca quan torni la xarxa.',true);return}const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,text=$('newItem').value.trim(),category=$('newItemCategory').value||'other',london=isLondonTrip();if(!text)return;const payload=london?{trip_id:tripId,text:`[[cat:${category}]] ${text}`,created_by:userId}:{trip_id:tripId,text,category,created_by:userId};const {error}=await db.from('checklist_items').insert(payload);if(!tripRequestIsCurrent(tripId,generation))return;if(error)msg('checklistMsg',error.message,true);else{$('newItem').value='';msg('checklistMsg','');loadItems()}};
+const checklistTabs=[...document.querySelectorAll('[data-checklist-phase]')];
+for(const [index,tab] of checklistTabs.entries()){
+  tab.onclick=()=>selectChecklistPhase(tab.dataset.checklistPhase);
+  tab.onkeydown=event=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    const next=checklistTabs[event.key==='Home'?0:event.key==='End'?1:1-index];
+    selectChecklistPhase(next.dataset.checklistPhase);next.focus();
+  };
+}
+document.querySelectorAll('[data-checklist-return]').forEach(button=>button.onclick=()=>openChecklist('return'));
+$('checklistAdd').onclick=()=>openChecklistEditor();
+$('checklistCancel').onclick=()=>{closeChecklistEditor();$('checklistAdd').focus()};
+$('items').onchange=event=>{
+  const checkbox=event.target.closest('input[data-toggle]');
+  const row=checklistViewState.rows?.find(item=>item.id===checkbox?.dataset.toggle);
+  if(row)void updateChecklistRow(row,{done:checkbox.checked});
+};
+$('items').onclick=event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  const row=checklistViewState.rows?.find(item=>item.id===(button.dataset.editChecklist||button.dataset.removeChecklist));
+  if(!row)return;
+  if(button.dataset.editChecklist){openChecklistEditor(row);return}
+  if(row.template_key){void updateChecklistRow(row,{dismissed:true});return}
+  void writeChecklist(async (table,tripId)=>{
+    const {data,error}=await table.delete().eq('id',row.id).eq('trip_id',tripId).eq('phase',row.phase).select('id').maybeSingle();
+    return {error:error||!data};
+  });
+};
+$('checklistSuggestionItems').onclick=event=>{
+  const button=event.target.closest('button');
+  if(button)keepChecklistSuggestion(button.dataset.keepSuggestion||button.dataset.dismissSuggestion,!!button.dataset.dismissSuggestion);
+};
+$('itemForm').onsubmit=async event=>{
+  event.preventDefault();
+  const {editor,phase,rows}=checklistViewState,text=$('newItem').value.trim(),category=$('newItemCategory').value;
+  if(!editor||!text||checklistReadOnly()||checklistViewState.busy)return;
+  if(rows.some(row=>row.id!==editor.row?.id&&row.id!==editor.id&&!row.dismissed&&checklistPhase(row)===phase&&normalizeSearchText(checklistRowText(row))===normalizeSearchText(text))){
+    msg('checklistMsg',dashboardText('checklistDuplicate'),true);return;
+  }
+  const saved=editor.row
+    ?await updateChecklistRow(editor.row,{text,category})
+    :await writeChecklist((table,tripId,userId)=>table.upsert({
+      id:editor.id,trip_id:tripId,created_by:userId,text,category,phase
+    },{onConflict:'id',ignoreDuplicates:true}));
+  if(saved&&checklistViewState.editor===editor){closeChecklistEditor();$('checklistAdd').focus()}
+};
 
 function showUpdateToast(){
   if($('updateToast'))return;const toast=document.createElement('div');toast.id='updateToast';toast.className='update-toast';toast.innerHTML='<span>Hi ha una versió nova de Freya Travel.</span><button type="button">Actualitzar</button>';toast.querySelector('button').onclick=()=>location.reload();document.body.appendChild(toast);
