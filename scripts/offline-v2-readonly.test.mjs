@@ -17,7 +17,7 @@ test('Checklist online reads prime the offline cache, and offline reads never in
   const load=html.slice(html.indexOf('async function loadItems(){'),html.indexOf('function updateChecklistLabels('));
   assert.match(load,/usingOfflineCache=connectionUnavailable\(\);\s*if\(!usingOfflineCache\)\{\s*try\{.*db\.from\('checklist_items'\)/);
   assert.match(load,/Array\.isArray\(cached\?\.checklistItems\)/);
-  assert.match(load,/mergeOfflineTripSnapshot\(\{checklistItems:data\|\|\[\]\},tripId,userId\)/);
+  assert.match(load,/mergeOfflineTripSnapshot\(\{checklistItems\},tripId,userId\)/);
   assert.match(html,/checklistReadOnly\(\)\{return connectionUnavailable\(\)\|\|checklistViewState\.usingCache/);
   assert.match(html,/async function writeChecklist\(change\)\{[\s\S]{1,160}if\(!trip\|\|!session\|\|checklistReadOnly\(\)\|\|state\.busy\)return false/);
 });

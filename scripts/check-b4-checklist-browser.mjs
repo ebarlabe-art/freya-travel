@@ -116,6 +116,8 @@ try{
   await page.locator('.checklist-row').filter({hasText:'Prepara l’equipatge de tornada'}).locator('[data-remove-checklist]').click();
   await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/1');
   assert.equal(await page.locator('[data-keep-suggestion="return-pack"]').count(),0);
+  const cachedDiscard=await page.evaluate(()=>readOfflineTripSnapshot().checklistItems.find(item=>item.template_key==='return-pack'));
+  assert.deepEqual(cachedDiscard,{template_key:'return-pack',dismissed:true});
   await edited.locator('[data-remove-checklist]').click();
   await page.waitForFunction(()=>document.querySelector('#checklistReturnCount').textContent==='0/0');
   await page.locator('#checklistReturnTab').focus();
