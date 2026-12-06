@@ -8,7 +8,8 @@ const contextSource=html.split('// CHECKLIST_CONTEXT_START')[1].split('// CHECKL
 const calendar=html.slice(html.indexOf('function tripHomeLocalDate('),html.indexOf('function deriveTripHomeState('));
 const transport=html.match(/^function isLocalTransportActivity.*$/m)[0];
 const counts=html.slice(html.indexOf('function checklistCounts('),html.indexOf('function renderChecklist('));
-const api=runInNewContext(calendar+transport+contextSource+counts+';({deriveChecklistContext,deriveOutboundChecklistTemplates,checklistCounts})');
+const api=runInNewContext(calendar+transport+contextSource+counts+';({deriveChecklistContext,deriveOutboundChecklistTemplates,checklistCounts,checklistOfflineRows})',
+  {dashboardText:key=>key});
 const trip={start_date:'2027-03-26',end_date:'2027-03-30',time_zone:'Europe/Riga'};
 function context(now,overrides={}){
   return api.deriveChecklistContext({trip,flights:[],activities:[],stays:[],rentals:[],...overrides},new Date(now));
@@ -69,10 +70,19 @@ test('Suggestions use only the last leg, known reservations and existing types w
   const stays=[{reservation_status:'confirmed',check_out_date:'2027-03-30'}];
   const rentals=[{reservation_status:'reserved',return_at:'2027-03-30T08:00:00+03:00'}];
   assert.deepEqual([...context('2027-03-26T00:00:00Z',{activities,stays,rentals}).templates],
-    ['return-pack','return-documents','return-transport','return-checkout','return-car','return-bookings']);
+    ['return-transport','return-checkout','return-car','return-bookings']);
   const flights=[flight('2027-03-30T08:00:00Z','2027-03-30T12:00:00Z','RIX','BCN','cancelled')];
   assert.deepEqual([...context('2027-03-26T00:00:00Z',{flights,stays:[{reservation_status:'confirmed'}],rentals:[{reservation_status:'planning',return_at:rentals[0].return_at}]}).templates],
-    ['return-pack','return-documents']);
+    []);
+});
+
+test('Old offline copies show both return basics except already present or dismissed keys',()=>{
+  assert.deepEqual([...api.checklistOfflineRows([])].map(row=>[row.template_key,row.done]),[['return-pack',false],['return-documents',false]]);
+  const cached=[
+    {template_key:'return-pack',dismissed:true},
+    {template_key:'return-documents',phase:'return',text:'Personals',done:true}
+  ];
+  assert.deepEqual([...api.checklistOfflineRows(cached)],cached);
 });
 
 test('Legacy rows keep outbound progress and dismissals never contribute to either phase',()=>{

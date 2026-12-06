@@ -812,6 +812,8 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
     .checklist-toolbar progress{width:100%;height:.65rem;accent-color:var(--purple)}
     .checklist-editor{margin:.5rem 0;padding:.6rem;display:grid;gap:.5rem;border:1px solid var(--line);border-radius:12px}
     .checklist-editor label{display:grid;gap:.25rem;font-size:.88rem}
+    .checklist-editor .checklist-return-toggle{display:flex;align-items:center;gap:.5rem;min-height:44px}
+    .checklist-return-toggle input{width:1.15rem;height:1.15rem;flex:none;margin:0}
     .checklist-editor-actions{display:flex;flex-wrap:wrap;gap:.4rem}
     .checklist-list,.checklist-list ul{margin:.4rem 0;padding:0;list-style:none}
     .checklist-list h3{margin:.5rem 0 .1rem;font-size:.82rem}
@@ -1744,6 +1746,14 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <form id="itemForm" class="checklist-editor" hidden>
             <label><span data-trip-text="checklistTask">Tasca</span><input id="newItem" required></label>
             <label><span data-trip-text="checklistCategory">Categoria</span><select id="newItemCategory"></select></label>
+            <div id="checklistCarryOption" hidden>
+              <label class="checklist-return-toggle">
+                <input type="checkbox" id="newItemCarry" aria-controls="checklistReturnActionField"><span data-trip-text="checklistCarry">Afegeix una acció a Tornada en completar-la</span>
+              </label>
+              <label id="checklistReturnActionField" hidden>
+                <span data-trip-text="checklistReturnAction">Acció a la tornada</span><input id="newItemReturnTask" maxlength="240" disabled>
+              </label>
+            </div>
             <div class="checklist-editor-actions">
               <button id="checklistSave" type="submit" data-trip-text="checklistSave">Desa</button>
               <button id="checklistCancel" type="button" class="ghost" data-trip-text="checklistCancel">Cancel·la</button>
@@ -2947,6 +2957,9 @@ const tripDashboardCopy={
   checklistBack:["Torna al tauler","Volver al panel","Back to trip","Retour au voyage","Torna al viaggio"],
   checklistTask:["Tasca","Tarea","Task","Tâche","Attività"],
   checklistCategory:["Categoria","Categoría","Category","Catégorie","Categoria"],
+  checklistCarry:["Afegeix una acció a Tornada en completar-la","Añade una acción a Vuelta al completarla","Add a return action when completed","Ajoutez une action au retour une fois la tâche terminée","Aggiungi un’azione al ritorno quando completi l’attività"],
+  checklistReturnAction:["Acció a la tornada","Acción a la vuelta","Return action","Action au retour","Azione al ritorno"],
+  checklistReturnActionRequired:["Indica què cal fer a la tornada.","Indica qué hay que hacer a la vuelta.","Enter the action to take on the return journey.","Indiquez l’action à effectuer au retour.","Indica cosa fare al ritorno."],
   checklistAdd:["Afegeix una tasca","Añadir tarea","Add a task","Ajouter une tâche","Aggiungi attività"],
   checklistAddSuggestion:["Afegeix","Añadir","Add","Ajouter","Aggiungi"],
   checklistSave:["Desa","Guardar","Save","Enregistrer","Salva"],
@@ -2988,6 +3001,10 @@ const tripDashboardCopy={
   checklistBaggage:["Comprova l’equipatge inclòs amb el transportista","Comprueba el equipaje incluido con el transportista","Check the baggage included with your carrier","Vérifiez les bagages inclus auprès du transporteur","Controlla i bagagli inclusi con il vettore"],
   checklistPack:["Prepara l’equipatge de tornada","Prepara el equipaje de vuelta","Pack for the return journey","Préparez les bagages du retour","Prepara i bagagli per il ritorno"],
   checklistTravelDocs:["Tingues a mà la documentació del viatge","Ten a mano la documentación del viaje","Keep your travel documents handy","Gardez vos documents de voyage à portée de main","Tieni a portata di mano i documenti di viaggio"],
+  checklistCollectPack:["Recull l’equipatge i les teves pertinences","Recoge el equipaje y tus pertenencias","Collect your luggage and belongings","Récupérez vos bagages et vos affaires","Raccogli i bagagli e i tuoi effetti personali"],
+  checklistCollectDocuments:["Recull la documentació i els originals que hagis portat","Recoge la documentación y los originales que hayas llevado","Collect the documents and originals you brought","Récupérez les documents et les originaux que vous avez apportés","Recupera i documenti e gli originali che hai portato"],
+  checklistCollectDevices:["Recull els dispositius, carregadors i adaptadors que hagis portat","Recoge los dispositivos, cargadores y adaptadores que hayas llevado","Collect the devices, chargers and adapters you brought","Récupérez les appareils, chargeurs et adaptateurs que vous avez apportés","Recupera i dispositivi, i caricabatterie e gli adattatori che hai portato"],
+  checklistCollectMedication:["Recull la medicació que hagis portat","Recoge la medicación que hayas llevado","Collect the medication you brought","Récupérez les médicaments que vous avez apportés","Recupera i medicinali che hai portato"],
   checklistFlight:["Revisa el vol i les instruccions de facturació de la companyia","Revisa el vuelo y las instrucciones de facturación de la compañía","Check the flight and the airline’s check-in instructions","Vérifiez le vol et les consignes d’enregistrement de la compagnie","Controlla il volo e le istruzioni per il check-in della compagnia"],
   checklistTransport:["Revisa els bitllets i el punt de sortida del transport","Revisa los billetes y el punto de salida del transporte","Check tickets and the departure point","Vérifiez les billets et le point de départ","Controlla i biglietti e il punto di partenza"],
   checklistCheckout:["Revisa les instruccions de sortida de l’allotjament","Revisa las instrucciones de salida del alojamiento","Check the accommodation’s checkout instructions","Vérifiez les consignes de départ de l’hébergement","Controlla le istruzioni di check-out dell’alloggio"],
@@ -3181,7 +3198,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-checklist-v110';
+const FREYA_FRONTEND_RELEASE='pwa-checklist-v111';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -10349,9 +10366,10 @@ async function selectTrip(tripId,{open=false,applyDeepLink=false}={}){
     else tripStopRows=Array.isArray(cached?.tripStopRows)?cached.tripStopRows:[];
   }
   updateTripPresentation();
+  const checklistInitialization=!connectionUnavailable()?initializeChecklistDefaults():null;
   if(open){deactivateBuilderNavigation();setAppView(tripDashboardId())}else setAppView('tripsHomeView');
   if(!isLondonTrip()&&connectionUnavailable()){restoreOfflineAgendaSnapshot();restoreOfflineCarRentals();restoreOfflineDocuments()}
-  if(!connectionUnavailable()){await initializeChecklistDefaults();if(!tripRequestIsCurrent(selected.id,generation))return false}
+  await checklistInitialization;if(!tripRequestIsCurrent(selected.id,generation))return false;
   await Promise.all([loadItems(),loadDocuments(true),...(isLondonTrip()?[loadExpenses(true)]:[ensureTripAgenda(),loadParkingSummary(),loadCarRentals(true)])]);if(!tripRequestIsCurrent(selected.id,generation))return false;
   if(isLondonTrip()){addFavoriteButtons();initFlightChecklist()}
   if(!connectionUnavailable()){subscribe();subscribeDocuments();if(isLondonTrip())subscribeExpenses();else{subscribeAccommodations();subscribeFlights();subscribeActivities();subscribeCarRentals();subscribeManualItineraryItems();subscribeTripDayMetadata()}}
@@ -10361,11 +10379,13 @@ async function selectTrip(tripId,{open=false,applyDeepLink=false}={}){
   return true;
 }
 async function initializeChecklistDefaults(){
-  if(!trip||!session||isLondonTrip())return;
-  const tripId=trip.id,generation=tripLoadGeneration;
+  if(!trip||!session||connectionUnavailable())return;
+  const tripId=trip.id,generation=tripLoadGeneration,state=checklistViewState;
+  state.initializing=true;
   let error=null;
   try{({error}=await db.rpc('initialize_generic_trip_checklist',{p_trip_id:tripId}))}
   catch(fetchError){error=fetchError}
+  finally{state.initializing=false}
   if(!tripRequestIsCurrent(tripId,generation))return;
   if(error)msg('checklistMsg','No s’ha pogut preparar la checklist universal. Es mantindran les dades locals disponibles.',true);
 }
@@ -10488,15 +10508,30 @@ const BASIC_CHECKLIST_COPY={
   'universal-technology-prepare-devices':'checklistBaseDevices'
 };
 const RETURN_CHECKLIST_TEMPLATES={
-  'return-pack':['luggage','checklistPack'],
-  'return-documents':['documents','checklistTravelDocs'],
+  'return-pack':['luggage','checklistCollectPack'],
+  'return-documents':['documents','checklistCollectDocuments'],
+  'return-devices':['technology','checklistCollectDevices'],
+  'return-medication':['health','checklistCollectMedication'],
   'return-flight':['transport','checklistFlight'],
   'return-transport':['transport','checklistTransport'],
   'return-checkout':['reservations','checklistCheckout'],
   'return-car':['transport','checklistCarReturn'],
   'return-bookings':['reservations','checklistLastBookings']
 };
+const RETURN_CHECKLIST_BASE_KEYS=['return-pack','return-documents'];
+const LEGACY_RETURN_CHECKLIST_COPY={
+  'return-pack':'checklistPack',
+  'return-documents':'checklistTravelDocs'
+};
 function checklistPhase(row){return row.phase==='return'?'return':'outbound'}
+function checklistOfflineRows(rows){
+  const keys=new Set(rows.map(row=>row.template_key));
+  const missing=RETURN_CHECKLIST_BASE_KEYS.filter(key=>!keys.has(key)).map(key=>{
+    const [category,copy]=RETURN_CHECKLIST_TEMPLATES[key];
+    return {id:key,phase:'return',text:dashboardText(copy),category,template_key:key,done:false};
+  });
+  return [...rows,...missing];
+}
 function checklistDayOffset(day,offset){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day||''))return null;
   const date=new Date(day+'T00:00:00Z');
@@ -10536,7 +10571,7 @@ function deriveOutboundChecklistTemplates({trip,stops,flights,activities},now=ne
   return keys;
 }
 function deriveChecklistContext({trip,flights,activities,stays,rentals},now=new Date()){
-  const templates=['return-pack','return-documents'];
+  const templates=[];
   const start=checklistDayOffset(trip?.start_date,0),end=checklistDayOffset(trip?.end_date,0);
   if(!end)return {templates,highlight:false};
   const previousDay=checklistDayOffset(end,-1);
@@ -10644,7 +10679,9 @@ function resetChecklistTrip(){
 function checklistReadOnly(){return connectionUnavailable()||checklistViewState.usingCache||!checklistViewState.rows}
 function checklistRowText(row){
   const copy=CHECKLIST_TEMPLATES[row.template_key]?.[1]||BASIC_CHECKLIST_COPY[row.template_key];
-  return copy&&tripDashboardCopy[copy].includes(row.text)?dashboardText(copy):row.text;
+  const legacy=LEGACY_RETURN_CHECKLIST_COPY[row.template_key];
+  if(copy&&tripDashboardCopy[copy].includes(row.text))return dashboardText(copy);
+  return legacy&&tripDashboardCopy[legacy].includes(row.text)?dashboardText(legacy):row.text;
 }
 function checklistOfficialLink(key){
   const source=CHECKLIST_TEMPLATES[key]?.[2];
@@ -10688,7 +10725,8 @@ function renderChecklist(){
   const {done,total}=counts[phase],progress=$('checklistProgress');
   progress.max=Math.max(total,1);progress.value=done;progress.setAttribute('aria-label',progressLabel(counts[phase]));
   $('checklistAdd').disabled=disabled;
-  for(const control of ['newItem','newItemCategory','checklistSave'])$(control).disabled=disabled;
+  for(const control of ['newItem','newItemCategory','newItemCarry','checklistSave'])$(control).disabled=disabled;
+  updateChecklistReturnAction(disabled);
   $('checklistCancel').disabled=busy;
   const showReturn=syncChecklistShortcut();
   const overview=showReturn&&counts.return.total?counts.return:counts.outbound;
@@ -10729,7 +10767,7 @@ async function loadItems(){
   const current=()=>tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId&&sequence===tripHomeChecklistSequence;
   let data,error,status,usingOfflineCache=connectionUnavailable();
   if(!usingOfflineCache){
-    try{({data,error,status}=await db.from('checklist_items').select('id,text,done,category,phase,template_key,dismissed,created_at').eq('trip_id',tripId).order('created_at').order('id'))}
+    try{({data,error,status}=await db.from('checklist_items').select('id,text,done,category,phase,template_key,dismissed,return_task_text,created_at').eq('trip_id',tripId).order('created_at').order('id'))}
     catch(cause){error=cause}
     usingOfflineCache=!!error||connectionUnavailable();
   }
@@ -10742,7 +10780,8 @@ async function loadItems(){
     const checklistItems=(data||[]).map(row=>row.dismissed?{template_key:row.template_key,dismissed:true}:row);
     mergeOfflineTripSnapshot({checklistItems},tripId,userId);
   }
-  state.rows=data?.map(row=>({...row,phase:checklistPhase(row),...checklistTextParts(row.text,row.category)}))||null;
+  const rows=usingOfflineCache&&data?checklistOfflineRows(data):data;
+  state.rows=rows?.map(row=>({...row,phase:checklistPhase(row),...checklistTextParts(row.text,row.category)}))||null;
   state.usingCache=usingOfflineCache;
   if(!state.busy){
     const message=usingOfflineCache?data?'checklistOffline':error?'checklistLoadError':'checklistNoCopy':'';
@@ -10757,12 +10796,24 @@ function updateChecklistLabels(category='other'){
 function closeChecklistEditor(){
   checklistViewState.editor=null;
   $('itemForm').hidden=true;$('newItem').value='';
+  $('checklistCarryOption').hidden=true;$('newItemCarry').checked=false;$('newItemReturnTask').value='';
+  updateChecklistReturnAction();
+}
+function updateChecklistReturnAction(disabled=checklistReadOnly()||checklistViewState.busy){
+  const hasAction=!$('checklistCarryOption').hidden&&$('newItemCarry').checked;
+  $('checklistReturnActionField').hidden=!hasAction;
+  $('newItemReturnTask').required=hasAction;
+  $('newItemReturnTask').disabled=disabled||!hasAction;
 }
 function openChecklistEditor(row=null){
   if(checklistReadOnly()||checklistViewState.busy)return;
   checklistViewState.editor={row,id:row?.id||crypto.randomUUID()};
   updateChecklistLabels(row?.category);
   $('newItem').value=row?checklistRowText(row):'';
+  $('checklistCarryOption').hidden=checklistViewState.phase!=='outbound'||!!row?.template_key;
+  $('newItemCarry').checked=!!row?.return_task_text;
+  $('newItemReturnTask').value=row?.return_task_text||'';
+  updateChecklistReturnAction();
   $('itemForm').hidden=false;$('newItem').focus();
 }
 function selectChecklistPhase(phase){
@@ -10774,7 +10825,7 @@ function openChecklist(phase=currentChecklistContext().highlight?'return':'outbo
   clearModuleReturnContext();
   selectChecklistPhase(phase);
   setAppView('checklistView');
-  if(!checklistViewState.rows)void loadItems();
+  if(!checklistViewState.rows&&!checklistViewState.initializing)void loadItems();
 }
 async function writeChecklist(change){
   const state=checklistViewState;
@@ -15012,6 +15063,10 @@ for(const [index,tab] of checklistTabs.entries()){
 }
 document.querySelectorAll('[data-checklist-return]').forEach(button=>button.onclick=()=>openChecklist('return'));
 $('checklistAdd').onclick=()=>openChecklistEditor();
+$('newItemCarry').onchange=()=>{
+  updateChecklistReturnAction();
+  if($('newItemCarry').checked)$('newItemReturnTask').focus();
+};
 $('checklistTripSources').onclick=()=>{
   if(setOperationalReturnRoute('insightsView','checklistView'))setAppView('insightsView');
 };
@@ -15049,10 +15104,23 @@ $('itemForm').onsubmit=async event=>{
   if(rows.some(row=>row.id!==editor.row?.id&&row.id!==editor.id&&!row.dismissed&&checklistPhase(row)===phase&&normalizeSearchText(checklistRowText(row))===normalizeSearchText(text))){
     msg('checklistMsg',dashboardText('checklistDuplicate'),true);return;
   }
+  const changes={text,category};
+  if(phase==='outbound'&&!editor.row?.template_key){
+    const carry=$('newItemCarry').checked,action=$('newItemReturnTask').value.trim();
+    if(carry&&!action){
+      msg('checklistMsg',dashboardText('checklistReturnActionRequired'),true);
+      $('newItemReturnTask').focus();return;
+    }
+    if(carry&&rows.some(row=>!row.dismissed&&row.id!==editor.id&&row.template_key!=='return-item:'+editor.id&&
+      normalizeSearchText(row.phase==='return'?checklistRowText(row):row.return_task_text||'')===normalizeSearchText(action))){
+      msg('checklistMsg',dashboardText('checklistDuplicate'),true);return;
+    }
+    changes.return_task_text=carry?action:null;
+  }
   const saved=editor.row
-    ?await updateChecklistRow(editor.row,{text,category})
+    ?await updateChecklistRow(editor.row,changes)
     :await writeChecklist((table,tripId,userId)=>table.upsert({
-      id:editor.id,trip_id:tripId,created_by:userId,text,category,phase
+      id:editor.id,trip_id:tripId,created_by:userId,phase,...changes
     },{onConflict:'id',ignoreDuplicates:true}));
   if(saved&&checklistViewState.editor===editor){closeChecklistEditor();$('checklistAdd').focus()}
 };
