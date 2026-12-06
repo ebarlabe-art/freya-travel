@@ -1,3 +1,5 @@
+import {budgetCopy} from './tb-budget-view.mjs';
+
 // Shared expenses for generic trips. No automatic FX or bank transfer.
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,11 +101,14 @@ export function formatSharedMoney(cents, currency) {
   return new Intl.NumberFormat('ca-ES', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
 }
 
-export function mountSharedExpenses({root, db, tripId, userId, current}) {
+export function mountSharedExpenses({root, db, tripId, userId, current, language = 'ca', copy = budgetCopy(language), fromBudget = false}) {
   let alive = true;
   let busy = false;
   let rows = [];
   let settlements = [];
+  let bookings = [];
+  let linksAvailable = false;
+  let focusOnOpen = fromBudget;
   let members = [];
   let labels = [];
   let mode = 'equal';
@@ -111,20 +116,49 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
   let currency = 'EUR';
   let request = 0;
   const active = () => alive && current();
-  const name = id => id === userId ? (labels.find(l => l.user_id === id)?.display_name || 'Tu') :
-    (labels.find(l => l.user_id === id)?.display_name || ('Viatger ' + (members.findIndex(m => m.user_id === id) + 1 || id.slice(0,6))));
+  const name = id => labels.find(l => l.user_id === id)?.display_name ||
+    (id === userId ? copy.you : copy.traveler + ' ' + (members.findIndex(m => m.user_id === id) + 1 || id.slice(0,6)));
   const option = (id, selected = false) => '<option value="' + escapeHtml(id) + '"' + (selected ? ' selected' : '') + '>' + escapeHtml(name(id)) + '</option>';
-  const money = (cents, iso) => formatSharedMoney(cents, iso);
+  const money = (cents, iso) => fromBudget ? new Intl.NumberFormat(language, {style:'currency',currency:iso}).format(cents / 100) : formatSharedMoney(cents, iso);
   const status = (message, error = false) => {
     const el = root.querySelector('[data-shared-status]');
     if (el) { el.textContent = message; el.classList.toggle('error', error); }
   };
   const memberOptions = selected => members.map(m => option(m.user_id, m.user_id === selected)).join('');
 
+  const bookingValue = row => row.budget_booking_id ? row.budget_booking_kind + '|' + row.budget_booking_id : '';
+
+  const expenseCategories = {Menjar:'food',Vols:'flight',Transport:'transport',Entrades:'activity',
+    Allotjament:'accommodation','Lloguer de cotxes':'car_rental',Compres:'shopping',Altres:'other'};
+  const bookingDate = new Intl.DateTimeFormat(language,{month:'short',day:'numeric',timeZone:'UTC'});
+  const selectedBooking = value => bookings.find(booking => booking.kind + '|' + booking.id === value);
+
+  function bookingLabel(booking) {
+    const date = booking.booking_date && bookingDate.format(new Date(booking.booking_date));
+    return [booking.label || copy[booking.category], date].filter(Boolean).join(' · ');
+  }
+
+  function bookingSelect(selected = '') {
+    if (!linksAvailable || (!bookings.length && !selected)) return '';
+    const options = bookings.map(booking => {
+      const value = booking.kind + '|' + booking.id;
+      return '<option value="' + escapeHtml(value) + '"' + (value === selected ? ' selected' : '') + '>' + escapeHtml(bookingLabel(booking)) + '</option>';
+    });
+    if (selected && !selectedBooking(selected)) {
+      options.push('<option value="' + escapeHtml(selected) + '" selected>' + copy.unavailableBooking + '</option>');
+    }
+    return '<label>' + copy.booking + '<select name="booking"><option value="">' + copy.noBooking + '</option>' + options.join('') + '</select></label>';
+  }
+
+  function expenseBooking(form) {
+    const [kind, id] = (form.elements.booking?.value || '').split('|');
+    return {budget_booking_kind:kind || null, budget_booking_id:id || null};
+  }
+
   function renderParticipantChoices() {
     const target = root.querySelector('[data-shared-participants]');
     if (!target) return;
-    target.innerHTML = members.map(m => '<label class="shared-expense-participant"><span><input type="checkbox" data-split-member="' + escapeHtml(m.user_id) + '" checked> ' + escapeHtml(name(m.user_id)) + '</span><input type="number" inputmode="decimal" min="0.01" step="0.01" data-split-amount="' + escapeHtml(m.user_id) + '" aria-label="Part de ' + escapeHtml(name(m.user_id)) + '" disabled></label>').join('');
+    target.innerHTML = members.map(m => '<label class="shared-expense-participant"><span><input type="checkbox" data-split-member="' + escapeHtml(m.user_id) + '" checked> ' + escapeHtml(name(m.user_id)) + '</span><input type="number" inputmode="decimal" min="0.01" step="0.01" data-split-amount="' + escapeHtml(m.user_id) + '" aria-label="' + escapeHtml(copy.part.replace('{name}',name(m.user_id))) + '" disabled></label>').join('');
     const update = () => {
       for (const input of target.querySelectorAll('[data-split-amount]')) {
         const checkbox = [...target.querySelectorAll('[data-split-member]')].find(x => x.dataset.splitMember === input.dataset.splitAmount);
@@ -170,6 +204,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
       const memberId = editedRow ? input.dataset.editAmount : input.dataset.splitAmount;
       input.disabled = selectionMode !== 'custom' || !selected.includes(memberId);
     }
+    if (!editedRow && !form.elements.amount.value) { out.textContent = ''; return; }
     try {
       const cents = editedRow ? amountToCents(String(editedRow.amount)) : amountToCents(form.elements.amount.value);
       const parts = selectionMode === 'custom' ? customShares(cents,selected.map(user_id=>({
@@ -177,9 +212,9 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
       }))) : equalShares(cents,selected);
       const iso = editedRow?.currency || form.elements.currency.value.trim().toUpperCase();
       if (!isoCurrency(iso)) throw Error('Indica una moneda ISO vàlida.');
-      out.textContent = 'Repartiment: ' + parts.map(part=>name(part.user_id)+' '+money(part.amount_cents,iso)).join(' · ');
+      out.textContent = copy.split + ' · ' + parts.map(part=>name(part.user_id)+' '+money(part.amount_cents,iso)).join(' · ');
     } catch (error) {
-      out.textContent = error?.message || 'Revisa el repartiment abans de desar.';
+      out.textContent = fromBudget ? copy.invalidExpense : error?.message || 'Revisa el repartiment abans de desar.';
     }
   }
 
@@ -197,22 +232,22 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
     const legacyCount = rows.filter(x => !x.payer_user_id || !x.split_shares).length;
     const needsReview = rows.filter(row => needsSharedExpenseReview(row,members));
     mode = 'equal';
-    root.innerHTML = '<section class="card"><h2>💸 Despeses compartides</h2><p class="muted">Cada persona apunta el que ha pagat. Freya calcula els saldos del grup, per moneda, sense barrejar pressupost i pagaments.</p><p class="message" data-shared-status role="status" aria-live="polite"></p><button type="button" class="secondary" data-shared-refresh>↻ Actualitza</button> <button type="button" class="secondary" data-shared-csv>📤 Exporta CSV</button></section>' +
+    root.innerHTML = '<p class="message" data-shared-status role="status" aria-live="polite"></p><section class="card"><h2>💸 Despeses compartides</h2><p class="muted">Cada persona apunta el que ha pagat. Freya calcula els saldos del grup, per moneda, sense barrejar pressupost i pagaments.</p><button type="button" class="secondary" data-shared-refresh>↻ Actualitza</button> <button type="button" class="secondary" data-shared-csv>📤 Exporta CSV</button></section>' +
       (needsReview.length ? '<section class="card"><h3>Revisa les despeses anteriors</h3><p>Des que es van registrar ' + needsReview.length + ' despesa(es), s’han incorporat nous participants. <strong>No hem canviat cap repartiment automàticament.</strong> Pots revisar-los a «Moviments».</p></section>' : '') +
       '<section class="card"><h3>👥 Participants (' + members.length + ')</h3><p class="muted">Es reutilitzen els membres d’aquest viatge. Cadascú pot posar el seu nom visible al grup.</p><form data-shared-label class="shared-expense-inline"><label>El meu nom<input data-shared-my-name type="text" maxlength="60" placeholder="Nom visible" value="' + escapeHtml(labels.find(l => l.user_id === userId)?.display_name || '') + '" required></label><button type="submit">Desa el nom</button></form><p class="muted">Si falta algú, convida’l des de «Viatgers» al tauler.</p></section>' +
       '<section class="card"><h3>📊 Com van els comptes?</h3>' + (summaries.length ? summaries.map(g => '<section class="shared-expense-currency"><h4>' + escapeHtml(g.currency) + ' · ' + money(g.expenseCents, g.currency) + ' gastats</h4>' +
         [...g.balances].map(([id, cents]) => '<p><strong>' + escapeHtml(name(id)) + '</strong>: ' + (cents > 0 ? 'li deuen ' : cents < 0 ? 'deu ' : 'al dia ') + money(Math.abs(cents), g.currency) + '</p>').join('') +
         '<h4>Per saldar els comptes</h4>' + (g.suggestions.length ? g.suggestions.map(s => '<div class="shared-expense-settle"><span>' + escapeHtml(name(s.from)) + ' → ' + escapeHtml(name(s.to)) + ': <strong>' + money(s.amount_cents, s.currency) + '</strong></span>' + ((s.from === userId || s.to === userId) && members.some(m => m.user_id === s.from) && members.some(m => m.user_id === s.to) ? '<button type="button" class="secondary" data-propose-payment="' + escapeHtml(s.from + '|' + s.to + '|' + s.amount_cents + '|' + s.currency) + '">Registra el pagament</button>' : '<small>Participant antic: liquidació manual pendent</small>') + '</div>').join('') : '<p>Tot saldat en aquesta moneda. ✅</p>') + '</section>').join('') : '<p class="muted">Quan afegiu la primera despesa, aquí veureu què deu cadascú.</p>') +
       (legacyCount ? '<p class="muted">Hi ha ' + legacyCount + ' despeses antigues sense repartiment: es conserven i no es compten com a deutes.</p>' : '') + '</section>' +
-      '<section class="card"><h3>＋ Afegir una despesa</h3>' +
-      (members.length === 1 ? '<p class="message" role="note">Només hi ha un participant. Aquesta despesa quedarà assignada íntegrament a tu. Si més tard se n’incorporen d’altres, podràs revisar el repartiment.</p>' : '') +
+      '<section class="card" data-expense-card><h3 tabindex="-1">' + copy.add + '</h3>' +
       '<form data-shared-expense class="shared-expense-form">' +
-      '<label>Concepte<input name="description" maxlength="200" placeholder="Sopar, taxi, entrades..." required></label>' +
-      '<div class="shared-expense-inline"><label>Import<input name="amount" type="number" inputmode="decimal" min="0.01" max="999999999.99" step="0.01" required></label><label>Moneda ISO<input name="currency" maxlength="3" pattern="[A-Z]{3}" value="' + escapeHtml(currency) + '" required></label></div>' +
-      '<div class="shared-expense-inline"><label>Ha pagat<select name="payer" required>' + memberOptions(userId) + '</select></label><label>Data<input name="date" type="date" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '"></label></div>' +
-      '<label>Categoria<select name="category"><option>Menjar</option><option>Transport</option><option>Entrades</option><option>Allotjament</option><option>Compres</option><option>Altres</option></select></label>' +
-      '<fieldset><legend>Entre qui repartim la despesa?</legend><label><input type="radio" name="mode" value="equal" checked> A parts iguals</label> <label><input type="radio" name="mode" value="custom"> Imports personalitzats</label><div data-shared-participants></div></fieldset>' +
-      '<p class="muted" data-new-preview aria-live="polite"></p><button type="submit" data-shared-save>Desa la despesa</button></form></section>' +
+      '<label>' + copy.description + '<input name="description" maxlength="200" required></label>' +
+      '<div class="shared-expense-inline"><label>' + copy.amount + '<input name="amount" type="number" inputmode="decimal" min="0.01" max="999999999.99" step="0.01" required></label><label>' + copy.currency + '<input name="currency" maxlength="3" pattern="[A-Za-z]{3}" value="' + escapeHtml(currency) + '" required></label></div>' +
+      bookingSelect() +
+      '<div class="shared-expense-inline"><label>' + copy.payer + '<select name="payer" required>' + memberOptions(userId) + '</select></label><label>' + copy.date + '<input name="date" type="date" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '"></label></div>' +
+      '<label data-expense-category>' + copy.category + '<select name="category">' + Object.entries(expenseCategories).map(([value,label]) => '<option value="' + value + '">' + copy[label] + '</option>').join('') + '</select></label>' +
+      '<fieldset' + (fromBudget && members.length===1 ? ' class="hidden"' : '') + '><legend>' + copy.split + '</legend><label><input type="radio" name="mode" value="equal" checked> ' + copy.equal + '</label> <label><input type="radio" name="mode" value="custom"> ' + copy.custom + '</label><div data-shared-participants></div></fieldset>' +
+      '<p class="muted" data-new-preview aria-live="polite"></p><button type="submit" data-shared-save>' + copy.expenseSave + '</button></form></section>' +
       '<section class="card"><h3>💸 Registrar un pagament ja fet</h3><p class="muted">Només registra un Bizum, transferència o pagament en efectiu que ja s’ha realitzat. Freya no mou diners.</p>' +
       '<form data-shared-payment class="shared-expense-form"><div class="shared-expense-inline"><label>Qui ha pagat<select name="payer" required>' + memberOptions(userId) + '</select></label><label>Qui ha rebut<select name="receiver" required>' + memberOptions(members.find(m => m.user_id !== userId)?.user_id) + '</select></label></div>' +
       '<div class="shared-expense-inline"><label>Import<input name="amount" type="number" min="0.01" max="999999999.99" inputmode="decimal" step="0.01" required></label><label>Moneda ISO<input name="currency" maxlength="3" pattern="[A-Z]{3}" value="' + escapeHtml(currency) + '" required></label></div><button type="submit" data-shared-pay>Registra la liquidació</button></form></section>' +
@@ -227,14 +262,25 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
           (canEdit ? '<button type="button" class="secondary" data-open-edit="' + escapeHtml(r.id) + '">Edita repartiment</button>' : '') +
           (r.created_by === userId ? '<button type="button" class="secondary" data-shared-remove="' + escapeHtml(r.kind + '|' + r.id) + '">Elimina</button>' : '') + '</div>' +
           (isExpense ? '<p class="muted">Repartiment: ' + escapeHtml(parts) + '</p>' : '') +
+          (bookingValue(r) ? '<p class="muted">' + escapeHtml(copy.booking + ' · ' + (selectedBooking(bookingValue(r)) ? bookingLabel(selectedBooking(bookingValue(r))) : copy.unavailableBooking)) + '</p>' : '') +
+          (canEdit && linksAvailable && (bookings.length || bookingValue(r)) ?
+            '<details><summary>' + copy.editBooking + '</summary><form class="shared-expense-form" data-edit-booking="' + escapeHtml(r.id) + '">' + bookingSelect(bookingValue(r)) + '<button type="submit">' + copy.save + '</button></form></details>' : '') +
           (oldSplit ? '<p class="muted">Una persona s’ha incorporat després d’aquesta despesa. Revisa si cal incloure-la.</p>' : '') +
           (isExpense && editingExpenseId === r.id ? editSplitMarkup(r) : '') +
           '</div>';
       }).join('') || '<p class="muted">Encara no hi ha moviments.</p>') + '</section>';
     renderParticipantChoices();
+    if (focusOnOpen) {
+      focusOnOpen = false;
+      root.querySelector('[data-expense-card] h3')?.focus();
+    }
+    root.querySelectorAll('[data-edit-booking]').forEach(form => form.onsubmit = saveBookingEdit);
     const newExpenseForm = root.querySelector('[data-shared-expense]');
     newExpenseForm.addEventListener('input',()=>updateSplitPreview(newExpenseForm));
-    newExpenseForm.addEventListener('change',()=>updateSplitPreview(newExpenseForm));
+    newExpenseForm.addEventListener('change',()=>{
+      newExpenseForm.querySelector('[data-expense-category]').classList.toggle('hidden',!!newExpenseForm.elements.booking?.value);
+      updateSplitPreview(newExpenseForm);
+    });
     updateSplitPreview(newExpenseForm);
     root.querySelectorAll('[data-open-edit]').forEach(button=>button.onclick=()=>{
       editingExpenseId = button.dataset.openEdit;
@@ -280,16 +326,30 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
   async function load() {
     const serial = ++request;
     if (!active()) return;
-    root.textContent = 'Carregant despeses compartides…';
+    root.textContent = '';
+    const expenseFields = 'id,description,amount,currency,paid_by,payer_user_id,split_shares,split_revision,expense_date,created_at,created_by';
+    const loadExpenses = fields => db.from('travel_expenses').select(fields).eq('trip_id',tripId).order('created_at',{ascending:false});
     const queries = await Promise.all([
       db.from('trip_members').select('user_id,created_at').eq('trip_id',tripId).order('created_at'),
       db.from('trip_expense_member_labels').select('user_id,display_name').eq('trip_id',tripId),
-      db.from('travel_expenses').select('id,description,amount,currency,paid_by,payer_user_id,split_shares,split_revision,expense_date,created_at,created_by').eq('trip_id',tripId).order('created_at',{ascending:false}),
-      db.from('trip_expense_settlements').select('id,trip_id,payer_user_id,receiver_user_id,amount,currency,created_by,created_at').eq('trip_id',tripId).order('created_at',{ascending:false})
+      loadExpenses(expenseFields + ',budget_booking_kind,budget_booking_id'),
+      db.from('trip_expense_settlements').select('id,trip_id,payer_user_id,receiver_user_id,amount,currency,created_by,created_at').eq('trip_id',tripId).order('created_at',{ascending:false}),
+      db.from('trip_budget_bookings').select('id,kind,category,label,booking_date').eq('trip_id',tripId).order('booking_date').order('category').order('label').order('id')
     ]);
     if (!active() || serial !== request) return;
+    const booked = queries.pop();
+    const hasBudgetColumns = !queries[2].error;
+    if (['42703','PGRST204'].includes(queries[2].error?.code)) queries[2] = await loadExpenses(expenseFields);
+    if (!active() || serial !== request) return;
+    if (fromBudget && (booked.error || !hasBudgetColumns)) {
+      root.textContent = copy.loadError;
+      return;
+    }
+    linksAvailable = !booked.error && hasBudgetColumns;
+    bookings = linksAvailable ? booked.data || [] : [];
     const error = queries.find(q => q.error)?.error;
     if (error) {
+      if (fromBudget) { root.textContent = copy.loadError; return; }
       root.innerHTML = '<section class="card"><h2>Despeses compartides</h2><p class="message error" role="alert">No hem pogut carregar el mòdul. Cal que la migració de despeses compartides estigui aplicada i que tinguis connexió.</p><p class="muted">' + escapeHtml(error.message) + '</p><button type="button" data-shared-retry>Torna-ho a provar</button></section>';
       root.querySelector('[data-shared-retry]').onclick = () => void load();
       return;
@@ -310,7 +370,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
       await run();
       if (active()) { await load(); status(text); }
     } catch (error) {
-      if (active()) status((error?.message || 'No s’ha pogut desar.') + ' Comprova els moviments abans de tornar-ho a intentar.',true);
+      if (active()) status(fromBudget ? copy.expenseError : (error?.message || 'No s’ha pogut desar.') + ' Comprova els moviments abans de tornar-ho a intentar.',true);
     } finally {
       busy = false;
       buttons.forEach(button => { if (button.isConnected) button.disabled = false; });
@@ -340,23 +400,42 @@ export function mountSharedExpenses({root, db, tripId, userId, current}) {
       cents = amountToCents(amount);
       if (!description || description.length > 200 || !isoCurrency(iso) || !members.some(m => m.user_id === payer)) throw Error('Revisa el concepte, la moneda i qui ha pagat.');
       shares = mode === 'equal' ? equalShares(cents,included) : customShares(cents,included.map(user_id => ({user_id,amount:root.querySelector('[data-split-amount="' + user_id + '"]').value})));
-    } catch (error) { status(error.message,true); return; }
-    if(members.length===1 && !globalThis.confirm('Ara només hi ha un participant. Aquesta despesa quedarà íntegrament al teu càrrec. Vols desar-la igualment?')) return;
+    } catch (error) { status(copy.invalidExpense,true); return; }
+    if(members.length===1 && !globalThis.confirm(copy.solo)) return;
     currency = iso;
+    const booking = expenseBooking(form);
+    const linkedCategory = selectedBooking(bookingValue(booking))?.category;
+    const category = Object.keys(expenseCategories).find(key=>expenseCategories[key]===linkedCategory) || form.elements.category.value;
     const operationId = form.dataset.pendingId || crypto.randomUUID();
     form.dataset.pendingId = operationId;
     void action(async () => {
       await requireCurrentMembers();
-      const payload = {id:operationId,trip_id:tripId,description,amount:(cents/100).toFixed(2),currency:iso,paid_by:name(payer),payer_user_id:payer,split_shares:shares,category:form.elements.category.value,expense_date:form.elements.date.value||null,created_by:userId};
+      const payload = {id:operationId,trip_id:tripId,description,amount:(cents/100).toFixed(2),currency:iso,paid_by:name(payer),payer_user_id:payer,split_shares:shares,category,expense_date:form.elements.date.value||null,created_by:userId};
+      if (booking.budget_booking_id) Object.assign(payload,booking);
       const {error} = await db.from('travel_expenses').insert(payload);
       if (error?.code === '23505') {
-        const found = await db.from('travel_expenses').select('id,description,amount,currency,payer_user_id,split_shares').eq('trip_id',tripId).eq('id',operationId).maybeSingle();
-        if (!found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && amountToCents(String(found.data.amount)) === cents && Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents)) return;
+        const found = await db.from('travel_expenses').select('id,description,amount,currency,payer_user_id,split_shares' + (linksAvailable?',budget_booking_kind,budget_booking_id':'')).eq('trip_id',tripId).eq('id',operationId).maybeSingle();
+        if (!found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && bookingValue(found.data) === bookingValue(booking) && amountToCents(String(found.data.amount)) === cents && Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents)) return;
       }
       if (error) throw error;
-    }, 'Despesa desada i repartida.');
+    }, copy.expenseSaved);
   }
 
+
+  function saveBookingEdit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const row = rows.find(expense => expense.id === form.dataset.editBooking && expense.created_by === userId);
+    if (!row || !linksAvailable) return;
+    const booking = expenseBooking(form);
+    if (bookingValue(row) === bookingValue(booking)) return;
+    void action(async () => {
+      const {data, error} = await db.from('travel_expenses').update(booking)
+        .eq('trip_id',tripId).eq('id',row.id).eq('created_by',userId).eq('split_revision',row.split_revision).select('id');
+      if (error) throw error;
+      if (data?.length !== 1) throw Error(copy.conflict);
+    }, copy.bookingSaved);
+  }
 
   function saveSplitEdit(event) {
     event.preventDefault();

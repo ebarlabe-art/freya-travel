@@ -21,6 +21,7 @@ const runtimeDomain=[
   'proposal-handoff.mjs',
   'tb-confirmation.mjs',
   'tb-budget.mjs',
+  'tb-budget-view.mjs',
   'tb-build.mjs',
   'travel-search.mjs',
   'proposal-refinement.mjs',

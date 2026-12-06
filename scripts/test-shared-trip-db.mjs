@@ -71,6 +71,63 @@ try{
  assert.match(as(owner,`delete from public.travel_expenses where id='${expenseId}'`),/DELETE 1/);
  console.log('PASS shared expense: USD split validation, read scope, restrictive deletion, settlement, and member label isolation');
 
+ // TB-06.1: reproduce the zero-component report with generic legacy/imported
+ // bookings. Use the actual booking, component, settings and EXP-01 contracts.
+ const budget=()=>JSON.parse(as(owner,`select public.get_trip_budget_v2('${a.id}')`));
+ assert.deepEqual(budget().currencies,[]);
+ assert.deepEqual(budget().unknown_categories,{});
+ const booking=(table,fields,values,trip=a.id)=>as(owner,`insert into public.${table}(trip_id,${fields})
+   values ('${trip}',${values}) returning id`).split('\n')[0];
+ const flight=booking('trip_flights','flight_number,flight_status',"'FT106','confirmed'");
+ const stay=booking('trip_accommodations','name,accommodation_type,time_zone,reservation_status',"'Synthetic hotel','hotel','UTC','confirmed'");
+ booking('trip_activities','title,activity_type,amount,currency',"'Train','transport_activity',30,'EUR'");
+ booking('trip_activities','title,activity_type,amount,currency',"'Free visit','other',0,'EUR'");
+ const car=booking('trip_car_rentals','provider,deposit_amount,deposit_currency,excess_amount,excess_currency',"'Synthetic car',400,'GBP',100,'GBP'");
+ const privateFlight=booking('trip_flights','flight_number',"'FT107'",b.id);
+ assert.equal(JSON.parse(as(owner,`select public.get_trip_budget_v1('${a.id}')`)).total_components,0);
+ assert.deepEqual(budget().unknown_categories,{accommodation:1,car_rental:1,flight:1});
+ assert.deepEqual(budget().currencies,[{currency:'EUR',projected:30,confirmed:null,paid:null}]);
+ const price=(id,kind,expected,confirmed,currency,extras=[])=>{
+   const linked=JSON.parse(as(owner,`select public.ensure_trip_standalone_component_v1('${a.id}','${kind}','${id}')`));
+   as(owner,`select public.set_trip_component_cost_v1('${a.id}','${linked.component_id}',0,gen_random_uuid(),
+      ${expected},${confirmed},'${currency}','estimated',null,'{}','${JSON.stringify(extras)}')`);
+ };
+ price(flight,'flight',100,80,'EUR');
+ price(stay,'accommodation',150,160,'EUR');
+ price(car,'car_rental',60,null,'GBP',['fuel']);
+ const expense=(description,amount,currency,kind=null,id=null)=>as(owner,`insert into public.travel_expenses
+   (trip_id,description,amount,currency,paid_by,created_by,payer_user_id,split_shares,category,budget_booking_kind,budget_booking_id)
+   values ('${a.id}','${description}',${amount},'${currency}','Owner','${owner}','${owner}',
+     '[{"user_id":"${owner}","amount_cents":${amount*100}}]','Menjar',${kind?"'"+kind+"'":'null'},${id?"'"+id+"'":'null'}) returning id`).split('\n')[0];
+ const linkedPayment=expense('Hotel instalment',70,'EUR','accommodation',stay);
+ const foreignPayment=expense('Hotel payment in another currency',20,'USD','accommodation',stay);
+ const otherExpense=expense('Meal',13,'EUR');
+ as(friend,`insert into public.trip_expense_settlements(trip_id,payer_user_id,receiver_user_id,amount,currency,created_by)
+   values ('${a.id}','${friend}','${owner}',12,'EUR','${friend}')`);
+ assert.deepEqual(budget().currencies,[
+   {currency:'EUR',projected:283,confirmed:253,paid:83},
+   {currency:'GBP',projected:60,confirmed:null,paid:null},
+   {currency:'USD',projected:null,confirmed:null,paid:20}
+ ]);
+ assert.equal(budget().mixed_payment_currency,true);
+ assert.deepEqual(budget().unknown_categories,{car_rental:1});
+ assert.ok(budget().categories.some(r=>r.category==='activity'&&r.projected===0));
+ assert.ok(budget().categories.some(r=>r.category==='transport'&&r.projected===30));
+ assert.throws(()=>expense('Wrong trip',1,'EUR','flight',privateFlight),/Booking unavailable/);
+ assert.throws(()=>as(outsider,`select public.get_trip_budget_v2('${a.id}')`),/Trip unavailable/);
+ check(friend,`not exists(select 1 from public.trip_budget_bookings where trip_id='${b.id}')`);
+ assert.match(as(friend,`update travel_expenses set budget_booking_kind=null,budget_booking_id=null where id='${linkedPayment}'`),/UPDATE 0/);
+ as(owner,`update travel_expenses set budget_booking_kind='flight',budget_booking_id='${flight}' where id='${otherExpense}' and split_revision=0`);
+ check(owner,`(select split_revision=1 and amount=13 from travel_expenses where id='${otherExpense}')`);
+ assert.equal(budget().currencies[0].projected,270);
+ as(owner,`update trip_accommodations set reservation_status='cancelled' where id='${stay}'`);
+ assert.deepEqual(budget().currencies[0],{currency:'EUR',projected:180,confirmed:150,paid:83});
+ assert.deepEqual(budget().currencies[2],{currency:'USD',projected:20,confirmed:20,paid:20});
+ check(owner,`exists(select 1 from travel_expenses where id='${foreignPayment}')`);
+ as(owner,`delete from travel_expenses where id in ('${linkedPayment}','${foreignPayment}','${otherExpense}')`);
+ console.log('PASS operational budget: legacy bookings, confirmed replacement, unknowns, linked and foreign payments, transfer exclusion, RLS and cancellation');
+
+
  check(outsider,`not exists(select 1 from public.trips) and not exists(select 1 from public.trip_stops) and not exists(select 1 from public.trip_itinerary_items) and not exists(select 1 from public.get_my_trips())`);
  for(const user of [friend,outsider]){
   assert.match(as(user,`update public.trip_itinerary_items set title='Intrusion' where trip_id='${b.id}'`),/UPDATE 0/);
