@@ -1,6 +1,6 @@
 import {planItineraryReconciliation,classifyReconciliationTiming,proposeUnmatchedReconciliationDecisions,suggestedReconciliationTarget} from './import-itinerary-reconciliation.mjs';
 import {prepareItineraryImportRows} from './import-itinerary-write.mjs';
-import {matchingExistingImportItems} from './import-itinerary-review.mjs';
+import {matchingExistingImportItems,importReviewTime} from './import-itinerary-review.mjs';
 // Preserve the existing public export for callers and cached frontend versions.
 export {importScheduleIssue,classifyReconciliationTiming,proposeUnmatchedReconciliationDecisions,suggestedReconciliationTarget} from './import-itinerary-reconciliation.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,7 +35,7 @@ export function reconciliationHtml(snapshot,state,disabled=false){
   const risky=found.length>0;
   const tag=action==='review'?(risky?'⚠ Possible coincidència':'Pendent de decidir'):
    action==='add'?'✓ Afegir':action==='update'?'✓ Actualitzar':action==='keep'?'✓ Conservar existent':'— Ignorar';
-  const date=esc(item.values.local_date||'Dia pendent'),hour=esc(item.values.start_local_time||'Sense hora'),title=esc(item.values.title||'Sense títol');
+  const date=esc(item.values.local_date||'Dia pendent'),hour=esc(importReviewTime(item.values)||'Sense hora'),title=esc(item.values.title||'Sense títol');
   let itemHtml='<details class="itinerary-reconcile-card" data-reconcile-row="'+item.source_order+'"><summary>'+
     '<span class="itinerary-reconcile-date">'+date+' · '+hour+'</span><span class="itinerary-reconcile-title">'+title+'</span>'+
     '<span class="itinerary-reconcile-decision">'+esc(tag)+'</span></summary><div class="itinerary-reconcile-body">';
@@ -90,7 +90,7 @@ export async function prepareReconciliationRequest(snapshot,state,context){
  const changes=changed.map((choice,i)=>{
   const {id,trip_id,created_by,status,is_fixed,...fields}=rows[i];
   const classification=classifyReconciliationTiming(choice.values);
-  fields.is_optional=classification.is_optional;
+  fields.is_optional=fields.is_optional||classification.is_optional;
   if(classification.is_tentative&&fields.timing_kind==='exact'){
    // Keep the proposed local time without scheduling an exact-time notification.
    fields.timing_kind='approximate';

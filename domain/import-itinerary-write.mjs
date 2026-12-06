@@ -17,7 +17,7 @@ function fingerprint(values){
 }
 function existingFingerprint(row){
  const date=trim(row.localDate||row.local_date);
- const start=trim(row.timeLabel).match(/^(\d{2}:\d{2})(?!\d)/)?.[1]||'';
+ const start=trim(row.approximate_start_time||row.timeLabel).match(/^(?:[~≈]\s*)?(\d{2}:\d{2})(?!\d)/)?.[1]||'';
  return [date,start,tidy(row.title)].join('|');
 }
 function zoneIsValid(zone){
@@ -86,7 +86,8 @@ export async function prepareItineraryImportRows(snapshot,{tripId,userId,documen
    abort('«'+title+'» ja s’havia importat. Per modificar-la, edita-la directament al planning.');
   seen.add(key);
   let kind='unscheduled',starts_at=null,ends_at=null,local_date=null,daypart=null,time_zone=null;
-  if(start){
+  if(start&&v.timing_kind==='approximate'){kind='approximate';local_date=date;time_zone=zone}
+  else if(start){
    kind='exact';time_zone=zone;
    starts_at=convertLocalTime(date+'T'+start,zone);
    ends_at=end?convertLocalTime(date+'T'+end,zone):null;
@@ -100,10 +101,10 @@ export async function prepareItineraryImportRows(snapshot,{tripId,userId,documen
    id,
    trip_id:tripId,created_by:userId,title,timing_kind:kind,
    starts_at,ends_at,local_date,daypart,time_zone,
-   approximate_start_time:null,approximate_end_time:null,
+   approximate_start_time:kind==='approximate'?start:null,approximate_end_time:kind==='approximate'&&end?end:null,
    location_name:optional(v.location_name,200),address:optional(v.address,500),
    city:optional(v.city,200),notes:optional(v.notes,4000),
-   status:'planned',is_fixed:false,is_optional:false,
+   status:'planned',is_fixed:false,is_optional:v.optionality==='optional'||(item.source_warnings||[]).some(w=>w.startsWith('Alternativa opcional:')),
    sort_order:Number.isInteger(item.source_order)?item.source_order:0
   });
  }

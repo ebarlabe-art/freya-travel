@@ -1,4 +1,4 @@
-import {extractItineraryProposalFromPages,resolveItineraryDateHeading,itineraryCandidateFromLiteralRow} from '../../../domain/import-itinerary-text-extractor.mjs';
+import {isItineraryNotesHeading,extractItineraryProposalFromPages,resolveItineraryDateHeading,itineraryCandidateFromLiteralRow} from '../../../domain/import-itinerary-text-extractor.mjs';
 import {normalizeItineraryImportProposal} from '../../../domain/import-itinerary-proposal.mjs';
 
 // A2.6.1: model-assisted transcription is a preliminary reading of a PRIVATE PDF or photo.
@@ -40,7 +40,9 @@ export function itineraryPdfTextInstructions(){
   'A més de pages, retorna blocks: interpreta semànticament la disposició visual (columnes, taules, targetes, textos sense hora) i associa cada títol a la seva hora de la mateixa fila encara que el text intern del PDF els separi. No depenguis d’un idioma o d’una plantilla.',
   'Cada block cita literalment title, heading (capçalera del dia, per exemple 07 DISSABTE), time (hora/franja literal o cadena buida), excerpt i la pàgina real. El text de pages ha de conservar aquestes cites. No converteixis una durada de visita en una hora d’inici/final. Si l’associació és dubtosa, time buit i avís; mai inventis.',
   'excerpt és una cita complementària: NO cal que contingui title ni time. title, time i heading han de ser cites literals independents. A pages, mantén cada hora adjacent al títol de la mateixa fila visual i separa les files; mai agrupis totes les hores en una columna textual i després tots els títols. Conserva només la capçalera de data en heading, sense subtítols. Si no pots justificar la relació visual, deixa time buit i explica el dubte a warnings.',
-  'role separa activity (pla principal), alternative (opció o pla B condicional), recommendation (restaurant recomanat, no reserva) i context (consells/informació). No converteixis el resum de portada ni les descripcions de les visites en activitats duplicades. Una alternativa continua sent opcional, encara que tingui hora.',
+  'role separa activity (programa, incloses les files marcades com a activitat opcional), alternative (substitució o pla B condicional separat del programa), recommendation (restaurant recomanat, no reserva) i context (consells/informació). No converteixis el resum de portada ni les descripcions de les visites en activitats duplicades. Una alternativa continua sent opcional, encara que tingui hora.',
+  'Si una taula continua en una altra pàgina, conserva la pàgina real de la fila i reutilitza la capçalera del dia que continua fins a la capçalera següent. No confonguis un encapçalament de columnes repetit amb un nou dia.',
+  'Conserva els avisos literals que indiquen hores orientatives de tot el programa. Separa notes de logística, files opcionals del programa i alternatives condicionals, incloent-hi la condició en l’excerpt.',
   'Conserva blocs sense hora i dates contextuals en heading, sense completar-les amb coneixement extern. Uneix només fragments visualment relacionats; conserva totes les paraules del títol com una cita literal.',
   'En una taula, separa l’acció del lloc físic. Si la fila conté un establiment, una institució, un monument, un aeroport, una adreça o un enllaç cartogràfic a les observacions, conserva la cita literal i la seva fila. Utilitza Lloc:, Adreça:, Ciutat: o Enllaç: si la columna o l’evidència explícita identifica el camp. No tradueixis ni dedueixis adreces.',
   'Per a cada activitat, transcriu literalment a pages.text totes les línies etiquetades Lloc, Adreça i Ciutat (i equivalents) immediatament a continuació del títol corresponent. Inclou-les també a excerpt si hi caben. No les ometis, no les traspassis a altres activitats i no inventis dades.',
@@ -89,6 +91,7 @@ export function validateItineraryPdfTranscript(raw,{allowIncomplete=false}={}){
  const blocks=raw.blocks===undefined?null:validateSemanticBlocks(raw.blocks,pages);
  return {pages,warnings,complete:raw.complete,blocks};
 }
+const clockKey=value=>literal(value).replace(/\s*[|｜]\s*/g,' ').replace(/\s*[–—-]\s*(?=\d)/g,'–').replace(/(\d)[.h](?=[0-5]\d)/g,'$1:');
 const literal=value=>String(value).normalize('NFKC').replace(/\s+/g,' ').trim();
 // Each field has its own anchor. Adjacency checks use the model's visual
 // transcription, NOT independent OCR. Uncertain associations remain opt-in.
@@ -195,10 +198,51 @@ function semanticBlocksToProposal(transcript,source){
  // Reuse the deterministic page reader to recover evidenced labelled fields
  // omitted from shorter semantic block excerpts, without a second parser.
  let pageCandidates=[];
- try{pageCandidates=extractItineraryProposalFromPages(transcript.pages,source).candidates;}
+ const tableOrders=new Set(),usedTableRows=new Set();
+ try{pageCandidates=extractItineraryProposalFromPages(transcript.pages,source,{onTableRow:order=>tableOrders.add(order)}).candidates;}
  catch(_){/* Complex layouts can still use the semantic reader alone. */}
+ const tableRows=pageCandidates.filter(row=>tableOrders.has(row.source_order));
+ const noteSections=new Map(transcript.pages.map(({page,text})=>{
+  const lines=text.split('\n');
+  const start=lines.findIndex(isItineraryNotesHeading);
+  if(start<0)return [page,''];
+  const end=lines.findIndex((line,index)=>index>start&&resolveItineraryDateHeading(line,transcript.pages));
+  return [page,literal(lines.slice(start+1,end<0?undefined:end).join('\n'))];
+ }));
  for(const block of transcript.blocks){
   if(['context','recommendation'].includes(block.role))continue;
+  const blockDate=resolveBlockDate(block.heading,transcript.pages);
+  // A dated, literal clock/title row from an explicit table takes precedence
+  // over page-wide title searches. Restore omitted rows from that same table.
+  const tableMatches=tableRows.filter(({fields})=>fields.title.evidence[0].page===block.page&&
+   literal(fields.title.value)===literal(block.title)&&
+   (!block.time||clockKey(fields.start_local_time.evidence[0].excerpt).startsWith(clockKey(block.time)+' ')));
+  const datedRows=tableMatches.filter(row=>row.fields.local_date.value===blockDate?.date);
+  const tableRow=datedRows.length===1?datedRows[0]:!blockDate&&tableMatches.length===1?tableMatches[0]:null;
+  if(tableRow&&(block.role==='activity'||tableRow.fields.optionality)){
+   if(!usedTableRows.has(tableRow.source_order)){
+    usedTableRows.add(tableRow.source_order);
+    const {warnings,classification_hint}=tableRow,fields={...tableRow.fields};
+    const excerpt=literal(block.excerpt),row=literal(fields.title.evidence[0].excerpt);
+    const pageText=literal(transcript.pages.find(({page})=>page===block.page).text);
+    if(!row.includes(excerpt)&&pageText.includes(excerpt)){
+     const labelled=labelledBlockPlaceFields(block.excerpt);
+     for(const [key,value] of Object.entries(labelled||{notes:block.excerpt})){
+      if(!fields[key]||fields[key].confidence!=='high')
+       fields[key]={value,confidence:'medium',evidence:[{kind:'text',page:block.page,excerpt:block.excerpt}]};
+     }
+    }
+    candidates.push({source_order:candidates.length,fields,warnings,classification_hint});
+   }
+   continue;
+  }
+  if(tableRow&&block.role==='alternative')usedTableRows.add(tableRow.source_order);
+  if(transcript.complete&&block.role==='activity'&&tableMatches.length)continue;
+  // A notes appendix can supply alternatives, but it does not extend an
+  // explicit programme table. Keep undated non-table layouts on the old path.
+  if(tableRows.length&&block.role==='activity'&&!block.time&&
+     noteSections.get(block.page)?.includes(literal(block.title)))continue;
+
   const evidence=blockEvidence(block,transcript.pages,transcript.blocks);
   const {headingPage}=evidence;
   const date=evidence.headingOK?resolveBlockDate(block.heading,transcript.pages):null;
@@ -254,6 +298,7 @@ function semanticBlocksToProposal(transcript,source){
      if(!fields[key]&&field?.evidence?.some(ref=>ref.kind==='text'&&(ref.page===block.page||key==='time_zone')))
       fields[key]={...field,confidence:'medium'};
     }
+    if(matches[0].fields.timing_kind&&fields.start_local_time)fields.timing_kind=matches[0].fields.timing_kind;
    }
   }
   if(date){
@@ -265,10 +310,17 @@ function semanticBlocksToProposal(transcript,source){
   if(!evidence.excerptOK)notices.push('Informació complementària no verificada: no s’ha incorporat.');
   if(!date)notices.push('Data ambigua: confirma el dia de l’activitat amb el document.');
   if(block.time&&!exact)notices.push('Franja orientativa: '+block.time+'. No s’ha inventat una hora exacta.');
-  if(block.role==='alternative')notices.push('Alternativa opcional: exclosa inicialment; selecciona-la només si la vols incorporar.');
+  if(block.role==='alternative'&&!fields.optionality)notices.push('Alternativa opcional: exclosa inicialment; selecciona-la només si la vols incorporar.');
   const key=[date?.date||block.heading,time,literal(block.title)].join('|');
   if(seen.has(key))continue;seen.add(key);
   candidates.push({source_order:candidates.length,classification_hint:extracted.classification_hint,fields,warnings:notices});
+ }
+ if(transcript.complete){
+  for(const row of tableRows){
+   if(usedTableRows.has(row.source_order))continue;
+   const {classification_hint,fields,warnings}=row;
+   candidates.push({source_order:candidates.length,classification_hint,fields,warnings});
+  }
  }
  if(!candidates.length)fail('no_itinerary_candidates');
  const skipped=transcript.blocks.filter(b=>['context','recommendation'].includes(b.role)).length;

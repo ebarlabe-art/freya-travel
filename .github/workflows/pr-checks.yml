@@ -22,7 +22,7 @@ jobs:
       - name: CI registry fallback contracts
         run: node --test scripts/ci-postgres.test.mjs scripts/ci-browser-install.test.mjs
       - name: A2 focused tests
-        run: node --test scripts/import-proposal.test.mjs scripts/import-text-extractor.test.mjs scripts/import-reservation.test.mjs scripts/import-reservation-ui.test.mjs scripts/import-itinerary-review-ui.test.mjs scripts/home-entry.test.mjs scripts/travel-builder.test.mjs scripts/itinerary-place-enrichment.test.mjs scripts/itinerary-auto-place.test.mjs
+        run: node --test scripts/import-proposal.test.mjs scripts/import-text-extractor.test.mjs scripts/import-reservation.test.mjs scripts/import-reservation-ui.test.mjs scripts/import-itinerary-review-ui.test.mjs scripts/aran-continuous-table.test.mjs scripts/import-transient.test.mjs scripts/home-entry.test.mjs scripts/travel-builder.test.mjs scripts/itinerary-place-enrichment.test.mjs scripts/itinerary-auto-place.test.mjs
       - name: RIG04 intelligent itinerary contracts
         run: node --test scripts/rig04-planning.test.mjs scripts/reconciliation-timing.test.mjs scripts/reconciliation-unmatched.test.mjs scripts/reconciliation-grouped.test.mjs
       - name: Offline V2 focused tests

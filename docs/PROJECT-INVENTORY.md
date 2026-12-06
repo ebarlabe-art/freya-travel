@@ -31,11 +31,21 @@ L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-
 
 **P1 · UX-02 · «Tinc una idea» i «Ja sé on vull anar».** Simplificar l’entrada de destinacions, dates, preferències i pressupost. Retirar formularis, textos i controls redundants, facilitar les idees en llenguatge natural i deixar una acció principal per generar propostes. Reutilitzar els motors, contractes i dades del Builder, el desament automàtic amb confirmació acreditada i la verificació d’ubicacions quan calgui. Desenvolupament pendent després dels P0. [UX-02 al roadmap](ROADMAP-CANONIC.md#ux-02-simplificar-tinc-una-idea-i-ja-sé-on-vull-anar)
 
-**Següent encàrrec.** Revisar la correcció del service worker a la PR de B3. Si la pantalla blanca es repeteix, distingir l’entrega del document inicial de la recuperació de sessió. La validació física del 05/12 en mode avió ja està acreditada. Es manté com a següent validació d’A2 la prova física de la lectura i revisió del PDF original autoritzat de la Vall d’Aran a la PWA v109 de l’iPhone. Contrastar les dates, les associacions hora–títol, les alternatives i els avisos, i cancel·lar abans del desament. Registrar el resultat i només obrir una correcció si hi ha una divergència reproduïble. [#214](https://github.com/ebarlabe-art/freya-travel/pull/214)
+**P1 · Targetes d’itinerari.** Simplificació visual pendent d’acordar. Prioritzar hora, títol i estat, i reduir controls i informació redundants a l’iPhone reutilitzant les dades i accions existents. La correcció A2 es limita a mostrar els horaris i les opcions de la proposta.
+
+**Següent encàrrec A2.** Revalidar la correcció del PDF del 7 al 9 de novembre a l’iPhone quan la publicació de l’Edge i el frontend estigui autoritzada. Cancel·lar abans de desar. Es manté pendent la caducitat real de sessió i reconnexió de B3. [Ordre canònic](ROADMAP-CANONIC.md#7-ordre-de-treball-canònic)
 
 **Estat documental.** Aquest relleu correspon a la branca `docs/roadmap-v1-6-20261205`, preparada com a PR documental independent. La fusió i la publicació d’aquesta revisió queden pendents d’autorització. Les entrades següents són històriques i conserven els pendents i les decisions que reflectien en el seu moment.
 
 ---
+
+## A2 · Taules del PDF de la Vall d’Aran (06/12/2026)
+
+**Evidència física.** A l’iPhone es van observar 20 activitats detectades, 2 alternatives, 18 activitats pendents de revisió, dues sortides sense dia i hores absents de les targetes. El PDF adjunt del 7 al 9 de novembre conté 19 files amb hores orientatives (7/6/6), incloses les termes de Luchon com a activitat opcional. Tres files de dilluns continuen a la segona pàgina, que conté també dues alternatives meteorològiques a les notes. És un document diferent del fixture històric de #214.
+
+**Diagnòstic.** La validació semàntica exigia que cada parella de títol i hora fos única a tota la pàgina i podia rebutjar les sortides repetides. Les capçaleres abreujades amb subtítol i les continuacions dificultaven recuperar la data. El contracte no recollia la qualificació global d’hora orientativa i la presentació comptava les alternatives dins del total d’activitats. La revisió demana decisions quan falten camps obligatoris, queda evidència pendent o hi ha coincidències. Sense la resposta remota de la prova física no es pot atribuir cadascuna de les 18 decisions ni identificar quina proposta va alterar el recompte.
+
+**Correcció preparada en PR sobre `main` `1c0f8fe`.** Reutilitza el lector de pàgines per acreditar les files de taules explícites, conserva la data a la continuació, manté les notes fora del programa i separa les alternatives condicionals de les activitats opcionals. Mostra les hores locals aproximades, les conserva amb el tipus existent i manté la verificació del fus, la comparació, les proteccions de reserves i la confirmació final. La regressió reprodueix l’estructura amb una transcripció de prova. En Chromium amb viewport mòbil, s’ha seleccionat el PDF original i s’ha reproduït el flux amb una transcripció local i serveis simulats, inclosa la cancel·lació final. Amb un fus de prova verificat només per a la base, dues arribades encara van requerir confirmar el fus. La versió 3 del contracte de lectura requereix publicar l’Edge abans del frontend quan s’autoritzi. Validació física de la correcció pendent.
 
 ## B3 · Validació física v109 i correcció del cos de l’HTML (05/12/2026)
 

@@ -20,7 +20,7 @@ function immutableItem(raw){
  return {source_order:raw.source_order,classification_hint:raw.classification_hint,original,
   evidence:Object.fromEntries(Object.entries(raw.fields).map(([key,field])=>[key,field.evidence])),
   confidence:Object.fromEntries(Object.entries(raw.fields).map(([key,field])=>[key,field.confidence])),
-  source_warnings:[...raw.warnings],source_flags:[...raw.review_flags],edits:{},included:!raw.warnings.some(w=>w.startsWith('Alternativa opcional:')||w.startsWith('Evidència pendent:'))};
+  source_warnings:[...raw.warnings],source_flags:[...raw.review_flags],edits:{},included:!raw.fields.optionality&&!raw.warnings.some(w=>w.startsWith('Alternativa opcional:')||w.startsWith('Evidència pendent:'))};
 }
 export function createItineraryReview(proposal,scope){
  // The A2.6 endpoint returns an already-normalized proposal with derived
@@ -40,6 +40,10 @@ export function createItineraryReview(proposal,scope){
   source:normalized.source,warnings:[...normalized.warnings],
   items:normalized.candidates.map(immutableItem),read_only:true};
 }
+export function importReviewTime(values){
+ const clock=[values?.start_local_time,values?.end_local_time].filter(Boolean).join('–');
+ return clock&&values.timing_kind==='approximate'?'≈ '+clock:clock;
+}
 export function reviewItemValue(item,key){
  if(!EDITABLE.has(key))return '';
  return Object.hasOwn(item.edits,key)?item.edits[key]:item.original[key]||'';
@@ -57,7 +61,10 @@ export function changeItineraryReviewItem(review,index,key,value){
  return review;
 }
 function effective(item){
- return Object.fromEntries([...EDITABLE].map(key=>[key,reviewItemValue(item,key)]));
+ const values=Object.fromEntries([...EDITABLE].map(key=>[key,reviewItemValue(item,key)]));
+ if(values.start_local_time&&item.original.timing_kind)values.timing_kind=item.original.timing_kind;
+ if(item.original.optionality)values.optionality=item.original.optionality;
+ return values;
 }
 // A place can move days or gain extra wording; compare only distinctive
 // landmarks. Never treat a generic meal, city centre or walk as a duplicate.
@@ -138,7 +145,7 @@ export function matchingExistingImportItems(candidate,existing=[]){
  return existing.flatMap(row=>{
   if(placeScope(candidate)&&placeScope(row)&&placeScope(candidate)!==placeScope(row))return [];
   const title=normalize(row.title),day=String(row.localDate||row.local_date||'');
-  const at=String(row.timeLabel||'').match(/^(\d{2}:\d{2})/)?.[1]||'';
+  const at=String(row.approximate_start_time||row.start_local_time||row.timeLabel||'').match(/^(?:[~≈]\s*)?(\d{2}:\d{2})/)?.[1]||'';
   const exact=title===wanted;
   const truncated=title.split(' ').length>=6&&wanted.split(' ').length>=6&&
    (wanted.startsWith(title+' ')||title.startsWith(wanted+' '));
@@ -160,7 +167,7 @@ export function matchingExistingImportItems(candidate,existing=[]){
 export function existingReviewValues(row){
  const local=value=>{if(!row.time_zone)return {};try{const parts=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:row.time_zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value)).map(p=>[p.type,p.value]));return {date:parts.year+'-'+parts.month+'-'+parts.day,time:parts.hour+':'+parts.minute}}catch{return {}}};
  const start=row.starts_at?local(row.starts_at):{},end=row.ends_at?local(row.ends_at):{};
- return {...row,local_date:start.date||row.localDate||row.local_date||'',start_local_time:start.time||row.timeLabel||'',end_local_time:end.time||'',time_zone:row.time_zone||''};
+ return {...row,local_date:start.date||row.localDate||row.local_date||'',start_local_time:start.time||row.approximate_start_time?.slice(0,5)||row.timeLabel||'',end_local_time:end.time||row.approximate_end_time?.slice(0,5)||'',time_zone:row.time_zone||''};
 }
 export function compareImportActivity(values,existing=[]){
  const candidates=existing.filter(row=>matchingExistingImportItems(values,[existingReviewValues(row)]).length);
@@ -172,10 +179,13 @@ export function compareImportActivity(values,existing=[]){
  // A lone ':' was imported as a note for a Barcelona row with no notes in
  // the original PDF. It contains no user information and is not a change.
  const compared=(key,value)=>{
+  if(key==='timing_kind'&&value==='exact')return '';
   const normalized=text(value);
   return key==='notes'&&/^:+$/.test(normalized)?'':normalized;
  };
- const changes=[...EDITABLE].filter(key=>compared(key,values[key])!==compared(key,before[key]))
+ const keys=[...EDITABLE];
+ if(values.timing_kind==='approximate'||before.timing_kind==='approximate')keys.push('timing_kind');
+ const changes=keys.filter(key=>compared(key,values[key])!==compared(key,before[key]))
   .map(key=>({key,before:before[key]||'',after:values[key]||''}));
  return {kind:changes.length?'modified':'unchanged',targetId:target.id,changes};
 }
@@ -235,7 +245,7 @@ export function summarizeItineraryReview(review,existing=[]){
  const flightKeys=new Map();
  for(const rows of flightsByZone.values())for(const row of resolveIncompleteFlightJourneys(rows))flightKeys.set(row.index,flightJourneyKey({date:snapshot[row.index].values.local_date,flightNumber:row.flight_number,origin:row.departure_airport_code,destination:row.arrival_airport_code}));
  // Suggest overlap only when both time spans are complete on the same date/time zone.
- const definite=snapshot.filter(x=>x.included&&x.values.local_date&&x.values.time_zone&&
+ const definite=snapshot.filter(x=>x.values.timing_kind!=='approximate'&&x.included&&x.values.local_date&&x.values.time_zone&&
   TIME.test(x.values.start_local_time)&&TIME.test(x.values.end_local_time)&&
   x.values.end_local_time>x.values.start_local_time);
  for(let i=0;i<definite.length;i++)for(let j=i+1;j<definite.length;j++){

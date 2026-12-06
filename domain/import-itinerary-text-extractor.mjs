@@ -27,6 +27,10 @@ const CLOCK=new RegExp('^'+TIME+'(?:\\s*h\\b)?(?:\\s*(?:-|–|—|a|to)\\s*'+TIM
 const BULLET=/^(?:[-*•]\s+|\d{1,2}[.)]\s+)(.+)$/;
 const DAYPART=/^(mat[ií]|morning|mañana|tarda|afternoon|vespre|evening|nit|night|migdia|mediod[ií]a)\s*[:–—-]\s*(.+)$/i;
 const UNTYPED_DAYPART=/^(mat[ií]|morning|mañana|tarda|afternoon|vespre|evening|nit|night|migdia|mediod[ií]a)\s*,\s*(?:sense hora exacta|sin hora exacta|no exact time)\s*(?:[:–—-]\s*(.+))?$/i;
+const TABLE_HEADER=/^(?:hora(?:ri)?|time|heure|orario)\s*(?:[|｜]\s*|\s+)(?:activitat|actividad|activity|activit[eé]|attivit[àa])$/i;
+const NOTES_HEADING=/^(?:notes?|notas?|observacions?|observaciones?|remarques?|osservazioni)\s*(?::\s*$|(?:per a|para|on|for|pour|per)\s+[^.!?]+$)/i;
+const APPROXIMATE_CLOCK=/\b(?:horaris? orientatius?|hores? orientatives?|horarios? orientativos?|horas? aproximadas?|approximate (?:times?|schedule)|horaires? indicatifs?|orari? indicativ[oi])\b/i;
+const OPTIONAL_ACTIVITY=/\((?:activitat opcional|actividad opcional|optional activity|activit[eé] facultative|attivit[àa] facoltativa)\)\s*$/i;
 const ADMIN=/^(?:(?:reserva|booking|reference|refer[eè]ncia|localitzador|confirmaci[oó]|tel[eè]fon|phone|contacte|total|preu|price|cost|notes?|document|passaport|passport|p[aà]gina|page)\s*[:#])/i;
 const HEADER=/^(?:(?:itinerari|itinerary|programa|planning|pla de viatge|ruta|destinaci[oó])(?:\s+.{0,80})?)$/i;
 const EXPLICIT_PLACE=/^(lloc|ubicaci[oó]|localitzaci[oó]|place|location|venue|adre[cç]a|address|ciutat|city)\s*[:：]\s*(.*)$/i;
@@ -108,7 +112,7 @@ function inDocumentPeriod(date,period){
 }
 export function resolveItineraryDateHeading(heading,pages){
  const period=itineraryDocumentPeriod(pages),yearHint=period||documentYearHint(pages);
- const label=heading.trim().split(/\s*[|]\s*/)[0].replace(CALENDAR,'');
+ const label=heading.trim().replace(CALENDAR,'').split(/\s*[|｜]\s*|\s+[·–—]\s+/)[0];
  const leadingWeekday=label.match(WEEKDAY)?.[1];
  const clean=label.replace(WEEKDAY,'');
  const full=readDatePrefix(clean,yearHint);
@@ -133,6 +137,7 @@ export function resolveItineraryDateHeading(heading,pages){
  }
  return matches.length===1?{date:matches[0],evidence:heading,page:null,context:period}:null;
 }
+export function isItineraryNotesHeading(line){return NOTES_HEADING.test(line.trim());}
 function makeField(value,excerpt,page,confidence='high'){
  return {value,confidence,evidence:[{kind:'text',excerpt:excerpt.slice(0,500),page}]};
 }
@@ -287,11 +292,15 @@ function joinWrappedActivityRows(records){
  }
  return result;
 }
-export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'}){
+export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'},{onTableRow}={}){
  const pages=normalizePages(rawPages),candidates=[],warnings=new Set();
  const period=itineraryDocumentPeriod(pages),yearHint=period||documentYearHint(pages);
+ let approximateClock=null,table=false,previousPage=0;
  let current=null,documentZone=null,pendingDaypart=null,unparsed=0,invalidDate=false;
  for(const {page,text} of pages){
+  table=false;
+  if(previousPage&&page!==previousPage+1){current=null;approximateClock=null;}
+  previousPage=page;
   // A field belongs only to the immediately preceding activity on this page.
   let placeTarget=null;
   for(const record of joinWrappedActivityRows(clockRows(text))){
@@ -316,6 +325,11 @@ export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'
     continue;
    }
    placeTarget=null;
+   if(TABLE_HEADER.test(line)){table=!!current;continue;}
+   if(isItineraryNotesHeading(line)){current=null;table=false;pendingDaypart=null;continue;}
+   if(!current&&!candidates.length&&APPROXIMATE_CLOCK.test(line)){
+    approximateClock=makeField('approximate',line.slice(0,500),page);
+   }
    let work=line.replace(WEEKDAY,'');
    const dayMarker=CALENDAR.test(work);
    // Day labels often precede a weekday: "DIA 1 · Diumenge 27/12/2026".
@@ -336,6 +350,7 @@ export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'
     continue;
    }
    if(datePart){
+    table=false;
     if(!datePart.date||!matchesWeekday(datePart.date,weekday)||
       (datePart.yearEvidence&&!inDocumentPeriod(datePart.date,period))){
      current=null;pendingDaypart=null;
@@ -352,6 +367,7 @@ export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'
     if(inline){
      // Explicit date on the same line belongs only to that item.
      const candidate=makeCandidate(inline,line,page,{date:datePart.date,evidence:current.evidence,page,confidence:current.confidence},current.zone,candidates.length);
+     if(inline.start&&approximateClock)candidate.fields.timing_kind=approximateClock;
      candidates.push(candidate);
      placeTarget={candidate,assigned:new Set()};
     }
@@ -392,6 +408,8 @@ export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'
     if(dateForItem!==dateContext)warnings.add('Una activitat de matinada indica explícitament el dia següent: comprova-la.');
     const candidate=makeCandidate(item,record.evidence,page,dateForItem,
       tz&&!tz.invalid?tz:current?.zone,candidates.length);
+    if(item.start&&approximateClock)candidate.fields.timing_kind=approximateClock;
+    if(table&&current&&item.start&&dateForItem===dateContext&&!record.repaired&&!record.wrapped)onTableRow?.(candidate.source_order);
     if(record.repaired)candidate.warnings.push('Franja horària partida entre línies: comprova les hores amb el PDF.');
     if(record.wrapped)candidate.warnings.push('Línia d’activitat partida al PDF: comprova el text complet.');
     candidates.push(candidate);
@@ -439,6 +457,7 @@ function makeCandidate(item,line,page,date,zone,sourceOrder){
  if(item.end)fields.end_local_time=makeField(item.end,line,page);
  if(item.daypart)fields.daypart=makeField(item.daypart,line,page);
  if(zone)fields.time_zone=makeField(zone.value,zone.evidence,zone.page);
+ if(OPTIONAL_ACTIVITY.test(title))fields.optionality=makeField('optional',line,page);
  const warnings=[];
  if(inline&&!explicit)warnings.push('Lloc explícit incomplet: revisa el PDF original.');
  if(inline&&explicit&&[...explicit].length>200)warnings.push('Lloc massa llarg: revisa el PDF original.');
