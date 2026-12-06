@@ -150,6 +150,7 @@ jobs:
           # The PDF comparison uses Poppler command-line tools independently of Playwright.
           apt-get update
           apt-get install -y --no-install-recommends poppler-utils
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           baseline=f209e42707b30c21e9b11e411682c08fcf81ac9b
           git fetch --no-tags --depth=1 origin "$baseline"
           baseline_dir="$RUNNER_TEMP/travel-book-pdf-base"
