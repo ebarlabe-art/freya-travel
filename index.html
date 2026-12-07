@@ -106,6 +106,13 @@
     .budget-actions button{margin:0;line-height:1.2;padding:8px;white-space:normal}
     .budget-categories h3{margin:0;font-size:1.05rem}
     .budget-category{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid #ebdfef;padding:7px 0;line-height:1.25}
+    .transport-ticket-list{border-block-start:1px solid var(--line);margin-top:12px;padding-top:10px}
+    .transport-ticket-list summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;font-weight:700}
+    .transport-ticket-list section+section{border-block-start:1px solid var(--line);padding-top:8px}
+    .transport-ticket-list h4{margin:0 0 4px}.transport-ticket-list p{margin:0 0 8px;overflow-wrap:anywhere}
+    #transportMergeDialog{width:min(calc(100% - 32px),440px);max-height:90dvh;overflow:auto}
+    #transportMergeDialog::backdrop{background:#26193699}
+    #transportMergeDialog form{display:grid;gap:12px}
     .budget-category:first-child{border-top:0}.budget-category:last-child{padding-bottom:0}
     .budget-category span{text-align:end;overflow-wrap:anywhere}.budget-category small{display:block}
     #budgetSettingsPanel h3{margin:0 0 8px}
@@ -1576,6 +1583,11 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <section id="localTransportFormCard" class="card accommodation-form-card hidden">
         <h3 id="localTransportFormTitle">Afegir transport</h3>
         <form id="localTransportForm" class="accommodation-form">
+          <div id="localTransportJourneyChoice" class="wide hidden">
+            <label><span data-transport-text="choices">Tria el trajecte</span><select id="localTransportJourneySelect"></select></label>
+          </div>
+          <p id="localTransportTicketJourney" class="wide muted hidden"></p>
+          <div class="accommodation-actions wide hidden" id="localTransportTicketImport"><button id="importTransportTicket" type="button" class="secondary" data-transport-text="import">Importa un bitllet</button></div>
           <label>Tipus<select id="localTransportMode" required>
             <option value="train">🚆 Tren</option><option value="bus">🚌 Bus</option><option value="ferry">⛴️ Ferri</option><option value="transfer">🚐 Trasllat</option><option value="taxi">🚕 Taxi</option><option value="vtc">🚘 VTC</option><option value="metro">🚇 Metro</option><option value="tram">🚊 Tramvia</option><option value="public_transport">🚌 Transport públic</option><option value="other">📍 Altres</option>
           </select></label>
@@ -1594,6 +1606,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <label class="wide">Zona horària arribada<input id="localTransportArrivalTimeZone" maxlength="100" placeholder="Europe/Tallinn"></label>
 
           
+          <label class="wide"><span data-transport-text="passengers">Passatgers</span><input id="localTransportPassengers" maxlength="1000"></label>
           <label>Persones<input id="localTransportPeople" type="number" min="1" max="10000" inputmode="numeric"></label>
           <label>Companyia / operador<input id="localTransportProvider" maxlength="200" placeholder="Lux Express, Renfe..."></label>
           <label>Número de servei<input id="localTransportServiceNumber" maxlength="100" placeholder="IC 123, bus 24..."></label>
@@ -1604,6 +1617,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <label>Correu<input id="localTransportEmail" type="email" maxlength="254"></label>
           <label class="wide">Web<input id="localTransportWebsite" type="url" maxlength="2048" placeholder="https://..."></label>
 
+          <label id="localTransportFareChoice" class="wide hidden"><input type="checkbox" id="localTransportFareIncluded"> <span data-transport-text="included">El preu del bitllet ja està inclòs en la reserva principal</span></label>
           <section id="localTransportCostPanel" class="tb-cost-panel hidden">
             <h4>💶 Cost del transport</h4><p>El preu confirmat substitueix el previst al pressupost.</p>
             <label>Preu previst<input id="localTransportExpectedAmount" type="number" min="0" step="0.01" inputmode="decimal"></label>
@@ -1624,10 +1638,23 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
             <p data-piece-status-help>Encara està en planificació i no es mostrarà com una peça activa del viatge.</p>
           </div>
           <label class="wide">Notes<textarea id="localTransportNotes" maxlength="4000" placeholder="Equipatge, instruccions de recollida, marge recomanat..."></textarea></label>
+          <p id="localTransportCompatibility" class="message error wide hidden" role="alert" tabindex="-1"></p>
           <div class="accommodation-form-actions"><button id="saveLocalTransport" type="submit">Desar transport</button><button id="cancelLocalTransport" type="button" class="secondary">Cancel·lar</button></div>
         </form>
       </section>
     </div>
+
+    <dialog id="transportMergeDialog" class="card" aria-labelledby="transportMergeHeading">
+      <form id="transportMergeForm">
+        <h3 id="transportMergeHeading" data-transport-text="group">Agrupa bitllets</h3>
+        <p id="transportMergeTicket"></p>
+        <label><span data-transport-text="choices">Tria el trajecte</span><select id="transportMergeJourney" required></select></label>
+        <label><input id="transportMergeFare" type="checkbox"> <span data-transport-text="included">El preu del bitllet ja està inclòs en la reserva principal</span></label>
+        <small data-transport-text="samePrice">Mantén el preu de cada bitllet si s’han pagat per separat.</small>
+        <p id="transportMergeMessage" class="message hidden" role="status"></p>
+        <div class="accommodation-actions"><button type="submit" id="transportMergeSave" data-transport-text="confirm">Confirma l’agrupació</button><button type="button" id="transportMergeCancel" class="secondary" data-transport-text="cancel">Cancel·la</button></div>
+      </form>
+    </dialog>
 
     <div id="activitiesView" class="hidden">
       <button class="ghost back" data-source-back>← Torna al tauler</button>
@@ -3232,7 +3259,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-budget-v112';
+const FREYA_FRONTEND_RELEASE='pwa-transport-v113';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -7389,6 +7416,7 @@ function persistNavigationState(view){
 function visibleAppView(){return APP_VIEWS.find(id=>!$(id)?.classList.contains('hidden'))||'tripsHomeView'}
 function renderContextHeader(id){const home=['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(id);$('tripTitleTop').textContent=home||id==='travelBookView'?'':trip?.name||'';$('userEmail2').textContent='';}
 function setAppView(id){
+  if($('transportMergeDialog')?.open&&id!==visibleAppView())$('transportMergeDialog').close();
   if(id!=='checklistView'&&visibleAppView()==='checklistView')closeChecklistEditor();
   if(id!=='journalView'&&visibleAppView()==='journalView')closeTripJournal();
   if(id!=='travelBookView'&&visibleAppView()==='travelBookView'){
@@ -8026,7 +8054,7 @@ function planningActivityCard(item){
 }
 // ACTIVITIES_PROJECTION_END
 function activitySummary(rows=unifiedActivityItems()){return dashboardCount('unitActivity',rows.length)}
-function localTransportSummary(rows=activityRowsForMode('local_transport')){return dashboardCount('unitTransit',rows.length)}
+function localTransportSummary(rows=activityRowsForMode('local_transport')){return dashboardCount('unitTransit',new Set(rows.map(row=>row.transport_journey_id||row.id)).size)}
 function syncGenericConfirmedModules(){
   if(!trip||isLondonTrip())return;
   const flights=flightRows;
@@ -8048,6 +8076,98 @@ function syncGenericConfirmedModules(){
 }
 
 function localTransportRows(){return activityRows.filter(isLocalTransportActivity)}
+let transportJourneyApi=null;
+async function loadTransportJourneys(){
+  transportJourneyApi??=await loadTravelBookModule('transport-journey.mjs');
+  return transportJourneyApi;
+}
+function transportCopy(){return transportJourneyApi.transportJourneyCopy(insightsLanguage)}
+function syncTransportLanguage(){
+  if(!transportJourneyApi)return;
+  const copy=transportCopy();
+  for(const node of document.querySelectorAll('[data-transport-text]'))node.textContent=copy[node.dataset.transportText];
+}
+function transportJourneyLabel(row){
+  return [row.title,row.transport_service_number,row.start_at&&localTransportDate(row.start_at,row.time_zone)].filter(Boolean).join(' · ');
+}
+const TRANSPORT_SHARED_FIELDS=[
+  'Title','Mode','OriginName','OriginAddress','OriginCity','StartAt','TimeZone','DestinationName','DestinationAddress',
+  'DestinationCity','EndAt','ArrivalTimeZone','Provider','ServiceNumber','Platform','Phone','Email','Website'
+];
+function transportTicketFormMode(parent,compact){
+  const copy=transportCopy();
+  const ticketJourney=$('localTransportTicketJourney');
+  ticketJourney.classList.toggle('hidden',!parent);
+  ticketJourney.textContent=parent?transportJourneyLabel(parent):'';
+  for(const suffix of TRANSPORT_SHARED_FIELDS) $('localTransport'+suffix).closest('label').classList.toggle('hidden',compact);
+  $('localTransportFareChoice').classList.toggle('hidden',!parent);
+  if(!parent)$('localTransportFareIncluded').checked=false;
+  $('localTransportTicketImport').classList.toggle('hidden',!parent||!!$('localTransportForm').dataset.editId);
+  if(compact)$('localTransportFormTitle').textContent=$('localTransportForm').dataset.editId?copy.ticket:copy.newTicket;
+}
+function selectedTransportParent(form){
+  return localTransportRows().find(row=>row.id===(form.dataset.journeyId||$('localTransportJourneySelect').value));
+}
+function setTransportImportChoices(form,candidates){
+  const box=$('localTransportJourneyChoice'),select=$('localTransportJourneySelect'),copy=transportCopy();
+  box.classList.toggle('hidden',!candidates.length);
+  select.required=!!candidates.length;
+  select.innerHTML=candidates.length?`<option value="">${esc(copy.choices)}</option>`+
+    candidates.map(({journey})=>`<option value="${esc(journey.id)}">${esc(copy.addExisting+' · '+transportJourneyLabel(journey))}</option>`).join('')+
+    `<option value="new">${esc(copy.newJourney)}</option>`:'';
+  if(candidates.length===1&&candidates[0].match==='exact')select.value=candidates[0].journey.id;
+  const update=()=>transportTicketFormMode(selectedTransportParent(form),false);
+  select.onchange=update;update();
+}
+let transportMergeContext=null;
+async function showTransportMerge(ticketId,parentId=''){
+  if(!trip||!session||connectionUnavailable())return;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
+  const api=await loadTransportJourneys();
+  if(!itineraryRequestIsCurrent(tripId,generation,userId))return;
+  const rows=localTransportRows(),ticket=rows.find(row=>row.id===ticketId&&!row.transport_journey_id);
+  if(!ticket||rows.some(row=>row.transport_journey_id===ticket.id))return;
+  const candidates=api.transportCandidates(ticket,rows).filter(({journey})=>!parentId||journey.id===parentId);
+  if(!candidates.length)return;
+  syncTransportLanguage();
+  transportMergeContext={tripId,generation,userId,ticket,candidates};
+  $('transportMergeTicket').textContent=[transportJourneyLabel(ticket),ticket.transport_passengers,ticket.transport_seat].filter(Boolean).join(' · ');
+  $('transportMergeJourney').innerHTML=candidates.map(({journey})=>`<option value="${esc(journey.id)}">${esc(transportJourneyLabel(journey))}</option>`).join('');
+  $('transportMergeFare').checked=false;
+  msg('transportMergeMessage','');
+  if(!$('transportMergeDialog').open)$('transportMergeDialog').showModal();
+}
+$('transportMergeCancel').onclick=()=>$('transportMergeDialog').close();
+$('transportMergeForm').onsubmit=async event=>{
+  event.preventDefault();
+  const context=transportMergeContext,save=$('transportMergeSave'),copy=transportCopy();
+  if(!context||save.disabled||connectionUnavailable())return;
+  const {tripId,generation,userId,ticket,candidates}=context;
+  if(!itineraryRequestIsCurrent(tripId,generation,userId))return;
+  const root=candidates.find(({journey})=>journey.id===$('transportMergeJourney').value)?.journey;
+  if(!root)return;
+  save.disabled=true;
+  try{
+    const {data,error}=await db.from('trip_activities')
+      .update({transport_journey_id:root.id,transport_fare_included:$('transportMergeFare').checked})
+      .eq('trip_id',tripId).eq('id',ticket.id).eq('updated_at',ticket.updated_at).select('id').maybeSingle();
+    if(!itineraryRequestIsCurrent(tripId,generation,userId))return;
+    if(error||!data){msg('transportMergeMessage',copy.changed,true);return;}
+    $('transportMergeDialog').close();
+    await loadActivities(true);
+    if(!itineraryRequestIsCurrent(tripId,generation,userId))return;
+    const visible=visibleAppView();
+    if(visible==='itineraryView'){
+      itineraryProjection=normalizedItineraryProjection(tripId,generation,userId);
+      renderGenericItinerary();
+    }else if(visible==='tripReviewView')await loadTripReview();
+    else renderLocalTransports();
+    msg(visible==='itineraryView'?'genericItineraryMessage':visible==='tripReviewView'?'tripReviewMessage':'localTransportMsg',copy.saved);
+  }catch{
+    if(itineraryRequestIsCurrent(tripId,generation,userId))msg('transportMergeMessage',copy.changed,true);
+  }finally{save.disabled=false;}
+};
+
 function localTransportDocumentOptions(selectedBooking='',selectedTicket=''){
   if(selectedBooking&&selectedTicket===selectedBooking)selectedTicket='';
   const render=(select,selected,excluded)=>{
@@ -8068,71 +8188,135 @@ function localTransportDate(value,timeZone){return formatAccommodationDate(value
 function renderLocalTransports(){
   const list=$('localTransportList'),empty=$('localTransportEmpty');if(!list||!empty)return;
   if(isLondonTrip()){list.innerHTML='';empty.classList.add('hidden');return}
-  const rows=localTransportRows(),pendingRows=rows.filter(isProposalPlaceholderActivity),visibleRows=rows.filter(row=>!isProposalPlaceholderActivity(row)),count=$('localTransportCount');
-  empty.classList.toggle('hidden',rows.length>0);
-  if(count){count.textContent=visibleRows.length?visibleRows.length+` ${visibleRows.length===1?'trajecte':'trajectes'}`:'Cap trajecte afegit';count.classList.toggle('hidden',!rows.length)}
-  list.innerHTML=pendingRows.map(row=>proposalPendingHtml(row,'transport')).join('')+visibleRows.map(row=>{
+  if(!transportJourneyApi){
+    const id=trip?.id,generation=tripLoadGeneration;
+    void loadTransportJourneys().then(()=>{if(tripRequestIsCurrent(id,generation))renderLocalTransports()}).catch(()=>{if(tripRequestIsCurrent(id,generation))msg('localTransportMsg','No s’han pogut carregar els bitllets.',true)});
+    return;
+  }
+  syncTransportLanguage();
+  const copy=transportCopy(),rows=localTransportRows(),pending=rows.filter(isProposalPlaceholderActivity);
+  const groups=transportJourneyApi.groupStoredTransportCards(rows.filter(row=>!isProposalPlaceholderActivity(row)));
+  const count=$('localTransportCount');empty.classList.toggle('hidden',rows.length>0);
+  if(count){count.textContent=localTransportSummary(groups.map(g=>g.journey));count.classList.toggle('hidden',!groups.length);}
+  const ticketMarkup=(ticket,index,group)=>`<section><h4>${esc(ticket.transport_passengers||copy.ticket+' '+(index+1))}</h4>
+    <p>${[ticket.transport_seat&&copy.seat+' '+ticket.transport_seat,ticket.booking_reference&&copy.reference+' '+ticket.booking_reference,
+      ticket.transport_fare_included&&copy.includedCard,ticket.reservation_status==='cancelled'&&itineraryStatusLabel('cancelled')].filter(Boolean).map(esc).join(' · ')}</p>
+    <div class="accommodation-actions">
+      ${['booking','ticket'].filter(role=>activityDocumentId(ticket.id,role)).map(role=>`<button type="button" data-local-transport-document="${esc(ticket.id)}" data-local-transport-document-role="${role}">${esc(copy[role])}</button>`).join('')}
+      <button type="button" data-edit-local-transport="${esc(ticket.id)}">${esc(index===0&&group.length===1?copy.edit:copy.edit+' · '+copy.ticket)}</button>
+      ${ticket.transport_journey_id&&!connectionUnavailable()?`<button type="button" class="secondary" data-separate-transport-ticket="${esc(ticket.id)}">${esc(copy.separate)}</button>`:''}
+      ${ticket.transport_journey_id||group.length===1?`<button type="button" class="danger-action" data-delete-local-transport="${esc(ticket.id)}">${esc(copy.remove)}</button>`:''}
+    </div></section>`;
+  list.innerHTML=pending.map(row=>proposalPendingHtml(row,'transport')).join('')+groups.map(({journey:row,tickets})=>{
     const mode=LOCAL_TRANSPORT_MODES[row.transport_mode]||LOCAL_TRANSPORT_MODES.other;
     const status=ACTIVITY_STATUSES[row.reservation_status]||row.reservation_status;
-    const departure=localTransportDate(row.start_at,row.time_zone);
-    const arrival=localTransportDate(row.end_at,row.transport_arrival_time_zone||row.time_zone);
+    const departure=localTransportDate(row.start_at,row.time_zone),arrival=localTransportDate(row.end_at,row.transport_arrival_time_zone||row.time_zone);
     const origin=[row.transport_origin_name||row.venue_name,row.transport_origin_city||row.city].filter(Boolean).join(' · ');
     const destination=[row.transport_destination_name,row.transport_destination_city].filter(Boolean).join(' · ');
-    const bookingId=activityDocumentId(row.id,'booking'),ticketId=activityDocumentId(row.id,'ticket');
-    const facts=[departure&&['Sortida',departure],arrival&&['Arribada',arrival],row.transport_service_number&&['Servei',row.transport_service_number],row.transport_platform&&['Andana / moll / parada',row.transport_platform],row.transport_seat&&['Seient / cabina',row.transport_seat],row.booking_reference&&['Localitzador',row.booking_reference]].filter(Boolean);
+    const facts=[departure,arrival,row.transport_service_number,row.transport_platform].filter(Boolean);
+    const ordered=[row,...tickets.filter(ticket=>ticket!==row)];
     const originMap=localTransportMapUrl(row,'origin'),destinationMap=localTransportMapUrl(row,'destination'),phone=safePhone(row.contact_phone),website=safeWebsiteUrl(row.website_url);
-    return '<article class="accommodation-card" data-local-transport-id="'+esc(row.id)+'"><div class="accommodation-card-head"><div class="accommodation-identity"><div class="accommodation-icon">'+mode.icon+'</div><div><small class="muted">'+esc(mode.label)+'</small><h3>'+esc(row.title)+'</h3>'+((origin||destination)?'<div class="accommodation-place">'+esc(origin||'Origen pendent')+(destination?' → '+esc(destination):'')+'</div>':'')+'</div></div><span class="accommodation-status '+esc(row.reservation_status)+'">'+esc(status)+'</span></div>'+(facts.length?'<div class="accommodation-facts">'+facts.map(([label,value])=>'<div class="accommodation-fact"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join('')+'</div>':'')+(row.notes?'<p class="accommodation-notes">'+esc(row.notes)+'</p>':'')+'<div class="accommodation-actions">'+(bookingId?'<button type="button" class="primary-action" data-local-transport-document="'+esc(row.id)+'" data-local-transport-document-role="booking">📄 Reserva</button>':'')+(ticketId?'<button type="button" class="primary-action" data-local-transport-document="'+esc(row.id)+'" data-local-transport-document-role="ticket">🎟️ Bitllet</button>':'')+(originMap?'<a href="'+esc(originMap)+'" target="_blank" rel="noopener">📍 Origen</a>':'')+(destinationMap?'<a href="'+esc(destinationMap)+'" target="_blank" rel="noopener">🏁 Destinació</a>':'')+(phone?'<a href="tel:'+esc(phone)+'">📞 Trucar</a>':'')+(website?'<a href="'+esc(website)+'" target="_blank" rel="noopener">🌐 Web</a>':'')+'<button type="button" data-edit-local-transport="'+esc(row.id)+'">Editar</button><button type="button" class="danger-action" data-delete-local-transport="'+esc(row.id)+'">Eliminar</button></div></article>';
+    const canAdd=!connectionUnavailable()&&!row.transport_journey_id&&row.reservation_status!=='cancelled';
+    const canGroup=canAdd&&tickets.length===1&&transportJourneyApi.transportCandidates(row,rows).length;
+    return `<article class="accommodation-card" data-local-transport-id="${esc(row.id)}"><div class="accommodation-card-head"><div class="accommodation-identity">
+      <div class="accommodation-icon">${mode.icon}</div><div><small class="muted">${esc(tickets.length>1?copy.journey:mode.label)}</small><h3>${esc(row.title)}</h3>
+      <div class="accommodation-place">${esc([origin,destination].filter(Boolean).join(' → '))}</div></div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div>
+      ${facts.length?`<p>${facts.map(esc).join(' · ')}</p>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}
+      <div class="accommodation-actions">${canAdd?`<button type="button" data-add-transport-ticket="${esc(row.id)}">${esc(copy.add)}</button>`:''}
+      ${canGroup?`<button type="button" class="secondary" data-merge-transport-ticket="${esc(row.id)}">${esc(copy.group)}</button>`:''}
+      ${originMap?`<a href="${esc(originMap)}" target="_blank" rel="noopener">📍 Origen</a>`:''}${destinationMap?`<a href="${esc(destinationMap)}" target="_blank" rel="noopener">🏁 Destinació</a>`:''}
+      ${phone?`<a href="${esc(phone)}">📞</a>`:''}${website?`<a href="${esc(website)}" target="_blank" rel="noopener">Web</a>`:''}</div>
+      ${tickets.length===1?ticketMarkup(row,0,tickets):`<details class="transport-ticket-list"><summary>${esc(copy.tickets)} (${tickets.length})</summary>${ordered.map((ticket,i)=>ticketMarkup(ticket,i,ordered)).join('')}</details>`}</article>`;
   }).join('');
   list.querySelectorAll('[data-local-transport-document]').forEach(button=>button.onclick=()=>openActivityDocument(button.dataset.localTransportDocument,button.dataset.localTransportDocumentRole));
   list.querySelectorAll('[data-edit-local-transport]').forEach(button=>button.onclick=()=>openLocalTransportForm(button.dataset.editLocalTransport));
   list.querySelectorAll('[data-delete-local-transport]').forEach(button=>button.onclick=()=>deleteLocalTransport(button.dataset.deleteLocalTransport,button));
+  list.querySelectorAll('[data-add-transport-ticket]').forEach(button=>button.onclick=()=>openLocalTransportForm('',button.dataset.addTransportTicket));
+  list.querySelectorAll('[data-merge-transport-ticket]').forEach(button=>button.onclick=()=>showTransportMerge(button.dataset.mergeTransportTicket));
+  list.querySelectorAll('[data-separate-transport-ticket]').forEach(button=>button.onclick=()=>separateTransportTicket(button));
+}
+async function separateTransportTicket(button){
+  if(!trip||!session||connectionUnavailable()||button.disabled)return;
+  const copy=transportCopy(),ticket=localTransportRows().find(row=>row.id===button.dataset.separateTransportTicket&&row.transport_journey_id);
+  if(!ticket||!confirm(copy.separateConfirm))return;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
+  button.disabled=true;
+  try{
+    const {data,error}=await db.from('trip_activities').update({transport_journey_id:null,transport_fare_included:false})
+      .eq('trip_id',tripId).eq('id',ticket.id).eq('updated_at',ticket.updated_at).select('id').maybeSingle();
+    if(error||!data)throw Error(copy.changed);
+    await loadActivities(true);
+    if(itineraryRequestIsCurrent(tripId,generation,userId))msg('localTransportMsg',copy.separated);
+  }catch{
+    if(itineraryRequestIsCurrent(tripId,generation,userId))msg('localTransportMsg',copy.changed,true);
+  }finally{button.disabled=false;}
 }
 function setLocalTransportFormMode(active){$('localTransportBrowse').classList.toggle('hidden',active);$('addLocalTransport').classList.toggle('hidden',active);$('localTransportFormCard').classList.toggle('hidden',!active)}
 function resetLocalTransportForm(){
   const form=$('localTransportForm');if(!form)return;
-  form.reset();form.dataset.editId='';form.dataset.tripId='';form.dataset.originalUpdatedAt='';form.dataset.originalBookingDocumentId='';form.dataset.originalTicketDocumentId='';
+  $('localTransportCompatibility').classList.add('hidden');
+  form.reset();form.dataset.journeyId='';form.dataset.importDocumentId='';form.dataset.editId='';form.dataset.tripId='';form.dataset.originalUpdatedAt='';form.dataset.originalBookingDocumentId='';form.dataset.originalTicketDocumentId='';
   $('saveLocalTransport').disabled=false;
   localTransportDocumentOptions();
   if($('localTransportCostPanel'))$('localTransportCostPanel').classList.add('hidden');
+  if(transportJourneyApi){setTransportImportChoices(form,[]);transportTicketFormMode(null,false);}
   setLocalTransportFormMode(false);
 }
-async function openLocalTransportForm(id=''){
-  if(!trip||isLondonTrip())return;
-  const row=id?activityRows.find(item=>item.id===id&&isLocalTransportActivity(item)):null;if(id&&!row)return;
-  const form=$('localTransportForm');form.reset();form.dataset.editId=row?.id||'';form.dataset.tripId=trip.id;form.dataset.originalUpdatedAt=row?.updated_at||'';form.dataset.originalBookingDocumentId=row?activityDocumentId(row.id,'booking'):'';form.dataset.originalTicketDocumentId=row?activityDocumentId(row.id,'ticket'):'';
+async function openLocalTransportForm(id='',journeyId=''){
+  if(!trip||!session||isLondonTrip())return false;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
+  await loadTransportJourneys();
+  if(!itineraryRequestIsCurrent(tripId,generation,userId))return false;
+  syncTransportLanguage();
+  const row=id?activityRows.find(item=>item.id===id&&isLocalTransportActivity(item)):null;if(id&&!row)return false;
+  const root=localTransportRows().find(item=>item.id===(journeyId||row?.transport_journey_id));
+  if(journeyId&&(!root||root.transport_journey_id||root.reservation_status==='cancelled'))return false;
+  const service=row||root;
+  $('localTransportCompatibility').classList.add('hidden');
+  const form=$('localTransportForm');form.reset();form.dataset.journeyId=root?.id||'';form.dataset.importDocumentId='';form.dataset.editId=row?.id||'';form.dataset.tripId=trip.id;form.dataset.originalUpdatedAt=row?.updated_at||'';form.dataset.originalBookingDocumentId=row?activityDocumentId(row.id,'booking'):'';form.dataset.originalTicketDocumentId=row?activityDocumentId(row.id,'ticket'):'';
   $('localTransportFormTitle').textContent=row?'Editar transport':'Afegir transport';
-  $('localTransportMode').value=row?.transport_mode||'other';
-  $('localTransportTitle').value=row?.title||'';
-  $('localTransportOriginName').value=row?.transport_origin_name||row?.venue_name||'';
-  $('localTransportOriginAddress').value=row?.transport_origin_address||row?.address||'';
-  $('localTransportOriginCity').value=row?.transport_origin_city||row?.city||'';
-  $('localTransportTimeZone').value=row?.time_zone||trip.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone||'';
-  $('localTransportStartAt').value=isoToZonedLocal(row?.start_at,$('localTransportTimeZone').value);
-  $('localTransportDestinationName').value=row?.transport_destination_name||'';
-  $('localTransportDestinationAddress').value=row?.transport_destination_address||'';
-  $('localTransportDestinationCity').value=row?.transport_destination_city||'';
-  $('localTransportArrivalTimeZone').value=row?.transport_arrival_time_zone||row?.time_zone||trip.time_zone||'';
-  $('localTransportEndAt').value=isoToZonedLocal(row?.end_at,$('localTransportArrivalTimeZone').value);
+  $('localTransportMode').value=service?.transport_mode||'other';
+  $('localTransportTitle').value=service?.title||'';
+  $('localTransportOriginName').value=service?.transport_origin_name||service?.venue_name||'';
+  $('localTransportOriginAddress').value=service?.transport_origin_address||service?.address||'';
+  $('localTransportOriginCity').value=service?.transport_origin_city||service?.city||'';
+  $('localTransportTimeZone').value=service?.time_zone||trip.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+  $('localTransportStartAt').value=isoToZonedLocal(service?.start_at,$('localTransportTimeZone').value);
+  $('localTransportDestinationName').value=service?.transport_destination_name||'';
+  $('localTransportDestinationAddress').value=service?.transport_destination_address||'';
+  $('localTransportDestinationCity').value=service?.transport_destination_city||'';
+  $('localTransportArrivalTimeZone').value=service?.transport_arrival_time_zone||service?.time_zone||trip.time_zone||'';
+  $('localTransportEndAt').value=isoToZonedLocal(service?.end_at,$('localTransportArrivalTimeZone').value);
   $('localTransportStatus').value=row?.reservation_status||'planning';syncPieceStatus('localTransportStatus');
   $('localTransportPeople').value=row?.people_count??'';
-  $('localTransportProvider').value=row?.provider||'';
-  $('localTransportServiceNumber').value=row?.transport_service_number||'';
+  $('localTransportPassengers').value=row?.transport_passengers||'';
+  $('localTransportProvider').value=service?.provider||'';
+  $('localTransportServiceNumber').value=service?.transport_service_number||'';
   $('localTransportReference').value=row?.booking_reference||'';
-  $('localTransportPlatform').value=row?.transport_platform||'';
+  $('localTransportPlatform').value=service?.transport_platform||'';
   $('localTransportSeat').value=row?.transport_seat||'';
-  $('localTransportPhone').value=row?.contact_phone||'';
-  $('localTransportEmail').value=row?.contact_email||'';
-  $('localTransportWebsite').value=row?.website_url||'';
+  $('localTransportPhone').value=service?.contact_phone||'';
+  $('localTransportEmail').value=service?.contact_email||'';
+  $('localTransportWebsite').value=service?.website_url||'';
   $('localTransportNotes').value=row?.notes||'';
   localTransportDocumentOptions(form.dataset.originalBookingDocumentId,form.dataset.originalTicketDocumentId);
+  setTransportImportChoices(form,[]);
+  transportTicketFormMode(root,!!root);
+  $('localTransportFareIncluded').checked=row?.transport_fare_included===true;
   setLocalTransportFormMode(true);
   const loadedCost=row?await loadTbCostForm(form,'activity',row.id,'localTransport'):null;
+  if(!itineraryRequestIsCurrent(tripId,generation,userId)||form.dataset.editId!==(row?.id||''))return false;
   if(!loadedCost){
     $('localTransportCostPanel').classList.remove('hidden');
     form.dataset.tbComponentId='';form.dataset.budgetComponentKind='';form.dataset.costRevision='0';form.dataset.costVerifiedAt='';form.dataset.costOriginalQuality='unknown';form.dataset.costOriginalExpectedAmount='';
-    $('localTransportExpectedAmount').value='';$('localTransportConfirmedAmount').value='';setCurrencyValue('localTransportCostCurrency','',true);$('localTransportPriceScope').value='';$('localTransportUnknownCosts').value='';$('localTransportExcludedCosts').value='';
+    $('localTransportExpectedAmount').value=row?.amount??'';$('localTransportConfirmedAmount').value='';setCurrencyValue('localTransportCostCurrency',row?.currency||'',true);$('localTransportPriceScope').value='';$('localTransportUnknownCosts').value='';$('localTransportExcludedCosts').value='';
+  }
+  if(loadedCost&&!loadedCost.cost&&row?.amount!=null){
+    $('localTransportExpectedAmount').value=row.amount;
+    setCurrencyValue('localTransportCostCurrency',row.currency||'',true);
   }
   form.scrollIntoView({behavior:'smooth',block:'start'});
+  return true;
 }
 function closeLocalTransportForm(){resetLocalTransportForm();msg('localTransportMsg','')}
 async function loadLocalTransportViewData(){
@@ -9392,7 +9576,7 @@ function normalizedItineraryProjection(tripId,generation,userId=session?.user?.i
     const timing=itineraryDateTime(row.start_at,row.time_zone);
     const end=itineraryDateTime(row.end_at,row.time_zone);
     const details=end?[end.date===timing?.date?`Fins a les ${end.time}`:`Fins a ${itineraryDayHeading(end.date)}, ${end.time}`]:[];
-    items.push({key:`activity:${row.id}:start`,tripId,sourceType:'activity',sourceId:row.id,sourceEvent:'start',title:row.title,eyebrow:type.label,subtitle:activityLocation(row),details,icon:type.icon,startsAt:row.start_at||null,endsAt:row.end_at||null,timeZone:timing?.timeZone||itineraryTimeZone(row.time_zone),localDate:timing?.date||null,timeLabel:timing?.time||'',timingKind:timing?'exact':'unscheduled',localOrder:timing?itineraryLocalOrder(timing.time):Number.MAX_SAFE_INTEGER,sortInstant:timing?.instant??Number.MAX_SAFE_INTEGER,sortOrder:0,status:row.reservation_status||'planning',sourceUpdatedAt:row.updated_at||'',mapUrl:activityMapUrl(row),documents:itineraryDocumentsFor('activity',row.id),tags:[]});
+    items.push({key:`activity:${row.id}:start`,tripId,sourceType:'activity',sourceId:row.id,sourceEvent:'start',transportTicket:['transport','transport_activity'].includes(row.activity_type),transportJourneyId:row.transport_journey_id||null,title:row.title,eyebrow:type.label,subtitle:activityLocation(row),details,icon:type.icon,startsAt:row.start_at||null,endsAt:row.end_at||null,timeZone:timing?.timeZone||itineraryTimeZone(row.time_zone),localDate:timing?.date||null,timeLabel:timing?.time||'',timingKind:timing?'exact':'unscheduled',localOrder:timing?itineraryLocalOrder(timing.time):Number.MAX_SAFE_INTEGER,sortInstant:timing?.instant??Number.MAX_SAFE_INTEGER,sortOrder:0,status:row.reservation_status||'planning',sourceUpdatedAt:row.updated_at||'',mapUrl:activityMapUrl(row),documents:itineraryDocumentsFor('activity',row.id),tags:[]});
   });
   const daypartLabels={morning:'Matí',midday:'Migdia',afternoon:'Tarda',evening:'Vespre',night:'Nit'},daypartOrder={morning:480,midday:720,afternoon:900,evening:1080,night:1320};
   manualItineraryRows.forEach(row=>{
@@ -9494,7 +9678,8 @@ function tripReviewAdjustmentFor(suggestion,items){
   return null;
 }
 function tripReviewSuggestions(items){
-  const active=(Array.isArray(items)?items:[]).filter(tripReviewActive),suggestions=[],seen=new Set();
+  const raw=Array.isArray(items)?items:[];
+  const active=(transportJourneyApi?.canonicalPlanningTransports(raw)||raw).filter(tripReviewActive),suggestions=[],seen=new Set();
   const push=value=>{if(!value?.id||seen.has(value.id))return;seen.add(value.id);suggestions.push(value)};
   const exact=active.filter(item=>item.timingKind==='exact'&&item.startsAt&&item.endsAt).map(item=>({...item,_start:new Date(item.startsAt).getTime(),_end:new Date(item.endsAt).getTime()})).filter(item=>Number.isFinite(item._start)&&Number.isFinite(item._end)&&item._end>item._start).sort((a,b)=>a._start-b._start);
   for(let i=0;i<exact.length;i++)for(let j=i+1;j<exact.length;j++){
@@ -9562,8 +9747,9 @@ function renderTripReview(suggestions){
   $('tripReviewSummary').innerHTML=`<div class="trip-review-stat"><strong>${rows.length}</strong><small>punts a revisar</small></div><div class="trip-review-stat"><strong>${important}</strong><small>conflictes clars</small></div><div class="trip-review-stat"><strong>${attention}</strong><small>atencions</small></div><div class="trip-review-stat"><strong>${proposals}</strong><small>propostes aplicables</small></div>`;
   $('tripReviewList').innerHTML=rows.length?rows.map((row,index)=>{
     const proposal=tripReviewAdjustmentFor(row,itineraryProjection),visibleProposal=proposal&&!dismissed.has(proposal.key)?proposal:null;
-    return `<article class="trip-review-card ${esc(row.severity)}"><div class="trip-review-card-head"><div><h3>${row.icon} ${esc(row.title)}</h3><p>${esc(row.copy)}</p></div><span class="trip-review-chip">${esc(tripReviewSeverityLabel(row.severity))}</span></div>${visibleProposal?`<div class="trip-review-proposal"><strong>✨ Freya et proposa</strong><p>${esc(visibleProposal.title)}. ${esc(visibleProposal.copy)}</p></div>`:''}<div class="trip-review-actions"><button type="button" data-trip-review-index="${index}">Veure al planning</button>${visibleProposal?`<button type="button" class="apply-adjustment" data-trip-adjust-apply="${index}">Aplica proposta</button><button type="button" class="dismiss-adjustment" data-trip-adjust-dismiss="${index}">Ara no</button>`:''}</div></article>`;
+    return `<article class="trip-review-card ${esc(row.severity)}"><div class="trip-review-card-head"><div><h3>${row.icon} ${esc(row.title)}</h3><p>${esc(row.copy)}</p></div><span class="trip-review-chip">${esc(tripReviewSeverityLabel(row.severity))}</span></div>${visibleProposal?`<div class="trip-review-proposal"><strong>✨ Freya et proposa</strong><p>${esc(visibleProposal.title)}. ${esc(visibleProposal.copy)}</p></div>`:''}<div class="trip-review-actions"><button type="button" data-trip-review-index="${index}">Veure al planning</button>${row.kind==='overlap'?transportMergeAction(row.relatedKeys.map(key=>itineraryProjection.find(item=>item.key===key))):''}${visibleProposal?`<button type="button" class="apply-adjustment" data-trip-adjust-apply="${index}">Aplica proposta</button><button type="button" class="dismiss-adjustment" data-trip-adjust-dismiss="${index}">Ara no</button>`:''}</div></article>`;
   }).join(''):'<div class="trip-review-empty"><strong>✨ No he detectat cap conflicte clar.</strong>El planning estructurat és coherent amb les comprovacions que Freya pot fer ara mateix.</div>';
+  bindTransportMergeActions($('tripReviewList'));
   $('tripReviewList').querySelectorAll('[data-trip-review-index]').forEach(button=>button.onclick=()=>openTripReviewSuggestion(rows[Number(button.dataset.tripReviewIndex)]));
   $('tripReviewList').querySelectorAll('[data-trip-adjust-apply]').forEach(button=>button.onclick=()=>{const row=rows[Number(button.dataset.tripAdjustApply)],proposal=tripReviewAdjustmentFor(row,itineraryProjection);if(proposal&&!readDismissedTripAdjustments().has(proposal.key))applyTripReviewAdjustment(row,proposal)});
   $('tripReviewList').querySelectorAll('[data-trip-adjust-dismiss]').forEach(button=>button.onclick=()=>{const row=rows[Number(button.dataset.tripAdjustDismiss)],proposal=tripReviewAdjustmentFor(row,itineraryProjection);if(!proposal)return;dismissTripAdjustment(proposal.key);renderTripReview(rows);msg('tripReviewMessage','D’acord. Aquesta proposta queda amagada per a tu mentre el planning no canviï.')});
@@ -9572,7 +9758,7 @@ async function loadTripReview(force=false){
   if(!trip||!session||isLondonTrip())return;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;msg('tripReviewMessage','Revisant el viatge…');
   try{
-    const ready=await ensureTripAgenda(force);
+    const [ready]=await Promise.all([ensureTripAgenda(force),loadTransportJourneys()]);
     if(!itineraryRequestIsCurrent(tripId,generation,userId)||visibleAppView()!=='tripReviewView')return;
     if(!ready||!itinerarySourcesAreReady(tripId,generation,userId)){renderTripReview([]);msg('tripReviewMessage','No he pogut carregar tot el planning. Torna-ho a provar.',true);return}
     itineraryProjection=normalizedItineraryProjection(tripId,generation,userId);
@@ -9583,18 +9769,31 @@ function itineraryStatusLabel(status){return {planning:'En planificació',planne
 function itinerarySourceLabel(type,id=''){if(type==='activity'&&isLocalTransportActivity(activityRows.find(row=>row.id===id)))return 'Obrir transport';return {flight:'Obrir vol',accommodation:'Obrir allotjament',activity:'Obrir activitat',manual:'Editar planning'}[type]||'Obrir font'}
 // Read-only grouping; actions always retain each original ticket's identity.
 function groupedAgendaFlights(items){
- if(!flightIdentityApi)return items;
- return flightIdentityApi.canonicalPlanningFlights(items).map(group=>group.relatedKeys.length>1?{...group,tickets:items.filter(x=>group.relatedKeys.includes(x.key))}:items.find(x=>x.key===group.key));
+ const groups=transportJourneyApi?transportJourneyApi.canonicalPlanningJourneys(items):flightIdentityApi?.canonicalPlanningFlights(items);
+ if(!groups)return items;
+ const byKey=new Map(items.map(item=>[item.key,item]));
+ return groups.map(group=>group.relatedKeys?.length>1?{...group,tickets:group.relatedKeys.map(key=>byKey.get(key))}:byKey.get(group.key));
 }
-function renderAgendaJourney(item){
- if(!item.tickets)return renderItineraryItem(item);
+function renderAgendaJourney(item,unscheduled=false){
+ if(!item.tickets)return renderItineraryItem(item,unscheduled);
+ if(item.transportTicket){
+  const copy=transportCopy();
+  const details=`<details data-journey-tickets class="transport-ticket-list"><summary>${esc(copy.tickets)} (${item.tickets.length})</summary>${item.tickets.map((ticket,index)=>{
+   const row=tripHomeSourceRow(ticket);
+   return `<section data-itinerary-key="${esc(ticket.key)}"><h4>${esc(row.transport_passengers||copy.ticket+' '+(index+1))}</h4>
+    <p>${[row.transport_seat&&copy.seat+' '+row.transport_seat,row.booking_reference&&copy.reference+' '+row.booking_reference].filter(Boolean).map(esc).join(' · ')}</p>
+    <div class="generic-itinerary-actions">${ticket.documents.map(doc=>`<button type="button" data-itinerary-document="activity" data-itinerary-source-id="${esc(ticket.sourceId)}" data-itinerary-document-role="${esc(doc.role)}">${esc(copy[doc.role])}</button>`).join('')}
+    <button type="button" data-itinerary-source="activity" data-itinerary-source-id="${esc(ticket.sourceId)}">${esc(copy.open)}</button></div></section>`;
+  }).join('')}</details>`;
+  return renderItineraryItem({...item,eyebrow:copy.journey,documents:[]},unscheduled,details);
+ }
  return `<article class="generic-itinerary-entry" data-flight-journey="${esc(item.key)}"><div class="generic-itinerary-time">${esc(item.timeLabel)}</div><div class="generic-itinerary-card"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">✈️</div><div class="generic-itinerary-copy"><small>Vol compartit · ${item.tickets.length} bitllets</small><strong>${esc(item.title)}</strong><p>${esc(item.subtitle||'')}</p>${item.details.map(d=>`<p>${esc(d)}</p>`).join('')}</div></div><details data-journey-tickets><summary>Passatgers, bitllets i reserves (${item.tickets.length})</summary>${item.tickets.map((ticket,i)=>`<section><h4>${esc(ticket.ticketLabel||'Bitllet '+(i+1))}</h4>${renderItineraryItem(ticket)}</section>`).join('')}</details></div></article>`;
 }
 let agendaFlightIdentityLoading=false;
-function renderItineraryItem(item,unscheduled=false){
+function renderItineraryItem(item,unscheduled=false,extra=""){
   const mapUrl=item.sourceType==='manual'&&itineraryPointScope?.api?manualItineraryMapUrl(tripHomeSourceRow(item)):item.mapUrl;
   const details=[item.subtitle,...item.details].filter(Boolean);
-  return `<article class="generic-itinerary-entry" data-itinerary-key="${esc(item.key)}"><div class="generic-itinerary-time ${item.timingKind==='approximate'?'approximate':''}">${unscheduled?'':esc(item.timeLabel)}</div><div class="generic-itinerary-card ${item.isCancelled?'cancelled':''} ${item.isCompleted?'trip-progress-done':''}"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">${item.icon}</div><div class="generic-itinerary-copy"><small>${esc(item.eyebrow)}</small><strong>${esc(item.title)}</strong>${details.map(detail=>`<p>${esc(detail)}</p>`).join('')}${itineraryPointHtml(item)}${tripProgressStatusHtml(item)}${(item.tags||[]).map(tag=>`<span class="generic-itinerary-tag">${esc(tag)}</span>`).join('')}</div></div><div class="generic-itinerary-actions">${culturalGuideButton(item)}${tripProgressButton(item)}${item.documents.map(document=>`<button type="button" data-itinerary-document="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}" data-itinerary-document-role="${esc(document.role)}" ${document.documentId?`data-itinerary-document-id="${esc(document.documentId)}"`:''}>${esc(document.label)}</button>`).join('')}${mapUrl&&(!itineraryPointRow(item)||!verifiedActivityMapUrl(itineraryPointRow(item)))?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Maps</a>`:''}<button type="button" class="source-action" data-itinerary-source="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}">${esc(itinerarySourceLabel(item.sourceType,item.sourceId))}</button>${itineraryPointRow(item)?`<button type="button" data-activity-points="${esc(item.key)}">📍 Edita els punts</button>`:''}${item.sourceType==='manual'&&!itineraryPointRow(item)&&!item.mapUrl?`<button type="button" data-itinerary-find-place="${esc(item.sourceId)}">📍 Cerca ubicació</button>`:''}${item.overnightCorrectionDate?`<button type="button" data-confirm-overnight-date="${esc(item.sourceId)}" data-overnight-target="${esc(item.overnightCorrectionDate)}">✓ Confirma la data del ${esc(item.overnightCorrectionDate.slice(-2))}, a les ${esc(item.timeLabel)}</button>`:''}${item.sourceType==='manual'?`<button type="button" data-delete-manual-itinerary="${esc(item.sourceId)}">Elimina</button>`:''}</div></div></article>`;
+  return `<article class="generic-itinerary-entry" data-itinerary-key="${esc(item.key)}"><div class="generic-itinerary-time ${item.timingKind==='approximate'?'approximate':''}">${unscheduled?'':esc(item.timeLabel)}</div><div class="generic-itinerary-card ${item.isCancelled?'cancelled':''} ${item.isCompleted?'trip-progress-done':''}"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">${item.icon}</div><div class="generic-itinerary-copy"><small>${esc(item.eyebrow)}</small><strong>${esc(item.title)}</strong>${details.map(detail=>`<p>${esc(detail)}</p>`).join('')}${itineraryPointHtml(item)}${tripProgressStatusHtml(item)}${(item.tags||[]).map(tag=>`<span class="generic-itinerary-tag">${esc(tag)}</span>`).join('')}</div></div><div class="generic-itinerary-actions">${culturalGuideButton(item)}${tripProgressButton(item)}${item.documents.map(document=>`<button type="button" data-itinerary-document="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}" data-itinerary-document-role="${esc(document.role)}" ${document.documentId?`data-itinerary-document-id="${esc(document.documentId)}"`:''}>${esc(document.label)}</button>`).join('')}${mapUrl&&(!itineraryPointRow(item)||!verifiedActivityMapUrl(itineraryPointRow(item)))?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Maps</a>`:''}<button type="button" class="source-action" data-itinerary-source="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}">${esc(itinerarySourceLabel(item.sourceType,item.sourceId))}</button>${itineraryPointRow(item)?`<button type="button" data-activity-points="${esc(item.key)}">📍 Edita els punts</button>`:''}${item.sourceType==='manual'&&!itineraryPointRow(item)&&!item.mapUrl?`<button type="button" data-itinerary-find-place="${esc(item.sourceId)}">📍 Cerca ubicació</button>`:''}${item.overnightCorrectionDate?`<button type="button" data-confirm-overnight-date="${esc(item.sourceId)}" data-overnight-target="${esc(item.overnightCorrectionDate)}">✓ Confirma la data del ${esc(item.overnightCorrectionDate.slice(-2))}, a les ${esc(item.timeLabel)}</button>`:''}${item.sourceType==='manual'?`<button type="button" data-delete-manual-itinerary="${esc(item.sourceId)}">Elimina</button>`:''}</div>${extra}</div></article>`;
 }
 
 async function confirmOvernightItineraryDate(button){
@@ -9903,16 +10102,28 @@ function renderItinerarySourceStatus(){
   }).join('')+'<button type="button" id="retryItinerarySources" style="min-height:44px">Reintenta les fonts pendents</button>':'';
   const retry=$('retryItinerarySources');if(retry)retry.onclick=()=>{void loadGenericItinerary()};
 }
+function transportMergeAction(items){
+ if(!transportJourneyApi||items.length!==2||items.some(item=>!item?.transportTicket)||connectionUnavailable())return '';
+ const rows=localTransportRows(),pair=items.map(item=>rows.find(row=>row.id===item.sourceId));
+ if(!transportJourneyApi.transportMatch(pair[0],pair[1]))return '';
+ const [ticket,parent]=[[pair[1],pair[0]],[pair[0],pair[1]]].find(([child,root])=>!child.transport_journey_id&&!root.transport_journey_id&&
+   !rows.some(row=>row.transport_journey_id===child.id))||[];
+ return ticket?`<button type="button" class="secondary" data-merge-transport-ticket="${esc(ticket.id)}" data-merge-transport-parent="${esc(parent.id)}">${esc(transportCopy().group)}</button>`:'';
+}
+function bindTransportMergeActions(root){
+ root.querySelectorAll('[data-merge-transport-ticket]').forEach(button=>button.onclick=()=>showTransportMerge(button.dataset.mergeTransportTicket,button.dataset.mergeTransportParent));
+}
 let agendaConflictRender=0;
 async function renderAgendaConflicts(){
  const sequence=++agendaConflictRender,tripId=trip?.id,generation=tripLoadGeneration,userId=session?.user?.id;
  let host=$('agendaConflictSummary');if(!host){host=document.createElement('div');host.id='agendaConflictSummary';$('genericItineraryDays').before(host)}
  host.replaceChildren();
  try{
-  const api=await loadTravelBookModule('itinerary-conflict-review.mjs');
+  const [api]=await Promise.all([loadTravelBookModule('itinerary-conflict-review.mjs'),loadTransportJourneys()]);
   if(sequence!==agendaConflictRender||!itineraryRequestIsCurrent(tripId,generation,userId))return;
   const analysis=api.agendaConflictAnalysis(itineraryProjection.filter(x=>x.tripId===tripId));
-  host.innerHTML=api.conflictSummaryHtml(analysis);
+  host.innerHTML=api.conflictSummaryHtml(analysis,[],{mergeTicket:conflict=>conflict.code==='overlap'?transportMergeAction(conflict.items):''});
+  bindTransportMergeActions(host);
   api.markConflictCards($('genericItineraryDays'),analysis);
   host.onclick=event=>{
    const button=event.target.closest('[data-conflict-open]');if(!button)return;
@@ -9924,31 +10135,36 @@ async function renderAgendaConflicts(){
 }
 function renderGenericItinerary(){
   if(!trip||isLondonTrip())return;
-  if(!flightIdentityApi&&!agendaFlightIdentityLoading){
+  if((!flightIdentityApi||!transportJourneyApi)&&!agendaFlightIdentityLoading){
    agendaFlightIdentityLoading=true;const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id;
-   void loadTravelBookModule('flight-journey-identity.mjs').then(api=>{flightIdentityApi=api;if(itineraryRequestIsCurrent(tripId,generation,userId))renderGenericItinerary()}).catch(()=>{if(itineraryRequestIsCurrent(tripId,generation,userId))msg('genericItineraryMessage','No s’han pogut agrupar els bitllets. Es mostren individualment; torna a obrir l’agenda.',true)}).finally(()=>{agendaFlightIdentityLoading=false});
+   void Promise.all([loadTravelBookModule('flight-journey-identity.mjs'),loadTransportJourneys()]).then(([api])=>{flightIdentityApi=api;if(itineraryRequestIsCurrent(tripId,generation,userId))renderGenericItinerary()}).catch(()=>{if(itineraryRequestIsCurrent(tripId,generation,userId))msg('genericItineraryMessage','No s’han pogut agrupar els bitllets. Es mostren individualment; torna a obrir l’agenda.',true)}).finally(()=>{agendaFlightIdentityLoading=false});
   }
   void refreshImportDraftButton();
-  const openFlightGroups=new Set([...$('genericItineraryDays').querySelectorAll('[data-journey-tickets][open]')].map(n=>n.closest('[data-flight-journey]').dataset.flightJourney));
+  const journeyDrawerKey=drawer=>{
+    const group=drawer.closest('[data-flight-journey],.generic-itinerary-entry[data-itinerary-key]');
+    return group?.dataset.flightJourney||group?.dataset.itineraryKey;
+  };
+  const openJourneyGroups=new Set([...$('genericItineraryDays').querySelectorAll('[data-journey-tickets][open]')].map(journeyDrawerKey));
   const restorePointEditor=preserveActivityPointEditor();
   renderItinerarySourceStatus();
   if($('pwaDiagnostic').open)void refreshPwaDiagnostics();
-  const scheduled=itineraryProjection.filter(item=>item.localDate),unscheduled=itineraryProjection.filter(item=>!item.localDate);
+  const groupedItems=groupedAgendaFlights(itineraryProjection);
+  const scheduled=groupedItems.filter(item=>item.localDate),unscheduled=groupedItems.filter(item=>!item.localDate);
   const groups=new Map();scheduled.forEach(item=>{if(!groups.has(item.localDate))groups.set(item.localDate,[]);groups.get(item.localDate).push(item)});
   const dates=[...new Set([...genericItineraryTripDates(),...scheduled.map(item=>item.localDate)])].sort(),today=genericItineraryToday(),selected=resolveGenericItineraryDay(dates,unscheduled.length>0),tabs=$('genericItineraryDayTabs');
   $('genericItineraryTitle').textContent=trip.name;
   tabs.innerHTML=dates.map(date=>`<button type="button" role="tab" class="generic-itinerary-day-tab ${date===selected?'active':''} ${date===today?'is-today':''}" data-generic-itinerary-day="${esc(date)}" aria-selected="${date===selected}"${date===today?' aria-current="date"':''}>${esc(genericItineraryDayTabLabel(date))}</button>`).join('')+(unscheduled.length?`<button type="button" role="tab" class="generic-itinerary-day-tab ${selected==='pending'?'active':''}" data-generic-itinerary-day="pending" aria-selected="${selected==='pending'}">Pendents</button>`:'');
-  const activeItems=groupedAgendaFlights(groups.get(selected)||[]);
+  const activeItems=groups.get(selected)||[];
   $('itinerarySavedAlternatives').classList.toggle('hidden',!selected||selected==='pending'||activeItems.length>0);
   $('genericItineraryDays').innerHTML=selected&&selected!=='pending'?`<section class="generic-itinerary-day">${dayMetadataEditorialHtml(selected)}${activeItems.length?`<div class="generic-itinerary-timeline">${activeItems.map(item=>renderAgendaJourney(item)).join('')}</div>`:`<div class="generic-itinerary-empty"><strong>${itinerarySourcesAreReady()?'Cap pla per a aquest dia.':'Encara no hi ha plans carregats per a aquest dia.'}</strong>${itinerarySourcesAreReady()?'Pots afegir-ne un quan vulguis.':'Hi ha fonts pendents; consulta l’avís de càrrega.'}</div>`}</section>`:'';
   $('genericItineraryDays').classList.toggle('hidden',selected==='pending');
-  $('genericItineraryUnscheduledList').innerHTML=unscheduled.map(item=>renderItineraryItem(item,true)).join('');
+  $('genericItineraryUnscheduledList').innerHTML=unscheduled.map(item=>renderAgendaJourney(item,true)).join('');
   $('genericItineraryUnscheduled').classList.toggle('hidden',selected!=='pending'||!unscheduled.length);
   $('genericItineraryEmpty').classList.toggle('hidden',dates.length>0||unscheduled.length>0);
   $('genericItineraryModuleStatus').textContent=dashboardCount('unitItem',itineraryProjection.length);
   tabs.querySelectorAll('[data-generic-itinerary-day]').forEach(button=>button.onclick=()=>{genericItinerarySelectedTripId=trip.id;genericItinerarySelectedDay=button.dataset.genericItineraryDay;renderGenericItinerary()});
   const activeTab=tabs.querySelector('.active');if(activeTab)tabs.scrollLeft=Math.max(0,activeTab.offsetLeft-(tabs.clientWidth-activeTab.offsetWidth)/2);
-  for(const node of $('genericItineraryDays').querySelectorAll('[data-flight-journey]'))if(openFlightGroups.has(node.dataset.flightJourney))node.querySelector('[data-journey-tickets]').open=true;
+  for(const drawer of $('genericItineraryDays').querySelectorAll('[data-journey-tickets]'))drawer.open=openJourneyGroups.has(journeyDrawerKey(drawer));
   bindItineraryActions($('genericItineraryContent'));bindDayMetadataEditor();
   if(tripHomeItineraryFocus){
     const focus=tripHomeItineraryFocus;tripHomeItineraryFocus=null;
@@ -10152,6 +10368,8 @@ function clearTripScopedState(){
   closeDocumentViewer();
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
+  transportMergeContext=null;
+  if($('transportMergeDialog')?.open)$('transportMergeDialog').close();
   resetChecklistTrip();
   clearTravelBookPortable();
   tripCurrencyController?.reset();hide('currencyBody');show('currencyOpening');
@@ -11453,7 +11671,10 @@ $('localTransportForm').onsubmit=async event=>{
   event.preventDefault();if(!trip||!session||isLondonTrip())return;
   const form=$('localTransportForm');$('localTransportCostCurrency')?.setCustomValidity('');if(!form.reportValidity())return;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,editingId=form.dataset.editId||'',originalUpdatedAt=form.dataset.originalUpdatedAt||'',originalBooking=form.dataset.originalBookingDocumentId||'',originalTicket=form.dataset.originalTicketDocumentId||'';
-  if(form.dataset.tripId!==tripId)return;
+  if(form.dataset.tripId!==tripId||$('saveLocalTransport').disabled||connectionUnavailable())return;
+  const compatibility=$('localTransportCompatibility');
+  compatibility.classList.add('hidden');
+  const copy=transportCopy(),parent=selectedTransportParent(form),returnToJourney=!!parent;
   try{
     const startZone=optionalText($('localTransportTimeZone').value),arrivalZone=optionalText($('localTransportArrivalTimeZone').value)||startZone,startValue=$('localTransportStartAt').value,endValue=$('localTransportEndAt').value;
     if((startValue||endValue)&&!startZone)throw new Error('Indica la zona horària de sortida.');
@@ -11475,7 +11696,7 @@ $('localTransportForm').onsubmit=async event=>{
     const confirmingProposal=!!proposalComponentId&&desiredStatus==='confirmed';
 
     const payload={
-      activity_type:'transport',
+      activity_type:current?.activity_type||'transport',
       title:$('localTransportTitle').value.trim(),
       start_at:startAt,end_at:endAt,time_zone:startZone,
       venue_name:optionalText($('localTransportOriginName').value),
@@ -11488,7 +11709,7 @@ $('localTransportForm').onsubmit=async event=>{
       contact_email:optionalText($('localTransportEmail').value),
       website_url:website,
       people_count:$('localTransportPeople').value?Number($('localTransportPeople').value):null,
-      amount:null,currency:null,
+      amount:current?.amount??null,currency:current?.currency??null,
       notes:optionalText($('localTransportNotes').value),
       transport_mode:$('localTransportMode').value,
       transport_origin_name:optionalText($('localTransportOriginName').value),
@@ -11503,11 +11724,36 @@ $('localTransportForm').onsubmit=async event=>{
       transport_platform:optionalText($('localTransportPlatform').value)
     };
 
+    if(form.dataset.journeyId&&!parent)throw Error(copy.changed);
+    if((parent&&!editingId)&&!transportJourneyApi.transportMatch({...payload,trip_id:tripId},parent)
+       &&!(form.dataset.journeyId&&!form.dataset.importDocumentId))throw Error(copy.changed);
+    if(!editingId&&parent)payload.transport_journey_id=parent.id;
+    if(parent)payload.transport_fare_included=$('localTransportFareIncluded').checked;
+    const passengers=optionalText($('localTransportPassengers').value);
+    if(passengers||current?.transport_passengers)payload.transport_passengers=passengers;
+    const importDocumentId=form.dataset.importDocumentId;
     $('saveLocalTransport').disabled=true;msg('localTransportMsg',editingId?'Desant els canvis…':'Desant transport…');
-    const result=editingId
-      ?await db.from('trip_activities').update(payload).eq('trip_id',tripId).eq('id',editingId).eq('updated_at',originalUpdatedAt).select('*').maybeSingle()
-      :await db.from('trip_activities').insert({...payload,trip_id:tripId,created_by:userId}).select('*').single();
+    let result;
+    if(editingId){
+      result=await db.from('trip_activities').update(payload).eq('trip_id',tripId).eq('id',editingId).eq('updated_at',originalUpdatedAt).select('*').maybeSingle();
+    }else if(importDocumentId){
+      const id=await transportJourneyApi.transportTicketId(tripId,importDocumentId);
+      if(!itineraryRequestIsCurrent(tripId,generation,userId))return;
+      const write=await db.from('trip_activities').upsert({...payload,id,trip_id:tripId,created_by:userId},{onConflict:'id',ignoreDuplicates:true});
+      if(write.error)throw write.error;
+      result=await db.from('trip_activities').select('*').eq('trip_id',tripId).eq('id',id).single();
+      if(result.data&&['title','booking_reference','transport_seat','transport_passengers','transport_journey_id'].some(key=>(result.data[key]??null)!==(payload[key]??null)))throw Error(copy.duplicate);
+    }else{
+      result=await db.from('trip_activities').insert({...payload,trip_id:tripId,created_by:userId}).select('*').single();
+    }
     if(!tripRequestIsCurrent(tripId,generation)||isLondonTrip())return;
+    if(result.error?.code==='23514'&&result.error.message==='Shared journey incompatible with linked tickets'){
+      msg('localTransportMsg','');
+      compatibility.textContent=copy.incompatible;
+      compatibility.classList.remove('hidden');
+      compatibility.focus();
+      return;
+    }
     if(result.error)throw result.error;
     if(editingId&&!result.data)throw new Error('Aquest transport ha canviat mentre l’editaves. Torna a obrir-lo.');
     const saved=result.data;form.dataset.editId=saved.id;form.dataset.originalUpdatedAt=saved.updated_at;
@@ -11546,7 +11792,7 @@ $('localTransportForm').onsubmit=async event=>{
 
     resetLocalTransportForm();msg('localTransportMsg',editingId?'Transport actualitzat.':'Transport afegit.');
     await Promise.all([loadDocuments(true),loadActivities(true)]);renderLocalTransports();
-    if(!editingId&&tripRequestIsCurrent(tripId,generation)){clearItinerarySourceContext();clearModuleReturnContext();setAppView(tripDashboardId())}
+    if(!editingId&&!returnToJourney&&!importDocumentId&&tripRequestIsCurrent(tripId,generation)){clearItinerarySourceContext();clearModuleReturnContext();setAppView(tripDashboardId())}
   }catch(error){
     if(tripRequestIsCurrent(tripId,generation)&&!isLondonTrip())msg('localTransportMsg',error?.message||'No s’ha pogut desar el transport.',true);
   }finally{
@@ -12789,7 +13035,7 @@ const reservationImportLabels={
  airline:'Companyia',flight_number:'Número de vol',departure_airport_code:'Aeroport sortida',departure_airport_name:'Nom aeroport sortida',departure_city:'Ciutat sortida',departure_at:'Sortida',arrival_airport_code:'Aeroport arribada',arrival_airport_name:'Nom aeroport arribada',arrival_city:'Ciutat arribada',arrival_at:'Arribada',booking_reference:'Localitzador',departure_terminal:'Terminal sortida',arrival_terminal:'Terminal arribada',seat:'Seient',baggage:'Equipatge',passengers:'Passatgers',
  accommodation_type:'Tipus',name:'Nom',address:'Adreça',location_text:'Ubicació',city:'Ciutat',postal_code:'Codi postal',region:'Regió',country:'País',check_in_at:'Check-in',check_out_at:'Check-out',booking_provider:'Proveïdor',phone:'Telèfon',email:'Correu',website_url:'Web',room_number:'Habitació',
  title:'Nom / trajecte',activity_type:'Tipus d’activitat',start_at:'Inici',end_at:'Final',venue_name:'Lloc',provider:'Proveïdor',contact_phone:'Telèfon',contact_email:'Correu',people_count:'Persones',amount:'Import',currency:'Moneda',
- transport_mode:'Tipus de transport',transport_origin_name:'Origen',transport_origin_address:'Adreça origen',transport_origin_city:'Ciutat origen',transport_destination_name:'Destinació',transport_destination_address:'Adreça destinació',transport_destination_city:'Ciutat destinació',transport_service_number:'Número de servei',transport_seat:'Seient',transport_platform:'Andana / moll / parada',
+ transport_mode:'Tipus de transport',transport_origin_name:'Origen',transport_origin_address:'Adreça origen',transport_origin_city:'Ciutat origen',transport_destination_name:'Destinació',transport_destination_address:'Adreça destinació',transport_destination_city:'Ciutat destinació',transport_service_number:'Número de servei',transport_seat:'Seient',transport_passengers:'Passatgers',transport_platform:'Andana / moll / parada',
  pickup_location:'Recollida',pickup_city:'Ciutat recollida',pickup_at:'Hora recollida',return_location:'Devolució',return_city:'Ciutat devolució',return_at:'Hora devolució',vehicle_class:'Categoria',vehicle_model:'Model',license_plate:'Matrícula',transmission:'Canvi',fuel_policy:'Combustible',insurance:'Assegurança',excess_amount:'Franquícia',excess_currency:'Moneda franquícia',deposit_amount:'Dipòsit',deposit_currency:'Moneda dipòsit'
 };
 function loadImportProposalApi(){
@@ -12963,15 +13209,50 @@ async function applyReservationImport(){
       const zone=await resolveImportedTimeZone(v('city')||v('venue_name'));if(zone)$('activityTimeZone').value=zone;
       renderActivityDocumentOptions(document.id,'');$('activityBookingDocument').value=document.id;$('activityStatus').value='reserved';syncPieceStatus('activityStatus');saveActivityDraft();
     }else if(target==='local_transport'){
-      await openLocalTransportForm();
-      const map={title:'localTransportTitle',transport_origin_name:'localTransportOriginName',transport_origin_address:'localTransportOriginAddress',transport_origin_city:'localTransportOriginCity',transport_destination_name:'localTransportDestinationName',transport_destination_address:'localTransportDestinationAddress',transport_destination_city:'localTransportDestinationCity',booking_reference:'localTransportReference',provider:'localTransportProvider',transport_service_number:'localTransportServiceNumber',transport_seat:'localTransportSeat',transport_platform:'localTransportPlatform',contact_phone:'localTransportPhone',contact_email:'localTransportEmail',website_url:'localTransportWebsite',people_count:'localTransportPeople'};
+      const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,importState=reservationImportState;
+      const api=await loadTransportJourneys();
+      await loadActivities(true);
+      const current=()=>reservationImportState===importState&&itineraryRequestIsCurrent(tripId,generation,userId);
+      if(!current())return;
+      const rows=localTransportRows();
+      const existing=activityDocumentLinks.find(link=>link.trip_id===tripId&&link.document_id===document.id&&rows.some(row=>row.id===link.activity_id));
+      if(existing){
+        await openLocalTransportForm(existing.activity_id);
+        if(!current())return;
+        closeReservationImport();msg('localTransportMsg',transportCopy().duplicate);return;
+      }
+      const root=rows.find(row=>row.id===importState.journeyId&&!row.transport_journey_id&&row.reservation_status!=='cancelled');
+      if(!await openLocalTransportForm('',root?.id||'')||!current())return;
+      const map={title:'localTransportTitle',transport_origin_name:'localTransportOriginName',transport_origin_address:'localTransportOriginAddress',transport_origin_city:'localTransportOriginCity',transport_destination_name:'localTransportDestinationName',transport_destination_address:'localTransportDestinationAddress',transport_destination_city:'localTransportDestinationCity',booking_reference:'localTransportReference',provider:'localTransportProvider',transport_service_number:'localTransportServiceNumber',transport_seat:'localTransportSeat',transport_platform:'localTransportPlatform',contact_phone:'localTransportPhone',contact_email:'localTransportEmail',website_url:'localTransportWebsite',people_count:'localTransportPeople',transport_passengers:'localTransportPassengers'};
       for(const [name,id] of Object.entries(map))if(fields[name])$(id).value=v(name);
       if(fields.transport_mode&&[...$('localTransportMode').options].some(o=>o.value===v('transport_mode')))$('localTransportMode').value=v('transport_mode');
-      if(fields.start_at){const value=dateValue('start_at');if(value)$('localTransportStartAt').value=value}
-      if(fields.end_at){const value=dateValue('end_at');if(value)$('localTransportEndAt').value=value}
-      const startZone=await resolveImportedTimeZone(v('transport_origin_city')||v('transport_origin_name'));if(startZone)$('localTransportTimeZone').value=startZone;
-      const endZone=await resolveImportedTimeZone(v('transport_destination_city')||v('transport_destination_name'));if(endZone)$('localTransportArrivalTimeZone').value=endZone;
-      localTransportDocumentOptions(document.id,'');$('localTransportBookingDocument').value=document.id;$('localTransportStatus').value='reserved';syncPieceStatus('localTransportStatus');
+      if(fields.start_at){const value=dateValue('start_at');$('localTransportStartAt').value=value;}
+      if(fields.end_at){const value=dateValue('end_at');$('localTransportEndAt').value=value;}
+      const [startZone,endZone]=await Promise.all([
+        resolveImportedTimeZone(v('transport_origin_city')||v('transport_origin_name')),
+        resolveImportedTimeZone(v('transport_destination_city')||v('transport_destination_name'))
+      ]);
+      if(!current())return;
+      if(startZone)$('localTransportTimeZone').value=startZone;
+      if(endZone)$('localTransportArrivalTimeZone').value=endZone;
+      const form=$('localTransportForm');
+      const draft={
+        trip_id:tripId,title:$('localTransportTitle').value,transport_mode:$('localTransportMode').value,
+        start_at:$('localTransportStartAt').value&&(startZone||root)?zonedLocalToIso($('localTransportStartAt').value,$('localTransportTimeZone').value):null,
+        end_at:$('localTransportEndAt').value&&(endZone||root)?zonedLocalToIso($('localTransportEndAt').value,$('localTransportArrivalTimeZone').value):null,
+      };
+      for(const field of ['provider','transport_service_number','transport_origin_name','transport_origin_city','transport_destination_name','transport_destination_city'])draft[field]=$(map[field]).value;
+      form.dataset.importDocumentId=document.id;
+      const candidates=api.transportCandidates(draft,rows);
+      form.dataset.journeyId=root&&candidates.some(({journey})=>journey.id===root.id)?root.id:'';
+      setTransportImportChoices(form,form.dataset.journeyId?[]:candidates);
+      const iso=v('currency').toUpperCase(),amount=v('amount');
+      if(/^\d+(?:\.\d{1,2})?$/.test(amount)&&/^[A-Z]{3}$/.test(iso)){
+        $('localTransportExpectedAmount').value=amount;
+        setCurrencyValue('localTransportCostCurrency',iso);
+      }
+      localTransportDocumentOptions('',document.id);
+      $('localTransportStatus').value='reserved';syncPieceStatus('localTransportStatus');
     }else if(target==='car_rental'){
       await openCarRentalForm();
       const map={provider:'carRentalProvider',booking_reference:'carRentalReference',pickup_location:'carRentalPickupLocation',pickup_city:'carRentalPickupCity',return_location:'carRentalReturnLocation',return_city:'carRentalReturnCity',vehicle_class:'carRentalVehicleClass',vehicle_model:'carRentalVehicleModel',license_plate:'carRentalLicensePlate',fuel_policy:'carRentalFuelPolicy',insurance:'carRentalInsurance',excess_amount:'carRentalExcessAmount',deposit_amount:'carRentalDepositAmount',phone:'carRentalPhone',email:'carRentalEmail',website_url:'carRentalWebsite'};
@@ -12995,7 +13276,7 @@ async function processReservationImportDocument(document){
   const target=reservationImportState.target;if(!target||!trip||!session||!document)return;
   reservationImportState.document=document;$('reservationImportSource').classList.add('hidden');$('reservationImportStatus').textContent='Llegint la reserva…';
   try{
-    const {data,error}=await db.functions.invoke('import-reservation',{body:{trip_id:trip.id,document_id:document.id,target_type:target}});
+    const {data,error}=await db.functions.invoke('import-reservation',{body:{trip_id:trip.id,document_id:document.id,target_type:target,...(target==='local_transport'?{transport_ticket_fields:true}:{})}});
     let functionErrorCode=data?.error||null;
     if(error&&!functionErrorCode&&error.context&&typeof error.context.json==='function'){
       try{const body=await error.context.clone().json();functionErrorCode=body?.error||null}catch(_){}
@@ -13016,6 +13297,13 @@ async function processReservationImportFile(file){
     await processReservationImportDocument(document);
   }catch(error){$('reservationImportStatus').textContent=error?.message||'No s’ha pogut importar la reserva.';$('reservationImportSource').classList.remove('hidden')}
 }
+$('importTransportTicket').onclick=()=>{
+  const journeyId=$('localTransportForm').dataset.journeyId;
+  if(!journeyId||!trip||isLondonTrip()||connectionUnavailable())return;
+  reservationImportState={target:'local_transport',document:null,proposal:null,journeyId};
+  $('reservationImportFile').value='';
+  void showReservationImport('local_transport');
+};
 document.querySelectorAll('[data-import-reservation]').forEach(button=>button.onclick=()=>{
   if(!trip||isLondonTrip())return;
   reservationImportState={target:button.dataset.importReservation,document:null,proposal:null};

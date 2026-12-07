@@ -287,6 +287,10 @@ jobs:
         if: matrix.engine == 'chromium'
         timeout-minutes: 5
         run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" node scripts/check-shared-trip-browser.mjs
+      - name: Shared ground transport on mobile
+        if: matrix.engine == 'chromium'
+        timeout-minutes: 5
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" node scripts/check-shared-transport-browser.mjs
       - name: Operational budget on mobile
         if: matrix.engine == 'chromium'
         timeout-minutes: 5

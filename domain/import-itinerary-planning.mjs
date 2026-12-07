@@ -1,4 +1,4 @@
-import {canonicalPlanningFlights} from './flight-journey-identity.mjs';
+import {canonicalPlanningJourneys,canonicalPlanningTransports} from './transport-journey.mjs';
 import {itineraryImportDetailValue} from './import-itinerary-proposal.mjs';
 // RIG-04: orchestration of existing matching, reconciliation and route contracts.
 // Every result is an in-memory proposal. No persistence or provider calls here.
@@ -83,7 +83,7 @@ export function combineImportItinerary(snapshot,state,{projection:agenda=[],conv
  const replaced=new Set([...plan.retire.map(r=>r.id),...plan.rows.filter(r=>r.action==='update').map(r=>r.target_id)]);
  const items=state.existing.filter(r=>!replaced.has(r.id)&&r.status!=='cancelled').map(projection);
  // Copy only scheduling fields, never documents, booking codes or private details.
- for(const row of agenda.filter(r=>r.sourceType!=='manual'&&!r.isCancelled&&r.status!=='cancelled'))items.push(Object.fromEntries(['key','sourceId','sourceType','title','localDate','startsAt','endsAt','timeZone','timingKind','status','sourceUpdatedAt','tripId','flightIdentity'].map(k=>[k,row[k]])));
+ for(const row of canonicalPlanningTransports(agenda).filter(r=>r.sourceType!=='manual'&&!r.isCancelled&&r.status!=='cancelled'))items.push(Object.fromEntries(['key','sourceId','sourceType','title','localDate','startsAt','endsAt','timeZone','timingKind','status','sourceUpdatedAt','tripId','flightIdentity','transportJourneyId','transportTicket'].map(k=>[k,row[k]])));
  for(const row of plan.rows.filter(r=>['add','update'].includes(r.action))){
   const item=snapshot.items.find(i=>i.source_order===row.source_order),v=row.values,timing=classifyReconciliationTiming(v);
   const conditional=timing.is_optional||(item.source_warnings||[]).some(w=>w.startsWith('Alternativa opcional:'));
@@ -96,7 +96,7 @@ export function combineImportItinerary(snapshot,state,{projection:agenda=[],conv
 }
 export function planningRouteKey(a,b){return JSON.stringify([a.key,b.key,...[a,b].map(x=>[x.title,x.location_name,x.address,x.city,x.sourceUpdatedAt])])}
 export function planningPairs(items){
- const ordered=canonicalPlanningFlights(items).filter(x=>stamp(x.startsAt)!==null).sort((a,b)=>stamp(a.startsAt)-stamp(b.startsAt));
+ const ordered=canonicalPlanningJourneys(items).filter(x=>stamp(x.startsAt)!==null).sort((a,b)=>stamp(a.startsAt)-stamp(b.startsAt));
  return ordered.slice(1).flatMap((b,i)=>{const a=ordered[i];return a.localDate===b.localDate?[{a,b,key:planningRouteKey(a,b)}]:[]});
 }
 export function planningRouteInput(pair,tripId){
@@ -106,7 +106,7 @@ export function planningRouteInput(pair,tripId){
 }
 export const verifiedPlanningRoute=(entry,now)=>routeIsVerified(entry)&&typeof entry.route.source==='string'&&entry.route.source.trim().length>0&&stamp(entry.route.calculated_at)!==null&&now-stamp(entry.route.calculated_at)>=0&&now-stamp(entry.route.calculated_at)<300000;
 export function assessCombinedItinerary(combined,{routes={},openings={},bufferMinutes=5,now=Date.now(),sourcesReady=true}={}){
- const issues=[],items=canonicalPlanningFlights(combined.items);
+ const issues=[],items=canonicalPlanningJourneys(combined.items);
  const add=(kind,code,keys,message)=>issues.push({kind,code,keys:keys.flatMap(key=>items.find(x=>x.key===key)?.relatedKeys||[key]),message});
  if(!items.length)add('pending','empty',[],'No hi ha activitats per avaluar.');
  if(!combined.complete)add('pending','decisions',[],'Queden candidates pendents de decidir.');

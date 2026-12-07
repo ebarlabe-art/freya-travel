@@ -7,14 +7,22 @@ export function flightJourneyKey({date,flightNumber,origin,destination}={}){
     !/^[A-Z]{3}$/.test(a)||!/^[A-Z]{3}$/.test(b)||a===b)return null;
  return [d,n,a,b].join('|');
 }
-export function groupFlightTickets(tickets=[]){
- const groups=[],index=new Map();
+// Journey projection shared by flights and ground transport. Keep every ticket.
+export function groupJourneyTickets(tickets, journeyKey) {
+ const groups=[],positions=new Map();
  for(const ticket of tickets){
-  const key=flightJourneyKey(ticket);
-  if(key&&index.has(key))groups[index.get(key)].tickets.push(ticket);
-  else {if(key)index.set(key,groups.length);groups.push({journeyKey:key,tickets:[ticket]});}
+  const key=journeyKey(ticket);
+  if(key&&positions.has(key))positions.get(key).tickets.push(ticket);
+  else {
+   const group={journeyKey:key,tickets:[ticket]};
+   if(key)positions.set(key,group);
+   groups.push(group);
+  }
  }
  return groups;
+}
+export function groupFlightTickets(tickets=[]){
+ return groupJourneyTickets(tickets,flightJourneyKey);
 }
 
 /**
@@ -23,24 +31,14 @@ export function groupFlightTickets(tickets=[]){
  * Only records with a complete, equal journey identity are grouped.
  */
 export function groupStoredFlightCards(rows=[],getLocalDate){
- rows=resolveIncompleteFlightJourneys(rows);
- const groups=[],positions=new Map();
- for(const row of rows){
+ return groupJourneyTickets(resolveIncompleteFlightJourneys(rows).map(row=>({...row})),row=>{
   const date=typeof getLocalDate==='function'?getLocalDate(row):row.local_departure_date;
   const journey=flightJourneyKey({
    date,flightNumber:row.flight_number,
    origin:row.departure_airport_code,destination:row.arrival_airport_code
   });
-  // A flight card may never combine records belonging to different trips.
-  const key=journey&&row.trip_id?row.trip_id+'|'+journey:null;
-  const item={...row};
-  if(key&&positions.has(key))groups[positions.get(key)].passengers.push(item);
-  else{
-   if(key)positions.set(key,groups.length);
-   groups.push({journeyKey:key,flight:item,passengers:[item]});
-  }
- }
- return groups;
+  return journey&&row.trip_id?row.trip_id+'|'+journey:null;
+ }).map(group=>({journeyKey:group.journeyKey,flight:group.tickets[0],passengers:group.tickets}));
 }
 
 /**
@@ -95,6 +93,14 @@ export function flightTicketConflict(a,b){
   person(a.passengers)!==person(b.passengers)||number(a.flight_number)!==number(b.flight_number)||instant(a.departure_at)!==instant(b.departure_at)||
   (instant(a.arrival_at)!==null&&instant(b.arrival_at)!==null&&instant(a.arrival_at)!==instant(b.arrival_at));
 }
+// Stable document-ticket identity also used by the local transport importer.
+export async function stableJourneyTicketId(identity){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(identity))));
+ bytes[6]=(bytes[6]&15)|80;bytes[8]=(bytes[8]&63)|128;
+ const hex=[...bytes.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join('');
+ return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+
 /** Reuse only this document's ticket, never another person's booking. */
 export async function planFlightDocumentImport(rows,existing,links,documentId){
  if(!documentId)throw Error('Falta el document original.');
@@ -107,9 +113,7 @@ export async function planFlightDocumentImport(rows,existing,links,documentId){
   const found=candidates[0];
   if(found&&flightTicketConflict(found,row))throw Error('Aquest bitllet ja existeix amb dades diferents. Revisa el vol existent abans de tornar a importar.');
   // Stable ticket ID makes retries after a link/network failure insert-only.
-  const identity=JSON.stringify([row.trip_id,documentId,number(row.flight_number),instant(row.departure_at),person(row.passengers)]);
-  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity)));bytes[6]=(bytes[6]&15)|80;bytes[8]=(bytes[8]&63)|128;
-  const h=[...bytes.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join(''),id=found?.id||[h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
+  const id=found?.id||await stableJourneyTicketId([row.trip_id,documentId,number(row.flight_number),instant(row.departure_at),person(row.passengers)]);
   const previous=plan.find(p=>p.row.id===id);
   if(previous){if(JSON.stringify(previous.row)!==JSON.stringify({...row,id}))throw Error('El PDF conté dades contradictòries del mateix bitllet.');continue}
   plan.push({row:{...row,id},existing:found||null});

@@ -3,13 +3,18 @@ export const importAiFields=Object.freeze({
   flight:['airline','flight_number','departure_airport_code','departure_airport_name','departure_city','departure_at','arrival_airport_code','arrival_airport_name','arrival_city','arrival_at','booking_reference','departure_terminal','arrival_terminal','seat','baggage','passengers'],
   accommodation:['accommodation_type','name','address','location_text','city','postal_code','region','country','check_in_at','check_out_at','booking_reference','booking_provider','phone','email','website_url','room_number'],
   activity:['title','activity_type','start_at','end_at','venue_name','address','city','booking_reference','provider','contact_phone','contact_email','website_url','people_count','amount','currency'],
-  local_transport:['title','transport_mode','start_at','end_at','transport_origin_name','transport_origin_address','transport_origin_city','transport_destination_name','transport_destination_address','transport_destination_city','booking_reference','provider','transport_service_number','transport_seat','transport_platform','contact_phone','contact_email','website_url','people_count'],
+  local_transport:['title','transport_mode','start_at','end_at','transport_origin_name','transport_origin_address','transport_origin_city','transport_destination_name','transport_destination_address','transport_destination_city','booking_reference','provider','transport_service_number','transport_seat','transport_platform','contact_phone','contact_email','website_url','people_count','transport_passengers','amount','currency'],
   car_rental:['provider','booking_reference','pickup_location','pickup_city','pickup_at','return_location','return_city','return_at','vehicle_class','vehicle_model','license_plate','transmission','fuel_policy','insurance','excess_amount','excess_currency','deposit_amount','deposit_currency','phone','email','website_url']
 });
 const requiredByType={flight:['flight_number','departure_at'],accommodation:['name'],activity:['title'],local_transport:['title'],car_rental:['provider']};
 const typeLabels={flight:'vol',accommodation:'allotjament',activity:'activitat',local_transport:'transport',car_rental:'cotxe de lloguer'};
-export function importResponseSchema(target){
-  const fields=importAiFields[target];if(!fields)throw Error('unsupported_target');
+const ticketDetailFields=new Set(['transport_passengers','amount','currency']);
+function supportedFields(target,transportTickets){
+  const fields=importAiFields[target];
+  return target==='local_transport'&&!transportTickets?fields.filter(field=>!ticketDetailFields.has(field)):fields;
+}
+export function importResponseSchema(target,{transportTickets=false}={}){
+  const fields=supportedFields(target,transportTickets);if(!fields)throw Error('unsupported_target');
   return {
     type:'object',additionalProperties:false,
     properties:{
@@ -53,7 +58,9 @@ Regles obligatòries:
 - Dates i hores: si són visibles i inequívoces, retorna format local YYYY-MM-DDTHH:mm; si només hi ha data, YYYY-MM-DD.
 - Si el document mostra dia i mes però no any, pots completar NOMÉS l'any usant el context verificat del viatge si aquell dia+mes encaixa en una única data dins del període del viatge. Això no és una inferència lliure: és una resolució contextual determinista. Si no és única, deixa la data absent/null i avisa-ho.
 - Mantén localitzadors, números de vol/servei, terminals, seients i codis tal com consten, normalitzant només espais evidents.
-- amount, people_count, dipòsits i franquícies es retornen com a text numèric simple, sense símbol de moneda.
+${target==='local_transport'&&context.transportTickets?`- transport_passengers: només els noms de passatgers que siguin visibles al bitllet; si n’hi ha més d’un, separa’ls amb « · ».
+- Per a un transport, amount i currency descriuen el preu explícit del bitllet o la reserva llegida. Si hi ha preus incompatibles o no queda clar a què corresponen, omet-los.
+`:''}- amount, people_count, dipòsits i franquícies es retornen com a text numèric simple, sense símbol de moneda.
 - currency i monedes es retornen amb codi ISO de tres lletres NOMÉS si el document el mostra inequívocament.
 - Cada camp necessita un fragment breu del document que l'acrediti i, si és possible, la pàgina.
 - Per a vols, llegeix el document SENCER abans de respondre. Si la mateixa reserva conté connexions o escales, no aturis la lectura al primer tram.
@@ -66,9 +73,9 @@ Regles obligatòries:
 - Si una dada és dubtosa, baixa la confiança o omet-la.
 - No incloguis camps fora de l'esquema.`;
 }
-export function modelResultToProposal(raw,{target_type,source}){
+export function modelResultToProposal(raw,{target_type,source,transportTickets=false}){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.fields)||!Array.isArray(raw.warnings))throw Error('invalid_model_output');
-  const allowed=new Set(importAiFields[target_type]||[]),fields={};
+  const allowed=new Set(supportedFields(target_type,transportTickets)||[]),fields={};
   for(const item of raw.fields){
     if(!item||typeof item!=='object'||!allowed.has(item.name)||typeof item.value!=='string'||!item.value.trim()||!confidence.has(item.confidence)||typeof item.evidence_excerpt!=='string'||!item.evidence_excerpt.trim())continue;
     if(fields[item.name])continue;
