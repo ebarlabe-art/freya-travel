@@ -7,6 +7,7 @@ const dist=new URL('../dist/',import.meta.url);
 const runtimeDomain=[
   'photo-upload-store.mjs',
   'flight-journey-identity.mjs','cultural-guide.mjs',
+  'transport-journey.mjs',
   'cultural-guide-ui.mjs',
   'itinerary-route.mjs',
   'trip-departure.mjs','trip-departure-ui.mjs',

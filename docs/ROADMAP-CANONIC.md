@@ -126,7 +126,7 @@ Principis que continuen sent obligatoris:
 | TB-04.4.2 · Resolució de llocs | ✅ | Llocs i zona horària factuals |
 | TB-05 · Confirmació | ✅ | Confirmació manual i evidències |
 | TB-06 · Costos i pressupost | ✅ | Cost per peça + pressupost viu |
-| TB-06.1 · Pressupost intel·ligent i simplificació visual | 🟡 | Implementat en branca. Revisió, publicació i validació física pendents |
+| TB-06.1 · Pressupost intel·ligent i simplificació visual | 🟡 | PWA v112 publicada. Validació física pendent |
 | TB-07 · Cerca | ✅ | Contracte i infraestructura de cerca |
 | TB-08 · Build operatiu | ✅ | Vols, allotjament, jerarquia de peces i integració amb pressupost |
 | TB-08.5 · Cerca d'allotjament | 🟡 | UX/contracte fets; proveïdors d'hotel encara sense cerca live |
@@ -268,7 +268,7 @@ Capa d'ajuda contextual abans i durant el viatge, **no** un calaix genèric de �
 ---
 
 ### TB-06.1. Pressupost intel·ligent i simplificació visual (ABANS i DURANT)
-**Prioritat P1 · Implementat en branca (06/12/2026).** Pendent de revisió, autorització de publicació i validació física.
+**Prioritat P1 · PWA v112 publicada (06/12/2026).** Pendent de validació física. [PR #307](https://github.com/ebarlabe-art/freya-travel/pull/307) · [Pages v112](https://github.com/ebarlabe-art/freya-travel/actions/runs/47712978097)
 
 **Diagnòstic.** Les captures de la Product Owner mostren que Riga + Tallinn figurava amb 0/0 components, cap import i estat «Complet» a v109. `get_trip_budget_v1` només partia dels vincles TB-06, de manera que les reserves operatives sense vincle quedaven fora. La vista interpretava l’absència de components desconeguts com a pressupost complet, fins i tot amb zero components. El mecanisme es reprodueix amb reserves sintètiques sense vincles. Els imports del viatge real queden per contrastar en la validació autoritzada.
 
@@ -284,6 +284,16 @@ Capa d'ajuda contextual abans i durant el viatge, **no** un calaix genèric de �
 **Límits:** no refer TB-06 ni EXP-01 si els contractes existents són suficients. Cap canvi de dades reals, permisos o infraestructura sense autorització. Proves focals de viatge buit, reserves amb imports, substitució previst/confirmat, pagaments i despeses sense duplicació, imports desconeguts, divises i vista mòbil.
 
 **CLOSED quan:** el viatger pot entendre el cost del viatge d'una ullada, els totals són verificables i no cal introduir cap import dues vegades. Validació física a l'iPhone amb un cas autoritzat. No desplaça els gates P0 pendents.
+
+---
+
+### Trajectes compartits i bitllets de transport
+
+**Prioritat P1 · Implementat en branca (07/12/2026).** Seguiment de la integració operativa a v112. El model compartit dels vols inspira la projecció d’un únic trajecte amb els bitllets originals. Cadascun conserva passatgers, seients, localitzador, notes, documents, preu i vinculacions de despesa. Des del transport es pot afegir o importar un bitllet. Un servei coincident es proposa com a trajecte de destinació, i una coincidència dubtosa requereix triar entre afegir-hi el bitllet o crear un trajecte.
+
+Els solapaments de registres antics amb indicis del mateix servei es poden resoldre des del resum del planning amb confirmació expressa. Els serveis diferents continuen generant un conflicte quan els seus horaris se solapen. Al pressupost, els bitllets amb preu propi compten per separat. Quan l’usuari indica que un bitllet ja està cobert per la reserva principal, es compta el preu conjunt i es mantenen els pagaments originals.
+
+**Criteri de tancament.** Dos bitllets d’un mateix servei Riga–Tallinn es mostren en un trajecte, amb documents accessibles i imports correctes. Un servei diferent conserva l’avís de solapament. La prova física a l’iPhone s’ha de fer després de l’autorització i la publicació coordinada de la migració, `import-reservation` i el frontend.
 
 ---
 
@@ -605,7 +615,8 @@ No forma part del camí crític fins a publicació:
 | **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
 | **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Ajustos puntuals i onboarding pendents | Friccions observades i abast inicial acordat | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
 | **P1 · Qualitat comercial** | B4 · Checklist d’anada i tornada | CLOSED. v111 publicada i validada físicament per la Product Owner | Migració de seguiment inclosa a #306. PWA v111 publicada | Tornada té tasques bàsiques des del primer moment i incorpora les accions pendents d’Anada sense duplicar ni reactivar descarts |
-| **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | Implementat en branca. Causa reproduïda amb reserves sense vincle | Revisió, migració abans del frontend i prova física autoritzada | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
+| **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | PWA v112 publicada. Causa reproduïda amb reserves sense vincle | Prova física autoritzada | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
+| **P1 · Qualitat comercial** | Trajectes compartits i bitllets de transport | Implementat en branca sobre v112 | Migració, extractor de reserves i frontend coordinats. Prova física autoritzada | Un únic trajecte per servei, tots els documents accessibles, conflictes reals visibles i costos conjunts o individuals verificats |
 | **P1 · Qualitat comercial** | UX-02 · «Tinc una idea» i «Ja sé on vull anar» | Desenvolupament pendent | Builder, Trip Brief, desament, generació i verificació d’ubicacions existents | Entrada simple en llenguatge natural, dades recuperables, estat de desament fiable i una acció principal clara per generar propostes |
 | **P1 · Qualitat comercial** | Targetes d’itinerari · simplificació visual | Millora pendent | Reutilitzar les dades, els estats i les accions disponibles a les targetes | Les targetes a l’iPhone mostren primer l’hora, el títol i l’estat rellevant, amb accions comprensibles i menys elements redundants |
 | **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |

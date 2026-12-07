@@ -1,8 +1,8 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-## Relleu vigent · Roadmap v1.6 · PWA v111 (06/12/2026)
+## Relleu vigent · Roadmap v1.6 · PWA v112 (07/12/2026)
 
-**Base verificada.** La intervenció parteix de `main` `f8a2d43` (fusió de #306), amb la PWA v111 publicada. A la base documental original de v109 (`c8f247f`, fusió de #298), la Product Owner va validar a l’iPhone les tres accions principals del nou Travel Book el 05/12/2026. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [CI de #298](https://github.com/ebarlabe-art/freya-travel/actions/runs/47541375514) · [Desplegament v109](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
+**Base verificada.** Els trajectes compartits parteixen de `main` `7bb18e1`, fusió de #307 i frontend v112 publicat. [Pages v112](https://github.com/ebarlabe-art/freya-travel/actions/runs/47712978097) A la base documental original de v109 (`c8f247f`, fusió de #298), la Product Owner va validar a l’iPhone les tres accions principals del nou Travel Book el 05/12/2026. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [CI de #298](https://github.com/ebarlabe-art/freya-travel/actions/runs/47541375514) · [Desplegament v109](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
 
 ### Fites contrastades
 
@@ -37,11 +37,17 @@ L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-
 
 **P1 · TB-06.1 · Pressupost intel·ligent i simplificació visual (06/12/2026).** La v109 de Riga + Tallinn mostrava 0/0 i «Complet». La lectura antiga ometia les reserves sense un vincle TB-06. El mecanisme es reprodueix amb un viatge sintètic. Els imports reals de Riga + Tallinn queden per contrastar en una prova física autoritzada. [TB-06.1 al roadmap](ROADMAP-CANONIC.md#tb-061-pressupost-intelligent-i-simplificació-visual-abans-i-durant)
 
-- La branca `feat/tb06-1-operational-budget` llegeix vols, allotjaments, transports, activitats i cotxes amb els seus costos TB-06. L’import estructurat disponible d’activitat o transport es manté com a previst si manca el cost TB-06. Els imports absents s’indiquen com a pendents. Els dipòsits i les franquícies descriuen la garantia del lloguer.
+- TB-06.1 llegeix vols, allotjaments, transports, activitats i cotxes amb els seus costos TB-06. L’import estructurat disponible d’activitat o transport es manté com a previst si manca el cost TB-06. Els imports absents s’indiquen com a pendents. Els dipòsits i les franquícies descriuen la garantia del lloguer.
 - El preu confirmat substitueix el previst. La despesa real es registra a EXP-01, en la moneda original. Amb un vincle i la mateixa moneda es mostra el major entre l’import de la reserva i els pagaments acumulats. Amb un pagament en una altra moneda, se’n mostra l’import pagat separat. Les liquidacions entre membres i els repartiments queden al llibre de despeses. Una despesa conserva l’import i el repartiment quan es cancel·la o s’esborra la reserva vinculada.
 - La vista compacta mostra totals, objectiu, marge, avisos i categories en cinc idiomes. L’acció de despesa obre el formulari d’EXP-01. L’autor d’una despesa existent hi pot afegir o canviar la reserva amb la revisió de concurrència i els permisos que ja tenia.
-- Verificació en branca amb 109 proves focalitzades, paritat, build de Pages, PostgreSQL 17 aïllat i Chromium a 390 px. El cas de pressupost inclou PK/RLS del contracte local, imports desconeguts, liquidacions excloses i pagaments en una altra moneda. El navegador comprova el desament de l’objectiu, l’enllaç EXP-01 i els recorreguts Enrere/Endavant, amb captures sintètiques. La CI completa i l’iPhone físic són comprovacions separades.
-- La migració `20261206204530_tb06_1_operational_budget.sql` afegeix la lectura v2 i els vincles optatius. Manté la lectura v1 i les escriptures TB-06. El frontend preparat és v112. La migració s’ha de publicar abans del frontend quan s’autoritzi. El tancament requereix revisar la PR i contrastar l’iPhone amb dades autoritzades. B3 continua pendent.
+- Verificació en branca amb 109 proves focalitzades, paritat, build de Pages, PostgreSQL 17 aïllat i Chromium a 390 px. El cas de pressupost inclou PK/RLS del contracte local, imports desconeguts, liquidacions excloses i pagaments en una altra moneda. El navegador comprova el desament de l’objectiu, l’enllaç EXP-01 i els recorreguts Enrere/Endavant, amb captures sintètiques. Els vuit controls de #307 van passar. La validació física continua pendent. [CI de #307](https://github.com/ebarlabe-art/freya-travel/actions/runs/47711958216)
+- La migració `20261206204530_tb06_1_operational_budget.sql` afegeix la lectura v2 i els vincles optatius. Manté la lectura v1 i les escriptures TB-06. La PR es va fusionar a `main` i Pages va publicar v112. El tancament requereix contrastar els imports a l’iPhone amb dades autoritzades. B3 continua pendent.
+
+**P1 · Trajectes compartits i bitllets de transport (07/12/2026).** La branca `feat/shared-transport-journeys` agrupa bitllets a partir de les files operatives de transport, reutilitzant l’agrupació de vols, els documents privats i el motor de conflictes. Cada bitllet conserva el seu identificador, passatgers, seient, localitzador, notes i documents. Es pot afegir des del trajecte, importar amb el lector existent o agrupar i separar amb confirmació. El planning conserva els solapaments de serveis diferents. [Roadmap](ROADMAP-CANONIC.md#trajectes-compartits-i-bitllets-de-transport)
+
+- La coincidència forta utilitza sortida, recorregut, operador i servei. Les coincidències dubtoses tenen una tria explícita. Reimportar un document ja vinculat obre el bitllet existent.
+- TB-06.1 manté cada import individual. L’opció explícita de preu inclòs comparteix la identitat del càrrec de la reserva principal i conserva les vinculacions EXP-01 i les monedes originals.
+- El canvi inclou la migració `20261207001820_shared_transport_journeys.sql`, l’extractor `import-reservation` i la PWA v113 en branca. L’extractor només afegeix els camps de bitllet quan el frontend els demana. 246 proves focalitzades, paritat i build superats. Chromium a 390 px i PostgreSQL 17 aïllat reprodueixen Riga–Tallinn amb dades sintètiques. Quan s’autoritzi, la seqüència és migració, Edge, frontend i contrast a l’iPhone. B3 manté pendent la caducitat real i reconnexió.
 
 **P1 · UX-02 · «Tinc una idea» i «Ja sé on vull anar».** Simplificar l’entrada de destinacions, dates, preferències i pressupost. Retirar formularis, textos i controls redundants, facilitar les idees en llenguatge natural i deixar una acció principal per generar propostes. Reutilitzar els motors, contractes i dades del Builder, el desament automàtic amb confirmació acreditada i la verificació d’ubicacions quan calgui. Desenvolupament pendent després dels P0. [UX-02 al roadmap](ROADMAP-CANONIC.md#ux-02-simplificar-tinc-una-idea-i-ja-sé-on-vull-anar)
 
@@ -49,7 +55,7 @@ L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-
 
 **Estat A2 · Vall d’Aran — CLOSED (06/12/2026).** Flux principal validat a l’iPhone després de la publicació de #302. La correcció acotada dels camps amb només puntuació està publicada a #304 (`e8a440b`), amb la CI i el desplegament de Pages superats. No es requereix repetir la validació física del flux principal. Es manté pendent la caducitat real de sessió i reconnexió de B3. [PR #304](https://github.com/ebarlabe-art/freya-travel/pull/304) · [Ordre canònic](ROADMAP-CANONIC.md#7-ordre-de-treball-canònic)
 
-**Estat documental.** El relleu de TB-06.1 queda a la seva branca independent. La fusió i la publicació requereixen autorització expressa. Les entrades següents conserven l’historial de decisions i comprovacions.
+**Estat documental.** El relleu dels trajectes compartits queda a la seva branca independent. La fusió i la publicació requereixen autorització expressa. Les entrades següents conserven l’historial de decisions i comprovacions.
 
 ---
 
