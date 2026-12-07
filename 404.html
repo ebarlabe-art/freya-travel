@@ -1638,6 +1638,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
             <p data-piece-status-help>Encara està en planificació i no es mostrarà com una peça activa del viatge.</p>
           </div>
           <label class="wide">Notes<textarea id="localTransportNotes" maxlength="4000" placeholder="Equipatge, instruccions de recollida, marge recomanat..."></textarea></label>
+          <p id="localTransportCompatibility" class="message error wide hidden" role="alert" tabindex="-1"></p>
           <div class="accommodation-form-actions"><button id="saveLocalTransport" type="submit">Desar transport</button><button id="cancelLocalTransport" type="button" class="secondary">Cancel·lar</button></div>
         </form>
       </section>
@@ -8253,6 +8254,7 @@ async function separateTransportTicket(button){
 function setLocalTransportFormMode(active){$('localTransportBrowse').classList.toggle('hidden',active);$('addLocalTransport').classList.toggle('hidden',active);$('localTransportFormCard').classList.toggle('hidden',!active)}
 function resetLocalTransportForm(){
   const form=$('localTransportForm');if(!form)return;
+  $('localTransportCompatibility').classList.add('hidden');
   form.reset();form.dataset.journeyId='';form.dataset.importDocumentId='';form.dataset.editId='';form.dataset.tripId='';form.dataset.originalUpdatedAt='';form.dataset.originalBookingDocumentId='';form.dataset.originalTicketDocumentId='';
   $('saveLocalTransport').disabled=false;
   localTransportDocumentOptions();
@@ -8270,6 +8272,7 @@ async function openLocalTransportForm(id='',journeyId=''){
   const root=localTransportRows().find(item=>item.id===(journeyId||row?.transport_journey_id));
   if(journeyId&&(!root||root.transport_journey_id||root.reservation_status==='cancelled'))return false;
   const service=row||root;
+  $('localTransportCompatibility').classList.add('hidden');
   const form=$('localTransportForm');form.reset();form.dataset.journeyId=root?.id||'';form.dataset.importDocumentId='';form.dataset.editId=row?.id||'';form.dataset.tripId=trip.id;form.dataset.originalUpdatedAt=row?.updated_at||'';form.dataset.originalBookingDocumentId=row?activityDocumentId(row.id,'booking'):'';form.dataset.originalTicketDocumentId=row?activityDocumentId(row.id,'ticket'):'';
   $('localTransportFormTitle').textContent=row?'Editar transport':'Afegir transport';
   $('localTransportMode').value=service?.transport_mode||'other';
@@ -11669,6 +11672,8 @@ $('localTransportForm').onsubmit=async event=>{
   const form=$('localTransportForm');$('localTransportCostCurrency')?.setCustomValidity('');if(!form.reportValidity())return;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,editingId=form.dataset.editId||'',originalUpdatedAt=form.dataset.originalUpdatedAt||'',originalBooking=form.dataset.originalBookingDocumentId||'',originalTicket=form.dataset.originalTicketDocumentId||'';
   if(form.dataset.tripId!==tripId||$('saveLocalTransport').disabled||connectionUnavailable())return;
+  const compatibility=$('localTransportCompatibility');
+  compatibility.classList.add('hidden');
   const copy=transportCopy(),parent=selectedTransportParent(form),returnToJourney=!!parent;
   try{
     const startZone=optionalText($('localTransportTimeZone').value),arrivalZone=optionalText($('localTransportArrivalTimeZone').value)||startZone,startValue=$('localTransportStartAt').value,endValue=$('localTransportEndAt').value;
@@ -11742,6 +11747,13 @@ $('localTransportForm').onsubmit=async event=>{
       result=await db.from('trip_activities').insert({...payload,trip_id:tripId,created_by:userId}).select('*').single();
     }
     if(!tripRequestIsCurrent(tripId,generation)||isLondonTrip())return;
+    if(result.error?.code==='23514'&&result.error.message==='Shared journey incompatible with linked tickets'){
+      msg('localTransportMsg','');
+      compatibility.textContent=copy.incompatible;
+      compatibility.classList.remove('hidden');
+      compatibility.focus();
+      return;
+    }
     if(result.error)throw result.error;
     if(editingId&&!result.data)throw new Error('Aquest transport ha canviat mentre l’editaves. Torna a obrir-lo.');
     const saved=result.data;form.dataset.editId=saved.id;form.dataset.originalUpdatedAt=saved.updated_at;

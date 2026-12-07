@@ -130,8 +130,8 @@ try{
  // Shared Riga–Tallinn journey: own prices remain independent until explicitly
  // covered. Attachments, proposals/ledger identities and payments stay on tickets.
  const journey=create('Synthetic Riga–Tallinn');
- const transportFields='title,activity_type,transport_mode,transport_service_number,start_at,end_at,time_zone,amount,currency,transport_passengers,transport_seat,booking_reference';
- const transportBase="'Riga → Tallinn','transport','bus',";
+ const transportFields='title,activity_type,transport_mode,provider,transport_service_number,start_at,end_at,time_zone,amount,currency,transport_passengers,transport_seat,booking_reference';
+ const transportBase="'Riga → Tallinn','transport','bus','Synthetic Express',";
  const journeyTimes=",'2030-01-01T08:00:00Z','2030-01-01T12:00:00Z','Europe/Riga',25,'EUR',";
  const firstTicket=booking('trip_activities',transportFields,transportBase+"'R12'"+journeyTimes+"'Traveler A','04A','SYN-A'",journey.id);
  const secondTicket=booking('trip_activities',transportFields,transportBase+"'R12'"+journeyTimes+"'Traveler B','04B','SYN-B'",journey.id);
@@ -159,6 +159,19 @@ try{
  assert.match(as(outsider,link(secondTicket,firstTicket)),/UPDATE 0/);
  as(owner,link(secondTicket,firstTicket));
  assert.throws(()=>as(owner,`update trip_activities set transport_service_number='R13' where id='${secondTicket}'`),/different services/);
+ const updateMain=patch=>as(owner,`update trip_activities set ${patch} where id='${firstTicket}'`);
+ const journeySnapshot=()=>as(owner,`select jsonb_agg(to_jsonb(ticket) order by id)
+   from trip_activities ticket where id in ('${firstTicket}','${secondTicket}')`);
+ const beforeIncompatibleEdit=journeySnapshot();
+ for(const patch of [
+   "start_at='2030-01-01T08:30:00Z'","end_at='2030-01-01T12:30:00Z'",
+   "transport_mode='train'","transport_service_number='R13'","provider='Other Express'",
+ ]){
+   assert.throws(()=>updateMain(patch),/Shared journey incompatible with linked tickets/);
+   assert.equal(journeySnapshot(),beforeIncompatibleEdit);
+ }
+ assert.match(updateMain("transport_service_number='R-12'"),/UPDATE 1/);
+
  assert.deepEqual(ticketBudget().currencies,[{currency:'EUR',projected:75,confirmed:null,paid:25}]);
  assert.throws(()=>as(owner,link(firstTicket,differentTicket)),/Keep the main journey/);
  assert.throws(()=>as(owner,`delete from trip_activities where id='${firstTicket}'`),/foreign key/);
@@ -173,6 +186,13 @@ try{
  check(owner,`(select document_id='${docA}' from trip_activity_documents where activity_id='${firstTicket}') and
    (select document_id='${docB}' from trip_activity_documents where activity_id='${secondTicket}')`);
  assert.throws(()=>as(outsider,`select public.get_trip_budget_v2('${journey.id}')`),/Trip unavailable/);
+ as(owner,`update trip_activities set transport_journey_id=null,transport_fare_included=false where id='${secondTicket}'`);
+ assert.match(updateMain("start_at='2030-01-01T08:30:00Z',transport_service_number='R15'"),/UPDATE 1/);
+ check(owner,`(select start_at='2030-01-01T08:00:00Z' and transport_service_number='R12'
+   and booking_reference='SYN-B' and transport_journey_id is null from trip_activities where id='${secondTicket}')
+   and (select document_id='${docB}' from trip_activity_documents where activity_id='${secondTicket}')
+   and (select budget_booking_id='${secondTicket}' from travel_expenses where id='${paidB}')`);
+
  console.log('PASS shared transport: separate fares, explicit joint fare, existing documents and payments, RLS and service identity');
 
 

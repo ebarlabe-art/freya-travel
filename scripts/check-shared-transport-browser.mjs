@@ -81,6 +81,10 @@ try{
         {trip_id:trip.id,id:'tallinn',canonical_name:'Tallinn',time_zone:'Europe/Tallinn'}],
      }[table]||[];
      const updated=action==='update'?data.filter(matches):null;
+     if(table==='trip_activities'&&updated?.some(row=>payload.transport_service_number&&
+       fixture.rows.some(ticket=>ticket.transport_journey_id===row.id&&ticket.transport_service_number!==payload.transport_service_number))){
+      return resolve({data:null,error:{code:'23514',message:'Shared journey incompatible with linked tickets'}});
+     }
      if(table==='trip_activities'&&!written&&action){
       written=true;
       if(action==='update')updated.forEach(row=>Object.assign(row,payload,{updated_at:new Date(Date.parse(transport.start_at)+1000*++revision).toISOString()}));
@@ -140,6 +144,19 @@ try{
 
  await page.evaluate(()=>setAppView('localTransportView'));
  const card=page.locator(`[data-local-transport-id="${rows[0].id}"]`);
+ await card.locator('.transport-ticket-list summary').click();
+ await card.locator(`[data-edit-local-transport="${rows[0].id}"]`).click();
+ await page.locator('#localTransportServiceNumber').fill('R99');
+ await page.locator('#saveLocalTransport').click();
+ const incompatible=page.locator('#localTransportCompatibility');
+ await incompatible.waitFor();
+ assert.match(await incompatible.textContent(),/Passatgers i bitllets.*separa els bitllets afectats/);
+ assert.equal(await page.locator('#localTransportServiceNumber').inputValue(),'R99');
+ assert.equal(await page.evaluate(id=>transportFixture.rows.find(row=>row.id===id).transport_service_number,rows[0].id),'R12');
+ await page.locator('#cancelLocalTransport').click();
+ if(!await card.locator('.transport-ticket-list[open]').count())await card.locator('.transport-ticket-list summary').click();
+ await card.locator(`[data-separate-transport-ticket="${rows[1].id}"]`).waitFor();
+
  await card.locator('[data-add-transport-ticket]').click();
  await page.locator('#localTransportTicketJourney').waitFor();
  assert.match(await page.locator('#localTransportTicketJourney').textContent(),/Riga → Tallinn/);

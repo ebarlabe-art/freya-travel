@@ -24,25 +24,24 @@ where transport_journey_id is not null;
 
 create function public.guard_transport_journey()
 returns trigger language plpgsql security invoker set search_path = '' as $$
-declare parent public.trip_activities;
 begin
   if tg_op = 'UPDATE' then
-    if new.transport_journey_id is not distinct from old.transport_journey_id
-       and new.activity_type = old.activity_type
-       and (new.transport_journey_id is null or
-         (new.start_at,new.end_at,new.transport_mode,new.transport_service_number)
-         is not distinct from (old.start_at,old.end_at,old.transport_mode,old.transport_service_number)) then
+    if (new.transport_journey_id,new.activity_type,new.start_at,new.end_at,
+          new.transport_mode,new.transport_service_number,new.provider)
+       is not distinct from
+       (old.transport_journey_id,old.activity_type,old.start_at,old.end_at,
+          old.transport_mode,old.transport_service_number,old.provider) then
       return new;
     end if;
-    if exists (select 1 from public.trip_activities ticket
-        where ticket.trip_id = new.trip_id and ticket.transport_journey_id = new.id)
-       and (new.transport_journey_id is not null or new.activity_type not in ('transport','transport_activity')) then
+    if (new.transport_journey_id is not null or new.activity_type not in ('transport','transport_activity'))
+       and exists (select 1 from public.trip_activities ticket
+         where ticket.trip_id = new.trip_id and ticket.transport_journey_id = new.id) then
       raise exception 'Keep the main journey while it has linked tickets' using errcode = '23514';
     end if;
   end if;
   if new.transport_journey_id is not null then
-    -- Lock the parent so concurrent attachment and changes cannot create a chain.
-    select journey.* into parent from public.trip_activities journey
+    -- Serialize ticket attachment and identity edits with changes to the parent.
+    perform 1 from public.trip_activities journey
       where journey.trip_id = new.trip_id and journey.id = new.transport_journey_id
         and journey.id <> new.id and journey.transport_journey_id is null
         and journey.activity_type in ('transport','transport_activity')
@@ -51,22 +50,39 @@ begin
     if not found then
       raise exception 'Shared journey unavailable' using errcode = '23503';
     end if;
-    if (new.start_at is not null and parent.start_at is not null and new.start_at <> parent.start_at)
-       or (new.end_at is not null and parent.end_at is not null and new.end_at <> parent.end_at)
-       or (new.transport_mode is not null and parent.transport_mode is not null
-           and new.transport_mode <> 'other' and parent.transport_mode <> 'other' and new.transport_mode <> parent.transport_mode)
-       or (new.transport_service_number is not null and parent.transport_service_number is not null
-           and regexp_replace(lower(new.transport_service_number), '[^[:alnum:]]', '', 'g')
-             <> regexp_replace(lower(parent.transport_service_number), '[^[:alnum:]]', '', 'g')) then
-      raise exception 'Ticket and journey describe different services' using errcode = '23514';
+  elsif tg_op = 'INSERT' then
+    return new;
+  end if;
+
+  -- Validate known values in both directions. The row being edited is already
+  -- locked; the compatibility check never rewrites another reservation.
+  if exists (
+    select 1 from public.trip_activities related
+    where related.trip_id = new.trip_id
+      and (related.id = new.transport_journey_id
+        or (new.transport_journey_id is null and related.transport_journey_id = new.id))
+      and (
+        new.start_at <> related.start_at
+        or new.end_at <> related.end_at
+        or (new.transport_mode <> 'other' and related.transport_mode <> 'other'
+            and new.transport_mode <> related.transport_mode)
+        or regexp_replace(lower(new.transport_service_number), '[^[:alnum:]]', '', 'g')
+           <> regexp_replace(lower(related.transport_service_number), '[^[:alnum:]]', '', 'g')
+        or regexp_replace(lower(normalize(new.provider, NFD)), '[^[:alnum:]]', '', 'g')
+           <> regexp_replace(lower(normalize(related.provider, NFD)), '[^[:alnum:]]', '', 'g')
+      )
+  ) then
+    if new.transport_journey_id is null then
+      raise exception 'Shared journey incompatible with linked tickets' using errcode = '23514';
     end if;
+    raise exception 'Ticket and journey describe different services' using errcode = '23514';
   end if;
   return new;
 end $$;
 
 revoke all on function public.guard_transport_journey() from public, anon, authenticated;
 create trigger guard_transport_journey
-before insert or update of transport_journey_id, activity_type, start_at, end_at, transport_mode, transport_service_number
+before insert or update of transport_journey_id, activity_type, start_at, end_at, transport_mode, transport_service_number, provider
 on public.trip_activities
 for each row execute function public.guard_transport_journey();
 
