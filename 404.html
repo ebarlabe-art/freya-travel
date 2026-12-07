@@ -10137,7 +10137,11 @@ function renderGenericItinerary(){
    void Promise.all([loadTravelBookModule('flight-journey-identity.mjs'),loadTransportJourneys()]).then(([api])=>{flightIdentityApi=api;if(itineraryRequestIsCurrent(tripId,generation,userId))renderGenericItinerary()}).catch(()=>{if(itineraryRequestIsCurrent(tripId,generation,userId))msg('genericItineraryMessage','No s’han pogut agrupar els bitllets. Es mostren individualment; torna a obrir l’agenda.',true)}).finally(()=>{agendaFlightIdentityLoading=false});
   }
   void refreshImportDraftButton();
-  const openFlightGroups=new Set([...$('genericItineraryDays').querySelectorAll('[data-journey-tickets][open]')].map(n=>n.closest('[data-flight-journey],[data-itinerary-key]')?.dataset.flightJourney||n.closest('[data-itinerary-key]')?.dataset.itineraryKey));
+  const journeyDrawerKey=drawer=>{
+    const group=drawer.closest('[data-flight-journey],.generic-itinerary-entry[data-itinerary-key]');
+    return group?.dataset.flightJourney||group?.dataset.itineraryKey;
+  };
+  const openJourneyGroups=new Set([...$('genericItineraryDays').querySelectorAll('[data-journey-tickets][open]')].map(journeyDrawerKey));
   const restorePointEditor=preserveActivityPointEditor();
   renderItinerarySourceStatus();
   if($('pwaDiagnostic').open)void refreshPwaDiagnostics();
@@ -10157,7 +10161,7 @@ function renderGenericItinerary(){
   $('genericItineraryModuleStatus').textContent=dashboardCount('unitItem',itineraryProjection.length);
   tabs.querySelectorAll('[data-generic-itinerary-day]').forEach(button=>button.onclick=()=>{genericItinerarySelectedTripId=trip.id;genericItinerarySelectedDay=button.dataset.genericItineraryDay;renderGenericItinerary()});
   const activeTab=tabs.querySelector('.active');if(activeTab)tabs.scrollLeft=Math.max(0,activeTab.offsetLeft-(tabs.clientWidth-activeTab.offsetWidth)/2);
-  for(const node of $('genericItineraryDays').querySelectorAll('[data-flight-journey],.generic-itinerary-entry[data-itinerary-key]'))if(openFlightGroups.has(node.dataset.flightJourney||node.dataset.itineraryKey))node.querySelector('[data-journey-tickets]').open=true;
+  for(const drawer of $('genericItineraryDays').querySelectorAll('[data-journey-tickets]'))drawer.open=openJourneyGroups.has(journeyDrawerKey(drawer));
   bindItineraryActions($('genericItineraryContent'));bindDayMetadataEditor();
   if(tripHomeItineraryFocus){
     const focus=tripHomeItineraryFocus;tripHomeItineraryFocus=null;

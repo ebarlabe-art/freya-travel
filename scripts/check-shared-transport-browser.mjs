@@ -120,6 +120,8 @@ try{
  await page.locator('#transportMergeSave').click();
  const itinerary=page.locator('#genericItineraryDays');
  await itinerary.locator('.transport-ticket-list summary').click();
+ await page.evaluate(()=>renderGenericItinerary());
+ assert.equal(await itinerary.locator('.transport-ticket-list[open]').count(),1);
  assert.equal(await itinerary.locator('.generic-itinerary-entry').count(),1);
  assert.equal(await merge.count(),0);
  for(const [index,name] of ['A','B'].entries()){
