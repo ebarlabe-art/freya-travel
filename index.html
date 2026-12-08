@@ -1050,8 +1050,8 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <p class="muted">Només necessites destinació i dates. No cal tenir vols, hotel ni activitats reservats. Després podràs completar el viatge i convidar-hi les altres persones.</p>
           <form id="createTripForm" class="trip-form">
             <div class="trip-form-grid">
-              <label class="wide">Destinació<input id="tripDestination" maxlength="120" placeholder="Ex.: Riga, Letònia" autocomplete="off"></label>
-              <div class="wide"><button id="addTripDestination" type="button" class="secondary">＋ Afegir destinació</button></div>
+              <label class="wide"><span data-trip-text="manualDestination">Destinació</span><input id="tripDestination" maxlength="120" placeholder="Ex.: Sri Lanka o Toscana" autocomplete="off"></label>
+              <div class="wide"><button id="addTripDestination" type="button" class="secondary" data-trip-text="manualAddDestination">＋ Afegir destinació</button></div>
               <div id="tripDestinationChoices" class="builder-doors hidden wide" aria-live="polite"></div>
               <p id="tripPlaceStatus" class="muted wide" role="status"></p>
               <div id="tripStopsList" class="wide" aria-live="polite"></div>
@@ -3153,6 +3153,19 @@ document.getElementById('currencySwap').setAttribute('aria-label',currencyCopy.s
 </script>
 <script id="freyaDashboardTranslations">
 const tripDashboardCopy={
+  manualDestination:["Destinació","Destino","Destination","Destination","Destinazione"],
+  manualDestinationExample:["Ex.: Sri Lanka o Toscana","P. ej.: Sri Lanka o Toscana","E.g. Sri Lanka or Tuscany","Ex. : Sri Lanka ou Toscane","Es.: Sri Lanka o Toscana"],
+  manualAddDestination:["＋ Afegir destinació","＋ Añadir destino","＋ Add destination","＋ Ajouter une destination","＋ Aggiungi destinazione"],
+  manualNoStops:["Encara no has afegit cap destinació.","Aún no has añadido ningún destino.","You haven’t added a destination yet.","Vous n’avez ajouté aucune destination.","Non hai ancora aggiunto una destinazione."],
+  manualStops:["Destinacions del viatge","Destinos del viaje","Trip destinations","Destinations du voyage","Destinazioni del viaggio"],
+  manualRemoveStop:["Elimina","Quitar","Remove","Retirer","Rimuovi"],
+  manualStopRequired:["Escriu una destinació abans d’afegir-la.","Escribe un destino antes de añadirlo.","Enter a destination before adding it.","Saisissez une destination avant de l’ajouter.","Inserisci una destinazione prima di aggiungerla."],
+  manualStopSearching:["Verificant la destinació…","Verificando el destino…","Looking up the destination…","Recherche de la destination…","Verifica della destinazione…"],
+  manualStopUnavailable:["Ara no podem cercar la destinació. Torna-ho a provar.","Ahora no podemos buscar el destino. Inténtalo de nuevo.","We can’t look up the destination right now. Try again.","La recherche est indisponible. Réessayez.","La ricerca non è disponibile. Riprova."],
+  manualStopNoMatch:["No hem trobat la destinació. Revisa el nom o afegeix-hi el país.","No hemos encontrado el destino. Revisa el nombre o añade el país.","We couldn’t find the destination. Check the name or add the country.","Destination introuvable. Vérifiez le nom ou ajoutez le pays.","Destinazione non trovata. Controlla il nome o aggiungi il paese."],
+  manualStopChoose:["Quin lloc vols dir?","¿A qué lugar te refieres?","Which place did you mean?","De quel lieu s’agit-il ?","Quale luogo intendi?"],
+  scheduledZonePending:["Fus horari pendent","Zona horaria pendiente","Time zone pending","Fuseau horaire à confirmer","Fuso orario da confermare"],
+  accommodationZoneRequired:["Verifica la ubicació de l’allotjament abans d’afegir-hi hores o confirmar-lo.","Verifica la ubicación del alojamiento antes de añadir horas o confirmarlo.","Verify the accommodation location before adding times or confirming it.","Vérifiez le lieu de l’hébergement avant d’ajouter des heures ou de le confirmer.","Verifica la località dell’alloggio prima di aggiungere orari o confermarlo."],
   prepare:["Prepara el viatge","Prepara el viaje","Prepare for your trip","Préparez votre voyage","Prepara il viaggio"],
   build:["Construeix aquest viatge","Construye este viaje","Build this trip","Composez votre voyage","Costruisci il viaggio"],
   buildCopy:["Completa les peces que falten","Completa lo que falta","Complete the missing pieces","Complétez votre voyage","Completa ciò che manca"],
@@ -3479,7 +3492,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-dining-v116';
+const FREYA_FRONTEND_RELEASE='pwa-destinations-v117';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -6572,19 +6585,19 @@ function saveAccommodationDraft(){
   if(!trip||!session||isLondonTrip()||$('accommodationFormCard').classList.contains('hidden'))return;
   const form=$('accommodationForm'),tripId=trip.id,userId=session.user.id;if(form.dataset.tripId!==tripId)return;
   const fields=Object.fromEntries(ACCOMMODATION_DRAFT_FIELDS.map(id=>[id,$(id)?.value||'']));
-  const draft={version:ACCOMMODATION_DRAFT_VERSION,userId,tripId,editId:form.dataset.editId||'',timeZone:form.dataset.timeZone||trip.time_zone||'',originalUpdatedAt:form.dataset.originalUpdatedAt||'',originalVoucherDocumentId:form.dataset.originalVoucherDocumentId||'',voucherTouched:form.dataset.voucherTouched==='true',legacyLocationText:form.dataset.legacyLocationText||'',fields};
+  const draft={version:ACCOMMODATION_DRAFT_VERSION,userId,tripId,editId:form.dataset.editId||'',timeZone:form.dataset.timeZone||'',originalUpdatedAt:form.dataset.originalUpdatedAt||'',originalVoucherDocumentId:form.dataset.originalVoucherDocumentId||'',voucherTouched:form.dataset.voucherTouched==='true',legacyLocationText:form.dataset.legacyLocationText||'',fields};
   try{localStorage.setItem(accommodationDraftKey(tripId,userId),JSON.stringify(draft))}catch(_){}
 }
 function restoreAccommodationDraft(){
   if(!trip||!session||isLondonTrip()||!$('accommodationFormCard').classList.contains('hidden'))return false;
   const draft=readAccommodationDraft();if(!draft)return false;
   const row=draft.editId?accommodationRows.find(item=>item.id===draft.editId):null;
-  if((draft.editId&&(!row||!draft.originalUpdatedAt))||!draft.timeZone){clearAccommodationDraft();return false}
+  if(draft.editId&&(!row||!draft.originalUpdatedAt)){clearAccommodationDraft();return false}
   clearAccommodationMessage();
   const voucherState=accommodationVoucherDraftState(draft),form=$('accommodationForm');form.reset();form.dataset.editId=draft.editId||'';form.dataset.timeZone=draft.timeZone;form.dataset.tripId=trip.id;form.dataset.originalUpdatedAt=draft.originalUpdatedAt||'';form.dataset.originalVoucherDocumentId=draft.originalVoucherDocumentId||'';form.dataset.voucherTouched=voucherState.touched?'true':'false';form.dataset.legacyLocationText=draft.legacyLocationText||draft.fields?.accommodationLocation||'';form.dataset.remoteConflict='';
   ACCOMMODATION_DRAFT_FIELDS.filter(id=>id!=='accommodationVoucher').forEach(id=>{if($(id)&&Object.prototype.hasOwnProperty.call(draft.fields||{},id))$(id).value=draft.fields[id]||''});
   renderAccommodationDocumentOptions(voucherState.documentId);
-  $('accommodationFormTitle').textContent=row?'Editar allotjament':'Afegir allotjament';$('accommodationTimeZoneHelp').textContent=`Hores guardades en la zona ${draft.timeZone}.`;setAccommodationFormMode(true);
+  $('accommodationFormTitle').textContent=row?'Editar allotjament':'Afegir allotjament';$('accommodationTimeZoneHelp').textContent=draft.timeZone?`Hores guardades en la zona ${draft.timeZone}.`:dashboardText('accommodationZoneRequired');setAccommodationFormMode(true);
   if(row){const currentVoucher=accommodationVoucherDocumentId(row.id),remotelyChanged=row.updated_at!==draft.originalUpdatedAt||currentVoucher!==(draft.originalVoucherDocumentId||'');form.dataset.remoteConflict=remotelyChanged?'true':'';if(remotelyChanged)msg('accommodationMsg','Aquest allotjament ha canviat mentre no eres aquí. Hem conservat el teu esborrany; en desar comprovarem la versió actual.',true)}
   return true;
 }
@@ -6872,11 +6885,11 @@ function openAccommodationForm(id=''){
   if(!trip||isLondonTrip())return;
   const row=id?accommodationRows.find(item=>item.id===id):null;if(id&&!row)return;
   clearAccommodationDraft();clearAccommodationMessage();
-  const timeZone=row?.time_zone||trip.time_zone;if(!timeZone){msg('accommodationMsg','Aquest viatge no té una zona horària vàlida.',true);return}
+  const timeZone=(row?row.time_zone:trip.time_zone)||'';
   const originalVoucherDocumentId=row?accommodationVoucherDocumentId(row.id):'';
   const form=$('accommodationForm');form.reset();form.dataset.editId=row?.id||'';form.dataset.timeZone=timeZone;form.dataset.tripId=trip.id;form.dataset.originalUpdatedAt=row?.updated_at||'';form.dataset.originalVoucherDocumentId=originalVoucherDocumentId;form.dataset.voucherTouched='false';form.dataset.legacyLocationText=row?.location_text||'';form.dataset.remoteConflict='';
   $('accommodationFormTitle').textContent=row?'Editar allotjament':'Afegir allotjament';$('accommodationType').value=row?.accommodation_type||'hotel';$('accommodationName').value=row?.name||'';$('accommodationAddress').value=row?.address||'';$('accommodationCity').value=row?.city||'';$('accommodationPostalCode').value=row?.postal_code||'';$('accommodationRegion').value=row?.region||'';$('accommodationCountry').value=row?.country||'';$('accommodationCheckInDate').value=row?.check_in_date||isoToZonedLocal(row?.check_in_at,timeZone).slice(0,10);$('accommodationCheckInTime').value=isoToZonedLocal(row?.check_in_at,timeZone).slice(11,16);$('accommodationCheckOutDate').value=row?.check_out_date||isoToZonedLocal(row?.check_out_at,timeZone).slice(0,10);$('accommodationCheckOutTime').value=isoToZonedLocal(row?.check_out_at,timeZone).slice(11,16);$('accommodationStatus').value=row?.reservation_status||'planning';syncPieceStatus('accommodationStatus');$('accommodationProvider').value=row?.booking_provider||'';$('accommodationReference').value=row?.booking_reference||'';$('accommodationPhone').value=row?.phone||'';$('accommodationEmail').value=row?.email||'';$('accommodationWebsite').value=row?.website_url||'';$('accommodationRoom').value=row?.room_number||'';$('accommodationNotes').value=row?.notes||'';
-  $('accommodationTimeZoneHelp').textContent=`Hores guardades en la zona ${timeZone}.`;renderAccommodationDocumentOptions(originalVoucherDocumentId);setAccommodationFormMode(true);$('accommodationName').focus();$('accommodationFormCard').scrollIntoView({behavior:'smooth',block:'start'});loadTbCostForm(form,'accommodation',row?.id||'','accommodation').catch(error=>msg('accommodationMsg',error?.message||'No s’ha pogut carregar el cost.',true));
+  $('accommodationTimeZoneHelp').textContent=timeZone?`Hores guardades en la zona ${timeZone}.`:dashboardText('accommodationZoneRequired');renderAccommodationDocumentOptions(originalVoucherDocumentId);setAccommodationFormMode(true);$('accommodationName').focus();$('accommodationFormCard').scrollIntoView({behavior:'smooth',block:'start'});loadTbCostForm(form,'accommodation',row?.id||'','accommodation').catch(error=>msg('accommodationMsg',error?.message||'No s’ha pogut carregar el cost.',true));
 }
 async function fetchCurrentAccommodationVoucher(accommodationId,tripId,generation){
   const {data,error}=await db.from('trip_accommodation_documents').select('document_id').eq('trip_id',tripId).eq('accommodation_id',accommodationId).eq('document_role','voucher').maybeSingle();
@@ -7227,7 +7240,7 @@ function showBuilderRow(api,row,mode){
     const url='/freya-travel/domain/place-resolution-ui.mjs';
     const places=await import(/* @vite-ignore */ url);
     if(!current())return;
-    await places.mountBriefPlaces($('builderPlaces'),{client:db,row:original,current,onConfirmed:async()=>{
+    await places.mountBriefPlaces($('builderPlaces'),{client:db,row:original,current,language:builderLanguage(),onConfirmed:async()=>{
       await resumeBuilder(original.id,mode);
       if(builderCurrent(owner,epoch)&&builderRow?.id===original.id)$('builderPlaces').replaceChildren();
     }});
@@ -7504,7 +7517,10 @@ async function openHandoffReview(proposal){
   proposalMode='handoff';clearTimeout(proposalTimer);
   $('proposalContent').innerHTML=api.renderHandoffForm(builderRow,proposalResult,proposal);
   const form=$('handoffForm');const pending=!!controller.pending;form.onsubmit=event=>event.preventDefault();form.querySelector('[type="submit"]').disabled=true;
-  const placeUi=await import('./domain/place-resolution-ui.mjs');const geography=await placeUi.mountProposalPlaces($('handoffPlaces'),{client:db,row:builderRow,proposal,current:()=>builderCurrent(owner,epoch)&&proposalOpen});if(!builderCurrent(owner,epoch)||!proposalOpen)return;
+  const placeUiUrl='/freya-travel/domain/place-resolution-ui.mjs';
+  const placeUi=await import(/* @vite-ignore */ placeUiUrl);
+  const geography=await placeUi.mountProposalPlaces($('handoffPlaces'),{client:db,row:builderRow,proposal,language:builderLanguage(),current:()=>builderCurrent(owner,epoch)&&proposalOpen&&sequence===proposalSequence});
+  if(!geography||!builderCurrent(owner,epoch)||!proposalOpen||sequence!==proposalSequence)return;
   if(pending){form.querySelectorAll('input,select').forEach(n=>n.disabled=true);form.querySelector('[type="submit"]').textContent='Verifica la construcció pendent';form.noValidate=true;}
   $('handoffCancel').onclick=()=>openBuilderProposals(false,proposal.id,false,proposalResult.generation.id);
   form.onsubmit=async event=>{event.preventDefault();if(controller.busy)return;const button=form.querySelector('[type="submit"]');button.disabled=true;$('handoffMessage').textContent='Construint el viatge…';try{if(!controller.pending)controller.prepare(builderRow,proposalResult,proposal,{...api.handoffDetails(form),...geography.details()});await controller.execute();if(builderCurrent(owner,epoch)&&proposalOpen)await openFormalizedTrip(builderRow.id);}catch(error){if(builderCurrent(owner,epoch)&&$('handoffMessage')){$('handoffMessage').textContent=controller.pending?'No s’ha pogut verificar el resultat. Reintenta la mateixa petició.':error.code==='40001'?'El resum o l’alternativa han canviat. Recarrega abans de continuar.':error.message;button.disabled=false;button.textContent=controller.pending?'Verifica la construcció pendent':'Crear el viatge amb peces previstes';}}};
@@ -12393,26 +12409,35 @@ $('accommodationVoucher').addEventListener('change',()=>{$('accommodationForm').
 $('accommodationForm').onsubmit=async event=>{
   event.preventDefault();if(accommodationSubmitting||!trip||!session||isLondonTrip())return;
   const form=$('accommodationForm');$('accommodationCostCurrency')?.setCustomValidity('');if(!form.reportValidity())return;if(form.dataset.costLoading==='true'){msg('accommodationMsg','Espera un moment: estem carregant el cost del component.',true);return};if(form.dataset.tbComponentId){try{readTbCostForm(form,'accommodation')}catch(error){msg('accommodationMsg',error?.message||'Revisa les dades del cost.',true);return}}
-  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,editingId=form.dataset.editId||'',timeZone=form.dataset.timeZone||trip.time_zone;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,editingId=form.dataset.editId||'';
+  let timeZone=form.dataset.timeZone||null;
   const originalUpdatedAt=form.dataset.originalUpdatedAt||'',originalVoucherDocumentId=form.dataset.originalVoucherDocumentId||null,requestedVoucherDocumentId=$('accommodationVoucher').value||null;
   if(form.dataset.tripId!==tripId)return;
   let savedAccommodation=null;
   try{
-    new Intl.DateTimeFormat('ca-ES',{timeZone}).format(new Date());
     const checkInDate=$('accommodationCheckInDate').value||null,checkOutDate=$('accommodationCheckOutDate').value||null;
     const checkInTime=$('accommodationCheckInTime').value||'',checkOutTime=$('accommodationCheckOutTime').value||'';
     if(checkInTime&&!checkInDate)throw new Error('Indica la data d’entrada abans de l’hora de check-in.');
     if(checkOutTime&&!checkOutDate)throw new Error('Indica la data de sortida abans de l’hora de check-out.');
     if(checkInDate&&checkOutDate&&checkOutDate<checkInDate)throw new Error('La data de sortida ha de ser igual o posterior a la d’entrada.');
+    const desiredStatus=$('accommodationStatus').value;
+    accommodationSubmitting=true;$('saveAccommodation').disabled=true;msg('accommodationMsg',editingId?'Desant els canvis…':'Desant allotjament…');
+    if(!timeZone&&(checkInTime||checkOutTime||desiredStatus==='confirmed')){
+      const locality=$('accommodationCity').value.trim()||$('accommodationAddress').value.trim();
+      const country=$('accommodationCountry').value.trim();
+      if(locality)timeZone=await resolveImportedTimeZone([locality,country].filter(Boolean).join(', '));
+      if(!tripRequestIsCurrent(tripId,generation)||isLondonTrip())return;
+      if(!timeZone)throw new Error(dashboardText('accommodationZoneRequired'));
+    }
+    if(timeZone)new Intl.DateTimeFormat('ca-ES',{timeZone}).format(new Date());
     const checkIn=checkInDate&&checkInTime?zonedLocalToIso(checkInDate+'T'+checkInTime,timeZone):null,checkOut=checkOutDate&&checkOutTime?zonedLocalToIso(checkOutDate+'T'+checkOutTime,timeZone):null;
     if(checkIn&&checkOut&&new Date(checkOut)<=new Date(checkIn))throw new Error('El check-out ha de ser posterior al check-in.');
     const rawWebsite=$('accommodationWebsite').value.trim(),website=rawWebsite?safeWebsiteUrl(rawWebsite):null;if(rawWebsite&&!website)throw new Error('La web ha de ser una adreça HTTP o HTTPS vàlida.');
-    const desiredStatus=$('accommodationStatus').value,currentAccommodation=editingId?accommodationRows.find(item=>item.id===editingId):null;
+    const currentAccommodation=editingId?accommodationRows.find(item=>item.id===editingId):null;
     const tbApi=editingId?await tbConfirmationApi():null;
     const tbComponentId=editingId?await tbApi.findTbComponent(db,{tripId,sourceKind:'accommodation',sourceId:editingId}):null;
     const confirmingTb=!!tbComponentId&&desiredStatus==='confirmed';
     const payload={accommodation_type:$('accommodationType').value,name:$('accommodationName').value.trim(),address:optionalText($('accommodationAddress').value),location_text:optionalText(form.dataset.legacyLocationText),city:optionalText($('accommodationCity').value),postal_code:optionalText($('accommodationPostalCode').value),region:optionalText($('accommodationRegion').value),country:optionalText($('accommodationCountry').value),check_in_date:checkInDate,check_out_date:checkOutDate,check_in_at:checkIn,check_out_at:checkOut,time_zone:timeZone,booking_reference:optionalText($('accommodationReference').value),booking_provider:optionalText($('accommodationProvider').value),reservation_status:confirmingTb?(currentAccommodation?.reservation_status||'planning'):desiredStatus,phone:optionalText($('accommodationPhone').value),email:optionalText($('accommodationEmail').value),website_url:website,room_number:optionalText($('accommodationRoom').value),notes:optionalText($('accommodationNotes').value)};
-    accommodationSubmitting=true;$('saveAccommodation').disabled=true;msg('accommodationMsg',editingId?'Desant els canvis…':'Desant allotjament…');
     if(editingId){
       if(!originalUpdatedAt)throw new Error('No s’ha pogut verificar la versió de l’allotjament. Torna a obrir-lo abans de desar.');
       const currentVoucher=await fetchCurrentAccommodationVoucher(editingId,tripId,generation);if(currentVoucher.stale)return;
@@ -12422,7 +12447,7 @@ $('accommodationForm').onsubmit=async event=>{
     if(!tripRequestIsCurrent(tripId,generation)||isLondonTrip())return;
     if(result.error)throw result.error;
     if(editingId&&!result.data){await recoverAccommodationConflict(editingId,tripId,generation);return}
-    savedAccommodation=result.data;form.dataset.editId=savedAccommodation.id;form.dataset.originalUpdatedAt=savedAccommodation.updated_at;form.dataset.originalVoucherDocumentId=originalVoucherDocumentId||'';saveAccommodationDraft();
+    savedAccommodation=result.data;form.dataset.timeZone=timeZone||'';form.dataset.editId=savedAccommodation.id;form.dataset.originalUpdatedAt=savedAccommodation.updated_at;form.dataset.originalVoucherDocumentId=originalVoucherDocumentId||'';saveAccommodationDraft();
     if(confirmingTb){
       const budgetApi=await tbBudgetApi(),cost=readTbCostForm(form,'accommodation');
       const confirmation=cost?await budgetApi.confirmComponentWithCost(db,{tripId,componentId:tbComponentId,expectedUpdatedAt:savedAccommodation.updated_at,expectedEvidenceDocumentId:originalVoucherDocumentId,evidenceDocumentId:requestedVoucherDocumentId,evidenceRole:requestedVoucherDocumentId?'voucher':null,costExpectedRevision:cost.expectedRevision,expectedAmount:cost.expectedAmount,confirmedAmount:cost.confirmedAmount,currency:cost.currency,expectedQuality:cost.expectedQuality,verifiedAt:cost.verifiedAt,scope:cost.scope,unknownRequiredCosts:cost.unknownRequiredCosts,excludedCosts:cost.excludedCosts,costEvidenceDocumentId:requestedVoucherDocumentId}):await tbApi.confirmTbComponent(db,{tripId,componentId:tbComponentId,expectedUpdatedAt:savedAccommodation.updated_at,expectedEvidenceDocumentId:originalVoucherDocumentId,evidenceDocumentId:requestedVoucherDocumentId,evidenceRole:requestedVoucherDocumentId?'voucher':null});
@@ -15372,7 +15397,7 @@ document.querySelectorAll('.logout').forEach(b=>b.onclick=async()=>{
     if(password)password.value='';
   }
 });
-let manualTripStops=[],manualTripPendingQuery='';
+let manualTripStops=[],manualTripSearch=null;
 function manualTripPlaceLabel(place){return [place?.canonical_name,place?.administrative_area,place?.country_code].filter(Boolean).join(' · ')}
 function manualTripStopPayload(stop){return {
   label:stop.label,
@@ -15381,57 +15406,63 @@ function manualTripStopPayload(stop){return {
   country_code:stop.place.country_code||null,
   latitude:stop.place.latitude,
   longitude:stop.place.longitude,
-  time_zone:stop.place.timezone,
+  time_zone:stop.place.timezone_status==='verified'?stop.place.timezone:null,
   provider:stop.place.provider,
   provider_place_id:stop.place.provider_place_id
 }}
 function renderManualTripStops(){
   const list=$('tripStopsList');if(!list)return;
-  if(!manualTripStops.length){list.innerHTML='<p class="muted">Encara no has afegit cap destinació.</p>';return}
-  list.innerHTML='<strong>Destinacions del viatge</strong>'+manualTripStops.map((stop,index)=>`<div class="card" style="margin:8px 0;padding:12px"><div><strong>${index+1}. ${esc(stop.label)}</strong><small style="display:block">${esc(stop.place.timezone)}</small></div><button type="button" class="secondary" data-remove-trip-stop="${index}">Eliminar</button></div>`).join('');
+  if(!manualTripStops.length){list.innerHTML='<p class="muted">'+dashboardText('manualNoStops')+'</p>';return}
+  list.innerHTML='<strong>'+dashboardText('manualStops')+'</strong>'+manualTripStops.map((stop,index)=>`<div class="card" style="margin:8px 0;padding:12px"><div><strong>${index+1}. ${esc(stop.label)}</strong><small style="display:block">${esc(manualTripStopPayload(stop).time_zone||dashboardText('scheduledZonePending'))}</small></div><button type="button" class="secondary" data-remove-trip-stop="${index}">${dashboardText('manualRemoveStop')}</button></div>`).join('');
   list.querySelectorAll('[data-remove-trip-stop]').forEach(button=>button.onclick=()=>{manualTripStops.splice(Number(button.dataset.removeTripStop),1);renderManualTripStops()});
 }
 function clearManualTripCandidate(){
-  manualTripPendingQuery='';
+  manualTripSearch=null;
+  $('addTripDestination').disabled=false;
   const choices=$('tripDestinationChoices'),status=$('tripPlaceStatus');
   if(choices){choices.innerHTML='';choices.classList.add('hidden')}
   if(status)status.textContent='';
 }
-function addManualTripStop(query,candidate){
+function addManualTripStop(candidate){
   const place=candidate?.place;
-  if(!place?.timezone||place.timezone_status!=='verified')return;
+  if(!place?.provider_place_id||!place.canonical_name)return;
   const duplicate=manualTripStops.some(stop=>stop.place.provider===place.provider&&stop.place.provider_place_id===place.provider_place_id);
-  if(!duplicate)manualTripStops.push({label:place.canonical_name||query,place});
+  if(!duplicate)manualTripStops.push({label:place.canonical_name.slice(0,120),place});
   $('tripDestination').value='';clearManualTripCandidate();renderManualTripStops();
 }
-function showManualTripPlaceChoices(query,candidates){
+function showManualTripPlaceChoices(candidates){
   const box=$('tripDestinationChoices');if(!box)return;
   box.innerHTML='';
-  const intro=document.createElement('strong');intro.textContent='Quin lloc vols dir?';box.append(intro);
+  const intro=document.createElement('strong');intro.textContent=dashboardText('manualStopChoose');box.append(intro);
   candidates.slice(0,5).forEach(candidate=>{
     const button=document.createElement('button');button.type='button';
-    button.innerHTML='<strong>'+esc(manualTripPlaceLabel(candidate.place))+'</strong><span>Afegir aquesta destinació</span>';
-    button.onclick=()=>addManualTripStop(query,candidate);box.append(button);
+    button.innerHTML='<strong>'+esc(manualTripPlaceLabel(candidate.place))+'</strong>';
+    button.onclick=()=>addManualTripStop(candidate);box.append(button);
   });
   box.classList.remove('hidden');
 }
 async function resolveAndAddManualTripStop(){
   const query=$('tripDestination').value.trim();
-  if(!query){msg('tripMsg','Escriu una destinació abans d’afegir-la.',true);return false}
-  if(manualTripPendingQuery===query)return false;
-  manualTripPendingQuery=query;
-  $('addTripDestination').disabled=true;$('tripPlaceStatus').textContent='Verificant la destinació…';
+  if(!query){msg('tripMsg',dashboardText('manualStopRequired'),true);return false}
+  if(manualTripSearch)return false;
+  const search={};
+  manualTripSearch=search;
+  $('addTripDestination').disabled=true;$('tripPlaceStatus').textContent=dashboardText('manualStopSearching');
   try{
-    const {data,error}=await db.functions.invoke('place-resolution',{body:{action:'search',text:query,language:'ca'}});
-    if(error||data?.error)throw new Error('Ara mateix Freya no pot localitzar aquesta destinació. Torna-ho a provar.');
-    const candidates=(data?.candidates||[]).filter(candidate=>candidate?.place?.timezone_status==='verified'&&candidate.place.timezone);
-    if(!candidates.length)throw new Error('No he pogut identificar la destinació. Escriu ciutat i país.');
-    if(candidates.length>1){showManualTripPlaceChoices(query,candidates);$('tripPlaceStatus').textContent='Tria la destinació correcta.';return false}
-    addManualTripStop(query,candidates[0]);return true;
+    const {data,error}=await db.functions.invoke('place-resolution',{body:{action:'search',text:query,language:builderLanguage(),purpose:'trip_destination'}});
+    if(manualTripSearch!==search)return false;
+    if(data?.error==='no_match')throw new Error(dashboardText('manualStopNoMatch'));
+    if(error||data?.error)throw new Error(dashboardText('manualStopUnavailable'));
+    const candidates=(data?.candidates||[]).filter(candidate=>candidate.place?.canonical_name&&candidate.place?.provider_place_id);
+    if(!candidates.length)throw new Error(dashboardText('manualStopNoMatch'));
+    if(candidates.length>1){showManualTripPlaceChoices(candidates);$('tripPlaceStatus').textContent='';return false}
+    addManualTripStop(candidates[0]);return true;
   }catch(error){
-    clearManualTripCandidate();msg('tripMsg',error?.message||'No s’ha pogut verificar la destinació.',true);return false;
-  }finally{$('addTripDestination').disabled=false}
+    if(manualTripSearch===search){clearManualTripCandidate();msg('tripMsg',error?.message||dashboardText('manualStopUnavailable'),true)}
+    return false;
+  }finally{if(manualTripSearch===search){manualTripSearch=null;$('addTripDestination').disabled=false}}
 }
+$('tripDestination').placeholder=dashboardText('manualDestinationExample');
 $('tripDestination').oninput=clearManualTripCandidate;
 $('addTripDestination').onclick=resolveAndAddManualTripStop;
 renderManualTripStops();

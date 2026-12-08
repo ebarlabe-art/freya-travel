@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {readFileSync,readdirSync} from 'node:fs';
+import {testPlaces} from './place-resolution-db.mjs';
 const container=process.argv.includes('--ci-container')?'freya_shared_trip_ci':'supabase_db_freya-travel';
 const database=`freya_shared_trip_test_${process.pid}`;
 const owner='12500000-0000-4000-8000-000000000001',friend='12500000-0000-4000-8000-000000000002',outsider='12500000-0000-4000-8000-000000000003';
-function sql(input,db=database){const r=spawnSync('docker',['exec','-i',container,'psql','-XAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',db],{input,encoding:'utf8',maxBuffer:16*1024*1024});if(r.status!==0)throw Error(r.error?.message||r.stderr);return r.stdout.trim()}
+function docker(args,input){const r=spawnSync('docker',['exec','-i',container,...args],{input,encoding:'utf8',maxBuffer:16*1024*1024});if(r.status!==0)throw Error(r.error?.message||r.stderr);return r.stdout.trim()}
+const sql=(input,db=database)=>docker(['psql','-XAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',db],input);
 const file=p=>sql(readFileSync(p,'utf8'));
 const as=(user,query)=>sql(`begin; set local role authenticated; set local "request.jwt.claim.sub"='${user}'; ${query}; commit;`).split('\n').filter(x=>!['BEGIN','SET','COMMIT'].includes(x)).join('\n');
 const check=(user,condition)=>assert.equal(as(user,`select (${condition})`),'t',condition);
@@ -246,4 +248,24 @@ try{
  assert.throws(()=>as(friend,`select * from public.join_trip('${a.invite_code}')`),/Codi incorrecte/);
  assert.throws(()=>as(owner,`select public.revoke_trip_member_v1('${a.id}','${friend}')`),/ja no forma part/);
  console.log('PASS A3.2: owner-only revocation, rotated code, both join paths blocked, RLS isolation, historical expense preservation');
+ const mixedStops=JSON.parse(stops);
+ mixedStops.unshift(
+  {...mixedStops[0],label:'Australia',canonical_name:'Australia',country_code:'AU',provider_place_id:'country-au',time_zone:null},
+  {...mixedStops[0],label:'Tuscany',canonical_name:'Tuscany',country_code:'IT',provider_place_id:'region-it',time_zone:'Europe/Rome'},
+  {...mixedStops[0],label:'Iceland',canonical_name:'Iceland',country_code:'IS',provider_place_id:'island-is',time_zone:'Atlantic/Reykjavik'}
+ );
+ const createMixed=destinations=>`select row_to_json(t) from public.create_trip_with_stops_v1('Mixed trip','2030-01-01','2030-01-02','${JSON.stringify(destinations)}') t`;
+ const mixed=JSON.parse(as(owner,createMixed(mixedStops)));
+ assert.equal(mixed.time_zone,null);
+ assert.deepEqual(JSON.parse(as(owner,`select jsonb_agg(time_zone order by position) from public.trip_stops where trip_id='${mixed.id}'`)),[null,'Europe/Rome','Atlantic/Reykjavik','UTC']);
+ as(friend,`select * from public.join_trip_v2('${mixed.invite_code}')`);
+ check(friend,`(select count(*)=4 from public.trip_stops where trip_id='${mixed.id}')`);
+ check(outsider,`not exists(select 1 from public.trip_stops where trip_id='${mixed.id}')`);
+ const invalid=[{...mixedStops[0],time_zone:'Not/AZone'}];
+ assert.throws(()=>as(owner,createMixed(invalid)),/zona horària no verificable/);
+ check(owner,`(select count(*)=1 from public.trips where name='Mixed trip')`);
+ console.log('PASS mixed destinations: canonical IANA zones, null primary, ordered stops, invalid zone rejection and member access');
+ await testPlaces({docker,database});
+ await testPlaces({docker,database,unverified:true});
+
 }finally{if(created){sql(`drop database ${database}`,'postgres');console.log('Removed disposable shared-trip database')}}

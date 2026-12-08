@@ -20,9 +20,9 @@ export function createPlaceHandler({authenticate,rpc,adapter,tokenSecret,config=
  if(!input.subject||!Number.isSafeInteger(input.expected_revision)||!Number.isSafeInteger(input.expected_brief_revision)||typeof input.operation_id!=='string')throw Error('invalid_request');
  return reply(await rpc('confirm_place_v1',{p_owner:owner,p_subject:input.subject,p_token:token.token,p_hash:token.query_hash,p_index:token.index,p_expected_revision:input.expected_revision,p_expected_brief_revision:input.expected_brief_revision,p_operation_id:input.operation_id,p_token_seconds:config.tokenSeconds}));
  }
- if(!['search','revalidate'].includes(input.action)||typeof input.text!=='string'||!input.text.trim()||input.text.length>500||!/^([a-z]{2})$/.test(input.language||'ca')||(input.country_code&&!/^[A-Z]{2}$/.test(input.country_code)))throw Error('invalid_request');
- const query={text:input.text.trim(),language:input.language||'ca',...(input.country_code?{country_code:input.country_code}:{})};
- // A locality-aware result must not reuse a pre-v27 cached candidate.
+ if(!['search','revalidate'].includes(input.action)||typeof input.text!=='string'||!input.text.trim()||input.text.length>500||!/^([a-z]{2})$/.test(input.language||'ca')||(input.country_code&&!/^[A-Z]{2}$/.test(input.country_code))||(input.purpose!==undefined&&input.purpose!=='trip_destination'))throw Error('invalid_request');
+ const query={text:input.text.trim(),language:input.language||'ca',...(input.country_code?{country_code:input.country_code}:{}),...(input.purpose?{purpose:input.purpose}:{})};
+ // The destination purpose also separates these candidates from exact-place caches.
  const claim=await rpc('claim_place_query_v1',{p_owner:owner,p_query:{...query,resolution_version:googleMapsUrl(query.text)?'geoapify-maps-link-v1':'geoapify-ordered-points-v1'},p_config:config});if(claim.pending)return reply({error:'resolution_pending'},409);
  let results=claim.results;
  if(!claim.cached){results=await adapter.search(query);await rpc('finish_place_query_v1',{p_owner:owner,p_hash:claim.query_hash,p_token:claim.token,p_results:results,p_seconds:results.length?config.cacheSeconds:config.emptySeconds});}

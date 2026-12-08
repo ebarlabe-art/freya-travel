@@ -163,7 +163,7 @@ test('Home popstate never hijacks NAV-01 return or operational trip views',()=>{
 test('manual create supports multiple verified stops and only opens after atomic server confirmation',async()=>{
  const handler=html.slice(html.indexOf("let manualTripStops="),html.indexOf("$('joinTrip').onclick="));
  const h=harness();let rpc,refresh;
- Object.assign(h.s,{msg(){},console,trips:[],refreshTrips:async options=>{refresh=options;h.s.trips=[{id:'new-trip'}];return true},document:{...h.s.document,createElement:()=>({type:'',textContent:'',innerHTML:'',onclick:null})}});
+ Object.assign(h.s,{dashboardText:key=>key,builderLanguage:()=> 'ca',msg(){},console,trips:[],refreshTrips:async options=>{refresh=options;h.s.trips=[{id:'new-trip'}];return true},document:{...h.s.document,createElement:()=>({type:'',textContent:'',innerHTML:'',onclick:null})}});
  h.$('tripName').value='';h.$('tripStartDate').value='2027-04-01';h.$('tripEndDate').value='2027-04-04';h.$('createTripForm').reset=()=>{};
  const places=[
   {canonical_name:'Roma',administrative_area:'Lazio',country_code:'IT',timezone_status:'verified',timezone:'Europe/Rome',provider:'geoapify',provider_place_id:'rome',latitude:41.9,longitude:12.5},
