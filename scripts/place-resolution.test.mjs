@@ -28,6 +28,9 @@ test('natural island is identified even by a generic provider result type',()=>{
  const island=normalizeGeoapify({...raw,result_type:'unknown',category:'natural.island',country_code:'it',timezone:null},true);
  assert.equal(island.kind,'island');assert.equal(island.timezone,'Europe/Rome');
  assert.equal(normalizeGeoapify({...raw,result_type:'island',country_code:null},true).timezone,null);
+ const peak=normalizeGeoapify({...raw,result_type:'amenity',category:'natural.peak'});
+ assert.equal(peak.coordinate_role,'exact_location');
+ assert.equal(peak.timezone,null);
 });
 test('trip destination search keeps its cache and time zone evidence separate from general lookup',async()=>{
  const adapter=geoapifyAdapter({key:'fixture',config:placeConfig(),fetcher:async url=>{

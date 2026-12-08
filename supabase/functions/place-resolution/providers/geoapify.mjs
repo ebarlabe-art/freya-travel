@@ -4,7 +4,7 @@ import {singleCountryTimezones} from './single-country-timezones.mjs';
 
 const countryBoundAreas = new Set(['country','state','region','county','island']);
 export function normalizeGeoapify(p, tripDestination=false){
- const kind=p.category==='natural.island'?'island':p.result_type||'unknown';
+ const kind=tripDestination&&p.category==='natural.island'?'island':p.result_type||'unknown';
  const broad=countryBoundAreas.has(kind)||['continent','national_park'].includes(kind)||p.category?.startsWith('natural.');
  const countryCode=p.country_code?.toUpperCase()||null;
  // A representative point supplies no evidence about the rest of an area.
@@ -12,7 +12,8 @@ export function normalizeGeoapify(p, tripDestination=false){
   ? tripDestination&&countryBoundAreas.has(kind)?singleCountryTimezones.get(countryCode):null
   : p.timezone?.name;
  const zone=validIana(possibleZone)?possibleZone:null;
- return validatePlace({canonical_name:p.name||p.address_line1||p.street||p.suburb||p.district||p.city||p.formatted,formatted_address:typeof p.formatted==='string'?p.formatted.slice(0,1000):null,locality:p.city||p.town||p.village||p.municipality||null,administrative_area:p.state||p.county||null,kind,country_code:countryCode,latitude:p.lat,longitude:p.lon,coordinate_role:!broad&&['building','amenity'].includes(kind)?'exact_location':'representative_point',timezone:zone,timezone_status:zone?'verified':broad?'needs_specific_location':'unavailable',provider:'geoapify',provider_place_id:p.place_id,source:p.datasource?.sourcename,attribution:p.datasource?.attribution,resolution_version:tripDestination?'geoapify-trip-destination-v1':'geoapify-normalizer-v2'});
+ const exactLocation=['building','amenity'].includes(p.result_type)&&!(tripDestination&&broad);
+ return validatePlace({canonical_name:p.name||p.address_line1||p.street||p.suburb||p.district||p.city||p.formatted,formatted_address:typeof p.formatted==='string'?p.formatted.slice(0,1000):null,locality:p.city||p.town||p.village||p.municipality||null,administrative_area:p.state||p.county||null,kind,country_code:countryCode,latitude:p.lat,longitude:p.lon,coordinate_role:exactLocation?'exact_location':'representative_point',timezone:zone,timezone_status:zone?'verified':broad?'needs_specific_location':'unavailable',provider:'geoapify',provider_place_id:p.place_id,source:p.datasource?.sourcename,attribution:p.datasource?.attribution,resolution_version:tripDestination?'geoapify-trip-destination-v1':'geoapify-normalizer-v2'});
 }
 const shortMapsHost=host=>host==='maps.app.goo.gl'||host==='goo.gl';
 async function readGoogleMapsPlace(url,fetcher,signal){
