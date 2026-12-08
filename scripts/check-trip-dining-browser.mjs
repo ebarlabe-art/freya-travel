@@ -113,7 +113,7 @@ try{
  if(captures)await page.screenshot({path:resolve(captures,'on-mengem.png'),fullPage:true,animations:'disabled'});
 
  await view.locator('#diningNear').click();
- await view.getByText('El permís d’ubicació està desactivat. Pots triar una zona.').waitFor();
+ await view.getByText('Permet la ubicació als ajustos del lloc web o de l’iPhone i torna-ho a provar.').waitFor();
  assert.equal(await page.evaluate(()=>window.b5GeoCalls),1);
  const choice=view.locator('#diningAreaSelect'),area=view.locator('#diningManualArea'),query=view.locator('#diningAreaQuery');
  await choice.selectOption({label:'Riga'});
@@ -122,10 +122,17 @@ try{
  assert.equal(await query.inputValue(),'restaurants a prop de Plaça de la Vila, Tallinn');
  assert.equal(await view.locator('#diningAreaForm').getAttribute('action'),'https://www.google.com/maps/search/');
  assert.equal(await choice.inputValue(),'');
- await page.evaluate(()=>window.b5GeoMode='allowed');
- await view.locator('#diningNear').click();
- assert.equal(await mapQuery(view.locator('#diningGeoMap')),'restaurants a prop de 59.44,24.75');
+ // The browser persists the denial until the user changes its permission.
+ const retry=view.getByRole('button',{name:'A prop meu Torna a provar la ubicació'});
+ await retry.click();
  assert.equal(await page.evaluate(()=>window.b5GeoCalls),2);
+ assert.equal(await view.locator('#diningGeoMap').isVisible(),false);
+ await page.evaluate(()=>window.b5GeoMode='allowed');
+ await retry.click();
+ assert.equal(await mapQuery(view.locator('#diningGeoMap')),'restaurants a prop de 59.44,24.75');
+ assert.equal(await page.evaluate(()=>window.b5GeoCalls),3);
+ assert.equal(await view.locator('#diningGeoStatus').textContent(),'');
+ await view.getByRole('button',{name:'A prop meu Utilitza la ubicació del dispositiu'}).waitFor();
 
  await view.locator('#diningFavorites summary').click();
  await view.locator('#diningFavoriteName').fill('Cafè del Passatge');
