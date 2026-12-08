@@ -95,16 +95,17 @@ export function plannedDepartureEstimate(item,response,mode,margin,now,scheduled
  return {...estimate,minutes,status:minutes<0?'plannedConflict':'plannedFits'};
 }
 
-export function deviceRouteOrigin(geo,now=Date.now){
+export function deviceRouteOrigin(geo,now=Date.now,{enableHighAccuracy=true,maxAccuracy=200}={}){
  if(!geo?.getCurrentPosition)return Promise.reject(Error('locationUnavailable'));
  return new Promise((resolve,reject)=>{
-  geo.getCurrentPosition(({coords,timestamp})=>{
-   if(!coords||!validCoordinates(coords)||!Number.isFinite(coords.accuracy)||coords.accuracy<0||coords.accuracy>200||
+  geo.getCurrentPosition(position=>{
+   const {coords,timestamp}=position||{};
+   if(!coords||!validCoordinates(coords)||!Number.isFinite(coords.accuracy)||coords.accuracy<0||coords.accuracy>maxAccuracy||
       !Number.isFinite(timestamp)||now()-timestamp>60_000||timestamp-now()>60_000){
     reject(Error('locationInaccurate'));return;
    }
    resolve({type:'device',latitude:coords.latitude,longitude:coords.longitude});
-  },error=>reject(Error(error.code===1?'locationDenied':'locationUnavailable')),
-  {enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  },error=>reject(Error(error?.code===1?'locationDenied':'locationUnavailable')),
+  {enableHighAccuracy,timeout:12000,maximumAge:0});
  });
 }

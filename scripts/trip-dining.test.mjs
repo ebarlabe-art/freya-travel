@@ -81,8 +81,13 @@ test('manual areas and saved restaurants reuse the local favorite shape and enco
 });
 
 test('all five languages provide labels, availability, save errors and localized Maps queries',()=>{
- for(const language of ['ca','es','en','fr','it']){
+ const nearbyQueries={ca:'restaurants a prop meu',es:'restaurantes cerca de mí',en:'restaurants near me',
+  fr:'restaurants autour de moi',it:'ristoranti vicino a me'};
+ for(const [language,query] of Object.entries(nearbyQueries)){
   const copy=diningCopy(language);
   assert.ok(Object.values(copy).every(value=>typeof value==='string'&&value.trim()));
+  const url=new URL(mapsSearch(copy.nearbyQuery));
+  assert.deepEqual([...url.searchParams],[['api','1'],['query',query]]);
+  assert.match(copy.openNearbyMaps,/Google Maps/);
  }
 });

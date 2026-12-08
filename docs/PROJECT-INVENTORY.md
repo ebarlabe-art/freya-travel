@@ -2,7 +2,7 @@
 
 ## Relleu vigent · Roadmap v1.6 · PWA v117 (08/12/2026)
 
-**Lliurament v117.** La #313 incorpora la recuperació del permís de localització de la #312 i les destinacions de país, regió i illa. El registre de la #313 recull la migració, la versió de l’Edge i el resultat del desplegament de Pages. La creació d’un viatge a Sri Lanka a l’iPhone queda pendent de validació física. [Lliurament i verificació v117](https://github.com/ebarlabe-art/freya-travel/pull/313)
+**Lliurament v117.** La #313 incorpora la recuperació del permís de localització de la #312 i les destinacions de país, regió i illa. El registre de la #313 recull la migració, la versió de l’Edge i el resultat del desplegament de Pages. La Product Owner ha validat a l’iPhone amb la v117 la creació d’un viatge triant Sri Lanka com a país. Incidència tancada. [Lliurament i verificació v117](https://github.com/ebarlabe-art/freya-travel/pull/313)
 
 **Base verificada.** La PWA v116 de `main` `cf61160`, fusió de #311, s’ha publicat a Pages. La PWA v115 de `main` `e2e8b77`, fusió de #310, s’ha publicat a Pages. La v114 (`dc9b3a9`, #309) va publicar el nou accés al Builder. Els trajectes compartits van sortir a la v113 (`d5dc773`, #308) sobre la base de la v112 (`7bb18e1`, #307). La Product Owner va validar a l’iPhone les tres accions principals del Travel Book el 05/12/2026 amb v109 (`c8f247f`, #298). [Pages v116](https://github.com/ebarlabe-art/freya-travel/actions/runs/48119076487) · [Pages v115](https://github.com/ebarlabe-art/freya-travel/actions/runs/48101899301) · [Pages v114](https://github.com/ebarlabe-art/freya-travel/actions/runs/47961876164) · [Pages v113](https://github.com/ebarlabe-art/freya-travel/actions/runs/47863836009) · [Pages v112](https://github.com/ebarlabe-art/freya-travel/actions/runs/47712978097) · [Pages v109](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
 
@@ -68,7 +68,7 @@ L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-
 **P0 · Destinacions de país, regió i illa.** La correcció sobre v116 separa la confirmació geogràfica del fus horari en la creació manual, els esborranys i la construcció de propostes. La cerca reutilitza Geoapify. Per a les àrees àmplies, la base IANA `zone.tab` 2026b permet assignar un fus a les destinacions d’un territori amb un únic fus. Si la font no ho acredita, es desa la ubicació amb el fus pendent. Cada parada conserva el seu fus propi, i el del viatge correspon a la base principal quan és conegut.
 
 - La migració `20261208110000_trip_destinations_without_timezone.sql` conserva els contractes i permisos actuals i permet parades i propostes planificades sense fus, mantenint-lo obligatori per confirmar un allotjament o desar-hi una hora. Cap recàlcul de viatges existents.
-- Ordre de publicació de la v117 amb #313. Primer la migració, després l’Edge `place-resolution` i finalment GitHub Pages. El registre de la PR recull l’evidència de cada pas. [PR #313](https://github.com/ebarlabe-art/freya-travel/pull/313)
+- La v117 es va publicar amb #313 després d’aplicar la migració i d’activar l’Edge `place-resolution` v7. La creació manual amb Sri Lanka com a país està validada físicament a l’iPhone. [PR #313](https://github.com/ebarlabe-art/freya-travel/pull/313)
 
 **P1 · B5 · On mengem?** Publicat a la PWA v116 amb #311. Validació física del recorregut complet pendent d’acreditar. El tauler genèric obre una vista en cinc idiomes amb cerques a Google Maps des de la ubicació puntual del dispositiu, la pròxima visita amb hora coneguda, l’allotjament de l’etapa o una zona escollida. La geolocalització es demana en prémer «A prop meu». Si falta permís o context, es pot triar una ubicació del viatge o escriure’n una.
 
@@ -77,11 +77,13 @@ L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-
 - 181 proves focalitzades, build de Pages, paritat entre `index.html` i `404.html` i recorregut de Chromium a 390 i 320 px. La prova comprova el punt verificat, el canvi d’etapa, el permís de localització, la cerca manual, la recuperació dels favorits amb el compte i viatge correctes, la consulta en només lectura i el recorregut original de Londres. La bateria local de 1.122 proves també ha passat. Les captures a 390 px es generen a la CI.
 - La #312, fusionada a `main` com a `1e56115`, indica on reactivar la ubicació i ofereix tornar-ho a provar després de denegar «A prop meu». El permís el gestiona el navegador o el dispositiu. La v117 incorpora aquesta correcció. [PR #312](https://github.com/ebarlabe-art/freya-travel/pull/312) · [Pages de la #312](https://github.com/ebarlabe-art/freya-travel/actions/runs/48167848900)
 
+**B5.2 · Geolocalització a l’iPhone.** La prova física de la v117 ha reproduït la impossibilitat de recuperar el permís a «On mengem?». La correcció preparada fa servir la precisió estàndard i admet fins a 1 km de marge per a la cerca de restaurants. L’enllaç directe a Google Maps és disponible mentre la PWA busca coordenades i quan no en pot obtenir. Si iOS no retorna cap resposta, el reintent es torna a habilitar al cap de 12 segons. Validació física pendent.
+
 **P1 · Targetes d’itinerari.** Simplificació visual pendent d’acordar. Prioritzar hora, títol i estat, i reduir controls i informació redundants a l’iPhone reutilitzant les dades i accions existents. La correcció A2 es limita a mostrar els horaris i les opcions de la proposta.
 
 **Estat A2 · Vall d’Aran — CLOSED (06/12/2026).** Flux principal validat a l’iPhone després de la publicació de #302. La correcció acotada dels camps amb només puntuació està publicada a #304 (`e8a440b`), amb la CI i el desplegament de Pages superats. La validació física del flux principal continua acreditada. [PR #304](https://github.com/ebarlabe-art/freya-travel/pull/304) · [Ordre canònic](ROADMAP-CANONIC.md#7-ordre-de-treball-canònic)
 
-**Següent comprovació física.** A l’iPhone amb la v117, crear un viatge amb Sri Lanka com a país i comprovar que es desa amb el fus `Asia/Colombo`. En el recorregut de B5, validar el reintent després de reactivar el permís, la cerca i el retorn de Maps. Les entrades següents conserven l’historial de decisions i comprovacions.
+**Següent comprovació física.** A l’iPhone, denegar la ubicació a «On mengem?», obrir la cerca de restaurants directament a Maps i comprovar el retorn a la PWA un cop publicada la correcció B5.2. Les entrades següents conserven l’historial de decisions i comprovacions.
 
 ---
 
