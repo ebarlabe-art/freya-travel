@@ -175,7 +175,7 @@ test('Bologna invite: confirmed join with stale trip list retains the invite cod
  assert.ok(messages.some(x=>/No tornis a introduir el codi/.test(x.value)));
 });
 test('Bologna beta entry: new-trip wording, invitation and Pages fallback remain aligned',()=>{
- assert.match(html,/Organitzo el meu viatge/);
+ assert.match(html,/Organitza’m el viatge/);
  assert.match(html,/data-home-view="manualTripView"/);
  assert.match(html,/No cal tenir vols, hotel ni activitats reservats/);
  assert.match(html,/id="shareGenericTrip"/);

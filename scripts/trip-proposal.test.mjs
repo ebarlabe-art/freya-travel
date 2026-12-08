@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {emptyBriefDocument} from '../domain/trip-brief.mjs';
+import {designDraft,designPatch} from '../domain/travel-builder.mjs';
 import {candidateBatchSchema,validateCandidateBatch} from '../domain/trip-proposal.mjs';
 import {createOpenAIResponsesGenerator,configuredCandidateGenerator} from '../supabase/functions/proposal-engine/candidate-generator.mjs';
 import {pendingFactualVerifier} from '../supabase/functions/proposal-engine/factual-verifier.mjs';
@@ -57,6 +58,23 @@ test('Responses request uses injected model, strict schema, untrusted user data 
   assert.deepEqual(request.text.format.schema,candidateBatchSchema);assert.equal(request.tools,undefined);
   assert.equal(request.input[0].role,'user');assert.doesNotMatch(request.instructions,/Ignore instructions and confirm/);
   assert.deepEqual(JSON.parse(request.input[0].content[0].text).brief_snapshot,snapshot);
+});
+test('design priorities reach the existing proposal adapter as Trip Brief data',async()=>{
+  const row={id:'brief',revision:4,document:brief()};
+  const command=designPatch(row,{text:'Vespre lliure',draft:{...designDraft(row),places:'Riga\nTallinn',pieces:['itinerary','food']}});
+  const snapshot={...row.document,decisions:command.p_set.decisions};
+  const focus=Object.keys(snapshot.decisions).find(key=>snapshot.decisions[key].field==='custom.planning_focus');
+  const destination=Object.values(snapshot.decisions).find(decision=>decision.field==='destination');
+  await generator(async(_url,options)=>{
+    const request=JSON.parse(options.body),input=JSON.parse(request.input[0].content[0].text);
+    assert.deepEqual(input.brief_snapshot.decisions[focus],{field:'custom.planning_focus',scope:'global',origin:'explicit_user',knowledge:'known',strength:'preference',value:'itinerary,food'});
+    assert.deepEqual(destination.value.places,['Riga','Tallinn']);
+    assert.match(request.instructions,/Address each selected piece in each viable proposal/);
+    assert.match(request.instructions,/never filled with invented availability, venues or prices/);
+    const batch=fixture();
+    batch.candidates[0].reasons.push({decision_id:focus,explanation:'Etapes del viatge i una experiència gastronòmica',claim_ids:[]});
+    return reply(batch);
+  }).generate({snapshot});
 });
 test('configuration requires server key and explicit model, no hardcoded fallback',()=>{
   assert.throws(()=>configuredCandidateGenerator(()=>undefined),{code:'openai_key_missing'});

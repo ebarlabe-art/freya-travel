@@ -144,7 +144,7 @@ test('separate views, complete manual form, old Search entry removed, backend in
  assert.match(manual,/id="createTripForm"[\s\S]*id="tripDestination"[\s\S]*id="addTripDestination"[\s\S]*id="tripStopsList"[\s\S]*id="createTrip"[\s\S]*<\/form>/);
  assert.doesNotMatch(manual,/tripTimeZone|Selecciona una zona horària/);
  assert.match(html,/create_trip_with_stops_v1/);assert.match(html,/data-delete-brief/);
- assert.match(html,/Organitzo el meu viatge/);assert.match(html,/data-home-view="manualTripView"/);assert.match(manual,/No cal tenir vols, hotel ni activitats reservats/);assert.match(html,/Crear el viatge/);
+ assert.match(html,/Organitza’m el viatge/);assert.match(html,/data-home-view="manualTripView"/);assert.match(manual,/No cal tenir vols, hotel ni activitats reservats/);assert.match(html,/Crear el viatge/);
  assert.doesNotMatch(html,/Buscar amb Freya|createTripSearchMethod|tripSearchForm/);
  assert.match(html,/db\.rpc\('create_trip_with_stops_v1'/);assert.ok(readFileSync(new URL('../supabase/functions/travel-search/index.ts',import.meta.url),'utf8'));
  assert.doesNotMatch(code,/initialize_generic_trip_checklist|create_trip_v2|selectTrip\(/);
@@ -211,6 +211,28 @@ test('inspiration batches text, dates, duration, budget and interests into the e
  });
  assert.equal(api.inspirationPatch(r,{text:'',draft:api.inspirationDraft(r)}),null);
  assert.throws(()=>api.inspirationPatch(r,{text:'',draft:{...draft,end:''}}),/dates/);
+});
+
+test('known-destination design persists ordered stops and selected pieces as existing Trip Brief decisions',()=>{
+ const r=row('design',{document:{scopes:{},travelers:{},decisions:{
+   old_notes:{...known('notes','Ascensor'),strength:'hard'},
+   flight:known('flight.max_stops',0),
+ }}});
+ const draft={...api.designDraft(r),places:' Riga, Letònia \nTallinn, Estònia',days:'5',pieces:['food','itinerary','flights'],hardNotes:false};
+ const command=api.designPatch(r,{text:'Hotel cèntric',draft});
+ assert.deepEqual(command.p_confirm_hard,['old_notes']);
+ const byField=Object.fromEntries(Object.values(command.p_set.decisions).map(d=>[d.field,d]));
+ assert.deepEqual(byField.destination.value,{mode:'known',places:['Riga, Letònia','Tallinn, Estònia']});
+ assert.equal(byField['custom.planning_focus'].value,'flights,itinerary,food');
+ assert.equal(byField.notes.strength,'preference');
+ assert.equal(byField['flight.max_stops'],undefined);
+ const saved={...r,document:{...r.document,decisions:{...r.document.decisions,...command.p_set.decisions}}};
+ const reopened=api.designDraft(saved);
+ assert.deepEqual(reopened.pieces,['flights','itinerary','food']);
+ assert.equal(api.designPatch(saved,{text:'Hotel cèntric',draft:reopened}),null);
+ const remove=api.designPatch(saved,{text:'Hotel cèntric',draft:{...reopened,pieces:[]}});
+ assert.deepEqual(remove.p_remove.decisions,[Object.keys(command.p_set.decisions).find(key=>command.p_set.decisions[key].field==='custom.planning_focus')]);
+ assert.throws(()=>api.designPatch(r,{text:'',draft:{...draft,places:'Riga\nriga'}}),/Invalid destinations/);
 });
 
 test('inspiration leaves unedited values intact and retains existing budget mode and hard confirmations',()=>{

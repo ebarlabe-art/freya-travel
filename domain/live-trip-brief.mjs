@@ -149,15 +149,15 @@ const options=(values,current)=>values.map(([value,label])=>`<option value="${es
 const select=(name,label,values,current)=>`<label>${label}<select name="${name}">${options(values,current)}</select></label>`;
 export class LiveBriefEditor{
  constructor(root,{save,openNotes,canSwitch=()=>true,isBlocked=()=>false}){this.root=root;this.save=save;this.openNotes=openNotes;this.canSwitch=canSwitch;this.isBlocked=isBlocked;this.active=null;this.dirty=false;this.locked=false;this.activeInterest=null}
- update(row,mode){const changed=this.row?.id!==row.id;this.row=row;this.lastAttempt=null;if(changed)this.active=nextBlock(row,mode);this.dirty=false;this.render();}
+ update(row,mode,excluded=[]){const changed=this.row?.id!==row.id;this.row=row;this.excluded=excluded;this.lastAttempt=null;if(changed)this.active=nextBlock(row,mode);if(excluded.includes(this.active))this.active=null;this.dirty=false;this.render();}
  clear(){this.row=null;this.active=null;this.dirty=false;this.root.innerHTML='';this.openNotes(false)}
  setLocked(locked){this.locked=locked;this.root.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=locked)}
- open(block,field=null){if(!this.canSwitch()||this.dirty&&!confirm('Descartar els canvis d’aquest bloc?'))return;this.active=block;this.activeInterest=field;this.dirty=false;this.render();this.root.querySelector('[data-editor-heading]')?.focus()}
+ open(block,field=null){if(this.excluded?.includes(block)||!this.canSwitch()||this.dirty&&!confirm('Descartar els canvis d’aquest bloc?'))return;this.active=block;this.activeInterest=field;this.dirty=false;this.render();this.root.querySelector('[data-editor-heading]')?.focus()}
  render(){
-  if(!this.row)return;const row=this.row,items=liveProjection(row),visible=items.slice(0,6),extra=items.slice(6);
+  if(!this.row)return;const row=this.row,items=liveProjection(row).filter(item=>!this.excluded?.includes(item.block)),visible=items.slice(0,6),extra=items.slice(6);
   const item=x=>`<button type="button" data-edit="${esc(x.block)}" data-decision="${esc(x.field)}" title="${esc(x.label)}"${x.scoped?' data-scoped="true"':''}><span>${x.strength?strengths[x.strength].split(' ')[0]+' ':''}${esc(x.label)}</span><small>Editar</small></button>`;
   this.root.innerHTML=`<section class="live-card" aria-label="El viatge que estàs dissenyant"><h2>El viatge que estàs dissenyant</h2>${visible.map(item).join('')}${extra.length?`<details><summary>Veure ${extra.length} preferències més</summary>${extra.map(item).join('')}</details>`:''}${!items.length?'<p>Encara no has afegit preferències.</p>':''}</section>
-  <label class="live-picker">${items.length?'Completa o edita el viatge':'Comencem per…'}<select data-block aria-label="Bloc del viatge"><option value="">Tria un aspecte</option>${options(Object.entries(blocks),this.active)}</select></label>
+  <label class="live-picker">${items.length?'Completa o edita el viatge':'Comencem per…'}<select data-block aria-label="Bloc del viatge"><option value="">Tria un aspecte</option>${options(Object.entries(blocks).filter(([block])=>!this.excluded?.includes(block)),this.active)}</select></label>
   <section class="live-editor">${this.active?`<h2 tabindex="-1" data-editor-heading>${blocks[this.active]}</h2>${this.active==='notes'?'':this.editorHtml()}`:'<p>Les dades desades són a la targeta. Tria un aspecte per continuar.</p>'}</section><p data-live-error role="alert"></p>`;
   this.openNotes(this.active==='notes');
   this.root.querySelector('[data-block]').onchange=e=>this.open(e.target.value||null);
