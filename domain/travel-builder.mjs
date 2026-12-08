@@ -1,4 +1,4 @@
-export {LiveBriefEditor} from './live-trip-brief.mjs';
+export {LiveBriefEditor,blockFor} from './live-trip-brief.mjs';
 import {prepareBriefPatch, applyBriefPatch, readBrief, resolveBriefDecision} from './trip-brief.mjs';
 import {fieldCommand, formCommand, validateFamilies} from './live-trip-brief.mjs';
 
@@ -35,12 +35,12 @@ export async function loadOwnedBrief(client,owner,id) {
   if(!row||row.owner_id!==owner||row.schema_version!==1){const error=new Error('Aquest esborrany ja no està disponible.');error.code='BRIEF_UNAVAILABLE';throw error}
   return row;
 }
-export function notesPatch(row,text,confirmHard=false) {
+export function notesPatch(row,text,confirmHard=false,strength) {
   const previous=briefNotes(row),id=previous?.id||`notes_${crypto.randomUUID().replaceAll('-','')}`;
   if(text.length>2000)throw new Error('El text pot tenir com a màxim 2.000 caràcters.');
   if(previous?.decision.strength==='hard'&&!confirmHard)throw new Error('Cal confirmar el canvi de les notes protegides.');
   return prepareBriefPatch({briefId:row.id,expectedRevision:row.revision,
-    set:text.trim()?{decisions:{[id]:{field:'notes',scope:'global',knowledge:'known',origin:'explicit_user',strength:previous?.decision.strength||'preference',value:text}}}:{},
+    set:text.trim()?{decisions:{[id]:{field:'notes',scope:'global',knowledge:'known',origin:'explicit_user',strength:strength||previous?.decision.strength||'preference',value:text}}}:{},
     remove:!text.trim()&&previous?{decisions:[id]}:{},
     confirmHard:previous?.decision.strength==='hard'?[id]:[]});
 }
@@ -51,47 +51,65 @@ const entryKeys=[
   'when','from','to','days','budget','amount','currency','preferences','nature','culture','gastronomy','spa_relaxation',
   'advanced','save','saved','verifying','protected','invalid','advancedFirst','pending','verify','retry','reload','review',
   'leave','conflict','saveError','reviewHelp','reloadConfirm',
+  'destinations','destinationHint','destinationPlaceholder','verifyDestinations','destinationRequired',
+  'pieces','flights','accommodation','itinerary','activities','transport','food',
+  'designNotes','designPlaceholder','hardNotes','designInvalid','placeError',
 ];
 const entryTranslations={
  ca:[
-  'Els meus viatges','Com vols començar?','Inspira’m','Descobreix destinacions a partir del que et ve de gust.','Dissenya el meu viatge','Tens una destinació. Dona-li forma amb un pla de viatge.','Organitzo el meu viatge','Crea l’espai del viatge, importa un itinerari i afegeix reserves.',
+  'Els meus viatges','Com vols començar?','Inspira’m','Ajuda’m a descobrir destinacions a partir del que em ve de gust.','Dissenya’m el viatge','Ja sé on vull anar. Ajuda’m a construir el meu viatge.','Organitza’m el viatge','Ja tinc el viatge preparat o el vull preparar pel meu compte. Ajuda’m a tenir-ho tot a mà i acompanya’m durant l’aventura.',
   'Reprèn un projecte de viatge','Actualitza','Carregant esborranys…','Encara no tens cap idea desada.','No s’han pogut carregar els esborranys.','Idea en esborrany','Actualitzat','Elimina esborrany','Viatge creat','Obre el viatge','Edita la idea',
   'Torna a les opcions','Quin viatge et ve de gust?','M’agradaria escapar-me uns dies i…','Prova una idea','Un cap de setmana en tren','Un cap de setmana en tren, amb bon menjar i un centre per passejar.','Natura a tocar del mar','Uns dies de natura i mar, amb caminades fàcils i temps per desconnectar.',
   'Quan?','Inici','Final','Durada en dies','Pressupost','Import','Moneda','Preferències','Natura','Cultura','Gastronomia','Relax',
   'Detalls del viatge','Desa l’esborrany','Esborrany desat.','Verificant el desament…','Confirmes el canvi de les preferències imprescindibles?','Revisa les dates, la durada, l’import i les preferències abans de desar.','Desa o descarta els canvis del bloc obert.','Hi ha un desament pendent de verificar.','Verifica l’operació pendent','Reintenta el mateix desament','Recarrega l’esborrany','Revisa els canvis',
   'Vols sortir sense desar els canvis?','L’esborrany s’ha actualitzat en un altre lloc. Revisa els canvis o recarrega’l.','No s’ha pogut desar l’esborrany.','Revisa els canvis i copia el text que vulguis conservar abans de recarregar.','Vols recarregar i descartar els canvis pendents?',
+  'On vols anar?','Una destinació per línia. Si en tens més d’una, escriu-les en l’ordre del viatge.','Ex. Riga, Letònia','Verifica les destinacions','Indica almenys una destinació.',
+  'Què vols preparar?','Vols','Allotjament','Itinerari','Activitats','Transport','Gastronomia',
+  'Preferències i imprescindibles','Ex. Allotjament cèntric i vespre lliure per passejar.','Aquestes notes són imprescindibles','Revisa les destinacions, les dates, la durada i el pressupost abans de desar.','No s’ha pogut obrir la verificació de destinacions.',
  ],
  es:[
-  'Mis viajes','¿Cómo quieres empezar?','Inspírame','Descubre destinos a partir de lo que te apetece.','Diseña mi viaje','Tienes un destino. Dale forma con un plan de viaje.','Organizo mi viaje','Crea el espacio del viaje, importa un itinerario y añade reservas.',
+  'Mis viajes','¿Cómo quieres empezar?','Inspírame','Ayúdame a descubrir destinos a partir de lo que me apetece.','Diseña mi viaje','Ya sé adónde quiero ir. Ayúdame a construir mi viaje.','Organiza mi viaje','Ya tengo el viaje preparado o quiero prepararlo por mi cuenta. Ayúdame a tenerlo todo a mano y acompáñame durante la aventura.',
   'Retoma un proyecto de viaje','Actualizar','Cargando borradores…','Aún no tienes ideas guardadas.','No se han podido cargar los borradores.','Idea en borrador','Actualizado','Eliminar borrador','Viaje creado','Abrir viaje','Editar la idea',
   'Volver a las opciones','¿Qué viaje te apetece?','Me gustaría escaparme unos días y…','Prueba una idea','Un fin de semana en tren','Un fin de semana en tren, con buena comida y un centro por el que pasear.','Naturaleza junto al mar','Unos días de naturaleza y mar, con paseos fáciles y tiempo para desconectar.',
   '¿Cuándo?','Inicio','Fin','Duración en días','Presupuesto','Importe','Moneda','Preferencias','Naturaleza','Cultura','Gastronomía','Relax',
   'Detalles del viaje','Guardar borrador','Borrador guardado.','Verificando el guardado…','¿Confirmas el cambio de las preferencias imprescindibles?','Revisa las fechas, la duración, el importe y las preferencias antes de guardar.','Guarda o descarta los cambios del bloque abierto.','Hay un guardado pendiente de verificar.','Verifica la operación pendiente','Reintenta el mismo guardado','Recargar borrador','Revisar los cambios',
   '¿Quieres salir sin guardar los cambios?','El borrador se ha actualizado en otro lugar. Revisa los cambios o recárgalo.','No se ha podido guardar el borrador.','Revisa los cambios y copia el texto que quieras conservar antes de recargar.','¿Quieres recargar y descartar los cambios pendientes?',
+  '¿Adónde quieres ir?','Un destino por línea. Si tienes varios, escríbelos en el orden del viaje.','P. ej. Riga, Letonia','Verifica los destinos','Indica al menos un destino.',
+  '¿Qué quieres preparar?','Vuelos','Alojamiento','Itinerario','Actividades','Transporte','Gastronomía',
+  'Preferencias e imprescindibles','P. ej. Alojamiento céntrico y una tarde libre para pasear.','Estas notas son imprescindibles','Revisa los destinos, las fechas, la duración y el presupuesto antes de guardar.','No se ha podido abrir la verificación de destinos.',
  ],
  en:[
-  'My trips','How would you like to start?','Inspire me','Discover destinations based on what you feel like doing.','Design my trip','You know where you’re going. Turn it into a travel plan.','I’ll organize my trip','Create a space for your trip, import an itinerary and add bookings.',
+  'My trips','How would you like to start?','Inspire me','Help me discover destinations based on what I feel like doing.','Design my trip','I know where I want to go. Help me build my trip.','Organize my trip','I already have a trip planned or want to plan it myself. Help me keep everything to hand and support me along the way.',
   'Resume a trip project','Refresh','Loading drafts…','You have no saved ideas yet.','Could not load drafts.','Draft idea','Updated','Delete draft','Trip created','Open trip','Edit idea',
   'Back to options','What kind of trip sounds good?','I’d love to get away for a few days and…','Try an idea','A weekend by train','A weekend by train, with good food and a town centre I can explore on foot.','Nature by the sea','A few days of nature and coast, with easy walks and time to unwind.',
   'When?','Start','End','Duration in days','Budget','Amount','Currency','Preferences','Nature','Culture','Food','Relaxation',
   'Trip details','Save draft','Draft saved.','Checking the save…','Confirm changes to your must-have preferences?','Check the dates, duration, amount and preferences before saving.','Save or discard your changes in the open section.','A save still needs to be verified.','Verify the pending operation','Retry the same save','Reload draft','Review changes',
   'Leave without saving your changes?','The draft was updated elsewhere. Review your changes or reload the draft.','Could not save the draft.','Review your changes and copy any text you want to keep before reloading.','Reload and discard unsaved changes?',
+  'Where do you want to go?','One destination per line. If you have several, enter them in trip order.','E.g. Riga, Latvia','Verify destinations','Enter at least one destination.',
+  'What would you like to plan?','Flights','Accommodation','Itinerary','Activities','Transport','Food',
+  'Preferences and must-haves','E.g. A central hotel and a free evening for a walk.','These notes are must-haves','Check the destinations, dates, duration and budget before saving.','Could not open destination verification.',
  ],
  fr:[
-  'Mes voyages','Comment voulez-vous commencer ?','Inspirez-moi','Découvrez des destinations à partir de vos envies.','Concevez mon voyage','Vous avez une destination. Donnez-lui forme avec un plan de voyage.','J’organise mon voyage','Créez un espace pour votre voyage, importez un itinéraire et ajoutez vos réservations.',
+  'Mes voyages','Comment voulez-vous commencer ?','Inspirez-moi','Aidez-moi à trouver des destinations qui correspondent à mes envies.','Concevez mon voyage','Je sais où je veux aller. Aidez-moi à construire mon voyage.','Organisez mon voyage','Mon voyage est déjà prêt ou je veux le préparer moi-même. Aidez-moi à tout garder à portée de main et accompagnez-moi pendant le voyage.',
   'Reprendre un projet de voyage','Actualiser','Chargement des brouillons…','Vous n’avez pas encore d’idée enregistrée.','Impossible de charger les brouillons.','Idée en brouillon','Mis à jour','Supprimer le brouillon','Voyage créé','Ouvrir le voyage','Modifier l’idée',
   'Retour aux options','Quel voyage vous fait envie ?','J’aimerais m’évader quelques jours et…','Essayez une idée','Un week-end en train','Un week-end en train, avec de bonnes adresses et un centre-ville à parcourir à pied.','La nature au bord de la mer','Quelques jours de nature en bord de mer, avec des balades faciles et du temps pour se détendre.',
   'Quand ?','Début','Fin','Durée en jours','Budget','Montant','Devise','Préférences','Nature','Culture','Gastronomie','Détente',
   'Détails du voyage','Enregistrer le brouillon','Brouillon enregistré.','Vérification de l’enregistrement…','Confirmez-vous la modification des préférences indispensables ?','Vérifiez les dates, la durée, le montant et les préférences avant d’enregistrer.','Enregistrez ou annulez les changements de la section ouverte.','Un enregistrement reste à vérifier.','Vérifier l’opération en attente','Réessayer le même enregistrement','Recharger le brouillon','Revoir les changements',
   'Quitter sans enregistrer vos modifications ?','Le brouillon a été mis à jour ailleurs. Vérifiez vos modifications ou rechargez le brouillon.','Impossible d’enregistrer le brouillon.','Vérifiez vos modifications et copiez le texte à conserver avant de recharger.','Recharger et abandonner les modifications en cours ?',
+  'Où voulez-vous aller ?','Une destination par ligne, dans l’ordre du voyage.','Ex. Riga, Lettonie','Vérifier les destinations','Indiquez au moins une destination.',
+  'Que voulez-vous préparer ?','Vols','Hébergement','Itinéraire','Activités','Transport','Gastronomie',
+  'Préférences et indispensables','Ex. Un hôtel central et une soirée libre pour se promener.','Ces notes sont indispensables','Vérifiez les destinations, les dates, la durée et le budget avant d’enregistrer.','Impossible d’ouvrir la vérification des destinations.',
  ],
  it:[
-  'I miei viaggi','Come vuoi iniziare?','Ispirami','Scopri destinazioni a partire da ciò che ti va di fare.','Progetta il mio viaggio','Hai una destinazione. Trasformala in un programma di viaggio.','Organizzo il mio viaggio','Crea lo spazio del viaggio, importa un itinerario e aggiungi le prenotazioni.',
+  'I miei viaggi','Come vuoi iniziare?','Ispirami','Aiutami a scoprire destinazioni a partire da quello che mi va di fare.','Progetta il mio viaggio','So già dove voglio andare. Aiutami a costruire il mio viaggio.','Organizza il mio viaggio','Ho già preparato il viaggio o voglio organizzarlo da me. Aiutami a tenere tutto a portata di mano e accompagnami durante il viaggio.',
   'Riprendi un progetto di viaggio','Aggiorna','Caricamento delle bozze…','Non hai ancora idee salvate.','Impossibile caricare le bozze.','Idea in bozza','Aggiornato','Elimina bozza','Viaggio creato','Apri il viaggio','Modifica l’idea',
   'Torna alle opzioni','Che viaggio ti piacerebbe fare?','Vorrei staccare per qualche giorno e…','Prova un’idea','Un fine settimana in treno','Un fine settimana in treno, con buon cibo e un centro da esplorare a piedi.','Natura vicino al mare','Qualche giorno di natura e mare, con passeggiate facili e tempo per rilassarmi.',
   'Quando?','Inizio','Fine','Durata in giorni','Budget','Importo','Valuta','Preferenze','Natura','Cultura','Gastronomia','Relax',
   'Dettagli del viaggio','Salva bozza','Bozza salvata.','Verifica del salvataggio…','Confermi la modifica delle preferenze indispensabili?','Controlla date, durata, importo e preferenze prima di salvare.','Salva o annulla le modifiche della sezione aperta.','C’è un salvataggio da verificare.','Verifica l’operazione in sospeso','Riprova lo stesso salvataggio','Ricarica la bozza','Rivedi le modifiche',
   'Uscire senza salvare le modifiche?','La bozza è stata aggiornata altrove. Rivedi le modifiche o ricarica la bozza.','Impossibile salvare la bozza.','Rivedi le modifiche e copia il testo da conservare prima di ricaricare.','Ricaricare e annullare le modifiche in sospeso?',
+  'Dove vuoi andare?','Una destinazione per riga, nell’ordine del viaggio.','Es. Riga, Lettonia','Verifica le destinazioni','Indica almeno una destinazione.',
+  'Cosa vuoi preparare?','Voli','Alloggio','Itinerario','Attività','Trasporto','Gastronomia',
+  'Preferenze e requisiti essenziali','Es. Un hotel in centro e una serata libera per passeggiare.','Queste note sono imprescindibili','Controlla destinazioni, date, durata e budget prima di salvare.','Impossibile aprire la verifica delle destinazioni.',
  ],
 };
 export function builderEntryCopy(language) {
@@ -116,10 +134,35 @@ export function inspirationDraft(row) {
 export function inspirationInterestsEditable(row) {
   return !Object.values(row.document.decisions).some(decision=>decision.field==='interests');
 }
+const planningFocus='custom.planning_focus';
+const planningPieces=['flights','accommodation','itinerary','activities','transport','food'];
+export function designDraft(row) {
+  const stored=(explicitValue(row,planningFocus)||'').split(',');
+  return {...inspirationDraft(row),places:explicitValue(row,'destination')?.places?.join('\n')||'',
+    pieces:planningPieces.filter(piece=>stored.includes(piece)),hardNotes:briefNotes(row)?.decision.strength==='hard'};
+}
+export function designPatch(row,input) {return compactBuilderPatch(row,input,true);}
 export function inspirationPatch(row,{text,draft}) {
-  const old=inspirationDraft(row),commands=[];
+  return compactBuilderPatch(row,{text,draft},false);
+}
+function compactBuilderPatch(row,{text,draft},design) {
+  const old=design?designDraft(row):inspirationDraft(row),commands=[];
   const oldText=briefNotes(row)?.decision.value||'';
-  if(text!==oldText)commands.push(notesPatch(row,text,true));
+  if(design){
+    const destinations=value=>value.split('\n').map(place=>place.trim()).filter(Boolean);
+    const places=destinations(draft.places);
+    if(places.length>30||places.some(place=>[...place].length>120)||new Set(places.map(place=>place.toLocaleLowerCase())).size!==places.length)
+      throw Error('Invalid destinations');
+    if(places.join('\n')!==old.places)commands.push(places.length?fieldCommand(row,'destination',{value:{mode:'known',places}}):
+      fieldCommand(row,'destination',{remove:true}));
+    const pieces=planningPieces.filter(piece=>draft.pieces.includes(piece));
+    if(pieces.join(',')!==old.pieces.join(','))commands.push(pieces.length?fieldCommand(row,planningFocus,{value:pieces.join(',')}):
+      fieldCommand(row,planningFocus,{remove:true}));
+  }
+  if(text!==oldText||design&&text.trim()&&draft.hardNotes!==old.hardNotes){
+    const strength=design?(draft.hardNotes?'hard':old.hardNotes?'preference':undefined):undefined;
+    commands.push(notesPatch(row,text,true,strength));
+  }
   if(draft.start!==old.start||draft.end!==old.end) {
     const dates=explicitValue(row,'dates');
     commands.push(draft.start||draft.end?formCommand(row,'dates',{start:draft.start,end:draft.end,mode:dates?.mode||'exact'}):
@@ -137,7 +180,7 @@ export function inspirationPatch(row,{text,draft}) {
       mode:budget?.amount==null?'target':budget.mode,amount:draft.amount,currency:draft.currency,stretch:budget?.stretch??'',
     }):fieldCommand(row,'budget',{remove:true}));
   }
-  if(inspirationInterestsEditable(row))for(const key of inspirationInterests){
+  if(!design&&inspirationInterestsEditable(row))for(const key of inspirationInterests){
     const checked=draft.interests.includes(key);
     if(checked!==old.interests.includes(key))commands.push(fieldCommand(row,'interest.'+key,checked?{value:true}:{remove:true}));
   }

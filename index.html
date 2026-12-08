@@ -710,14 +710,14 @@
     #builderView button,#manualTripView button,#designTripView button{min-height:44px}#builderKnown,#builderMessage,#builderListMessage{overflow-wrap:anywhere}.trip-group-heading{grid-column:1/-1;margin-bottom:0}
 
 /* UX-02: equal entry points and a compact inspiration form. */
-.builder-entry,#builderEditorPanel.builder-inspire{max-width:760px;margin-inline:auto;min-width:0}
-.builder-ui-back,#builderEditorPanel.builder-inspire #builderEditorBack{width:fit-content;background:#eee7f6;color:#4a325e;margin:0;padding:9px 14px}
-.builder-ui-back::before,#builderEditorPanel.builder-inspire #builderEditorBack::before{content:"←";margin-inline-end:8px}
-.builder-entry h1,#builderEditorPanel.builder-inspire h1{font-size:clamp(1.9rem,5vw,2.7rem);line-height:1.12;letter-spacing:-.032em;margin:19px 0 15px}
+.builder-entry,#builderEditorPanel.builder-compact{max-width:760px;margin-inline:auto;min-width:0}
+.builder-ui-back,#builderEditorPanel.builder-compact #builderEditorBack{width:fit-content;background:#eee7f6;color:#4a325e;margin:0;padding:9px 14px}
+.builder-ui-back::before,#builderEditorPanel.builder-compact #builderEditorBack::before{content:"←";margin-inline-end:8px}
+.builder-entry h1,#builderEditorPanel.builder-compact h1{font-size:clamp(1.9rem,5vw,2.7rem);line-height:1.12;letter-spacing:-.032em;margin:19px 0 15px}
 .builder-entry-options{display:grid;grid-auto-rows:1fr;gap:10px}
 .builder-entry-options>button{display:grid;grid-template-columns:45px minmax(0,1fr) auto;align-items:center;text-align:start;gap:12px;width:100%;margin:0;padding:14px;min-height:96px;border:1px solid #e2d7ea;border-radius:20px;background:#fff;color:#30223f;box-shadow:0 3px 12px #3e265708;white-space:normal}
 @media(hover:hover){.builder-entry-options>button:hover{background:#fbf8fd;border-color:#c3aad6}}
-.builder-entry-options>button:focus-visible,#builderEditorPanel.builder-inspire :is(button,input,textarea,summary):focus-visible{outline:2px solid #75429e;outline-offset:3px}
+.builder-entry-options>button:focus-visible,#builderEditorPanel.builder-compact :is(button,input,textarea,summary):focus-visible{outline:2px solid #75429e;outline-offset:3px}
 .builder-entry-icon{display:grid;place-items:center;align-self:start;width:45px;height:45px;border-radius:14px;background:#f0e5f7;color:#61407c;font-size:1.5rem;font-weight:450}
 .builder-entry-label strong{display:block;font-size:1.02rem;line-height:1.2}
 .builder-entry-label span{display:block;color:#554960;font-size:.84rem;font-weight:400;line-height:1.38;margin-top:4px}
@@ -727,20 +727,20 @@
 .builder-resume-heading h2{font-size:1rem;margin:0}
 .builder-resume-heading button{margin:0;padding:6px 10px;background:transparent;color:#644382;font-size:.83rem}
 #builderListMessage{margin:0 0 8px;color:#554960;font-size:.87rem}
-#builderListMessage:empty,#builderStartMessage:empty,#builderEditorPanel.builder-inspire #builderMessage:empty{display:none}
+#builderListMessage:empty,#builderStartMessage:empty,#builderEditorPanel.builder-compact #builderMessage:empty{display:none}
 #builderBriefList .builder-project{padding:10px;margin:6px 0;background:#f8f3fb;border:1px solid #e5daed;border-radius:14px}
 #builderBriefList .builder-project button{padding:7px 10px;margin:0;background:transparent}
 #builderBriefList .builder-project button.secondary{width:auto;min-height:44px;font-size:.81rem}
 #builderAdvanced:not(.builder-advanced-inspire),#builderPlaceControls{display:contents}
-#builderAdvanced>summary,.builder-inspire-only{display:none}
-#builderEditorPanel.builder-inspire:not(.hidden){display:flex;flex-direction:column;align-items:stretch}
-#builderEditorPanel.builder-inspire .builder-inspire-only{display:block}
-#builderEditorPanel.builder-inspire .builder-legacy-only,#builderEditorPanel.builder-inspire #builderPrompt{display:none}
-#builderEditorPanel.builder-inspire h1{margin-bottom:13px}
-#builderEditorPanel.builder-inspire #builderNotesPanel:not(.hidden){margin:0}
-#builderEditorPanel.builder-inspire .builder-wish{padding:14px;border:1px solid #e4d7ec;border-radius:20px;background:#fff;box-shadow:0 4px 16px #42265c0a}
-#builderEditorPanel.builder-inspire #builderNotesLabel{margin:0 0 8px;font-size:1rem;font-weight:750;color:#32203e}
-#builderEditorPanel.builder-inspire #builderNotes{background:#fcf9fe;border-color:#d6c3e2;border-radius:13px;min-height:118px;margin:0;line-height:1.45}
+#builderAdvanced>summary,.builder-inspire-only,.builder-design-only,.builder-compact-only{display:none}
+#builderEditorPanel.builder-compact:not(.hidden){display:flex;flex-direction:column;align-items:stretch}
+#builderEditorPanel.builder-inspire .builder-inspire-only,#builderEditorPanel.builder-design .builder-design-only,#builderEditorPanel.builder-compact .builder-compact-only{display:block}
+#builderEditorPanel.builder-compact .builder-legacy-only,#builderEditorPanel.builder-compact #builderPrompt{display:none}
+#builderEditorPanel.builder-compact h1{margin-bottom:13px}
+#builderEditorPanel.builder-compact #builderNotesPanel:not(.hidden){margin:0}
+#builderEditorPanel.builder-compact .builder-wish{padding:14px;border:1px solid #e4d7ec;border-radius:20px;background:#fff;box-shadow:0 4px 16px #42265c0a}
+#builderEditorPanel.builder-compact #builderNotesLabel{margin:0 0 8px;font-size:1rem;font-weight:750;color:#32203e}
+#builderEditorPanel.builder-compact #builderNotes{background:#fcf9fe;border-color:#d6c3e2;border-radius:13px;min-height:118px;margin:0;line-height:1.45}
 .builder-examples small{display:block;font-size:.75rem;font-weight:700;color:#5e4d6c;margin:12px 0 4px}
 .builder-examples>div{display:flex;flex-wrap:wrap;gap:5px}
 .builder-examples button,.builder-inspire-chips button{border-radius:11px;background:#f2eaf7;color:#513661;margin:0;padding:6px 9px;font-size:.76rem;line-height:1.2;white-space:normal}
@@ -757,11 +757,25 @@
 .builder-inspire-wide{grid-column:1/-1}
 .builder-inspire-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
 .builder-inspire-chips button[aria-pressed=true]{background:#604477;color:#fff}
-#builderEditorPanel.builder-inspire #builderSave{width:fit-content;margin:0;padding:5px 8px;background:transparent;color:#624281;font-size:.83rem}
-#builderEditorPanel.builder-inspire #builderProposals{margin:5px 0 9px;min-height:48px;border-radius:14px;background:#50336d;color:#fff;font-size:1rem}
-#builderEditorPanel.builder-inspire #builderMessage:not(:empty){margin:2px 0 4px;font-size:.86rem}
+#builderEditorPanel.builder-compact #builderSave{width:fit-content;margin:0;padding:5px 8px;background:transparent;color:#624281;font-size:.83rem}
+#builderEditorPanel.builder-compact #builderProposals{margin:5px 0 9px;min-height:48px;border-radius:14px;background:#50336d;color:#fff;font-size:1rem}
+#builderEditorPanel.builder-compact #builderMessage:not(:empty){margin:2px 0 4px;font-size:.86rem}
 #builderAdvanced.builder-advanced-inspire[open]{padding:0 12px 8px}
 #builderAdvanced.builder-advanced-inspire[open]>summary{padding-inline:0}
+#builderEditorPanel.builder-design .builder-wish{margin-bottom:9px}
+#builderDesignDestinations label,#builderDesignPieces h2{margin:0 0 7px;font-size:1rem;font-weight:750;color:#32203e}
+#builderDesignDestinations textarea{margin:0;min-height:64px;background:#fcf9fe;line-height:1.4}
+#builderDesignDestinations small{display:block;margin:5px 0;color:#62536d;line-height:1.35}
+#builderVerifyDestinations{margin:3px 0 0;padding:7px 10px;width:fit-content;font-size:.81rem}
+#builderDesignPlaces>section{border-top:1px solid #e3d8e9;margin-top:8px;padding-top:8px}
+#builderEditorPanel.builder-design #builderNotes{min-height:85px}
+#builderEditorPanel:not(.builder-design) .builder-hard-notes{display:none}
+#builderEditorPanel.builder-design .builder-hard-notes{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 0 0;font-size:.82rem}
+#builderEditorPanel.builder-design .builder-hard-notes input{width:18px;height:18px;min-height:0;accent-color:#604477}
+.builder-piece-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.builder-piece-grid button{display:flex;align-items:center;gap:7px;text-align:start;font-size:.83rem;margin:0;padding:7px 9px;border:1px solid #e2d7ea;border-radius:12px;background:#f8f2fb;color:#4e3561;overflow-wrap:anywhere}
+.builder-piece-grid button[aria-pressed=true]{background:#604477;border-color:#604477;color:#fff}
+.builder-piece-grid button span[aria-hidden]{font-size:1.11rem}
 @media(min-width:660px){.builder-entry-options{grid-template-columns:repeat(3,minmax(0,1fr))}.builder-entry-options>button{grid-template-columns:1fr auto;align-content:start;min-height:166px;gap:9px}.builder-entry-label{grid-column:1/-1;grid-row:2}.builder-entry-arrow{grid-row:1;grid-column:2}.builder-entry-label span{font-size:.87rem}}
 
 /* TB-03: scoped progressive Builder, 44px targets and naturally scrolling actions. */
@@ -976,17 +990,17 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <div class="builder-entry-options" aria-labelledby="builderEntryHeading">
         <button type="button" data-builder-mode="inspire">
           <span class="builder-entry-icon" aria-hidden="true">✦</span>
-          <span class="builder-entry-label"><strong data-builder-copy="inspire">Inspira’m</strong><span data-builder-copy="inspireCopy">Descobreix destinacions a partir del que et ve de gust.</span></span>
+          <span class="builder-entry-label"><strong data-builder-copy="inspire">Inspira’m</strong><span data-builder-copy="inspireCopy">Ajuda’m a descobrir destinacions a partir del que em ve de gust.</span></span>
           <span class="builder-entry-arrow" aria-hidden="true">→</span>
         </button>
         <button type="button" data-builder-mode="destination">
           <span class="builder-entry-icon" aria-hidden="true">⌖</span>
-          <span class="builder-entry-label"><strong data-builder-copy="design">Dissenya el meu viatge</strong><span data-builder-copy="designCopy">Tens una destinació. Dona-li forma amb un pla de viatge.</span></span>
+          <span class="builder-entry-label"><strong data-builder-copy="design">Dissenya’m el viatge</strong><span data-builder-copy="designCopy">Ja sé on vull anar. Ajuda’m a construir el meu viatge.</span></span>
           <span class="builder-entry-arrow" aria-hidden="true">→</span>
         </button>
         <button type="button" data-home-view="manualTripView">
           <span class="builder-entry-icon" aria-hidden="true">▤</span>
-          <span class="builder-entry-label"><strong data-builder-copy="organize">Organitzo el meu viatge</strong><span data-builder-copy="organizeCopy">Crea l’espai del viatge, importa un itinerari i afegeix reserves.</span></span>
+          <span class="builder-entry-label"><strong data-builder-copy="organize">Organitza’m el viatge</strong><span data-builder-copy="organizeCopy">Ja tinc el viatge preparat o el vull preparar pel meu compte. Ajuda’m a tenir-ho tot a mà i acompanya’m durant l’aventura.</span></span>
           <span class="builder-entry-arrow" aria-hidden="true">→</span>
         </button>
       </div>
@@ -1032,30 +1046,49 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       </details>
       <div id="builderNotesPanel" class="hidden">
         <form id="builderNotesForm">
-          <div class="builder-wish">
+          <section id="builderDesignDestinations" class="builder-wish builder-design-only" aria-labelledby="builderDestinationsLabel">
+            <label id="builderDestinationsLabel" for="builderDestinations" data-builder-copy="destinations">On vols anar?</label>
+            <textarea id="builderDestinations" rows="2" maxlength="3630" placeholder="Ex. Riga, Letònia" aria-describedby="builderDestinationsHint"></textarea>
+            <small id="builderDestinationsHint" data-builder-copy="destinationHint">Una destinació per línia. Si en tens més d’una, escriu-les en l’ordre del viatge.</small>
+            <button type="button" class="secondary" id="builderVerifyDestinations" data-builder-copy="verifyDestinations" aria-controls="builderDesignPlaces" aria-expanded="false">Verifica les destinacions</button>
+            <div id="builderDesignPlaces" class="hidden"></div>
+          </section>
+          <div class="builder-wish" id="builderWish">
             <label id="builderNotesLabel" for="builderNotes">Explica’ns el viatge que tens al cap</label>
             <textarea id="builderNotes" rows="4" maxlength="2000" placeholder="Vull neu, ambient de Nadal i alguna activitat especial…"></textarea>
+            <label class="builder-design-only builder-hard-notes"><input id="builderHardNotes" type="checkbox"><span data-builder-copy="hardNotes">Aquestes notes són imprescindibles</span></label>
             <div class="builder-inspire-only builder-examples" id="builderExamples" role="group" aria-labelledby="builderExamplesLabel">
               <small id="builderExamplesLabel" data-builder-copy="examples">Prova una idea</small>
               <div><button type="button" class="secondary" data-inspire-example="promptRail" data-builder-copy="exampleRail">Un cap de setmana en tren</button>
               <button type="button" class="secondary" data-inspire-example="promptCoast" data-builder-copy="exampleCoast">Natura a tocar del mar</button></div>
             </div>
           </div>
-          <div id="builderInspireOptions" class="builder-inspire-only">
-            <details><summary><span data-builder-copy="when">Quan?</span><small id="inspireWhenSummary"></small></summary>
+          <div id="builderInspireOptions" class="builder-compact-only">
+            <details id="builderWhen"><summary><span data-builder-copy="when">Quan?</span><small id="inspireWhenSummary"></small></summary>
               <div class="builder-inspire-fields">
                 <label><span data-builder-copy="from">Inici</span><input id="inspireStart" type="date" min="2000-01-01" max="2099-12-31"></label>
                 <label><span data-builder-copy="to">Final</span><input id="inspireEnd" type="date" min="2000-01-01" max="2099-12-31"></label>
                 <label class="builder-inspire-wide"><span data-builder-copy="days">Durada en dies</span><input id="inspireDays" type="number" inputmode="numeric" min="1" max="730" step="1"></label>
               </div>
             </details>
-            <details><summary><span data-builder-copy="budget">Pressupost</span><small id="inspireBudgetSummary"></small></summary>
+            <section id="builderDesignPieces" class="builder-wish builder-design-only" aria-labelledby="builderPiecesLabel">
+              <h2 id="builderPiecesLabel" data-builder-copy="pieces">Què vols preparar?</h2>
+              <div class="builder-piece-grid">
+                <button type="button" class="secondary" data-design-piece="flights" aria-pressed="false"><span aria-hidden="true">✈︎</span><span data-builder-copy="flights">Vols</span></button>
+                <button type="button" class="secondary" data-design-piece="accommodation" aria-pressed="false"><span aria-hidden="true">⌂</span><span data-builder-copy="accommodation">Allotjament</span></button>
+                <button type="button" class="secondary" data-design-piece="itinerary" aria-pressed="false"><span aria-hidden="true">▤</span><span data-builder-copy="itinerary">Itinerari</span></button>
+                <button type="button" class="secondary" data-design-piece="activities" aria-pressed="false"><span aria-hidden="true">✦</span><span data-builder-copy="activities">Activitats</span></button>
+                <button type="button" class="secondary" data-design-piece="transport" aria-pressed="false"><span aria-hidden="true">⇄</span><span data-builder-copy="transport">Transport</span></button>
+                <button type="button" class="secondary" data-design-piece="food" aria-pressed="false"><span aria-hidden="true">♨︎</span><span data-builder-copy="food">Gastronomia</span></button>
+              </div>
+            </section>
+            <details id="builderBudget"><summary><span data-builder-copy="budget">Pressupost</span><small id="inspireBudgetSummary"></small></summary>
               <div class="builder-inspire-fields">
                 <label><span data-builder-copy="amount">Import</span><input id="inspireAmount" type="number" inputmode="decimal" min="0" max="100000000" step="0.01"></label>
                 <label><span data-builder-copy="currency">Moneda</span><input id="inspireCurrency" type="text" maxlength="3" autocomplete="off" autocapitalize="characters" value="EUR"></label>
               </div>
             </details>
-            <details><summary><span data-builder-copy="preferences">Preferències</span><small id="inspireInterestSummary"></small></summary>
+            <details id="builderInspirePreferences" class="builder-inspire-only"><summary><span data-builder-copy="preferences">Preferències</span><small id="inspireInterestSummary"></small></summary>
               <div class="builder-inspire-chips" role="group" aria-label="Preferències">
                 <button type="button" class="secondary" data-inspire-interest="nature" data-builder-copy="nature" aria-pressed="false">Natura</button>
                 <button type="button" class="secondary" data-inspire-interest="culture" data-builder-copy="culture" aria-pressed="false">Cultura</button>
@@ -1064,9 +1097,9 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
               </div>
             </details>
           </div>
-          <button id="builderSave" type="submit">Desa la idea</button>
         </form>
-        <p class="builder-legacy-only">Desem el teu text tal com l’escrius. Pots explorar alternatives quan vulguis, amb el resum del viatge desat.</p>
+        <button id="builderSave" type="submit" form="builderNotesForm">Desa la idea</button>
+        <p id="builderLegacyHelp" class="builder-legacy-only">Desem el teu text tal com l’escrius. Pots explorar alternatives quan vulguis, amb el resum del viatge desat.</p>
       </div>
       <p id="builderMessage" role="status" aria-live="polite"></p>
       <button id="builderRetry" type="button" class="hidden">Reintenta la mateixa operació</button>
@@ -3354,7 +3387,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-builder-v114';
+const FREYA_FRONTEND_RELEASE='pwa-builder-v115';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -6800,9 +6833,11 @@ function subscribeAccommodations(){
 }
 // TRAVEL_BUILDER_UI_START — home-only navigation; operational trips remain separate.
 let builderApiPromise=null,builderController=null,builderRow=null,builderBase='',builderBusy=false,builderConflict=false,builderEpoch=0,builderListSequence=0,builderLive=null;
-let builderMode='resume',builderCopy=null,inspirationBaseline=null;
+let builderMode='resume',builderCopy=null,builderCompactBaseline=null;
 const builderLanguage=()=>typeof insightsLanguage==='string'?insightsLanguage:'ca';
 const isInspiration=()=>builderMode==='inspire'&&!!$('builderEditorPanel').dataset;
+const isBuilderDesign=()=>builderMode==='destination'&&!!$('builderEditorPanel').dataset;
+const isBuilderCompact=()=>isInspiration()||isBuilderDesign();
 function localizeBuilderEntry(api){
   if(!api.builderEntryCopy)return;
   builderCopy=api.builderEntryCopy(builderLanguage());
@@ -6813,62 +6848,80 @@ function setBuilderLayout(mode){
   const editor=$('builderEditorPanel'),changed=builderMode!==mode;
   builderMode=mode;
   if(!editor?.dataset)return;
-  const compact=isInspiration(),details=$('builderAdvanced'),places=$('builderPlaceControls');
-  editor.classList.toggle('builder-inspire',compact);
+  const compact=isBuilderCompact(),design=isBuilderDesign(),details=$('builderAdvanced'),places=$('builderPlaceControls');
+  const form=$('builderNotesForm'),wish=$('builderWish'),options=$('builderInspireOptions'),save=$('builderSave');
+  editor.classList.toggle('builder-compact',compact);
+  editor.classList.toggle('builder-inspire',isInspiration());
+  editor.classList.toggle('builder-design',design);
   editor.lang=compact?builderLanguage():'';
   details.classList.toggle('builder-advanced-inspire',compact);
+  places.classList.toggle('hidden',design);
+  if(design)form.append(wish);else form.insertBefore(wish,options);
   if(!compact){
     details.open=true;
     editor.insertBefore(details,$('builderNotesPanel'));
     editor.insertBefore(places,$('builderKnown'));
+    $('builderNotesPanel').insertBefore(save,$('builderLegacyHelp'));
   }else if(changed){
     details.open=false;
-    editor.append(details);
+    editor.insertBefore(details,$('builderMessage'));
+    editor.insertBefore(save,$('builderProposals'));
     details.insertBefore(places,$('builderLive'));
-    $('builderInspireOptions').querySelectorAll('details').forEach(section=>section.open=false);
+    options.querySelectorAll('details').forEach(section=>section.open=false);
   }
   $('builderEditorBack').textContent=compact&&builderCopy?builderCopy.backToStart:'← Tornar';
-  $('builderNotesLabel').textContent=compact&&builderCopy?builderCopy.wish:'Explica’ns el viatge que tens al cap';
-  $('builderNotes').placeholder=compact&&builderCopy?builderCopy.placeholder:'Vull neu, ambient de Nadal i alguna activitat especial…';
-  $('builderSave').textContent=compact&&builderCopy?builderCopy.save:'Desa la idea';
-  $('builderProposals').textContent=compact&&builderCopy?'✨ '+builderCopy.inspire:'✨ Proposa’m viatges';
+  $('builderNotesLabel').textContent=compact&&builderCopy?(design?builderCopy.designNotes:builderCopy.wish):'Explica’ns el viatge que tens al cap';
+  $('builderNotes').placeholder=compact&&builderCopy?(design?builderCopy.designPlaceholder:builderCopy.placeholder):'Vull neu, ambient de Nadal i alguna activitat especial…';
+  $('builderDestinations').placeholder=builderCopy?.destinationPlaceholder||'Ex. Riga, Letònia';
+  save.textContent=compact&&builderCopy?builderCopy.save:'Desa la idea';
+  $('builderProposals').textContent=compact&&builderCopy?(design?builderCopy.design:'✨ '+builderCopy.inspire):'✨ Proposa’m viatges';
   $('builderRetry').textContent=compact&&builderCopy?builderCopy.retry:'Reintenta la mateixa operació';
   $('builderReload').textContent=compact&&builderCopy?builderCopy.reload:'Recarrega l’esborrany';
   $('builderReview').textContent=compact&&builderCopy?builderCopy.review:'Revisar';
-  $('builderNotesForm').noValidate=compact;
+  form.noValidate=compact;
   if(compact){
     $('builderNotesPanel').classList.remove('hidden');
-    if(builderCopy)$('builderHeading').textContent=builderCopy.inspire;
+    if(builderCopy)$('builderHeading').textContent=design?builderCopy.design:builderCopy.inspire;
   }
 }
-function readInspiration(){
+function readBuilderCompact(){
   const number=id=>$(id).value===''?'':String(Number($(id).value));
-  return {
+  const draft={
     start:$('inspireStart').value,end:$('inspireEnd').value,days:number('inspireDays'),
     amount:number('inspireAmount'),currency:$('inspireAmount').value?$('inspireCurrency').value.trim().toUpperCase():'',
     interests:[...$('builderInspireOptions').querySelectorAll('[data-inspire-interest][aria-pressed=true]')].map(button=>button.dataset.inspireInterest),
   };
+  if(isBuilderDesign()){
+    draft.places=$('builderDestinations').value;
+    draft.pieces=[...$('builderDesignPieces').querySelectorAll('[data-design-piece][aria-pressed=true]')].map(button=>button.dataset.designPiece);
+    draft.hardNotes=$('builderHardNotes').checked;
+  }
+  return draft;
 }
 function refreshInspirationSummaries(){
-  if(!isInspiration()||!builderCopy)return;
-  const values=readInspiration(),locale=builderLanguage();
+  if(!isBuilderCompact()||!builderCopy)return;
+  const values=readBuilderCompact(),locale=builderLanguage();
   const day=value=>value?new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z')):'';
   $('inspireWhenSummary').textContent=[values.days&&new Intl.NumberFormat(locale,{style:'unit',unit:'day'}).format(Number(values.days)),
     [values.start,values.end].filter(Boolean).map(day).join(' – ')].filter(Boolean).join(' · ');
   $('inspireBudgetSummary').textContent=values.amount?[values.amount,values.currency].filter(Boolean).join(' '):'';
   $('inspireInterestSummary').textContent=values.interests.map(key=>builderCopy[key]).join(' · ');
 }
-function showInspirationDraft(api,row){
-  const draft=api.inspirationDraft(row),zone=$('builderInspireOptions');
+function showBuilderCompactDraft(api,row){
+  const design=isBuilderDesign(),draft=design?api.designDraft(row):api.inspirationDraft(row),zone=$('builderInspireOptions');
   $('inspireStart').value=draft.start;$('inspireEnd').value=draft.end;$('inspireDays').value=draft.days;
   $('inspireAmount').value=draft.amount;$('inspireCurrency').value=draft.currency||'EUR';
   for(const button of zone.querySelectorAll('[data-inspire-interest]'))button.setAttribute('aria-pressed',String(draft.interests.includes(button.dataset.inspireInterest)));
   zone.dataset.interestsEditable=String(api.inspirationInterestsEditable(row));
-  zone.querySelector('.builder-inspire-chips').setAttribute('aria-label',builderCopy.preferences);
-  inspirationBaseline=JSON.stringify(readInspiration());refreshInspirationSummaries();
+  if(design){
+    $('builderDestinations').value=draft.places;$('builderHardNotes').checked=draft.hardNotes;
+    for(const button of $('builderDesignPieces').querySelectorAll('[data-design-piece]'))button.setAttribute('aria-pressed',String(draft.pieces.includes(button.dataset.designPiece)));
+    closeBuilderDesignPlaces();
+  }else zone.querySelector('.builder-inspire-chips').setAttribute('aria-label',builderCopy.preferences);
+  builderCompactBaseline=JSON.stringify(readBuilderCompact());refreshInspirationSummaries();
 }
 function builderInputsDirty(){
-  return $('builderNotes').value!==builderBase||isInspiration()&&inspirationBaseline!==null&&JSON.stringify(readInspiration())!==inspirationBaseline;
+  return $('builderNotes').value!==builderBase||isBuilderCompact()&&builderCompactBaseline!==null&&JSON.stringify(readBuilderCompact())!==builderCompactBaseline;
 }
 
 function loadBuilderApi(){const url='/freya-travel/domain/travel-builder.js';return builderApiPromise??=import(/* @vite-ignore */ url).catch(error=>{builderApiPromise=null;throw error})}
@@ -6888,7 +6941,7 @@ function homeTripGroups(values,now=new Date()){
   groups.forEach(group=>group.rows.sort((a,b)=>group.key==='past'?String(b.end_date||'').localeCompare(a.end_date||''):String(a.start_date||'').localeCompare(b.start_date||'')));
   return groups.filter(group=>group.rows.length);
 }
-function resetBuilderUi(){setBuilderLayout('resume');inspirationBaseline=null;if($('builderPlaces'))$('builderPlaces').innerHTML='';$('builderOperationalTripCard')?.classList.add('hidden');resetProposalUi();builderLive?.clear();builderLive=null;if(typeof homeTripReturn!=='undefined')homeTripReturn=null;builderEpoch++;builderListSequence++;builderController=null;builderRow=null;builderBase='';builderBusy=false;builderConflict=false;$('builderNotes').value='';$('builderStartMessage').textContent='';$('builderBriefList').innerHTML='';$('builderKnown').textContent='';$('builderMessage').textContent=''}
+function resetBuilderUi(){setBuilderLayout('resume');builderCompactBaseline=null;if($('builderPlaces'))$('builderPlaces').innerHTML='';$('builderOperationalTripCard')?.classList.add('hidden');resetProposalUi();builderLive?.clear();builderLive=null;if(typeof homeTripReturn!=='undefined')homeTripReturn=null;builderEpoch++;builderListSequence++;builderController=null;builderRow=null;builderBase='';builderBusy=false;builderConflict=false;$('builderNotes').value='';$('builderStartMessage').textContent='';$('builderBriefList').innerHTML='';$('builderKnown').textContent='';$('builderMessage').textContent=''}
 function builderCurrent(owner,epoch){return session?.user?.id===owner&&builderEpoch===epoch}
 function normalizedTripIdentity(value){
   return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -6914,7 +6967,7 @@ async function getBuilderController(){
   return {api,controller:builderController,owner,epoch};
 }
 function builderDirty(){return visibleAppView()==='builderView'&&builderRow&&(builderInputsDirty()||builderLive?.dirty)}
-function canLeaveBuilder(){return !builderBusy&&(!builderDirty()||confirm(isInspiration()&&builderCopy?builderCopy.leave:'Sortir sense desar els canvis de la idea?'))}
+function canLeaveBuilder(){return !builderBusy&&(!builderDirty()||confirm(isBuilderCompact()&&builderCopy?builderCopy.leave:'Sortir sense desar els canvis de la idea?'))}
 // Only navigation identifiers are durable; all content is reloaded from Supabase.
 const builderModeKey=(owner,brief)=>'freya-builder-nav-v1:'+owner+':mode:'+brief;
 const isBuilderEntryMode=mode=>['inspire','destination','idea'].includes(mode);
@@ -7008,8 +7061,9 @@ function renderBuilderControls(){
   $('builderSave').disabled=builderBusy||pending||!builderRow||builderConflict;
   const options=$('builderInspireOptions');
   options.querySelectorAll('input,button').forEach(input=>{
-    input.disabled=!isInspiration()||$('builderSave').disabled||!!input.dataset.inspireInterest&&options.dataset.interestsEditable==='false';
+    input.disabled=!isBuilderCompact()||$('builderSave').disabled||!!input.dataset.inspireInterest&&options.dataset.interestsEditable==='false';
   });
+  for(const id of ['builderDestinations','builderVerifyDestinations','builderHardNotes'])$(id).disabled=!isBuilderDesign()||$('builderSave').disabled;
   document.querySelectorAll('[data-inspire-example]').forEach(button=>button.disabled=$('builderSave').disabled);
 
   $('builderReload').classList.toggle('hidden',!builderRow||!builderConflict);$('builderReload').disabled=builderBusy;
@@ -7060,7 +7114,7 @@ function showBuilderRow(api,row,mode){
   $('builderNotes').value=builderBase;
   $('builderHeading').textContent=isInspiration()&&builderCopy?builderCopy.inspire:
     mode==='destination'&&builderCopy?builderCopy.design:api.builderModes[mode]?.title||'Continua dissenyant';
-  if(isInspiration())showInspirationDraft(api,row);
+  if(isBuilderCompact())showBuilderCompactDraft(api,row);
   const facts=api.briefKnownFacts(row);$('builderKnown').textContent=facts.length?'Ja sabem: '+facts.join(' · '):'Viatge en preparació';
   const operational=operationalTripForBrief(api,row);
   $('builderOperationalTripCard').classList.toggle('hidden',!operational);
@@ -7071,8 +7125,8 @@ function showBuilderRow(api,row,mode){
   }
   const destinationKnown=Object.values(row.document.decisions).some(d=>d.field==='destination'&&d.scope==='global'&&d.knowledge==='known'&&d.origin==='explicit_user'&&d.value.places?.length);
   if(!operational)$('builderPrompt').textContent=mode==='destination'&&destinationKnown?'Què més t’agradaria fer en aquest viatge?':api.builderModes[mode]?.prompt||'Pots continuar la idea sense repetir les dades que ja coneixem.';
-  if(!builderLive&&$('builderLive').querySelector)builderLive=new api.LiveBriefEditor($('builderLive'),{save:saveBuilderStructured,isBlocked:()=>builderBusy||!!builderController?.state.pending||builderConflict||!builderRow,openNotes:open=>$('builderNotesPanel').classList.toggle('hidden',!open&&!isInspiration()),canSwitch:()=>!builderBusy&&!builderController?.state.pending&&(!builderInputsDirty()||confirm('El text encara no està desat. Vols continuar editant un altre bloc?'))});
-  builderLive?.update(row,mode);
+  if(!builderLive&&$('builderLive').querySelector)builderLive=new api.LiveBriefEditor($('builderLive'),{save:saveBuilderStructured,isBlocked:()=>builderBusy||!!builderController?.state.pending||builderConflict||!builderRow,openNotes:open=>$('builderNotesPanel').classList.toggle('hidden',!open&&!isBuilderCompact()),canSwitch:()=>!builderBusy&&!builderController?.state.pending&&(!builderInputsDirty()||confirm(isBuilderCompact()&&builderCopy?builderCopy.leave:'El text encara no està desat. Vols continuar editant un altre bloc?'))});
+  builderLive?.update(row,mode,isBuilderDesign()?['destination','multidestination','notes','custom.planning_focus']:[]);
   $('builderMessage').textContent='';renderBuilderControls();rememberBuilder();
   if($('builderPlacesOpen'))$('builderPlacesOpen').onclick=async()=>{
     if(builderDirty()||builderBusy){$('builderMessage').textContent='Desa els canvis abans de verificar ubicacions.';return;}
@@ -7092,7 +7146,7 @@ function enterBuilderView(){
 }
 function builderFailure(error){
   if(['40001','42501','22023','23514'].includes(error.code)){builderController?.discardRejected();builderConflict=true}
-  $('builderMessage').textContent=isInspiration()&&builderCopy
+  $('builderMessage').textContent=isBuilderCompact()&&builderCopy
     ? error.code==='40001'?builderCopy.conflict:builderController?.state.pending?builderCopy.pending:builderCopy.saveError
     : error.code==='40001'?'Aquest viatge s’ha actualitzat en un altre lloc. Recarrega o revisa els canvis que havies preparat.':error.message||'No s’ha pogut desar.';
 }
@@ -7100,18 +7154,18 @@ async function runBuilderPending(){
   if(builderBusy)return;
   const owner=session?.user?.id,epoch=builderEpoch;builderBusy=true;renderBuilderControls();
   try{
-    const {api,controller}=await getBuilderController();if(!builderCurrent(owner,epoch))return;enterBuilderView();$('builderMessage').textContent=isInspiration()&&builderCopy?builderCopy.verifying:'Verificant el desament…';
+    const {api,controller}=await getBuilderController();if(!builderCurrent(owner,epoch))return;enterBuilderView();$('builderMessage').textContent=isBuilderCompact()&&builderCopy?builderCopy.verifying:'Verificant el desament…';
     const creating=controller.state.pending?.kind==='create';
     const row=await controller.execute();if(!builderCurrent(owner,epoch))return;
     if(row.trip_id){await openFormalizedTrip(row.id);return;}
-    showBuilderRow(api,row,controller.state.route.mode);$('builderMessage').textContent=isInspiration()&&builderCopy?(creating?'':builderCopy.saved):'Esborrany desat.';return row;
+    showBuilderRow(api,row,controller.state.route.mode);$('builderMessage').textContent=isBuilderCompact()&&builderCopy?(creating?'':builderCopy.saved):'Esborrany desat.';return row;
   }catch(error){if(builderCurrent(owner,epoch))builderFailure(error)}
   finally{if(builderCurrent(owner,epoch)){builderBusy=false;renderBuilderControls()}}
 }
 async function startBuilder(mode){
   if(builderBusy)return;
   const owner=session?.user?.id,epoch=builderEpoch;
-  const fallbackTitles={inspire:'✨ Inspira’m',destination:'📍 Ja sé on vull anar',idea:'🧭 Tinc una idea'};
+  const fallbackTitles={inspire:'Inspira’m',destination:'Dissenya’m el viatge',idea:'🧭 Tinc una idea'};
   enterBuilderView();setBuilderLayout(mode);
   $('builderHeading').textContent=mode==='inspire'&&builderCopy?builderCopy.inspire:mode==='destination'&&builderCopy?builderCopy.design:fallbackTitles[mode]||'Continua dissenyant';
   $('builderPrompt').textContent='Preparant el viatge…';
@@ -7159,38 +7213,61 @@ async function resumeBuilder(id,mode=builderResumeMode(id),restore=false){
 }
 async function saveBuilderStructured(command){
   if(builderBusy||builderConflict||!builderRow)return;
-  if(builderInputsDirty())throw new Error(isInspiration()&&builderCopy?builderCopy.advancedFirst:'Desa primer el text de La teva idea.');
+  if(builderInputsDirty())throw new Error(isBuilderCompact()&&builderCopy?builderCopy.advancedFirst:'Desa primer el text de La teva idea.');
   const owner=session?.user?.id,epoch=builderEpoch;
   const {controller}=await getBuilderController();if(!builderCurrent(owner,epoch))return;
   controller.prepareCommand(builderRow,command);await runBuilderPending();
   renderBuilderControls();
 }
-async function saveBuilderInspiration(generate){
+async function saveBuilderCompact(action='save'){
   const form=$('builderNotesForm');
   if(builderBusy||builderConflict||proposalOpen||!builderRow||builderController?.state.pending)return;
   const invalid=form.querySelector('input:invalid');
-  if(invalid){invalid.closest('details').open=true;invalid.reportValidity();return;}
+  if(invalid){invalid.closest('details')?.setAttribute('open','');invalid.reportValidity();return;}
   const owner=session?.user?.id,epoch=builderEpoch,row=builderRow;
-  const text=$('builderNotes').value,draft=readInspiration();
+  const design=isBuilderDesign();
+  const text=$('builderNotes').value,draft=readBuilderCompact();
+  if(design&&action!=='save'&&!draft.places.trim()){
+    $('builderMessage').textContent=builderCopy.destinationRequired;$('builderDestinations').focus();return;
+  }
   let api,controller;
   try{
     ({api,controller}=await getBuilderController());
-    if(!builderCurrent(owner,epoch)||builderRow!==row||builderBusy||proposalOpen||!isInspiration()||visibleAppView()!=='builderView')return;
+    if(!builderCurrent(owner,epoch)||builderRow!==row||builderBusy||proposalOpen||!isBuilderCompact()||visibleAppView()!=='builderView')return;
     if(builderLive?.dirty){$('builderMessage').textContent=builderCopy.advancedFirst;return;}
-    const command=api.inspirationPatch(row,{text,draft});
+    const command=(design?api.designPatch:api.inspirationPatch)(row,{text,draft});
     if(command?.p_confirm_hard.length&&!confirm(builderCopy.protected))return;
     if(command){
       controller.prepareCommand(row,command);
       if(!await runBuilderPending())return;
-    }
+    }else if(action==='save')$('builderMessage').textContent=builderCopy.saved;
   }catch(error){
-    if(builderCurrent(owner,epoch))$('builderMessage').textContent=builderCopy.invalid;
+    if(builderCurrent(owner,epoch))$('builderMessage').textContent=design?builderCopy.designInvalid:builderCopy.invalid;
     return;
   }
-  if(generate&&builderCurrent(owner,epoch)&&visibleAppView()==='builderView')await openBuilderProposals(true,null,true);
+  if(!builderCurrent(owner,epoch)||visibleAppView()!=='builderView'||builderRow?.id!==row.id)return;
+  if(action==='generate')await openBuilderProposals(true,null,true);
+  return builderRow;
+}
+function closeBuilderDesignPlaces(){
+  const root=$('builderDesignPlaces');root.classList.add('hidden');root.replaceChildren();
+  $('builderVerifyDestinations').setAttribute('aria-expanded','false');
+}
+async function verifyBuilderDestinations(){
+  const root=$('builderDesignPlaces'),button=$('builderVerifyDestinations');
+  if(!root.classList.contains('hidden')){closeBuilderDesignPlaces();return;}
+  const row=await saveBuilderCompact('verify');if(!row||!isBuilderDesign())return;
+  const owner=session.user.id,epoch=builderEpoch;
+  const current=()=>builderCurrent(owner,epoch)&&builderRow===row&&visibleAppView()==='builderView'&&!proposalOpen&&!root.classList.contains('hidden');
+  root.classList.remove('hidden');button.setAttribute('aria-expanded','true');
+  try{
+    const url='/freya-travel/domain/place-resolution-ui.mjs';
+    const places=await import(/* @vite-ignore */ url);
+    if(current())await places.mountBriefPlaces(root,{client:db,row,current,language:builderLanguage(),fields:['destination']});
+  }catch(error){if(current()){$('builderMessage').textContent=builderCopy.placeError;closeBuilderDesignPlaces();}}
 }
 async function saveBuilderNotes(event){
-  event.preventDefault();if(isInspiration())return saveBuilderInspiration(false);
+  event.preventDefault();if(isBuilderCompact())return saveBuilderCompact();
   if(builderBusy||!builderRow||builderConflict)return;
   const owner=session?.user?.id,epoch=builderEpoch;
   try{
@@ -7208,7 +7285,7 @@ async function restoreBuilderSession(){
   const proposalRestore=history.state?.builderNav?.owner===session?.user?.id?history.state?.builderNav?.proposal:null;
   try{
     const {controller}=await getBuilderController();
-    if(controller.state.pending){const api=await loadBuilderApi();localizeBuilderEntry(api);setBuilderLayout(controller.state.pending.mode);$('builderHeading').textContent=isInspiration()&&builderCopy?builderCopy.inspire:api.builderModes[controller.state.pending.mode]?.title||'Continua dissenyant';setAppView('builderView');history.replaceState({builderNav:builderHistory('builderView',0)},'');$('builderMessage').textContent=isInspiration()&&builderCopy?builderCopy.pending:'Hi ha un desament pendent. Reintenta la mateixa operació per recuperar-ne el resultat.';renderBuilderControls()}
+    if(controller.state.pending){const api=await loadBuilderApi();localizeBuilderEntry(api);setBuilderLayout(controller.state.pending.mode);if(!isBuilderCompact()||!builderCopy)$('builderHeading').textContent=api.builderModes[controller.state.pending.mode]?.title||'Continua dissenyant';setAppView('builderView');history.replaceState({builderNav:builderHistory('builderView',0)},'');$('builderMessage').textContent=isBuilderCompact()&&builderCopy?builderCopy.pending:'Hi ha un desament pendent. Reintenta la mateixa operació per recuperar-ne el resultat.';renderBuilderControls()}
     else if(durable){if(durable.active)await resumeBuilderPointer(durable);else await restoreHomeRoute();}
     else if(controller.state.route){await resumeBuilder(controller.state.route.id,controller.state.route.mode,true);if(proposalRestore?.brief===builderRow?.id){history.replaceState({builderNav:proposalHistory},'');await openBuilderProposals(false,proposalRestore.detail,false,proposalRestore.generation,proposalRestore.mode,proposalRestore.before);}}
     else await restoreHomeRoute();
@@ -7220,6 +7297,11 @@ document.querySelectorAll('[data-builder-mode]').forEach(button=>button.onclick=
 $('builderStartRetry').onclick=$('builderRetry').onclick=runBuilderPending;$('builderListRetry').onclick=loadBuilderList;
 $('builderNotesForm').onsubmit=saveBuilderNotes;
 $('builderInspireOptions').addEventListener?.('input',refreshInspirationSummaries);
+$('builderVerifyDestinations').onclick=verifyBuilderDestinations;
+$('builderDestinations').addEventListener?.('input',closeBuilderDesignPlaces);
+document.querySelectorAll('[data-design-piece]').forEach(button=>button.onclick=()=>{
+  button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+});
 document.querySelectorAll('[data-inspire-interest]').forEach(button=>button.onclick=()=>{
   button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));refreshInspirationSummaries();
 });
@@ -7230,11 +7312,11 @@ document.querySelectorAll('[data-inspire-example]').forEach(button=>button.oncli
   text.focus();
 });
 
-$('builderReview').onclick=()=>{$('builderMessage').textContent=isInspiration()&&builderCopy?builderCopy.reviewHelp:'Revisa els valors locals del bloc i copia el text que vulguis conservar abans de recarregar. No s’ha sobreescrit el viatge.';builderLive?.review()};
+$('builderReview').onclick=()=>{$('builderMessage').textContent=isBuilderCompact()&&builderCopy?builderCopy.reviewHelp:'Revisa els valors locals del bloc i copia el text que vulguis conservar abans de recarregar. No s’ha sobreescrit el viatge.';builderLive?.review()};
 $('builderReload').onclick=()=>{
-  if(!builderRow||builderDirty()&&!confirm(isInspiration()&&builderCopy?builderCopy.reloadConfirm:'Recarregar descartarà el text no desat. Continuar?'))return;
+  if(!builderRow||builderDirty()&&!confirm(isBuilderCompact()&&builderCopy?builderCopy.reloadConfirm:'Recarregar descartarà el text no desat. Continuar?'))return;
   builderBase=$('builderNotes').value;
-  if(isInspiration())inspirationBaseline=JSON.stringify(readInspiration());
+  if(isBuilderCompact())builderCompactBaseline=JSON.stringify(readBuilderCompact());
   if(builderLive)builderLive.dirty=false;
   resumeBuilder(builderRow.id,builderController.state.route?.mode||'resume');
 };
@@ -7274,7 +7356,18 @@ async function openBuilderProposals(push=true,detail=null,direct=false,generatio
     $('proposalContent').innerHTML=api.renderRefinement(builderRow,proposalResult);
     $('proposalFreeText').onclick=()=>{$('proposalTextLabel').classList.remove('hidden');$('proposalRefinementText').focus()};
     $('proposalRefinementForm').onsubmit=e=>{e.preventDefault();const chips=[...document.querySelectorAll('[name="refinementChip"]:checked')].map(c=>c.value),text=$('proposalRefinementText').value.trim();if(!chips.length&&!text){$('proposalMessage').textContent='Tria què voldries canviar o explica-m’ho.';return;}generateBuilderProposals({chips,text});};
-    $('proposalContent').querySelectorAll('[data-review-decision]').forEach(b=>b.onclick=async()=>{const id=b.dataset.reviewDecision;const decision=builderRow.document.decisions[id];const field=decision?.field;resetProposalUi();rememberBuilder();const api=await loadBuilderApi();if(decision?.scope!=='global'){$('builderMessage').textContent='Aquest imprescindible és específic d’una part del viatge i es conserva. L’edició per àmbit encara no està disponible.';return;}builderLive?.open(api.blockFor(field),field);$('builderMessage').textContent='Revisa aquest imprescindible al resum. Només s’aplicarà quan desis i confirmis el canvi.';});
+    $('proposalContent').querySelectorAll('[data-review-decision]').forEach(button=>button.onclick=async()=>{
+      const decision=builderRow.document.decisions[button.dataset.reviewDecision];
+      resetProposalUi();rememberBuilder();
+      if(decision?.scope!=='global'){$('builderMessage').textContent='Aquest imprescindible és específic d’una part del viatge i es conserva. L’edició per àmbit encara no està disponible.';return;}
+      const {field}=decision;
+      if(isBuilderCompact()&&field==='notes'){$('builderNotes').focus();return;}
+      if(isBuilderDesign()&&field.startsWith('destination')){$('builderDestinations').focus();return;}
+      const api=await loadBuilderApi();
+      if(isBuilderCompact())$('builderAdvanced').open=true;
+      builderLive?.open(api.blockFor(field),field);
+      $('builderMessage').textContent='Revisa aquest imprescindible al resum. Només s’aplicarà quan desis i confirmis el canvi.';
+    });
    }
    return;
   }
@@ -7296,7 +7389,7 @@ async function openBuilderProposals(push=true,detail=null,direct=false,generatio
   clearTimeout(proposalTimer);if(working)proposalTimer=setTimeout(()=>{if(proposalOpen&&!document.hidden&&builderCurrent(owner,epoch))openBuilderProposals(false,proposalDetail,false,proposalGeneration,proposalMode)},3000);
  }catch(error){if(builderCurrent(owner,epoch)&&sequence===proposalSequence){stopProposalLoading();const message=error?.message||'No s’han pogut carregar les alternatives.';$('proposalMessage').textContent=message;$('builderMessage').textContent='Propostes: '+message;}}
 }
-$('builderProposals').onclick=()=>isInspiration()?saveBuilderInspiration(true):openBuilderProposals(true,null,true);
+$('builderProposals').onclick=()=>isBuilderCompact()?saveBuilderCompact('generate'):openBuilderProposals(true,null,true);
 $('proposalBack').onclick=()=>{if(history.state?.builderNav?.proposal&&history.state.builderNav.depth>0)history.back();else if(proposalDetail)openBuilderProposals(false,null,false,proposalGeneration);else{resetProposalUi();history.replaceState({builderNav:builderHistory('builderView',0)},'');rememberBuilder();}};
 async function generateBuilderProposals(refinement){
  if(!proposalSession||proposalSession.busy)return;

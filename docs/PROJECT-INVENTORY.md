@@ -1,8 +1,8 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-## Relleu vigent · Roadmap v1.6 · PWA v113 (08/12/2026)
+## Relleu vigent · Roadmap v1.6 · PWA v114 (08/12/2026)
 
-**Base verificada.** La PWA v113 de `main` `d5dc773`, fusió de #308, s’ha publicat a Pages. Els trajectes compartits parteixen de la v112 (`7bb18e1`, #307). A la base documental original de v109 (`c8f247f`, fusió de #298), la Product Owner va validar a l’iPhone les tres accions principals del nou Travel Book el 05/12/2026. [PR #308](https://github.com/ebarlabe-art/freya-travel/pull/308) · [Pages v113](https://github.com/ebarlabe-art/freya-travel/actions/runs/47863836009) · [Pages v112](https://github.com/ebarlabe-art/freya-travel/actions/runs/47712978097) · [Pages v109](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
+**Base verificada.** La PWA v114 de `main` `dc9b3a9`, fusió de #309, s’ha publicat a Pages. Els trajectes compartits van sortir a la v113 (`d5dc773`, #308) sobre la base de la v112 (`7bb18e1`, #307). La Product Owner va validar a l’iPhone les tres accions principals del Travel Book el 05/12/2026 amb v109 (`c8f247f`, #298). [Pages v114](https://github.com/ebarlabe-art/freya-travel/actions/runs/47961876164) · [Pages v113](https://github.com/ebarlabe-art/freya-travel/actions/runs/47863836009) · [Pages v112](https://github.com/ebarlabe-art/freya-travel/actions/runs/47712978097) · [Pages v109](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
 
 ### Fites contrastades
 
@@ -50,18 +50,26 @@ L’únic ordre de treball vigent és el de la [taula del roadmap v1.6](ROADMAP-
 - TB-06.1 manté cada import individual. L’opció explícita de preu inclòs comparteix la identitat del càrrec de la reserva principal i conserva les vinculacions EXP-01 i les monedes originals.
 - El canvi inclou la migració `20261207001820_shared_transport_journeys.sql` i l’extractor `import-reservation`, que afegeix els camps de bitllet quan el frontend els demana. 246 proves focalitzades, paritat i build superats. Chromium a 390 px i PostgreSQL 17 aïllat reprodueixen Riga–Tallinn amb dades sintètiques. Queda pendent la validació física a l’iPhone de l’agrupació, els documents, els imports i els conflictes de la v113.
 
-**P1 · UX-02 · Entrada del Builder i «Inspira’m» (08/12/2026).** Implementat a `feat/ux02-builder-entry`, amb PWA v114 en branca. La base és `main` `d5dc773`, v113 publicada. [Pages v113](https://github.com/ebarlabe-art/freya-travel/actions/runs/47863836009) · [UX-02 al roadmap](ROADMAP-CANONIC.md#ux-02-entrada-del-builder-i-inspiram)
+**P1 · UX-02 · Entrada del Builder i «Inspira’m» (08/12/2026).** La PR #309 és a `main` `dc9b3a9` i la v114 està publicada. [Pages v114](https://github.com/ebarlabe-art/freya-travel/actions/runs/47961876164) · [UX-02 al roadmap](ROADMAP-CANONIC.md#ux-02-entrada-del-builder-i-inspiram)
 
 - `designTripView` ofereix «Inspira’m», «Dissenya el meu viatge» i «Organitzo el meu viatge» amb la mateixa jerarquia. «Reprèn un projecte de viatge» conserva l’accés als esborranys. Els modes interns, inclòs `idea`, continuen disponibles.
 - «Inspira’m» reuneix el text lliure, dos exemples i els blocs plegables de calendari, pressupost i preferències. Els detalls del viatge i el resolutor d’ubicacions continuen disponibles. L’acció principal verifica el desament abans d’obrir les propostes. El desament independent reutilitza la mateixa operació del Trip Brief i permet reprendre un projecte sense generar propostes. La interfície nova té textos en català, castellà, anglès, francès i italià.
 - El navegador conserva el mode de l’editor per compte i esborrany. «Inspira’m» recupera l’edició simplificada tant després d’obrir altres projectes com en confirmar una ubicació. El contingut es recupera del Trip Brief i es reutilitza el contracte del resolutor. La intervenció és de frontend i no requereix migracions.
 - Verificació del seguiment amb 94 proves focalitzades, build de Pages, paritat entre `index.html` i `404.html` i Chromium mòbil a 390 i 320 px. La prova sobre el build de Pages usa dades sintètiques i comprova la navegació, la recuperació de l’esborrany després d’altres projectes, la confirmació d’una ubicació i el reintent verificable abans de generar. Les captures a 390 px s’adjunten a #309. Queda pendent la validació del recorregut a l’iPhone. [PR #309](https://github.com/ebarlabe-art/freya-travel/pull/309)
 
+**P1 · UX-02.1 · Diferenciació funcional del Builder.** PWA v115 a `feat/ux02-1-builder-design`, sobre v114. Text aprovat per a les tres entrades. «Inspira’m» posa els detalls abans del desament i l’acció principal. «Dissenya’m el viatge» usa el mode `destination`, destinacions ordenades, el resolutor existent, dates o durada, pressupost optatiu i una nota que es pot marcar com a imprescindible.
+
+- Les sis peces es desen com a decisió explícita `custom.planning_focus` del Trip Brief v1 i arriben al generador en la revisió confirmada. L’adaptador de propostes les interpreta com a prioritats, amb els tipus de components i les garanties de verificació existents. Notes, decisions prèvies, permisos i historial es conserven.
+- 281 proves focalitzades, build de Pages, paritat entre `index.html` i `404.html` i prova de Chromium mòbil a 390 i 320 px. La prova comprova el retorn a l’esborrany original, els camps de dues destinacions i el resolutor, les peces a preparar i la revisió enviada a generació. Captures a 390 px a la CI de la PR.
+- El canvi inclou l’ajust de l’Edge `proposal-engine` i el frontend. Quan s’autoritzi, publicar el generador i la PWA de manera coordinada. La base de dades continua amb el contracte vigent. Queda pendent la validació física del recorregut.
+
+**P1 · On mengem?** Universalitzar l’apartat de restaurants de Londres amb cerca contextual a Google Maps a partir de les ubicacions disponibles del viatge. El recomanador gastronòmic intel·ligent queda pendent a P2. [On mengem? al roadmap](ROADMAP-CANONIC.md#b5-on-mengem) · [Recomanador P2](ROADMAP-CANONIC.md#d5-recomanador-gastronòmic-intelligent)
+
 **P1 · Targetes d’itinerari.** Simplificació visual pendent d’acordar. Prioritzar hora, títol i estat, i reduir controls i informació redundants a l’iPhone reutilitzant les dades i accions existents. La correcció A2 es limita a mostrar els horaris i les opcions de la proposta.
 
 **Estat A2 · Vall d’Aran — CLOSED (06/12/2026).** Flux principal validat a l’iPhone després de la publicació de #302. La correcció acotada dels camps amb només puntuació està publicada a #304 (`e8a440b`), amb la CI i el desplegament de Pages superats. La validació física del flux principal continua acreditada. [PR #304](https://github.com/ebarlabe-art/freya-travel/pull/304) · [Ordre canònic](ROADMAP-CANONIC.md#7-ordre-de-treball-canònic)
 
-**Estat documental.** Aquest relleu queda a la branca de #309. Les entrades següents conserven l’historial de decisions i comprovacions.
+**Estat documental.** El relleu de la v114 és a `main`. El seguiment UX-02.1 i les tasques gastronòmiques queden a la branca d’aquest canvi. Les entrades següents conserven l’historial de decisions i comprovacions.
 
 ---
 

@@ -107,10 +107,18 @@ try{
  const entry=page.locator('#designTripView'),options=entry.locator('.builder-entry-options > button');
  await page.locator('#tripsHomeView [data-home-view=designTripView]').click();
  await entry.locator('[data-resume-brief]').waitFor();
- assert.deepEqual(await options.locator('strong').allTextContents(),['Inspira’m','Dissenya el meu viatge','Organitzo el meu viatge']);
+ assert.deepEqual(await options.locator('strong').allTextContents(),['Inspira’m','Dissenya’m el viatge','Organitza’m el viatge']);
+ assert.deepEqual(await options.locator('.builder-entry-label > span').allTextContents(),[
+  'Ajuda’m a descobrir destinacions a partir del que em ve de gust.',
+  'Ja sé on vull anar. Ajuda’m a construir el meu viatge.',
+  'Ja tinc el viatge preparat o el vull preparar pel meu compte. Ajuda’m a tenir-ho tot a mà i acompanya’m durant l’aventura.',
+ ]);
  const heights=await options.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
  assert.equal(new Set(heights).size,1);
- if(captures)await page.screenshot({path:resolve(captures,'entrada-builder.png'),fullPage:true,animations:'disabled'});
+ if(captures){
+  await page.mouse.move(0,0);
+  await page.screenshot({path:resolve(captures,'entrada-builder.png'),fullPage:true,animations:'disabled'});
+ }
  await options.nth(2).click();
  await page.locator('#createTripForm').waitFor();
  assert.equal(await page.evaluate(()=>builderFixture.patches.length),0);
@@ -125,9 +133,14 @@ try{
  const optionGroup=page.locator('#builderInspireOptions');
  assert.equal(await optionGroup.locator('details[open]').count(),0);
  assert.equal(await page.locator('#builderAdvanced[open]').count(),0);
+ assert.equal(await page.locator('#builderHardNotes').isVisible(),false);
  assert.equal(await page.locator('#builderProposals').textContent(),'✨ Inspira’m');
  if(captures)await page.screenshot({path:resolve(captures,'inspiram.png'),fullPage:true,animations:'disabled'});
- assert.ok(await page.locator('#builderProposals').evaluate(launch=>Boolean(launch.compareDocumentPosition(document.querySelector('#builderAdvanced'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+ assert.ok(await page.evaluate(()=>{
+  const ordered=['builderNotes','builderWhen','builderBudget','builderInspirePreferences','builderAdvanced','builderSave','builderProposals'].map(id=>document.getElementById(id));
+  return ordered.slice(1).every((node,index)=>ordered[index].compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)&&
+    ordered.at(-1)===document.querySelector('#builderEditorPanel').lastElementChild;
+ }));
 
  await page.locator('[data-inspire-example=promptRail]').click();
  assert.match(await page.locator('#builderNotes').inputValue(),/Un cap de setmana en tren/);
@@ -209,9 +222,62 @@ try{
 
  await page.locator('#proposalBack').click();
  await page.locator('#builderEditorBack').click();
+ await page.setViewportSize({width:390,height:844});
  await options.nth(1).click();
+ await page.locator('#builderDestinations').waitFor();
+ const designAction=page.getByRole('button',{name:'Dissenya’m el viatge',exact:true});
+ await designAction.click();
+ await page.getByText('Indica almenys una destinació.').waitFor();
+ assert.equal(await page.evaluate(()=>builderFixture.generations.length),1);
+ const designId=await page.evaluate(()=>builderRow.id);
+ await page.locator('#builderDestinations').fill('Riga, Letònia\nTallinn, Estònia');
+ await page.locator('#builderWhen summary').click();
+ await page.locator('#inspireDays').fill('5');
+ await page.locator('#builderWhen summary').click();
+ for(const piece of ['flights','accommodation','itinerary','transport','food'])await page.locator(`[data-design-piece="${piece}"]`).click();
+ await page.locator('[data-design-piece=transport]').click();
+ await page.locator('#builderBudget summary').click();
+ await page.locator('#inspireAmount').fill('780');
+ await page.locator('#builderBudget summary').click();
+ await page.locator('#builderNotes').fill('Allotjament cèntric i tardes amb temps lliure.');
+ await page.locator('#builderHardNotes').check();
+ await page.locator('#builderSave').click();
+ await page.getByText('Esborrany desat.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.equal(await advanced.locator('[data-block] option[value=destination], [data-block] option[value=multidestination]').count(),0);
+ if(captures)await page.screenshot({path:resolve(captures,'dissenyam-el-viatge.png'),fullPage:true,animations:'disabled'});
+
+ await page.locator('#builderVerifyDestinations').click();
+ const verifiers=page.locator('#builderDesignPlaces > section');
+ await verifiers.nth(1).locator('[data-place-search]').waitFor();
+ assert.deepEqual(await verifiers.locator('input').evaluateAll(nodes=>nodes.map(node=>node.value)),['Riga, Letònia','Tallinn, Estònia']);
+ await verifiers.nth(1).locator('[data-place-search]').click();
+ await verifiers.nth(1).locator('[data-place-results] button').click();
+ await verifiers.nth(1).getByText(/Lloc seleccionat: Tallinn/).waitFor();
+ assert.equal(await page.locator('#builderDestinations').isVisible(),true);
+ assert.equal(await designAction.isVisible(),true);
+ if(captures)await page.screenshot({path:resolve(captures,'dissenyam-verificacio.png'),fullPage:true,animations:'disabled'});
+ await page.setViewportSize({width:320,height:700});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('#builderEditorBack').click();
+ await projects.filter({hasText:'Lisboa'}).click();
  await page.locator('#builderLive [data-block]').waitFor();
- assert.equal(await page.locator('#builderLive [data-block]').inputValue(),'destination');
+ await page.locator('#builderEditorBack').click();
+ await entry.locator(`[data-resume-brief="${designId}"]`).click();
+ await page.locator('#builderDestinations').waitFor();
+ assert.match(await page.locator('#builderDestinations').inputValue(),/Riga, Letònia\nTallinn, Estònia/);
+ assert.equal(await page.locator('[data-design-piece=food]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-design-piece=transport]').getAttribute('aria-pressed'),'false');
+ assert.equal(await page.locator('#builderHardNotes').isChecked(),true);
+ await designAction.click();
+ await page.waitForFunction(()=>builderFixture.generations.length===2);
+ assert.deepEqual(await page.evaluate(()=>{
+  const {generations,rows}=builderFixture,generated=generations.at(-1),saved=rows.find(row=>row.id===generated.brief_id);
+  const decisions=Object.values(saved.document.decisions);
+  return [generated.revision===saved.revision,decisions.find(d=>d.field==='custom.planning_focus').value,decisions.find(d=>d.field==='notes').strength];
+ }),[true,'flights,accommodation,itinerary,food','hard']);
+ await page.locator('#proposalBack').click();
  await page.locator('#builderEditorBack').click();
  await entry.waitFor();
  await page.evaluate(()=>startBuilder('idea'));
