@@ -36,6 +36,8 @@ try{
   window.builderFixture={rows:[seed],patches:[],queries:[],generations:[],bindings:[],loseResponse:false};
   const fixture=builderFixture,receipts=new Map(),generated=new Map();
   const place={canonical_name:'Tallinn',country_code:'EE',kind:'city',timezone_status:'verified',timezone:'Europe/Tallinn',attribution:'Synthetic fixture'};
+  const broad={...place,canonical_name:'Austràlia',country_code:'AU',kind:'country',timezone_status:'needs_specific_location',timezone:null};
+  const candidatePlace=token=>token==='synthetic-australia'?broad:place;
   db.rpc=async(name,args)=>{
    if(name==='get_my_trips')return {data:[],error:null};
    if(name==='get_place_bindings_v1')return {data:fixture.bindings.filter(binding=>binding.brief_id===args.p_subject.brief_id),error:null};
@@ -64,9 +66,13 @@ try{
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name,options)=>{
    const body=options.body;
    if(name==='place-resolution'){
-    if(body.action==='search')return {data:{candidates:[{place,candidate_token:'synthetic-tallinn'}]},error:null};
+    if(body.action==='search'){
+     if(body.purpose!=='trip_destination')throw Error('Missing trip destination purpose');
+     const token=body.text==='Austràlia'?'synthetic-australia':'synthetic-tallinn';
+     return {data:{candidates:[{place:candidatePlace(token),candidate_token:token}]},error:null};
+    }
     assertPlaceConfirmation(body);
-    const binding={id:'synthetic-binding',brief_id:body.subject.brief_id,subject_key:body.subject.key,revision:1,place};
+    const binding={id:'synthetic-binding',brief_id:body.subject.brief_id,subject_key:body.subject.key,revision:1,place:candidatePlace(body.candidate_token)};
     fixture.bindings.push(binding);
     return {data:binding,error:null};
    }
@@ -77,7 +83,7 @@ try{
   }}});
   function assertPlaceConfirmation(body){
    const row=fixture.rows.find(row=>row.id===body.subject.brief_id);
-   if(body.action!=='confirm'||body.candidate_token!=='synthetic-tallinn'||body.expected_brief_revision!==row?.revision||body.expected_revision!==0||!body.operation_id)
+   if(body.action!=='confirm'||!['synthetic-tallinn','synthetic-australia'].includes(body.candidate_token)||body.expected_brief_revision!==row?.revision||body.expected_revision!==0||!body.operation_id)
     throw Error('Unexpected place confirmation request');
   }
   db.from=table=>{
@@ -230,7 +236,7 @@ try{
  await page.getByText('Indica almenys una destinació.').waitFor();
  assert.equal(await page.evaluate(()=>builderFixture.generations.length),1);
  const designId=await page.evaluate(()=>builderRow.id);
- await page.locator('#builderDestinations').fill('Riga, Letònia\nTallinn, Estònia');
+ await page.locator('#builderDestinations').fill('Austràlia\nTallinn, Estònia');
  await page.locator('#builderWhen summary').click();
  await page.locator('#inspireDays').fill('5');
  await page.locator('#builderWhen summary').click();
@@ -250,7 +256,10 @@ try{
  await page.locator('#builderVerifyDestinations').click();
  const verifiers=page.locator('#builderDesignPlaces > section');
  await verifiers.nth(1).locator('[data-place-search]').waitFor();
- assert.deepEqual(await verifiers.locator('input').evaluateAll(nodes=>nodes.map(node=>node.value)),['Riga, Letònia','Tallinn, Estònia']);
+ assert.deepEqual(await verifiers.locator('input').evaluateAll(nodes=>nodes.map(node=>node.value)),['Austràlia','Tallinn, Estònia']);
+ await verifiers.nth(0).locator('[data-place-search]').click();
+ await verifiers.nth(0).locator('[data-place-results] button').click();
+ await verifiers.nth(0).getByRole('status').filter({hasText:/Lloc seleccionat: Austràlia.*Fus horari pendent/}).waitFor();
  await verifiers.nth(1).locator('[data-place-search]').click();
  await verifiers.nth(1).locator('[data-place-results] button').click();
  await verifiers.nth(1).getByText(/Lloc seleccionat: Tallinn/).waitFor();
@@ -266,7 +275,10 @@ try{
  await page.locator('#builderEditorBack').click();
  await entry.locator(`[data-resume-brief="${designId}"]`).click();
  await page.locator('#builderDestinations').waitFor();
- assert.match(await page.locator('#builderDestinations').inputValue(),/Riga, Letònia\nTallinn, Estònia/);
+ assert.match(await page.locator('#builderDestinations').inputValue(),/Austràlia\nTallinn, Estònia/);
+ await page.locator('#builderVerifyDestinations').click();
+ await verifiers.nth(0).getByRole('status').filter({hasText:/Lloc seleccionat: Austràlia.*Fus horari pendent/}).waitFor();
+ await verifiers.nth(1).getByRole('status').filter({hasText:/Lloc seleccionat: Tallinn/}).waitFor();
  assert.equal(await page.locator('[data-design-piece=food]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('[data-design-piece=transport]').getAttribute('aria-pressed'),'false');
  assert.equal(await page.locator('#builderHardNotes').isChecked(),true);

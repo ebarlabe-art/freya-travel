@@ -6,6 +6,52 @@ import {inheritPlace,primaryStop,validIana,PlaceClient} from '../domain/place-re
 const raw={name:'Synthetic place',result_type:'city',country_code:'de',lat:48,lon:11,timezone:{name:'Europe/Berlin'},place_id:'synthetic',datasource:{sourcename:'test',attribution:'Synthetic test only'}};
 for(const label of ['city','homonym','typo','exonym','airport'])test('factual candidate retained without name heuristics: '+label,()=>{const p=normalizeGeoapify({...raw,name:label,result_type:label==='airport'?'amenity':'city'});assert.equal(p.canonical_name,label);assert.equal(p.timezone,'Europe/Berlin')});
 for(const kind of ['region','island','country'])test(kind+' does not inherit centroid timezone',()=>{const p=normalizeGeoapify({...raw,result_type:kind});assert.equal(p.timezone,null);assert.equal(p.timezone_status,'needs_specific_location')});
+for(const [name,kind,country,zone] of [
+ ['Sri Lanka','country','lk','Asia/Colombo'],
+ ['Italy','country','it','Europe/Rome'],
+ ['Iceland','country','is','Atlantic/Reykjavik'],
+ ['Tuscany','state','it','Europe/Rome'],
+ ['Sicily','island','it','Europe/Rome'],
+ ['Australia','country','au',null],
+ ['Western Australia','state','au',null],
+ ['North America','continent','ca',null],
+]){
+ test('trip destination preserves '+name+' and only assigns an evidenced timezone',()=>{
+  const place=normalizeGeoapify({...raw,name,result_type:kind,country_code:country},true);
+  assert.equal(place.canonical_name,name);
+  assert.equal(place.timezone,zone);
+  assert.equal(place.timezone_status,zone?'verified':'needs_specific_location');
+  assert.equal(place.coordinate_role,'representative_point');
+ });
+}
+test('natural island is identified even by a generic provider result type',()=>{
+ const island=normalizeGeoapify({...raw,result_type:'unknown',category:'natural.island',country_code:'it',timezone:null},true);
+ assert.equal(island.kind,'island');assert.equal(island.timezone,'Europe/Rome');
+ assert.equal(normalizeGeoapify({...raw,result_type:'island',country_code:null},true).timezone,null);
+});
+test('trip destination search keeps its cache and time zone evidence separate from general lookup',async()=>{
+ const adapter=geoapifyAdapter({key:'fixture',config:placeConfig(),fetcher:async url=>{
+  assert.equal(url.searchParams.get('lang'),'it');
+  return Response.json({results:[{...raw,result_type:'country',country_code:'it'}]});
+ }});
+ const queries=[];
+ const handler=createPlaceHandler({tokenSecret:'synthetic',authenticate:async()=> 'owner',adapter,
+  rpc:async(name,args)=>{
+   if(name==='claim_place_query_v1'){
+    queries.push(args.p_query);return {query_hash:'h',token:'t'};
+   }
+  }});
+ const search=async purpose=>{
+  const response=await handler(new Request('https://test',{method:'POST',
+   body:JSON.stringify({action:'search',text:'Italy',language:'it',purpose})}));
+  return response.json();
+ };
+ assert.equal((await search()).candidates[0].place.timezone,null);
+ assert.equal((await search('trip_destination')).candidates[0].place.timezone,'Europe/Rome');
+ assert.deepEqual(queries[1],{...queries[0],purpose:'trip_destination'});
+ assert.equal((await search('unsupported')).error,'invalid_request');
+ assert.equal(queries.length,2);
+});
 test('missing/invalid timezone never uses device or model',()=>{for(const timezone of [null,{name:'UTC+1'},{name:'fiction'}])assert.equal(normalizeGeoapify({...raw,timezone}).timezone_status,'unavailable');assert.equal(validIana('UTC+1'),false)});
 test('same base inherits timezone without hotel coordinates; own activity and transport independent',()=>{const base=normalizeGeoapify(raw),own=normalizeGeoapify({...raw,result_type:'building',timezone:{name:'Europe/Helsinki'}});assert.deepEqual(inheritPlace({base,kind:'accommodation'}),{timezone:'Europe/Berlin',latitude:null,longitude:null,inherited:true});assert.equal(inheritPlace({own,base,kind:'activity'}).timezone,'Europe/Helsinki');assert.deepEqual(inheritPlace({from:base,to:own,kind:'transport'}),{origin:'Europe/Berlin',destination:'Europe/Helsinki'});assert.equal(inheritPlace({base,kind:'itinerary'}).timezone,'Europe/Berlin')});
 test('DST uses IANA date rules and principal stop is first overnight',()=>{assert.notEqual(new Intl.DateTimeFormat('en',{timeZone:'Europe/Berlin',timeZoneName:'shortOffset'}).format(new Date('2026-01-01')),new Intl.DateTimeFormat('en',{timeZone:'Europe/Berlin',timeZoneName:'shortOffset'}).format(new Date('2026-07-01')));assert.equal(primaryStop({route:{stops:[{id:'transit',nights:null},{id:'base',nights:2}]}}),'base')});

@@ -1,9 +1,18 @@
 import {validatePlace,validIana} from '../../../../domain/place-resolution.mjs';
 import {googleMapsUrl,sameGeographicName} from '../../../../domain/itinerary-place-points.mjs';
-export function normalizeGeoapify(p){
- const broad=['country','state','region','county','continent','island','national_park'].includes(p.result_type)||p.category?.startsWith('natural.');
- const zone=!broad&&validIana(p.timezone?.name)?p.timezone.name:null;
- return validatePlace({canonical_name:p.name||p.address_line1||p.street||p.suburb||p.district||p.city||p.formatted,formatted_address:typeof p.formatted==='string'?p.formatted.slice(0,1000):null,locality:p.city||p.town||p.village||p.municipality||null,administrative_area:p.state||p.county||null,kind:p.result_type||'unknown',country_code:p.country_code?.toUpperCase()||null,latitude:p.lat,longitude:p.lon,coordinate_role:['building','amenity'].includes(p.result_type)?'exact_location':'representative_point',timezone:zone,timezone_status:broad?'needs_specific_location':zone?'verified':'unavailable',provider:'geoapify',provider_place_id:p.place_id,source:p.datasource?.sourcename,attribution:p.datasource?.attribution,resolution_version:'geoapify-normalizer-v2'});
+import {singleCountryTimezones} from './single-country-timezones.mjs';
+
+const countryBoundAreas = new Set(['country','state','region','county','island']);
+export function normalizeGeoapify(p, tripDestination=false){
+ const kind=p.category==='natural.island'?'island':p.result_type||'unknown';
+ const broad=countryBoundAreas.has(kind)||['continent','national_park'].includes(kind)||p.category?.startsWith('natural.');
+ const countryCode=p.country_code?.toUpperCase()||null;
+ // A representative point supplies no evidence about the rest of an area.
+ const possibleZone=broad
+  ? tripDestination&&countryBoundAreas.has(kind)?singleCountryTimezones.get(countryCode):null
+  : p.timezone?.name;
+ const zone=validIana(possibleZone)?possibleZone:null;
+ return validatePlace({canonical_name:p.name||p.address_line1||p.street||p.suburb||p.district||p.city||p.formatted,formatted_address:typeof p.formatted==='string'?p.formatted.slice(0,1000):null,locality:p.city||p.town||p.village||p.municipality||null,administrative_area:p.state||p.county||null,kind,country_code:countryCode,latitude:p.lat,longitude:p.lon,coordinate_role:!broad&&['building','amenity'].includes(kind)?'exact_location':'representative_point',timezone:zone,timezone_status:zone?'verified':broad?'needs_specific_location':'unavailable',provider:'geoapify',provider_place_id:p.place_id,source:p.datasource?.sourcename,attribution:p.datasource?.attribution,resolution_version:tripDestination?'geoapify-trip-destination-v1':'geoapify-normalizer-v2'});
 }
 const shortMapsHost=host=>host==='maps.app.goo.gl'||host==='goo.gl';
 async function readGoogleMapsPlace(url,fetcher,signal){
@@ -35,7 +44,7 @@ function nearPin(place,pin){
  return Math.hypot(latitude,longitude)<=35;
 }
 export function geoapifyAdapter({key,config,fetcher=fetch,mapFetcher=fetch}){
- async function lookup(path,parameters,signal=AbortSignal.timeout(config.timeoutMs)){
+ async function lookup(path,parameters,{signal=AbortSignal.timeout(config.timeoutMs),tripDestination=false}={}){
   const url=new URL('https://api.geoapify.com/v1/geocode/'+path);
   url.search=new URLSearchParams({...parameters,limit:String(config.maxResults),format:'json',apiKey:key}).toString();
   let response;
@@ -45,13 +54,13 @@ export function geoapifyAdapter({key,config,fetcher=fetch,mapFetcher=fetch}){
   let body;
   try{const text=await response.text();if(text.length>262144)throw Error();body=JSON.parse(text)}catch{throw Error('invalid_response')}
   if(!Array.isArray(body.results)||body.results.length>config.maxResults)throw Error('invalid_response');
-  return body.results.map(normalizeGeoapify);
+  return body.results.map(result=>normalizeGeoapify(result,tripDestination));
  }
  return {async search(input){
   if(!key)throw Error('provider_unavailable');
   const filter=input.country_code?{filter:'countrycode:'+input.country_code.toLowerCase()}:{};
   const map=googleMapsUrl(input.text);
-  if(!map)return lookup('search',{text:input.text,lang:input.language,...filter});
+  if(!map)return lookup('search',{text:input.text,lang:input.language,...filter},{tripDestination:input.purpose==='trip_destination'});
   // A link may supply identity or a pin, but only Geoapify points are returned.
   // Stop safely on broken links or redirects outside the allowlist.
   let target;
@@ -59,8 +68,8 @@ export function geoapifyAdapter({key,config,fetcher=fetch,mapFetcher=fetch}){
   try{target=await readGoogleMapsPlace(map,mapFetcher,signal)}catch{return []}
   if(!target||!input.country_code)return [];
   const data=target.pin&&!target.name?
-   await lookup('reverse',{lat:String(target.pin.latitude),lon:String(target.pin.longitude),lang:input.language},signal):
-   await lookup('search',{text:target.name,lang:input.language,...filter},signal);
+   await lookup('reverse',{lat:String(target.pin.latitude),lon:String(target.pin.longitude),lang:input.language},{signal}):
+   await lookup('search',{text:target.name,lang:input.language,...filter},{signal});
   return data.filter(place=>place.coordinate_role==='exact_location'&&place.country_code===input.country_code&&
    (target.pin?nearPin(place,target.pin):sameGeographicName(target.name,place.canonical_name,place.locality)))
    .map(place=>({...place,map_reference:input.text}));
