@@ -1,0 +1,179 @@
+// Actual Pages build with disposable synthetic Trip Brief and proposal responses.
+import assert from 'node:assert/strict';
+import {mkdir,readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {extname,resolve,sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const engine=process.env.BUILDER_ENGINE||'chromium';
+const playwright=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
+const browser=await playwright[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+const root=resolve('dist'),captures=process.env.BUILDER_CAPTURES;
+if(captures)await mkdir(captures,{recursive:true});
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};
+const server=createServer(async(req,res)=>{
+ const path=resolve(root,new URL(req.url,'http://localhost').pathname.replace(/^\/freya-travel\//,'')||'index.html');
+ if(!path.startsWith(root+sep)){res.writeHead(404).end();return}
+ try{res.setHeader('content-type',mime[extname(path)]||'application/octet-stream');res.end(await readFile(path))}
+ catch{res.writeHead(404).end()}
+});
+await new Promise(ready=>server.listen(0,'127.0.0.1',ready));
+const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
+const userId='13703000-0000-4000-8000-000000000001';
+try{
+ const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'ca',serviceWorkers:'allow'});
+ await ctx.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
+ await ctx.routeWebSocket('**/*',socket=>socket.close());
+ const page=await ctx.newPage(),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.setDefaultTimeout(12000);
+ await page.clock.setFixedTime(new Date('2026-12-08T10:00:00Z'));
+ await page.goto(url);
+ await page.locator('#loginCard').waitFor();
+ await page.evaluate(async userId=>{
+  const seed={id:'13703000-0000-4000-8000-000000000002',owner_id:userId,schema_version:1,trip_id:null,revision:1,updated_at:'2026-12-06T15:00:00Z',
+   document:{decisions:{port:{field:'destination',scope:'global',knowledge:'known',origin:'explicit_user',strength:'preference',value:{mode:'known',places:['Lisboa']}}},scopes:{},travelers:{}}};
+  window.builderFixture={rows:[seed],patches:[],queries:[],generations:[],loseResponse:false};
+  const fixture=builderFixture,receipts=new Map(),generated=new Map();
+  db.rpc=async(name,args)=>{
+   if(name==='get_my_trips')return {data:[],error:null};
+   if(name==='get_proposals_v1'){
+    fixture.queries.push(name);
+    return {data:{brief_revision:fixture.rows.find(r=>r.id===args.p_brief)?.revision,generation:generated.get(args.p_brief)||null,proposals:[]},error:null};
+   }
+   if(name!=='apply_trip_brief_patch_v1')return {data:[],error:null};
+   fixture.patches.push(structuredClone(args));
+   if(receipts.has(args.p_operation_id))return {data:{brief:structuredClone(receipts.get(args.p_operation_id))},error:null};
+   let row=fixture.rows.find(r=>r.id===args.p_brief_id);
+   if(!row){
+    row={id:args.p_brief_id,owner_id:userId,schema_version:1,trip_id:null,revision:0,document:{decisions:{},scopes:{},travelers:{}}};
+    fixture.rows.push(row);
+   }
+   if(row.revision!==args.p_expected_revision)return {data:null,error:{code:'40001',message:'Synthetic conflict'}};
+   for(const field of ['decisions','scopes','travelers']){
+    Object.assign(row.document[field],args.p_set[field]);
+    for(const id of args.p_remove[field]||[])delete row.document[field][id];
+   }
+   row.revision++;row.updated_at=new Date().toISOString();
+   receipts.set(args.p_operation_id,structuredClone(row));
+   if(fixture.loseResponse){fixture.loseResponse=false;throw Error('Synthetic interrupted response');}
+   return {data:{brief:structuredClone(row)},error:null};
+  };
+  Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name,options)=>{
+   if(name!=='proposal-engine')return {data:{},error:null};
+   const body=options.body;fixture.generations.push(structuredClone(body));
+   generated.set(body.brief_id,{id:'generation-test',brief_revision:body.revision,attempt_number:1,status:'completed'});
+   return {data:{status:'completed',generation_id:'generation-test'},error:null};
+  }}});
+  db.from=table=>{
+   const filters=new Map();
+   let single=false;
+   const query=new Proxy({}, {get(_,key){
+    if(key==='then')return resolve=>{
+     const items=table==='trip_briefs'?fixture.rows:[];
+     const data=items.filter(row=>[...filters].every(([field,value])=>row[field]===value)).sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
+     return resolve({data:single?structuredClone(data[0]||null):structuredClone(data),error:null});
+    };
+    return (...args)=>{
+     if(key==='eq'||key==='is')filters.set(args[0],args[1]);
+     if(key==='maybeSingle'||key==='single')single=true;
+     return query;
+    };
+   }});
+   return query;
+  };
+  db.channel=()=>{
+   const channel={on:()=>channel,subscribe:()=>channel,unsubscribe:async()=>{}};
+   return channel;
+  };
+  db.removeChannel=async()=>{};
+  await renderSession({access_token:'synthetic-token',user:{id:userId,email:'builder@example.invalid'}});
+ },userId);
+ const entry=page.locator('#designTripView'),options=entry.locator('.builder-entry-options > button');
+ await page.locator('#tripsHomeView [data-home-view=designTripView]').click();
+ await entry.locator('[data-resume-brief]').waitFor();
+ assert.deepEqual(await options.locator('strong').allTextContents(),['Inspira’m','Dissenya el meu viatge','Organitzo el meu viatge']);
+ const heights=await options.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
+ assert.equal(new Set(heights).size,1);
+ if(captures)await page.screenshot({path:resolve(captures,'entrada-builder.png'),fullPage:true,animations:'disabled'});
+ await options.nth(2).click();
+ await page.locator('#createTripForm').waitFor();
+ assert.equal(await page.evaluate(()=>builderFixture.patches.length),0);
+ await page.locator('#manualTripView [data-builder-back]').click();
+ await entry.waitFor();
+ await page.evaluate(()=>history.forward());
+ await page.locator('#createTripForm').waitFor();
+ await page.locator('#manualTripView [data-builder-back]').click();
+ await options.nth(0).click();
+ await page.locator('#builderNotes').waitFor();
+ await page.waitForFunction(()=>!document.querySelector('#builderProposals').disabled);
+ const optionGroup=page.locator('#builderInspireOptions');
+ assert.equal(await optionGroup.locator('details[open]').count(),0);
+ assert.equal(await page.locator('#builderAdvanced[open]').count(),0);
+ assert.equal(await page.locator('#builderProposals').textContent(),'✨ Inspira’m');
+ if(captures)await page.screenshot({path:resolve(captures,'inspiram.png'),fullPage:true,animations:'disabled'});
+ assert.ok(await page.locator('#builderProposals').evaluate(launch=>Boolean(launch.compareDocumentPosition(document.querySelector('#builderAdvanced'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+
+ await page.locator('[data-inspire-example=promptRail]').click();
+ assert.match(await page.locator('#builderNotes').inputValue(),/Un cap de setmana en tren/);
+ await optionGroup.locator('summary').nth(0).click();
+ await page.locator('#inspireDays').fill('4');
+ await optionGroup.locator('summary').nth(0).click();
+ await optionGroup.locator('summary').nth(1).click();
+ await page.locator('#inspireAmount').fill('500');
+ await optionGroup.locator('summary').nth(1).click();
+ await optionGroup.locator('summary').nth(2).click();
+ await page.locator('[data-inspire-interest=gastronomy]').click();
+ if(captures)await page.screenshot({path:resolve(captures,'inspiram-preferencies.png'),fullPage:true,animations:'disabled'});
+ await page.locator('#builderSave').click();
+ await page.getByText('Esborrany desat.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>builderFixture.generations.length),0);
+ await page.locator('#builderEditorBack').click();
+ const projects=entry.locator('[data-resume-brief]');
+ await projects.first().waitFor();
+ await projects.filter({hasText:'Viatge en preparació'}).click();
+ await page.locator('#builderNotes').waitFor();
+ await page.waitForFunction(()=>!document.querySelector('#builderProposals').disabled);
+ assert.match(await page.locator('#builderNotes').inputValue(),/Un cap de setmana en tren/);
+ assert.equal(await page.locator('#inspireDays').inputValue(),'4');
+ assert.equal(await page.locator('#inspireAmount').inputValue(),'500');
+ assert.equal(await page.locator('[data-inspire-interest=gastronomy]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.evaluate(()=>builderFixture.rows.length),2,'resuming must not create another draft');
+ await page.evaluate(()=>history.back());
+ await entry.waitFor();
+ await projects.filter({hasText:'Viatge en preparació'}).click();
+ await page.waitForFunction(()=>!document.querySelector('#builderProposals').disabled);
+
+ await page.setViewportSize({width:320,height:700});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.locator('#builderNotes').fill('Un cap de setmana en tren i mercats locals.');
+ await page.evaluate(()=>builderFixture.loseResponse=true);
+ await page.locator('#builderProposals').click();
+ await page.locator('#builderRetry').waitFor();
+ assert.equal(await page.evaluate(()=>builderFixture.generations.length),0,'never generate from an unverified save');
+ await page.locator('#builderRetry').click();
+ await page.getByText('Esborrany desat.',{exact:true}).waitFor();
+ await page.locator('#builderProposals').click();
+ await page.waitForFunction(()=>builderFixture.generations.length===1);
+ assert.deepEqual(await page.evaluate(()=>{
+  const {patches,generations,rows}=builderFixture,generate=generations[0],saved=rows.find(row=>row.id===generate.brief_id);
+  return [patches.at(-1).p_operation_id===patches.at(-2).p_operation_id,generate.revision===saved.revision,
+   Object.values(saved.document.decisions).find(d=>d.field==='notes').value];
+ }),[true,true,'Un cap de setmana en tren i mercats locals.']);
+
+ await page.locator('#proposalBack').click();
+ await page.locator('#builderEditorBack').click();
+ await options.nth(1).click();
+ await page.locator('#builderLive [data-block]').waitFor();
+ assert.equal(await page.locator('#builderLive [data-block]').inputValue(),'destination');
+ await page.locator('#builderEditorBack').click();
+ await entry.waitFor();
+ await page.evaluate(()=>startBuilder('idea'));
+ await page.locator('#builderLive [data-block]').waitFor();
+ assert.equal(await page.locator('#builderLive [data-block]').inputValue(),'notes','legacy mode continues to use the same editor');
+ assert.deepEqual(errors,[]);
+ console.log(`PASS mobile UX-02 (${engine}): equal options, existing routes and modes, compact inspiration, draft resumption and existing proposal generation after an acknowledged save`);
+}finally{
+ await browser.close();
+ await new Promise(ready=>server.close(ready));
+}

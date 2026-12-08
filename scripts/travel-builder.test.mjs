@@ -8,6 +8,16 @@ const code=html.split('// TRAVEL_BUILDER_UI_START')[1].split('// TRAVEL_BUILDER_
 const row=(id='brief',fields={})=>({id,owner_id:'u',schema_version:1,trip_id:null,revision:1,updated_at:'2026-09-26T10:00:00Z',document:{decisions:{},scopes:{},travelers:{}},...fields});
 const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
 const known=(field,value)=>({field,scope:'global',knowledge:'known',origin:'explicit_user',strength:'preference',value});
+test('Builder entry and inspiration copy covers all five supported languages',()=>{
+ const labels=['Inspira’m','Inspírame','Inspire me','Inspirez-moi','Ispirami'];
+ const keys=Object.keys(api.builderEntryCopy('ca'));
+ for(const [index,language] of ['ca','es','en','fr','it'].entries()){
+   const copy=api.builderEntryCopy(language);
+   assert.equal(copy.inspire,labels[index]);
+   assert.deepEqual(Object.keys(copy),keys);
+   assert.ok(Object.values(copy).every(value=>typeof value==='string'&&value.trim()));
+ }
+});
 function harness(){
  const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',innerHTML:'',disabled:false,classList:{add(){},toggle(){},contains(){return false}},querySelectorAll:()=>[],setAttribute(){},removeAttribute(){}});return nodes.get(id)};
  const listeners={};const context=vm.createContext({setInterval,clearInterval,console,Date,session:{user:{id:'u'}},sessionStorage:memory(),confirm:()=>true,history:{state:null,length:1,pushState(s){this.state=s;this.length++},replaceState(s){this.state=s},back(){this.backCalled=true}},window:{addEventListener:(event,fn)=>listeners[event]=fn},photoNavigation:null,photoHistoryPending:false,handlePhotoHistory:()=>{},handleTravelBookHistory:()=>false,handleHomeTripPopState:()=>false,document:{querySelectorAll:()=>[]},$,esc:v=>String(v??''),db:{},visibleAppView:()=>context.view||'designTripView',setAppView:view=>context.view=view});
@@ -121,7 +131,7 @@ test('separate views, complete manual form, old Search entry removed, backend in
  assert.match(manual,/id="createTripForm"[\s\S]*id="tripDestination"[\s\S]*id="addTripDestination"[\s\S]*id="tripStopsList"[\s\S]*id="createTrip"[\s\S]*<\/form>/);
  assert.doesNotMatch(manual,/tripTimeZone|Selecciona una zona horària/);
  assert.match(html,/create_trip_with_stops_v1/);assert.match(html,/data-delete-brief/);
- assert.match(html,/Comença un viatge nou/);assert.match(html,/Crear un viatge nou/);assert.match(html,/No cal tenir reserves ni itinerari preparats/);assert.match(html,/Crear el viatge/);
+ assert.match(html,/Organitzo el meu viatge/);assert.match(html,/data-home-view="manualTripView"/);assert.match(manual,/No cal tenir vols, hotel ni activitats reservats/);assert.match(html,/Crear el viatge/);
  assert.doesNotMatch(html,/Buscar amb Freya|createTripSearchMethod|tripSearchForm/);
  assert.match(html,/db\.rpc\('create_trip_with_stops_v1'/);assert.ok(readFileSync(new URL('../supabase/functions/travel-search/index.ts',import.meta.url),'utf8'));
  assert.doesNotMatch(code,/initialize_generic_trip_checklist|create_trip_v2|selectTrip\(/);
@@ -174,4 +184,36 @@ test('Builder distinguishes draft idea from an already-created operational trip'
  const r=row();r.document.decisions.dest=known('destination',{mode:'known',places:['Riga','Tallin']});r.document.decisions.dates=known('dates',{mode:'exact',start:'2026-12-26',end:'2027-01-02'});
  const h=harness();h.s.trips=[{id:'trip-riga',name:'Riga + Tallin',start_date:'2026-12-26',end_date:'2027-01-02'}];h.s.db=server([r]).client;
  return h.s.resumeBuilder(r.id,'destination').then(()=>{assert.equal(h.$('builderOperationalTripCard').classList.contains('hidden'),false);assert.match(h.$('builderOperationalTripTitle').textContent,/ja és un viatge creat/);assert.match(h.$('builderPrompt').textContent,/viatge que ja tens creat/);});
+});
+
+test('inspiration batches text, dates, duration, budget and interests into the existing patch',()=>{
+ const r=row();
+ const draft={start:'2027-04-04',end:'2027-04-09',days:'6',amount:'650',currency:'EUR',interests:['culture','nature']};
+ const patch=api.inspirationPatch(r,{text:'Passejos i cuina local',draft});
+ assert.equal(patch.p_brief_id,r.id);
+ assert.equal(patch.p_expected_revision,r.revision);
+ assert.deepEqual(Object.fromEntries(Object.values(patch.p_set.decisions).map(d=>[d.field,d.value])),{
+  notes:'Passejos i cuina local',dates:{mode:'exact',start:draft.start,end:draft.end},duration:{unit:'days',min:6,max:6},
+  budget:{mode:'target',amount:650,currency:'EUR'},'interest.nature':true,'interest.culture':true,
+ });
+ assert.equal(api.inspirationPatch(r,{text:'',draft:api.inspirationDraft(r)}),null);
+ assert.throws(()=>api.inspirationPatch(r,{text:'',draft:{...draft,end:''}}),/dates/);
+});
+
+test('inspiration leaves unedited values intact and retains existing budget mode and hard confirmations',()=>{
+ const r=row('brief',{document:{scopes:{},travelers:{},decisions:{
+  notes:{...known('notes','Neu'),strength:'hard'},
+  budget:known('budget',{mode:'target_stretch',amount:700,currency:'EUR',stretch:50}),
+  duration:known('duration',{unit:'nights',min:2,max:4}),
+  legacy:known('interests',['Neu']),
+ }}});
+ const draft=api.inspirationDraft(r);
+ assert.equal(draft.days,'');
+ assert.equal(api.inspirationInterestsEditable(r),false);
+ assert.equal(api.inspirationPatch(r,{text:'Neu',draft}),null);
+ const patch=api.inspirationPatch(r,{text:'Neu i museus',draft:{...draft,amount:'750'}});
+ assert.deepEqual(patch.p_confirm_hard,['notes']);
+ assert.deepEqual(Object.keys(patch.p_set.decisions),['notes','budget']);
+ assert.deepEqual(patch.p_set.decisions.budget.value,{mode:'target_stretch',amount:750,currency:'EUR',stretch:50});
+ assert.deepEqual(patch.p_remove.decisions,[]);
 });
