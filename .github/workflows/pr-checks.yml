@@ -143,6 +143,18 @@ jobs:
             await browser.close();
           }
           JS
+      - name: Builder entry and inspiration on mobile
+        timeout-minutes: 3
+        env:
+          BUILDER_ENGINE: ${{ matrix.engine }}
+        run: BUILDER_CAPTURES="$RUNNER_TEMP/ux02-captures" node scripts/check-builder-entry-browser.mjs
+      - name: UX-02 mobile screenshots
+        if: matrix.engine == 'chromium'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux02-mobile-screenshots
+          path: ${{ runner.temp }}/ux02-captures
+          if-no-files-found: error
       - name: "Travel Book direct PDF against PR #295 in WebKit"
         if: matrix.engine == 'webkit'
         timeout-minutes: 5

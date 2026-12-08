@@ -46,9 +46,13 @@ test('four Home doors; drafts stay in Dissenya and undated trips in Propers',()=
  const upcoming=html.split('id="upcomingTripsView"')[1].split('id="pastTripsView"')[0];
  assert.match(upcoming,/Dates pendents/);assert.match(upcoming,/id="undatedTripsList"/);
  const design=html.split('id="designTripView"')[1].split('id="manualTripView"')[0];
- assert.equal((design.match(/data-builder-mode=/g)||[]).length,3);
+ const options=design.split('class="builder-entry-options"')[1].split('class="builder-resume"')[0];
+ assert.equal((options.match(/<button /g)||[]).length,3);
+ assert.deepEqual([...options.matchAll(/data-builder-mode="([^"]+)"/g)].map(match=>match[1]),['inspire','destination']);
+ assert.match(options,/data-home-view="manualTripView"/);
  assert.match(design,/id="builderBriefList"/);
- assert.match(design,/Crear un viatge nou/);
+ assert.match(design,/Reprèn un projecte de viatge/);
+ assert.doesNotMatch(design,/Tinc una idea/);
  assert.doesNotMatch(html,/id="constructionView"/);
 });
 test('empty trips hide conditional blocks and show category empty states',()=>{
@@ -136,9 +140,9 @@ test('fresh Home loads recover handoff provenance without persisted client state
 test('Builder distinguishes drafts from operational trips and offers direct open',()=>{
  assert.match(html,/function operationalTripForBrief\(/);
  assert.match(html,/data-open-operational-brief/);
- assert.match(html,/✅ Viatge creat/);
+ assert.match(html,/copy\?\.created\|\|'Viatge creat'/);
  assert.match(html,/Obre el viatge i afegeix reserves/);
- assert.match(html,/💭 Idea en esborrany/);
+ assert.match(html,/copy\?\.draft\|\|'Idea en esborrany'/);
 });
 
 
@@ -171,9 +175,9 @@ test('Bologna invite: confirmed join with stale trip list retains the invite cod
  assert.ok(messages.some(x=>/No tornis a introduir el codi/.test(x.value)));
 });
 test('Bologna beta entry: new-trip wording, invitation and Pages fallback remain aligned',()=>{
- assert.match(html,/Comença un viatge nou/);
- assert.match(html,/Crear un viatge nou/);
- assert.match(html,/No cal tenir reserves ni itinerari preparats/);
+ assert.match(html,/Organitzo el meu viatge/);
+ assert.match(html,/data-home-view="manualTripView"/);
+ assert.match(html,/No cal tenir vols, hotel ni activitats reservats/);
  assert.match(html,/id="shareGenericTrip"/);
  assert.equal(html,fs.readFileSync(new URL('../404.html',import.meta.url),'utf8'));
 });
