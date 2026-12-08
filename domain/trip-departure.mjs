@@ -32,10 +32,16 @@ function departureVisits(items,readRow){
     !(item.sourceType==='manual'&&/^(?:sortida|arribada|trasllat|transfer|vol|flight|taxi|tren|metro|bus)\b/i.test(row.title||'')));
 }
 
+function orderedScheduledVisits(visits){
+ return visits.filter(({item})=>item.timingKind==='exact'&&!item.overnightCorrectionDate&&Number.isFinite(instant(item.startsAt)))
+  .sort((a,b)=>instant(a.item.startsAt)-instant(b.item.startsAt)||a.item.key.localeCompare(b.item.key));
+}
+export function scheduledVisits(items,readRow){
+ return orderedScheduledVisits(departureVisits(items,readRow));
+}
 export function departurePlan(items,readRow,now){
  const visits=departureVisits(items,readRow);
- const scheduled=visits.filter(({item})=>item.timingKind==='exact'&&!item.overnightCorrectionDate&&Number.isFinite(instant(item.startsAt)))
-  .sort((a,b)=>instant(a.item.startsAt)-instant(b.item.startsAt)||a.item.key.localeCompare(b.item.key));
+ const scheduled=orderedScheduledVisits(visits);
  const destination=scheduled.find(({item,row})=>!item.isCompleted&&instant(item.startsAt)>now&&hasPlace(row,'first'))?.item;
  if(!destination)return null;
  const options=visits.filter(({item,row})=>item.key!==destination.key&&hasPlace(row,'last')).map(({item})=>item);

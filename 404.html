@@ -709,6 +709,42 @@
     #builderView textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;padding:14px;margin:12px 0;font:inherit;font-size:16px;border:1px solid #bba8cc;border-radius:14px;resize:vertical}
     #builderView button,#manualTripView button,#designTripView button{min-height:44px}#builderKnown,#builderMessage,#builderListMessage{overflow-wrap:anywhere}.trip-group-heading{grid-column:1/-1;margin-bottom:0}
 
+/* B5 · Contextual dining in the generic dashboard. */
+.trip-dining{max-width:640px;margin:auto;padding:6px 0 max(26px,env(safe-area-inset-bottom))}
+.trip-dining [hidden]{display:none!important}
+.trip-dining-heading{margin:17px 0 15px}
+.trip-dining-heading h1{font-size:clamp(1.95rem,6vw,2.7rem);line-height:1.13;letter-spacing:-.03em;margin:0 0 4px}
+.trip-dining-heading p{margin:0;color:var(--muted);font-size:.89rem}
+.dining-choices{display:grid;gap:8px;margin-bottom:12px}
+.dining-choice{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:64px;margin:0;padding:10px 12px;border:1px solid #e4d9ee;border-radius:16px;color:#31233d;background:#fff;text-align:start;text-decoration:none;overflow-wrap:anywhere}
+.dining-choice strong,.dining-choice small{display:block}
+.dining-choice strong{font-size:.98rem}
+.dining-choice small{color:#5d5067;font-size:.81rem;font-weight:450;line-height:1.35;margin-top:3px}
+.dining-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#f0e7f6;color:#644080;font-size:1.25rem}
+.dining-arrow{color:#674682}
+.dining-inline{display:grid;gap:5px;padding-inline:8px}
+.dining-inline p,.dining-fields p{font-size:.84rem;margin:0;color:#5d5067;overflow-wrap:anywhere}
+.dining-inline p:empty,.dining-fields p:empty,.dining-favorites:empty{display:none}
+.dining-inline p:not(:empty){padding:6px 2px 0}
+.dining-map{display:inline-flex;align-items:center;min-height:44px;width:fit-content;color:#563677;font-weight:750;font-size:.86rem}
+.dining-panel{margin:0 0 8px;border:1px solid #e4d9ee;border-radius:16px;background:#fbf8fd}
+.dining-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding:10px 13px;min-height:46px;color:#483254;font-weight:750;cursor:pointer}
+.dining-panel>summary::-webkit-details-marker{display:none}
+.dining-panel>summary::after{content:"+";font-size:1.15rem;color:#704d86}
+.dining-panel[open]>summary::after{content:"−"}
+.dining-panel>.dining-fields{padding:1px 13px 13px}
+.dining-fields{display:grid;gap:8px;min-width:0}
+.dining-fields label{display:grid;gap:4px;min-width:0;font-size:.82rem;font-weight:700;color:#4e3b5b}
+.dining-fields input,.dining-fields select{width:100%;min-width:0;margin:0;font:inherit;font-size:16px;min-height:44px;background:white}
+.dining-fields select{padding:10px 12px;border:1px solid #cac4d0;border-radius:12px}
+.dining-fields button{min-height:44px;margin:0}
+.dining-favorites{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.dining-favorites li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;border:1px solid #e4d9ee;border-radius:12px;background:#fff;padding:6px 9px;overflow-wrap:anywhere}
+.dining-favorites li small{display:block;color:#5d5067;font-size:.8rem}
+.dining-favorites li button{grid-column:2;grid-row:1/3;padding:6px 9px;font-size:.8rem}
+.dining-favorites li a{grid-column:1}
+.trip-dining :is(button,a,summary,input,select):focus-visible{outline:2px solid #75429e;outline-offset:3px}
+
 /* UX-02: equal entry points and a compact inspiration form. */
 .builder-entry,#builderEditorPanel.builder-compact{max-width:760px;margin-inline:auto;min-width:0}
 .builder-ui-back,#builderEditorPanel.builder-compact #builderEditorBack{width:fit-content;background:#eee7f6;color:#4a325e;margin:0;padding:9px 14px}
@@ -1163,6 +1199,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <button data-open="budgetView" class="menu-card" type="button"><span class="icon" aria-hidden="true">💶</span><strong data-trip-text="budget">Pressupost</strong><small id="genericBudgetModuleStatus" data-trip-text="budgetCopy">Previsió i cost del viatge</small></button>
           <button data-open="sharedExpensesView" class="menu-card" type="button"><span class="icon" aria-hidden="true">💸</span><strong data-trip-text="sharedExpenses">Despeses compartides</strong><small data-trip-text="sharedExpensesCopy">Pagaments i saldos del grup</small></button>
           <button data-open="parkingView" class="menu-card" type="button"><span class="icon" aria-hidden="true">🚗</span><strong data-trip-text="parking">Aparcament</strong><small id="genericParkingModuleStatus" data-trip-text="parkingCopy">Plaça, ubicació i foto</small></button>
+          <button id="genericDiningCard" data-open="tripDiningView" class="menu-card" type="button"><span class="icon" aria-hidden="true">🍽️</span><strong data-trip-text="diningTitle">On mengem?</strong><small data-trip-text="diningEntry">Restaurants per zona</small></button>
           <button data-open="weatherView" class="menu-card" type="button"><span class="icon" aria-hidden="true">🌦️</span><strong data-trip-text="weather">Temps</strong><small data-trip-text="weatherCopy">Previsió del viatge</small></button>
           <button class="menu-card" type="button" data-currency-ui data-open="tripCurrencyView"><span class="icon" aria-hidden="true">💱</span><strong data-currency-text="title"></strong><small data-currency-text="entry"></small></button>
           <button id="genericPhotosModuleCard" data-open="photosView" class="menu-card" type="button"><span class="icon" aria-hidden="true">📸</span><strong data-trip-text="photos">Fotos</strong><small id="genericPhotosModuleStatus" data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
@@ -2063,6 +2100,55 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <div class="global-search-wrap"><input id="globalSearchInputFull" type="search" placeholder="Què busques?"><button id="globalSearchButtonFull" type="button">Cerca</button></div>
         <div id="globalSearchResults" class="search-results"></div>
       </section>
+    </div>
+
+    <div id="tripDiningView" class="hidden trip-dining">
+      <button id="tripDiningBack" type="button" class="ghost back"><span aria-hidden="true">←</span> <span data-trip-text="diningBack">Torna al tauler</span></button>
+      <header class="trip-dining-heading">
+        <h1 id="tripDiningTitle" tabindex="-1" data-trip-text="diningTitle">On mengem?</h1>
+        <p data-trip-text="diningMaps">Cerques a Google Maps</p>
+      </header>
+      <p id="tripDiningOpening" class="muted" role="status" hidden></p>
+      <div id="tripDiningBody" hidden>
+        <div class="dining-choices">
+          <div class="dining-near">
+            <button type="button" class="dining-choice" id="diningNear">
+              <span class="dining-icon" aria-hidden="true">⌖</span>
+              <span><strong data-dining-text="near">A prop meu</strong><small data-dining-text="nearHint">Utilitza la ubicació del dispositiu</small></span>
+              <span class="dining-arrow" aria-hidden="true">→</span>
+            </button>
+            <div class="dining-inline">
+              <p id="diningGeoStatus" role="status"></p>
+              <a id="diningGeoMap" class="dining-map hidden" target="_blank" rel="noopener noreferrer" data-dining-text="openMaps">Obre a Google Maps</a>
+            </div>
+          </div>
+          <div id="diningNext"></div>
+          <div id="diningStay"></div>
+        </div>
+        <details id="diningAreas" class="dining-panel">
+          <summary><span data-dining-text="another">Tria una altra zona</span></summary>
+          <form id="diningAreaForm" class="dining-fields" action="https://www.google.com/maps/search/" target="_blank" rel="noopener noreferrer">
+            <input type="hidden" name="api" value="1"><input type="hidden" id="diningAreaQuery" name="query">
+            <label id="diningKnownArea"><span data-dining-text="tripArea">Ubicacions del viatge</span><select id="diningAreaSelect"></select></label>
+            <label><span data-dining-text="manualArea">Zona o adreça</span><input id="diningManualArea" maxlength="180" autocomplete="off"></label>
+            <button id="diningAreaSearch" type="submit" data-dining-text="searchMaps">Cerca a Google Maps</button>
+          </form>
+        </details>
+        <details id="diningFavorites" class="dining-panel">
+          <summary><span data-dining-text="favorites">Els meus restaurants</span></summary>
+          <div class="dining-fields">
+            <p class="dining-device" data-dining-text="local">Desats en aquest dispositiu</p>
+            <ul id="diningFavoriteList" class="dining-favorites"></ul>
+            <p id="diningFavoriteEmpty" class="muted" data-dining-text="empty">Encara no has desat cap restaurant.</p>
+            <form id="diningFavoriteForm" class="dining-fields">
+              <label><span data-dining-text="name">Nom del restaurant</span><input id="diningFavoriteName" required maxlength="120" autocomplete="off"></label>
+              <label><span data-dining-text="favoriteArea">Adreça, barri o ciutat</span><input id="diningFavoriteArea" required maxlength="180" autocomplete="off"></label>
+              <button type="submit" data-dining-text="save">Desa el restaurant</button>
+            </form>
+            <p id="diningFavoriteStatus" role="status"></p>
+          </div>
+        </details>
+      </div>
     </div>
 
     <div id="restaurantsView" class="hidden">
@@ -3229,6 +3315,12 @@ const tripDashboardCopy={
   expensesLondon:["Registre del compte comú","Registro de la cuenta común","Shared account ledger","Registre du compte commun","Registro del conto comune"],
   transport:["Transport","Transporte","Transport","Transports","Trasporti"],
   transportLondon:["Guia pràctica de Londres","Guía práctica de Londres","London transport guide","Guide des transports à Londres","Guida ai trasporti di Londra"],
+  diningTitle:["On mengem?","¿Dónde comemos?","Where to eat?","Où manger ?","Dove mangiamo?"],
+  diningEntry:["Restaurants per zona","Restaurantes por zona","Restaurants by area","Restaurants par quartier","Ristoranti per zona"],
+  diningBack:["Torna al tauler","Volver al panel","Back to dashboard","Retour au tableau de bord","Torna al riepilogo"],
+  diningMaps:["Cerques a Google Maps","Búsquedas en Google Maps","Search in Google Maps","Recherches dans Google Maps","Ricerche su Google Maps"],
+  diningOpening:["Carregant llocs del viatge…","Cargando lugares del viaje…","Loading trip locations…","Chargement des lieux du voyage…","Caricamento dei luoghi del viaggio…"],
+  diningError:["No s’ha pogut obrir la cerca. Torna-ho a provar.","No se ha podido abrir la búsqueda. Inténtalo de nuevo.","Could not open the search. Try again.","Impossible d’ouvrir la recherche. Réessayez.","Impossibile aprire la ricerca. Riprova."],
   restaurants:["Restaurants","Restaurantes","Restaurants","Restaurants","Ristoranti"],
   restaurantsCopy:["On menjar a cada zona","Dónde comer en cada zona","Where to eat by area","Où manger par quartier","Dove mangiare in ogni zona"],
   myTrips:["Els meus viatges", "Mis viajes", "My trips", "Mes voyages", "I miei viaggi"],
@@ -3387,7 +3479,7 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-builder-v115';
+const FREYA_FRONTEND_RELEASE='pwa-dining-v116';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -7744,10 +7836,56 @@ function closeTripCurrency(){
   setAppView(dashboard);
   $(dashboard).querySelector('[data-open="tripCurrencyView"]')?.focus();
 }
+let tripDiningMount=null;
+function disposeTripDining(){
+  const mounted=tripDiningMount;
+  tripDiningMount=null;
+  if(mounted){clearInterval(mounted.timer);mounted.controller?.dispose()}
+}
+function renderTripDining(){
+  if(!trip||!session?.user?.id||isLondonTrip())return;
+  disposeTripDining();
+  const selected=trip,tripId=trip.id,userId=session.user.id,generation=tripLoadGeneration;
+  const mounted={controller:null,timer:null};tripDiningMount=mounted;
+  const current=()=>tripDiningMount===mounted&&visibleAppView()==='tripDiningView'&&
+    itineraryRequestIsCurrent(tripId,generation,userId)&&!isLondonTrip();
+  const available=type=>itinerarySourceAvailable[type]===itinerarySourceMarker(type,tripId,generation,userId);
+  const opening=$('tripDiningOpening'),body=$('tripDiningBody');
+  opening.textContent=dashboardText('diningOpening');opening.hidden=false;body.hidden=true;
+  void Promise.all([loadTravelBookModule('trip-dining.mjs'),loadTravelBookModule('trip-dining-ui.mjs')]).then(([api,ui])=>{
+    if(!current())return;
+    const controller=ui.mountTripDining(body,{
+      language:insightsLanguage,current,canWrite:()=>current()&&!connectionUnavailable(),
+      readFavorites:getFavorites,writeFavorites:saveFavorites,getGeolocation:()=>navigator.geolocation
+    });
+    mounted.controller=controller;
+    let loading=!connectionUnavailable()&&!['manual','activity','accommodation'].every(available);
+    const refresh=()=>{
+      if(!current())return;
+      controller.refreshPermissions();
+      controller.setContext(api.diningContext({
+        trip:selected,stops:tripStopRows,items:normalizedItineraryProjection(tripId,generation,userId),
+        ready:available('manual')&&available('activity'),readRow:tripHomeSourceRow,
+        accommodations:available('accommodation')?accommodationRows.filter(row=>!isProposalPlaceholderAccommodation(row)):[],
+        visitContext:itineraryPointDestination,stayCity:accommodationContextCity,localDate:tripHomeLocalDate,now:Date.now()
+      }),loading);
+    };
+    opening.hidden=true;body.hidden=false;refresh();
+    mounted.timer=setInterval(refresh,30000);
+    if(loading)void ensureTripAgenda().catch(()=>false).finally(()=>{loading=false;refresh()});
+  }).catch(()=>{if(current()){body.hidden=true;opening.hidden=false;opening.textContent=dashboardText('diningError')}});
+}
+function currentDiningHistory(marker=history.state?.tripDining){
+  return !!marker&&marker.owner===session?.user?.id&&marker.id===trip?.id&&!isLondonTrip();
+}
+function closeTripDining(){
+  setAppView(tripDashboardId());
+  $('genericDiningCard').focus();
+}
 
-const APP_VIEWS=['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','dashboardView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','searchView','checklistView','flightsView','ticketsView','transportView','restaurantsView','parkingView','favoritesView','photosView','travelBookView','journalView','memoryMapView','documentsView','expensesView','sharedExpensesView','weatherView','itineraryView','discoverView'];
-const GENERIC_ALLOWED_VIEWS=new Set(['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','genericDashboardView','tripCurrencyView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','checklistView','documentsView','photosView','travelBookView','journalView','memoryMapView','itineraryView','parkingView','weatherView','sharedExpensesView']);
-const LONDON_ALLOWED_VIEWS=new Set(APP_VIEWS.filter(id=>!['genericDashboardView','insightsView','genericModuleView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','sharedExpensesView'].includes(id)));
+const APP_VIEWS=['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','dashboardView','genericDashboardView','tripCurrencyView','tripDiningView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','searchView','checklistView','flightsView','ticketsView','transportView','restaurantsView','parkingView','favoritesView','photosView','travelBookView','journalView','memoryMapView','documentsView','expensesView','sharedExpensesView','weatherView','itineraryView','discoverView'];
+const GENERIC_ALLOWED_VIEWS=new Set(['tripsHomeView','upcomingTripsView','pastTripsView','joinTripView','designTripView','manualTripView','builderView','genericDashboardView','tripCurrencyView','tripDiningView','insightsView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','checklistView','documentsView','photosView','travelBookView','journalView','memoryMapView','itineraryView','parkingView','weatherView','sharedExpensesView']);
+const LONDON_ALLOWED_VIEWS=new Set(APP_VIEWS.filter(id=>!['genericDashboardView','tripDiningView','insightsView','genericModuleView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','sharedExpensesView'].includes(id)));
 function navigationViewIsValid(view,value=trip){
   if(['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(view))return true;
   if(!value)return false;
@@ -7770,6 +7908,7 @@ function setAppView(id){
   if($('transportMergeDialog')?.open&&id!==visibleAppView())$('transportMergeDialog').close();
   if(id!=='checklistView'&&visibleAppView()==='checklistView')closeChecklistEditor();
   if(id!=='journalView'&&visibleAppView()==='journalView')closeTripJournal();
+  if(id!=='tripDiningView'&&visibleAppView()==='tripDiningView')disposeTripDining();
   if(id!=='travelBookView'&&visibleAppView()==='travelBookView'){
     travelBookLoad=null;
     $('travelBookDigitalDialog').close();
@@ -7784,7 +7923,7 @@ function setAppView(id){
   if(id!=='itineraryView'&&!$('itineraryImportPanel').classList.contains('hidden'))closeItineraryImport();
   if(id==='constructionView')id='designTripView';
   if(!trip&&!['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(id))id='tripsHomeView';
-  if(isLondonTrip()&&['genericDashboardView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','carRentalView'].includes(id))id='dashboardView';
+  if(isLondonTrip()&&['genericDashboardView','tripDiningView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','carRentalView'].includes(id))id='dashboardView';
   if(!isLondonTrip()&&!GENERIC_ALLOWED_VIEWS.has(id))id='genericDashboardView';
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
@@ -7803,6 +7942,7 @@ function setAppView(id){
   updateTripHomeClock();updateHomeClock();
   if(id==='checklistView')renderChecklist();
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
+  if(id==='tripDiningView'){renderTripDining();$('tripDiningTitle').focus({preventScroll:true})}
   if(id==='documentsView')updateDocumentsBack();if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
   if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='memoryMapView')void loadMemoryMapView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
 }
@@ -10716,6 +10856,7 @@ function clearGenericItineraryState(){
   document.querySelectorAll('.generic-itinerary-source-focus').forEach(card=>card.classList.remove('generic-itinerary-source-focus'));
 }
 function clearTripScopedState(){
+  disposeTripDining();
   closeDocumentViewer();
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
@@ -10859,6 +11000,11 @@ function handleHomeTripPopState(event){
     if(!currentCurrencyHistory(event.state?.tripCurrency??null)){closeTripCurrency();return true}
   }else if(event.state?.tripCurrency&&view===tripDashboardId()&&currentCurrencyHistory(event.state.tripCurrency)){
     setAppView('tripCurrencyView');return true;
+  }
+  if(view==='tripDiningView'){
+    if(!currentDiningHistory(event.state?.tripDining??null)){closeTripDining();return true}
+  }else if(event.state?.tripDining&&view==='genericDashboardView'&&currentDiningHistory(event.state.tripDining)){
+    setAppView('tripDiningView');return true;
   }
   const operational=['dashboardView','genericDashboardView','genericModuleView','buildView','tripReviewView','budgetView','accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView','checklistView','documentsView','photosView','itineraryView','parkingView','weatherView'].includes(view);
   if(operational&&nav?.view==='builderView')return true; // Stale Builder history can never resurrect over an operational trip.
@@ -11571,6 +11717,9 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
   if(b.dataset.open==='tripCurrencyView'&&trip&&session?.user?.id){
     history.pushState({...history.state,tripCurrency:{owner:session.user.id,id:trip.id}},'');
   }
+  if(b.dataset.open==='tripDiningView'&&trip&&session?.user?.id&&!isLondonTrip()){
+    history.pushState({...history.state,tripDining:{owner:session.user.id,id:trip.id}},'');
+  }
   updateItinerarySourceBack();setAppView(b.dataset.open)
 });
 $('travelBookBack').onclick=()=>{
@@ -11584,6 +11733,7 @@ $('memoryMapBack').onclick=()=>{
  setAppView(memoryMapReturnView&&memoryMapReturnView!=='memoryMapView'?memoryMapReturnView:tripDashboardId());
 };
 $('currencyBack').onclick=()=>{if(currentCurrencyHistory())history.back();else closeTripCurrency()};
+$('tripDiningBack').onclick=()=>{if(currentDiningHistory())history.back();else closeTripDining()};
 $('insightsRefresh').onclick=()=>void renderTripInsights({force:true});
  $('tripReviewBack').onclick=()=>setAppView('buildView');$('backToTrips').onclick=returnFromHomeTrip;document.querySelectorAll('[data-trips-home]').forEach(b=>b.onclick=returnFromHomeTrip);document.querySelectorAll('[data-quick-view]').forEach(b=>b.onclick=()=>setAppView(b.dataset.quickView));document.querySelectorAll('[data-generic-module]').forEach(b=>b.onclick=()=>openGenericModule(b.dataset.genericModule));document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(visibleAppView()==='sharedExpensesView'&&validOperationalReturnRoute('sharedExpensesView')?.parentView==='budgetView'){if(currentBudgetExpenseHistory(history.state?.budgetExpense))history.back();else returnFromBudgetExpense();return}if(visibleAppView()==='itineraryView'&&validOperationalReturnRoute('itineraryView')?.parentView==='activitiesView'){if(history.state?.activityPlanning?.view==='itineraryView'){history.back();return}clearOperationalReturnRoute('itineraryView');setAppView('activitiesView');return}setAppView(tripDashboardId())});document.getElementById('refreshWeather').onclick=()=>loadWeather(true);
 document.querySelectorAll('[data-source-back]').forEach(button=>button.onclick=handleItinerarySourceBack);

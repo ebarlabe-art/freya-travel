@@ -46,6 +46,7 @@ test('workflow retains every existing browser invocation on an independent requi
  expected.push('PLAYWRIGHT_MODULE="$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" node scripts/check-operational-budget-browser.mjs');
  expected.push('PLAYWRIGHT_MODULE="$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" node scripts/check-shared-transport-browser.mjs');
  expected.push('BUILDER_CAPTURES="$RUNNER_TEMP/ux02-captures" node scripts/check-builder-entry-browser.mjs');
+ expected.push('DINING_CAPTURES="$RUNNER_TEMP/b5-captures" node scripts/check-trip-dining-browser.mjs');
  assert.deepEqual(commands(current),expected.sort());
  const browser=current.split('  browser-tests:')[1].split('  legacy-suite:')[0];
  assert.match(browser,/fail-fast: false/);assert.match(browser,/engine: \[chromium, webkit\]/);assert.doesNotMatch(browser,/continue-on-error:|needs:/);

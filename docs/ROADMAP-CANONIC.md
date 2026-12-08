@@ -15,7 +15,7 @@
 - **C2 · Diari C2.1–C2.5 implementat.** Les validacions acreditades i les pendents es detallen a [C2](#c2-diari-de-viatge-pensat-per-capturar-sense-robar-temps). L’abast de la prova del Travel Book és el de les tres accions principals.
 - **C3 · Mapes del record implementats.** Accés des de Records i «Àlbum digital», amb postals incorporables al Travel Book. [#286](https://github.com/ebarlabe-art/freya-travel/pull/286) · [#293](https://github.com/ebarlabe-art/freya-travel/pull/293) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298)
 
-La [taula de prioritats](#7-ordre-de-treball-canònic) fixa l’ordre aprovat fins a la publicació. Els blocs resolts es reobren quan hi ha una incidència real. Les entrades datades conserven l’estat i les decisions del moment. Aquesta revisió i el [relleu de l’inventari](PROJECT-INVENTORY.md#relleu-vigent--roadmap-v16--pwa-v114-08122026) recullen l’estat vigent.
+La [taula de prioritats](#7-ordre-de-treball-canònic) fixa l’ordre aprovat fins a la publicació. Els blocs resolts es reobren quan hi ha una incidència real. Les entrades datades conserven l’estat i les decisions del moment. Aquesta revisió i el [relleu de l’inventari](PROJECT-INVENTORY.md#relleu-vigent--roadmap-v16--pwa-v115-08122026) recullen l’estat vigent.
 
 ## Seguiment operatiu · PWA v113
 
@@ -324,9 +324,9 @@ Validació de Londres, Riga i Tallinn i Eivissa a 390 i 1280 px, amb comprovaci�
 
 ### UX-02.1. Diferenciació funcional del Builder
 
-**Prioritat P1 · En branca sobre v114.** Les tres entrades tenen el mateix pes amb el text aprovat per la Product Owner. «Inspira’m» acaba amb els detalls, el desament i l’acció d’inspiració en aquest ordre. «Dissenya’m el viatge» comença amb una o diverses destinacions ordenades i verificables. El formulari recull quan, les peces a preparar, el pressupost i les preferències o imprescindibles.
+**Prioritat P1 · Frontend v115 publicat.** Les tres entrades tenen el mateix pes amb el text aprovat per la Product Owner. «Inspira’m» acaba amb els detalls, el desament i l’acció d’inspiració en aquest ordre. «Dissenya’m el viatge» comença amb una o diverses destinacions ordenades i verificables. El formulari recull quan, les peces a preparar, el pressupost i les preferències o imprescindibles. [PR #310](https://github.com/ebarlabe-art/freya-travel/pull/310) · [Pages v115](https://github.com/ebarlabe-art/freya-travel/actions/runs/48101899301)
 
-**Criteri de tancament.** Els dos recorreguts recuperen el mateix esborrany i mode. L’acció principal de disseny requereix una destinació i una revisió desada. El generador interpreta les peces seleccionades com a prioritats del Trip Brief i presenta propostes pendents de verificació. La validació física depèn de l’autorització i la publicació coordinada del generador i el frontend.
+**Criteri de tancament.** Els dos recorreguts recuperen el mateix esborrany i mode. L’acció principal de disseny requereix una destinació i una revisió desada. El generador interpreta les peces seleccionades com a prioritats del Trip Brief i presenta propostes pendents de verificació. Queda pendent acreditar el recorregut físic i l’estat remot del generador.
 
 ---
 
@@ -433,9 +433,11 @@ Per determinar si un tràmit concret és aplicable caldrien dades suficients i c
 
 ### B5. On mengem?
 
-**Prioritat P1 · Pendent.** Universalitzar l’apartat de restaurants de Londres als viatges genèrics. Reutilitzar les ubicacions que ja té el viatge, com les parades, l’allotjament o l’activitat de l’itinerari, per obrir una cerca contextual de restaurants a Google Maps.
+**Prioritat P1 · Implementat en branca sobre v115.** El tauler dels viatges genèrics obre la cerca de restaurants a Google Maps. L’usuari pot fer servir la ubicació del dispositiu, la pròxima visita amb hora coneguda, l’allotjament que correspon a l’etapa o una zona del viatge. També pot indicar una adreça o zona manualment.
 
-**Criteri de tancament.** L’accés obre la cerca a la ubicació adequada amb dades del viatge. El recomanador gastronòmic intel·ligent es preveu a P2.
+«Els meus restaurants» reutilitza la llista de favorits local, per compte i viatge. El mòdul de Londres i els seus records conserven el seu recorregut. El recomanador gastronòmic intel·ligent es preveu a P2.
+
+**Criteri de tancament.** L’iPhone obre Maps amb el punt verificat o el text d’ubicació. La cerca manual és accessible si falta permís o context. Els restaurants manuals es recuperen en reobrir amb el mateix compte i viatge. Queda pendent la validació física després de publicar amb autorització.
 
 ---
 
@@ -641,8 +643,8 @@ No forma part del camí crític fins a publicació:
 | **P1 · Qualitat comercial** | B4 · Checklist d’anada i tornada | CLOSED. v111 publicada i validada físicament per la Product Owner | Migració de seguiment inclosa a #306. PWA v111 publicada | Tornada té tasques bàsiques des del primer moment i incorpora les accions pendents d’Anada sense duplicar ni reactivar descarts |
 | **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | PWA v112 publicada. Causa reproduïda amb reserves sense vincle | Prova física autoritzada | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
 | **P1 · Qualitat comercial** | Trajectes compartits i bitllets de transport | #308 fusionada i v113 publicada | Validació física pendent | Un únic trajecte per servei, tots els documents accessibles, conflictes reals visibles i costos conjunts o individuals verificats |
-| **P1 · Qualitat comercial** | UX-02 i UX-02.1 · Builder | Entrada v114 publicada. Diferenciació d’«Inspira’m» i «Dissenya’m el viatge» en branca | Trip Brief, resolutor i generador de propostes existents. Publicació coordinada quan s’autoritzi | Tres entrades equivalents, modes diferenciats amb recuperació d’esborranys, ubicacions verificables i peces desades que arriben al generador |
-| **P1 · Qualitat comercial** | On mengem? | Desenvolupament pendent | Apartat de restaurants de Londres i ubicacions del viatge | Els viatges genèrics poden obrir Google Maps per trobar restaurants a prop de les seves ubicacions disponibles |
+| **P1 · Qualitat comercial** | UX-02 i UX-02.1 · Builder | Entrada v114 i frontend de diferenciació v115 publicats | Validació física i verificació remota del generador pendents d’acreditar | Tres entrades equivalents, modes diferenciats amb recuperació d’esborranys, ubicacions verificables i peces desades que arriben al generador |
+| **P1 · Qualitat comercial** | B5 · On mengem? | Implementat en branca sobre v115 | Itinerari, allotjaments, parades i favorits locals del viatge | Cerques contextuals a Google Maps, alternativa manual i restaurants desats recuperables. Validació física pendent |
 | **P1 · Qualitat comercial** | Targetes d’itinerari · simplificació visual | Millora pendent | Reutilitzar les dades, els estats i les accions disponibles a les targetes | Les targetes a l’iPhone mostren primer l’hora, el títol i l’estat rellevant, amb accions comprensibles i menys elements redundants |
 | **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |
 | **P2 · Model de negoci** | Recomanador gastronòmic intel·ligent | Definició pendent | Ubicacions, preferències, fonts i costos | Suggeriments contextuals verificables amb un cost i una cobertura acordats |
