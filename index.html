@@ -10856,10 +10856,10 @@ function clearGenericItineraryState(){
   document.querySelectorAll('.generic-itinerary-source-focus').forEach(card=>card.classList.remove('generic-itinerary-source-focus'));
 }
 function clearTripScopedState(){
-  disposeTripDining();
   closeDocumentViewer();
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
+  disposeTripDining();
   transportMergeContext=null;
   if($('transportMergeDialog')?.open)$('transportMergeDialog').close();
   resetChecklistTrip();
