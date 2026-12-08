@@ -6,7 +6,7 @@ import * as api from '../domain/travel-builder.mjs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const code=html.split('// TRAVEL_BUILDER_UI_START')[1].split('// TRAVEL_BUILDER_UI_END')[0].replace(/^ —[^\n]*\n/,'');
 const row=(id='brief',fields={})=>({id,owner_id:'u',schema_version:1,trip_id:null,revision:1,updated_at:'2026-09-26T10:00:00Z',document:{decisions:{},scopes:{},travelers:{}},...fields});
-const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)}};
+const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}};
 const known=(field,value)=>({field,scope:'global',knowledge:'known',origin:'explicit_user',strength:'preference',value});
 test('Builder entry and inspiration copy covers all five supported languages',()=>{
  const labels=['Inspira’m','Inspírame','Inspire me','Inspirez-moi','Ispirami'];
@@ -20,7 +20,7 @@ test('Builder entry and inspiration copy covers all five supported languages',()
 });
 function harness(){
  const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',innerHTML:'',disabled:false,classList:{add(){},toggle(){},contains(){return false}},querySelectorAll:()=>[],setAttribute(){},removeAttribute(){}});return nodes.get(id)};
- const listeners={};const context=vm.createContext({setInterval,clearInterval,console,Date,session:{user:{id:'u'}},sessionStorage:memory(),confirm:()=>true,history:{state:null,length:1,pushState(s){this.state=s;this.length++},replaceState(s){this.state=s},back(){this.backCalled=true}},window:{addEventListener:(event,fn)=>listeners[event]=fn},photoNavigation:null,photoHistoryPending:false,handlePhotoHistory:()=>{},handleTravelBookHistory:()=>false,handleHomeTripPopState:()=>false,document:{querySelectorAll:()=>[]},$,esc:v=>String(v??''),db:{},visibleAppView:()=>context.view||'designTripView',setAppView:view=>context.view=view});
+ const listeners={};const context=vm.createContext({setInterval,clearInterval,console,Date,session:{user:{id:'u'}},sessionStorage:memory(),localStorage:memory(),confirm:()=>true,history:{state:null,length:1,pushState(s){this.state=s;this.length++},replaceState(s){this.state=s},back(){this.backCalled=true}},window:{addEventListener:(event,fn)=>listeners[event]=fn},photoNavigation:null,photoHistoryPending:false,handlePhotoHistory:()=>{},handleTravelBookHistory:()=>false,handleHomeTripPopState:()=>false,document:{querySelectorAll:()=>[]},$,esc:v=>String(v??''),db:{},visibleAppView:()=>context.view||'designTripView',setAppView:view=>context.view=view});
  vm.runInContext(code,context);
  vm.runInContext(html.slice(html.indexOf('function handleFreyaPopState('),html.indexOf('function resetPhotoNavigation(')),context);
  context.loadBuilderApi=async()=>api;
@@ -97,6 +97,19 @@ test('resume partial brief shows known destination, notes, no new writes or repe
  await h.s.resumeBuilder(r.id,'destination');
  assert.equal(backend.calls.length,0);assert.equal(h.$('builderNotes').value,'M’agrada la neu');
  assert.match(h.$('builderKnown').textContent,/Riga/);assert.match(h.$('builderPrompt').textContent,/Què més/);
+});
+test('opening another draft preserves the previous navigation mode by account and brief',async()=>{
+ const h=harness(),backend=server([row('inspiration'),row('other-project')]);h.s.db=backend.client;
+ h.s.localStorage.setItem('freya-builder-nav-v1:u',JSON.stringify({active:false,brief:'inspiration',mode:'inspire',revision:1}));
+ await h.s.resumeBuilder('other-project','destination');
+ assert.equal(h.s.builderPointer().brief,'other-project');
+ assert.equal(h.s.builderResumeMode('inspiration'),'inspire');
+ const reopened=harness();reopened.s.localStorage=h.s.localStorage;reopened.s.db=backend.client;
+ await reopened.s.resumeBuilder('inspiration');
+ assert.equal(reopened.get('builderMode'),'inspire');
+ assert.equal(backend.calls.length,0);
+ reopened.s.session={user:{id:'another-account'}};
+ assert.equal(reopened.s.builderResumeMode('inspiration'),'resume');
 });
 test('CAS conflict keeps typed text and requires explicit reload; deleted brief cannot be resumed',async()=>{
  const h=harness(),backend=server([row()]);h.s.db=backend.client;await h.s.resumeBuilder('brief');

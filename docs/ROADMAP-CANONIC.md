@@ -15,7 +15,12 @@
 - **C2 · Diari C2.1–C2.5 implementat.** Les validacions acreditades i les pendents es detallen a [C2](#c2-diari-de-viatge-pensat-per-capturar-sense-robar-temps). L’abast de la prova del Travel Book és el de les tres accions principals.
 - **C3 · Mapes del record implementats.** Accés des de Records i «Àlbum digital», amb postals incorporables al Travel Book. [#286](https://github.com/ebarlabe-art/freya-travel/pull/286) · [#293](https://github.com/ebarlabe-art/freya-travel/pull/293) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298)
 
-La [taula de prioritats](#7-ordre-de-treball-canònic) fixa l’ordre aprovat fins a la publicació. Els blocs resolts es reobren quan hi ha una incidència real. Les entrades datades conserven l’estat i les decisions del moment. Aquesta revisió i el [relleu de l’inventari](PROJECT-INVENTORY.md#relleu-vigent--roadmap-v16--pwa-v109-05122026) recullen l’estat vigent.
+La [taula de prioritats](#7-ordre-de-treball-canònic) fixa l’ordre aprovat fins a la publicació. Els blocs resolts es reobren quan hi ha una incidència real. Les entrades datades conserven l’estat i les decisions del moment. Aquesta revisió i el [relleu de l’inventari](PROJECT-INVENTORY.md#relleu-vigent--roadmap-v16--pwa-v113-08122026) recullen l’estat vigent.
+
+## Seguiment operatiu · PWA v113
+
+- **B3 · CLOSED el 07/12/2026.** La Product Owner confirma a l’iPhone la caducitat natural de la sessió sense cobertura, la reobertura en mode de només lectura i la renovació de sessió amb accés autoritzat en reconnectar. [Evidència a l’inventari](PROJECT-INVENTORY.md#b3--tancament-físic-amb-la-pwa-v113-07122026)
+- **Trajectes compartits · v113 publicada.** La PR #308 és a `main` `d5dc773` i el desplegament de Pages s’ha completat. La validació física del flux de trajectes compartits continua pendent. [PR #308](https://github.com/ebarlabe-art/freya-travel/pull/308) · [Pages v113](https://github.com/ebarlabe-art/freya-travel/actions/runs/47863836009)
 
 ## Historial operatiu · 27/11/2026 (v1.5)
 
@@ -74,7 +79,7 @@ Principis que continuen sent obligatoris:
 | Navegació i retorn de context | ✅ | Home, viatge, Builder, historial i retorns específics |
 | Checklist universal | ✅ | Compartida dins del viatge |
 | Documents | ✅ | Mòdul operatiu |
-| Offline V1/V2 | 🟡 | Consulta principal, documents i gestor v94 validats físicament; gate de caducitat real pendent |
+| Offline V1/V2 | ✅ B3 P0 | Consulta, documents i sortida voluntària acreditats. Caducitat natural, només lectura i reconnexió validades amb v113 |
 | Escriure offline | 🔵 | No es fingeix desament; una possible cua offline queda per una V2 si aporta valor |
 
 ### 3.2 Peces operatives del viatge
@@ -289,11 +294,11 @@ Capa d'ajuda contextual abans i durant el viatge, **no** un calaix genèric de �
 
 ### Trajectes compartits i bitllets de transport
 
-**Prioritat P1 · Implementat en branca (07/12/2026).** Seguiment de la integració operativa a v112. El model compartit dels vols inspira la projecció d’un únic trajecte amb els bitllets originals. Cadascun conserva passatgers, seients, localitzador, notes, documents, preu i vinculacions de despesa. Des del transport es pot afegir o importar un bitllet. Un servei coincident es proposa com a trajecte de destinació, i una coincidència dubtosa requereix triar entre afegir-hi el bitllet o crear un trajecte.
+**Prioritat P1 · PWA v113 publicada (07/12/2026).** Seguiment de la integració operativa a v112. El model compartit dels vols inspira la projecció d’un únic trajecte amb els bitllets originals. Cadascun conserva passatgers, seients, localitzador, notes, documents, preu i vinculacions de despesa. Des del transport es pot afegir o importar un bitllet. Un servei coincident es proposa com a trajecte de destinació, i una coincidència dubtosa requereix triar entre afegir-hi el bitllet o crear un trajecte. [PR #308](https://github.com/ebarlabe-art/freya-travel/pull/308) · [Pages v113](https://github.com/ebarlabe-art/freya-travel/actions/runs/47863836009)
 
 Els solapaments de registres antics amb indicis del mateix servei es poden resoldre des del resum del planning amb confirmació expressa. Els serveis diferents continuen generant un conflicte quan els seus horaris se solapen. Al pressupost, els bitllets amb preu propi compten per separat. Quan l’usuari indica que un bitllet ja està cobert per la reserva principal, es compta el preu conjunt i es mantenen els pagaments originals.
 
-**Criteri de tancament.** Dos bitllets d’un mateix servei Riga–Tallinn es mostren en un trajecte, amb documents accessibles i imports correctes. Un servei diferent conserva l’avís de solapament. La prova física a l’iPhone s’ha de fer després de l’autorització i la publicació coordinada de la migració, `import-reservation` i el frontend.
+**Criteri de tancament.** La prova física a l’iPhone ha d’acreditar que dos bitllets d’un mateix servei Riga–Tallinn es mostren en un trajecte, amb documents accessibles i imports correctes. Un servei diferent ha de conservar l’avís de solapament. Aquesta prova física de la v113 continua pendent.
 
 ---
 
@@ -315,7 +320,7 @@ Validació de Londres, Riga i Tallinn i Eivissa a 390 i 1280 px, amb comprovaci�
 
 «Inspira’m» posa el text lliure i dos exemples al davant. Les dates o la durada, el pressupost i les preferències s’obren quan cal. L’acció principal desa els canvis amb el Trip Brief existent i obre les propostes després de confirmar la revisió. El desament independent permet reprendre el projecte més endavant. Els modes interns i les eines de verificació d’ubicacions continuen accessibles. La revisió d’altres pantalles del Builder queda fora d’aquesta intervenció.
 
-**Criteri de tancament.** A l’iPhone, les tres opcions i l’accés als projectes es distingeixen abans d’entrar. «Inspira’m» permet generar a partir del text lliure, recuperar un esborrany amb les dades desades i resoldre un desament pendent sense crear cap còpia. La validació física resta pendent i es mantenen les prioritats P0 vigents. [Entrada del Builder](travel-builder-tb02.md) · [Brief viu](live-trip-brief-tb03.md)
+**Criteri de tancament.** A l’iPhone, les tres opcions i l’accés als projectes es distingeixen abans d’entrar. «Inspira’m» permet generar a partir del text lliure i recupera el mateix editor simplificat amb les dades desades després d’obrir altres projectes o confirmar una ubicació. Un desament pendent es resol sense crear cap còpia. La validació física resta pendent. [Entrada del Builder](travel-builder-tb02.md) · [Brief viu](live-trip-brief-tb03.md) · [PR #309](https://github.com/ebarlabe-art/freya-travel/pull/309)
 
 ---
 
@@ -356,15 +361,15 @@ Prova física real:
 - conflictes Realtime.
 
 ### B3. Offline V2
-**Prioritat: P0 abans de publicació**
+**P0 · CLOSED el 07/12/2026 amb la PWA v113**
 
-La consulta de les peces principals, la reobertura en mode avió, el gestor de documents i el tancament voluntari amb recuperació del mateix compte tenen validació física prèvia. El gate de caducitat real i reconnexió encara està obert. El dèficit històric d’obrir només l’esquelet de la PWA va motivar la primera capa següent.
+La Product Owner acredita a l’iPhone la caducitat natural del token sense cobertura, la reobertura de la PWA, la consulta de les dades locals autoritzades en mode de només lectura, el bloqueig d’escriptures amb la sessió caducada i la renovació de la sessió amb accés autoritzat en reconnectar. Aquesta prova completa la validació física prèvia de la consulta offline, del gestor de documents i del tancament voluntari amb recuperació del mateix compte. [Evidència a l’inventari](PROJECT-INVENTORY.md#b3--tancament-físic-amb-la-pwa-v113-07122026)
 
-**Incidència P0 · Pantalla blanca sense cobertura a Brussel·les.** La Product Owner confirma que, en obrir la PWA sense cobertura durant el viatge, va veure una pantalla completament blanca. La revisió inicial a `main` prioritza l’entrega de la pàgina inicial i l’estat del service worker i de la memòria cau. La recuperació de sessió és una segona via a contrastar si el document ja s’ha carregat. La causa al dispositiu i la relació amb la caducitat de sessió continuen pendents de confirmar. [Diagnòstic inicial a l’inventari](PROJECT-INVENTORY.md#b3--revisió-inicial-de-la-pantalla-blanca-a-brusselles)
+**Incidència històrica · Pantalla blanca sense cobertura a Brussel·les.** La Product Owner va veure una pantalla completament blanca en obrir la PWA. La revisió va prioritzar la pàgina inicial, el service worker i la memòria cau. La causa al dispositiu continua sense confirmar. [Diagnòstic inicial a l’inventari](PROJECT-INVENTORY.md#b3--revisió-inicial-de-la-pantalla-blanca-a-brusselles)
 
 **Evidència del 05/12/2026.** La Product Owner confirma a l’iPhone amb la PWA v109 que, després de tancar l’app i activar el mode avió amb el Wi-Fi desactivat, va poder obrir l’inici, entrar a Riga i Tallinn i consultar l’itinerari i els documents prèviament disponibles. La incidència de Brussel·les no es va reproduir. Una prova focalitzada en Chromium ha reproduït la fallada amb capçaleres HTTP rebudes i un cos d’HTML pendent. La correcció recupera la còpia desada en aquest cas. La causa del cas físic continua oberta. [Evidència i correcció a l’inventari](PROJECT-INVENTORY.md#b3--validació-física-v109-i-correcció-del-cos-de-lhtml-05122026)
 
-**Criteri de tancament de la incidència.** Amb la PWA prèviament preparada, ha d’arrencar sense cobertura i permetre consultar les dades locals autoritzades. Qualsevol fallada de connexió ha de deixar una pantalla visible, amb un estat explicatiu i una acció de recuperació si manca una còpia utilitzable. Cal acreditar-ho en les condicions afectades.
+**Correcció i criteri de regressió.** La correcció de la descàrrega interrompuda és a `main` des de #300 i forma part de la v113 publicada. Amb la PWA preparada, l’arrencada sense cobertura permet consultar les dades locals autoritzades. Si manca una còpia utilitzable, cal mostrar l’estat i una acció de recuperació. Investigar el cas de Brussel·les si reapareix. [PR #300](https://github.com/ebarlabe-art/freya-travel/pull/300)
 
 **Primera capa obligatòria (P0): consulta offline fiable**
 - Home Ara/Següent;
@@ -412,7 +417,7 @@ Les decisions es comparteixen a `checklist_items`, amb les files històriques a 
 
 **Seguiment v111.** Tornada rep una base d’equipatge i documentació. Les tasques acabades d’Anada amb una acció de retorn identificada creen una tasca pendent. Els membres poden indicar aquesta acció a les tasques personals. Les plantilles reutilitzen les claus existents i els canvis o descarts de Tornada prevalen.
 
-**Tancament.** La Product Owner confirma la validació física de v111 a l’iPhone. Aquesta confirmació completa l’evidència de les cinc comprovacions prèvies de v110. La prova física de caducitat real i reconnexió de B3 continua pendent. [PR #306](https://github.com/ebarlabe-art/freya-travel/pull/306) · [Pages v111](https://github.com/ebarlabe-art/freya-travel/actions/runs/47677359496)
+**Tancament.** La Product Owner confirma la validació física de v111 a l’iPhone. Aquesta confirmació completa l’evidència de les cinc comprovacions prèvies de v110. [PR #306](https://github.com/ebarlabe-art/freya-travel/pull/306) · [Pages v111](https://github.com/ebarlabe-art/freya-travel/actions/runs/47677359496)
 
 #### Futur · Verificació personalitzada dels requisits
 
@@ -551,7 +556,7 @@ Tots els mòduls principals han de tenir:
 
 ### E2. Proves reals
 
-Reutilitzar l’evidència acreditada de les versions anteriors quan el flux i el contracte es mantenen. La llista serveix per preparar la beta i el Release Candidate. La caducitat real i el recorregut DURANT són els gates P0 pendents de B3 i B1/B2.
+Reutilitzar l’evidència acreditada de les versions anteriors quan el flux i el contracte es mantenen. La llista serveix per preparar la beta i el Release Candidate. El recorregut DURANT en un viatge real és el gate P0 pendent de B1/B2.
 
 🧪 iPhone/PWA  
 🧪 Android/web si entra en abast de publicació  
@@ -560,11 +565,10 @@ Reutilitzar l’evidència acreditada de les versions anteriors quan el flux i e
 🧪 connexió intermitent  
 🧪 documents i fotos grans  
 🧪 recuperació de sessió/contrasenya  
-🧪 caducitat real del token offline, reobertura sense xarxa i reconnexió  
 🧪 errors de login comprensibles quan no hi ha xarxa  
 🧪 notificacions reals
 
-El tancament voluntari de sessió i la recuperació del mateix compte ja estan validats al B3.
+La caducitat real offline, la reobertura i la reconnexió s’han validat a la v113. El tancament voluntari de sessió i la recuperació del mateix compte també estan acreditats al B3.
 
 ### E3. Qualitat de producte
 - coherència visual;
@@ -609,16 +613,16 @@ No forma part del camí crític fins a publicació:
 
 # 7. Ordre de treball canònic
 
-| Prioritat | Bloc | Estat a v109 | Dependència o bloqueig per resoldre | Criteri de tancament |
+| Prioritat | Bloc | Estat vigent | Dependència o bloqueig per resoldre | Criteri de tancament |
 | --- | --- | --- | --- | --- |
-| **P0 · Tancament funcional** | B3 · Incidència d’obertura offline a Brussel·les | Tall complet abans d’obrir validat a iPhone. Fallada de descàrrega reproduïda en Chromium i correcció preparada. Causa a Brussel·les pendent | Revisar la correcció i distingir document i sessió si la incidència reapareix | Arrencada sense cobertura i consulta autoritzada amb la PWA preparada. Pantalla i recuperació visibles davant d’una fallada |
+| **P0 · Tancament funcional** | B3 · Incidència d’obertura offline a Brussel·les | Incidència històrica. Arrencada en mode avió acreditada amb v109 i v113. Correcció de la descàrrega interrompuda publicada | Tornar a distingir document i sessió si es reprodueix al dispositiu | Arrencada sense cobertura i consulta autoritzada amb la PWA preparada. Pantalla i recuperació visibles davant d’una fallada |
 | **P0 · Tancament funcional** | A2 · Importació intel·ligent | Vall d’Aran: CLOSED (06/12/2026). 19 activitats i dues alternatives visibles i desmarcades validades a l’iPhone. Coincidències pendents de 17 a 12. #304 publicada | Cap bloqueig pendent del cas de la Vall d’Aran; mantenir les validacions prèvies i l’abast dels formats acreditats | Camps buits o amb només puntuació tractats com a absents, amb regressió automatitzada superada i sense falses modificacions ni sobreescriptures per aquest motiu |
-| **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | Consulta, documents i sortida voluntària acreditats. Falta el gate de caducitat real | Sessió prèviament verificada, dades preparades al dispositiu i expiració observada sense xarxa | La PWA reobre amb consulta local autoritzada mentre ha caducat el token. En reconnectar revalida el compte i els permisos, i les escriptures requereixen sessió vàlida |
+| **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | CLOSED. Prova física el 07/12/2026 amb v113 | Prova completada amb la sessió i les dades preparades al dispositiu | Caducitat natural observada, reobertura i consulta local en només lectura, bloqueig d’escriptures, renovació i accés autoritzat acreditats |
 | **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
 | **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Ajustos puntuals i onboarding pendents | Friccions observades i abast inicial acordat | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
 | **P1 · Qualitat comercial** | B4 · Checklist d’anada i tornada | CLOSED. v111 publicada i validada físicament per la Product Owner | Migració de seguiment inclosa a #306. PWA v111 publicada | Tornada té tasques bàsiques des del primer moment i incorpora les accions pendents d’Anada sense duplicar ni reactivar descarts |
 | **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | PWA v112 publicada. Causa reproduïda amb reserves sense vincle | Prova física autoritzada | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
-| **P1 · Qualitat comercial** | Trajectes compartits i bitllets de transport | Implementat en branca sobre v112 | Migració, extractor de reserves i frontend coordinats. Prova física autoritzada | Un únic trajecte per servei, tots els documents accessibles, conflictes reals visibles i costos conjunts o individuals verificats |
+| **P1 · Qualitat comercial** | Trajectes compartits i bitllets de transport | #308 fusionada i v113 publicada | Validació física pendent | Un únic trajecte per servei, tots els documents accessibles, conflictes reals visibles i costos conjunts o individuals verificats |
 | **P1 · Qualitat comercial** | UX-02 · Entrada del Builder i «Inspira’m» | Implementat en branca sobre v113. Validació física pendent | Trip Brief, desament, generació i verificació d’ubicacions existents | Tres entrades amb la mateixa jerarquia, recuperació visible de projectes i una acció principal que genera després de confirmar el desament |
 | **P1 · Qualitat comercial** | Targetes d’itinerari · simplificació visual | Millora pendent | Reutilitzar les dades, els estats i les accions disponibles a les targetes | Les targetes a l’iPhone mostren primer l’hora, el títol i l’estat rellevant, amb accions comprensibles i menys elements redundants |
 | **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |
@@ -670,6 +674,6 @@ No es crea un roadmap paral·lel.
 
 ## Pròxim pas
 
-**B3 · Revisar la correcció de la descàrrega inicial interrompuda.** La reobertura física en mode avió ja està acreditada. Si la pantalla blanca reapareix, recollir si es mostra el carregador inicial i si la fallada arriba a la comprovació de sessió. Mantenir separada la validació pendent de caducitat real de sessió i reconnexió.
+**B1/B2 · Validar DURANT en un viatge real.** Acreditar el recorregut integral amb l’iPhone, inclosos els canvis de cobertura i la coordinació entre dos membres. La prova física de B3 a la v113 ja acredita la caducitat natural i la reconnexió.
 
-**A2 · Vall d’Aran CLOSED.** Les validacions físiques prèvies acrediten el programa, les alternatives i la reducció de coincidències pendents. La correcció final de la puntuació sense contingut és publicada. [PR #304](https://github.com/ebarlabe-art/freya-travel/pull/304) · [Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47666711652). Següent gate funcional: B3 · Caducitat real offline i reconnexió.
+**A2 · Vall d’Aran CLOSED.** Les validacions físiques prèvies acrediten el programa, les alternatives i la reducció de coincidències pendents. La correcció final de la puntuació sense contingut és publicada. [PR #304](https://github.com/ebarlabe-art/freya-travel/pull/304) · [Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47666711652)

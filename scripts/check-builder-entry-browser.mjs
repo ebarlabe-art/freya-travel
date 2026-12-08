@@ -1,4 +1,4 @@
-// Actual Pages build with disposable synthetic Trip Brief and proposal responses.
+// Actual Pages build with synthetic Trip Brief, place and proposal responses.
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -33,10 +33,12 @@ try{
  await page.evaluate(async userId=>{
   const seed={id:'13703000-0000-4000-8000-000000000002',owner_id:userId,schema_version:1,trip_id:null,revision:1,updated_at:'2026-12-06T15:00:00Z',
    document:{decisions:{port:{field:'destination',scope:'global',knowledge:'known',origin:'explicit_user',strength:'preference',value:{mode:'known',places:['Lisboa']}}},scopes:{},travelers:{}}};
-  window.builderFixture={rows:[seed],patches:[],queries:[],generations:[],loseResponse:false};
+  window.builderFixture={rows:[seed],patches:[],queries:[],generations:[],bindings:[],loseResponse:false};
   const fixture=builderFixture,receipts=new Map(),generated=new Map();
+  const place={canonical_name:'Tallinn',country_code:'EE',kind:'city',timezone_status:'verified',timezone:'Europe/Tallinn',attribution:'Synthetic fixture'};
   db.rpc=async(name,args)=>{
    if(name==='get_my_trips')return {data:[],error:null};
+   if(name==='get_place_bindings_v1')return {data:fixture.bindings.filter(binding=>binding.brief_id===args.p_subject.brief_id),error:null};
    if(name==='get_proposals_v1'){
     fixture.queries.push(name);
     return {data:{brief_revision:fixture.rows.find(r=>r.id===args.p_brief)?.revision,generation:generated.get(args.p_brief)||null,proposals:[]},error:null};
@@ -60,11 +62,24 @@ try{
    return {data:{brief:structuredClone(row)},error:null};
   };
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name,options)=>{
+   const body=options.body;
+   if(name==='place-resolution'){
+    if(body.action==='search')return {data:{candidates:[{place,candidate_token:'synthetic-tallinn'}]},error:null};
+    assertPlaceConfirmation(body);
+    const binding={id:'synthetic-binding',brief_id:body.subject.brief_id,subject_key:body.subject.key,revision:1,place};
+    fixture.bindings.push(binding);
+    return {data:binding,error:null};
+   }
    if(name!=='proposal-engine')return {data:{},error:null};
-   const body=options.body;fixture.generations.push(structuredClone(body));
+   fixture.generations.push(structuredClone(body));
    generated.set(body.brief_id,{id:'generation-test',brief_revision:body.revision,attempt_number:1,status:'completed'});
    return {data:{status:'completed',generation_id:'generation-test'},error:null};
   }}});
+  function assertPlaceConfirmation(body){
+   const row=fixture.rows.find(row=>row.id===body.subject.brief_id);
+   if(body.action!=='confirm'||body.candidate_token!=='synthetic-tallinn'||body.expected_brief_revision!==row?.revision||body.expected_revision!==0||!body.operation_id)
+    throw Error('Unexpected place confirmation request');
+  }
   db.from=table=>{
    const filters=new Map();
    let single=false;
@@ -128,12 +143,18 @@ try{
  await page.locator('#builderSave').click();
  await page.getByText('Esborrany desat.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>builderFixture.generations.length),0);
+ const inspirationId=await page.evaluate(()=>builderRow.id);
  await page.locator('#builderEditorBack').click();
  const projects=entry.locator('[data-resume-brief]');
- await projects.first().waitFor();
- await projects.filter({hasText:'Viatge en preparació'}).click();
+ const inspiration=entry.locator(`[data-resume-brief="${inspirationId}"]`);
+ await projects.filter({hasText:'Lisboa'}).click();
+ await page.locator('#builderLive [data-block]').waitFor();
+ assert.equal(await optionGroup.isVisible(),false,'an existing project without an inspiration mode keeps the full editor');
+ await page.locator('#builderEditorBack').click();
+ await inspiration.click();
  await page.locator('#builderNotes').waitFor();
  await page.waitForFunction(()=>!document.querySelector('#builderProposals').disabled);
+ assert.equal(await optionGroup.isVisible(),true,'opening another project does not erase the compact inspiration mode');
  assert.match(await page.locator('#builderNotes').inputValue(),/Un cap de setmana en tren/);
  assert.equal(await page.locator('#inspireDays').inputValue(),'4');
  assert.equal(await page.locator('#inspireAmount').inputValue(),'500');
@@ -141,8 +162,33 @@ try{
  assert.equal(await page.evaluate(()=>builderFixture.rows.length),2,'resuming must not create another draft');
  await page.evaluate(()=>history.back());
  await entry.waitFor();
- await projects.filter({hasText:'Viatge en preparació'}).click();
+ await inspiration.click();
  await page.waitForFunction(()=>!document.querySelector('#builderProposals').disabled);
+
+ const advanced=page.locator('#builderAdvanced');
+ await advanced.locator('summary').first().click();
+ await advanced.locator('[data-block]').selectOption('destination');
+ const destination=advanced.locator('form[data-form=destination]');
+ await destination.locator('textarea').fill('Tallinn');
+ await destination.locator('button[type=submit],button:not([type])').first().click();
+ await page.getByText('Esborrany desat.',{exact:true}).waitFor();
+ const revisionBeforePlace=await page.evaluate(()=>builderRow.revision);
+ await page.locator('#builderPlacesOpen').click();
+ await page.locator('#builderPlaces [data-place-search]').click().catch(async error=>{
+  console.error('Place controls did not open',errors,await page.evaluate(()=>({
+   message:document.querySelector('#builderMessage').textContent,
+   placeMessage:document.querySelector('#builderPlaces').textContent,
+   fields:Object.values(builderRow.document.decisions).map(decision=>decision.field),
+  })));
+  throw error;
+ });
+ await page.locator('#builderPlaces [data-place-results] button').click();
+ await page.waitForFunction(()=>builderFixture.bindings.length===1&&!document.querySelector('#builderPlaces').childElementCount);
+ assert.equal(await optionGroup.isVisible(),true,'confirmed places reopen the compact inspiration editor');
+ assert.equal(await page.locator('#builderProposals').textContent(),'✨ Inspira’m');
+ assert.equal(await page.locator('#inspireDays').inputValue(),'4');
+ assert.equal(await page.evaluate(()=>builderRow.revision),revisionBeforePlace);
+ await advanced.locator('summary').first().click();
 
  await page.setViewportSize({width:320,height:700});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -172,7 +218,7 @@ try{
  await page.locator('#builderLive [data-block]').waitFor();
  assert.equal(await page.locator('#builderLive [data-block]').inputValue(),'notes','legacy mode continues to use the same editor');
  assert.deepEqual(errors,[]);
- console.log(`PASS mobile UX-02 (${engine}): equal options, existing routes and modes, compact inspiration, draft resumption and existing proposal generation after an acknowledged save`);
+ console.log(`PASS mobile UX-02 (${engine}): equal options, existing routes, compact mode across projects and place confirmation, and proposal generation after an acknowledged save`);
 }finally{
  await browser.close();
  await new Promise(ready=>server.close(ready));

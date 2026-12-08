@@ -6916,12 +6916,29 @@ async function getBuilderController(){
 function builderDirty(){return visibleAppView()==='builderView'&&builderRow&&(builderInputsDirty()||builderLive?.dirty)}
 function canLeaveBuilder(){return !builderBusy&&(!builderDirty()||confirm(isInspiration()&&builderCopy?builderCopy.leave:'Sortir sense desar els canvis de la idea?'))}
 // Only navigation identifiers are durable; all content is reloaded from Supabase.
+const builderModeKey=(owner,brief)=>'freya-builder-nav-v1:'+owner+':mode:'+brief;
+const isBuilderEntryMode=mode=>['inspire','destination','idea'].includes(mode);
+function rememberBuilderMode(owner,pointer){
+  if(isBuilderEntryMode(pointer?.mode))localStorage.setItem(builderModeKey(owner,pointer.brief),pointer.mode);
+}
 function builderPointer(){try{const p=JSON.parse(localStorage.getItem('freya-builder-nav-v1:'+session?.user?.id)||'null');return p&&typeof p.brief==='string'?p:null}catch{return null}}
-function rememberBuilder(proposal=null){if(!session?.user?.id||!builderRow)return;try{localStorage.setItem('freya-builder-nav-v1:'+session.user.id,JSON.stringify({active:true,brief:builderRow.id,...(typeof builderMode==='string'&&builderMode!=='resume'?{mode:builderMode}:{}),revision:proposal?.revision??builderRow.revision,proposal:proposal?{brief:builderRow.id,generation:proposal.generation,detail:proposal.detail||null,mode:proposal.mode||'results'}:null}))}catch{}}
+function rememberBuilder(proposal=null){
+  const owner=session?.user?.id;if(!owner||!builderRow)return;
+  const route={active:true,brief:builderRow.id,...(isBuilderEntryMode(builderMode)?{mode:builderMode}:{}),revision:proposal?.revision??builderRow.revision,
+    proposal:proposal?{brief:builderRow.id,generation:proposal.generation,detail:proposal.detail||null,mode:proposal.mode||'results'}:null};
+  try{
+    rememberBuilderMode(owner,builderPointer());
+    rememberBuilderMode(owner,route);
+    localStorage.setItem('freya-builder-nav-v1:'+owner,JSON.stringify(route));
+  }catch{}
+}
 function leaveBuilderPointer(){const p=builderPointer();if(p)try{localStorage.setItem('freya-builder-nav-v1:'+session.user.id,JSON.stringify({...p,active:false}))}catch{}}
 function deactivateBuilderNavigation(){
   const owner=session?.user?.id;if(!owner)return;
-  try{localStorage.removeItem('freya-builder-nav-v1:'+owner)}catch{}
+  try{
+    rememberBuilderMode(owner,builderPointer());
+    localStorage.removeItem('freya-builder-nav-v1:'+owner);
+  }catch{}
   try{
     const key='freya-builder-v1:'+owner,raw=sessionStorage.getItem(key),state=raw?JSON.parse(raw):null;
     if(state&&typeof state==='object'&&!Array.isArray(state)&&state.route){delete state.route;sessionStorage.setItem(key,JSON.stringify(state))}
@@ -6931,11 +6948,16 @@ function deactivateBuilderNavigation(){
   builderLive?.clear();builderLive=null;builderRow=null;builderBase='';builderConflict=false;
   const state={...(history.state||{})};if(state.builderNav){delete state.builderNav;history.replaceState(Object.keys(state).length?state:null,'')}
 }
-function builderResumeMode(pointer,brief){
-  return pointer?.brief===brief&&['inspire','destination','idea'].includes(pointer.mode)?pointer.mode:'resume';
+function builderResumeMode(brief,pointer=builderPointer()){
+  if(pointer?.brief===brief&&isBuilderEntryMode(pointer.mode))return pointer.mode;
+  try{
+    const mode=localStorage.getItem(builderModeKey(session?.user?.id,brief));
+    if(isBuilderEntryMode(mode))return mode;
+  }catch{}
+  return 'resume';
 }
 async function resumeBuilderPointer(p=builderPointer()){
- if(!p)return;const parent=visibleAppView()==='designTripView'?'designTripView':null;await resumeBuilder(p.brief,builderResumeMode(p,p.brief),true);
+ if(!p)return;const parent=visibleAppView()==='designTripView'?'designTripView':null;await resumeBuilder(p.brief,builderResumeMode(p.brief,p),true);
  if(parent&&history.state?.builderNav)history.replaceState({builderNav:{...history.state.builderNav,parent}},'');
  if(builderRow?.id===p.brief&&p.proposal)await openBuilderProposals(false,p.proposal.detail,false,p.proposal.generation,p.proposal.mode);
 }
@@ -7009,10 +7031,7 @@ async function loadBuilderList(){
       return `<div class="builder-project"><button type="button" data-resume-brief="${esc(row.id)}"><small>💭 ${esc(copy?.draft||'Idea en esborrany')}</small><strong>${esc(label)}</strong><small>${esc(copy?.updated||'Actualitzat')} ${updated}</small></button><button type="button" class="secondary" data-delete-brief="${esc(row.id)}" data-delete-label="${esc(label)}">${esc(copy?.remove||'Elimina esborrany')}</button></div>`;
     }).join('');
     $('builderBriefList').querySelectorAll('[data-open-operational-brief]').forEach(button=>button.onclick=()=>openHomeTrip(button.dataset.openOperationalBrief));
-    $('builderBriefList').querySelectorAll('[data-resume-brief]').forEach(button=>button.onclick=()=>{
-      const id=button.dataset.resumeBrief;
-      return resumeBuilder(id,builderResumeMode(builderPointer(),id));
-    });
+    $('builderBriefList').querySelectorAll('[data-resume-brief]').forEach(button=>button.onclick=()=>resumeBuilder(button.dataset.resumeBrief));
     $('builderBriefList').querySelectorAll('[data-delete-brief]').forEach(button=>button.onclick=()=>deleteBuilderBrief(button.dataset.deleteBrief,button.dataset.deleteLabel));
     $('builderListMessage').textContent=rows.length?'':(copy?.emptyDrafts||'Encara no tens cap idea desada.');
     renderBuilderControls();
@@ -7028,6 +7047,7 @@ async function deleteBuilderBrief(id,label){
   if(error){$('builderListMessage').textContent=error.message;return}
   if(!(data||[]).length){$('builderListMessage').textContent='L’esborrany ja no estava disponible.';return}
   const pointer=builderPointer();if(pointer?.brief===id)try{localStorage.removeItem('freya-builder-nav-v1:'+owner)}catch{}
+  try{localStorage.removeItem(builderModeKey(owner,id))}catch{}
   if(builderController?.state?.route?.id===id)try{builderController.clearRoute()}catch{}
   await loadBuilderList();
 }
@@ -7054,8 +7074,18 @@ function showBuilderRow(api,row,mode){
   if(!builderLive&&$('builderLive').querySelector)builderLive=new api.LiveBriefEditor($('builderLive'),{save:saveBuilderStructured,isBlocked:()=>builderBusy||!!builderController?.state.pending||builderConflict||!builderRow,openNotes:open=>$('builderNotesPanel').classList.toggle('hidden',!open&&!isInspiration()),canSwitch:()=>!builderBusy&&!builderController?.state.pending&&(!builderInputsDirty()||confirm('El text encara no està desat. Vols continuar editant un altre bloc?'))});
   builderLive?.update(row,mode);
   $('builderMessage').textContent='';renderBuilderControls();rememberBuilder();
-  if($('builderPlacesOpen'))$('builderPlacesOpen').onclick=async()=>{if(builderDirty()||builderBusy){$('builderMessage').textContent='Desa els canvis abans de verificar ubicacions.';return;}const owner=session.user.id,epoch=builderEpoch,original=builderRow;const places=await import('./domain/place-resolution-ui.mjs');await places.mountBriefPlaces($('builderPlaces'),{client:db,row:original,current:()=>builderCurrent(owner,epoch)&&builderRow===original,onConfirmed:async()=>{await resumeBuilder(original.id);$('builderPlaces').innerHTML='';}});};
-
+  if($('builderPlacesOpen'))$('builderPlacesOpen').onclick=async()=>{
+    if(builderDirty()||builderBusy){$('builderMessage').textContent='Desa els canvis abans de verificar ubicacions.';return;}
+    const owner=session.user.id,epoch=builderEpoch,original=builderRow;
+    const current=()=>builderCurrent(owner,epoch)&&builderRow===original&&visibleAppView()==='builderView'&&!proposalOpen;
+    const url='/freya-travel/domain/place-resolution-ui.mjs';
+    const places=await import(/* @vite-ignore */ url);
+    if(!current())return;
+    await places.mountBriefPlaces($('builderPlaces'),{client:db,row:original,current,onConfirmed:async()=>{
+      await resumeBuilder(original.id,mode);
+      if(builderCurrent(owner,epoch)&&builderRow?.id===original.id)$('builderPlaces').replaceChildren();
+    }});
+  };
 }
 function enterBuilderView(){
   if(visibleAppView()!=='builderView'){history.pushState({builderNav:builderHistory('builderView')},'');setAppView('builderView')}
@@ -7113,7 +7143,7 @@ async function startBuilder(mode){
   builderBusy=false;
   await runBuilderPending();
 }
-async function resumeBuilder(id,mode='resume',restore=false){
+async function resumeBuilder(id,mode=builderResumeMode(id),restore=false){
   if(builderBusy||!canLeaveBuilder())return;
   const owner=session?.user?.id,epoch=builderEpoch;builderBusy=true;renderBuilderControls();
   try{
