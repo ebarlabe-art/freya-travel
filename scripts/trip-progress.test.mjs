@@ -137,9 +137,22 @@ test('detached button from trip A cannot act for trip B',()=>{
 });
 test('Itinerary renders completion separately without removing reservation, optional or undo',()=>{
   const h=harness();h.sandbox.culturalGuideButton=()=>'';h.sandbox.itinerarySourceLabel=String;h.sandbox.itineraryPointHtml=()=>'';h.sandbox.itineraryPointRow=()=>null;
+  h.sandbox.insightsLanguage='ca';h.sandbox.itineraryPointScope=null;
+  vm.runInContext(html.slice(html.indexOf('function isLocalTransportActivity'),html.indexOf('function isProposalPlaceholderActivity')),h.sandbox);
   vm.runInContext(html.slice(html.indexOf('function renderItineraryItem'),html.indexOf('function bindItineraryActions')),h.sandbox);
-  const markup=h.sandbox.renderItineraryItem({...base,isCompleted:true,details:[],documents:[],icon:'📝',tags:['Opcional','Flexible']});
+  const item={...base,isCompleted:true,details:[],documents:[],icon:'📝',tags:['Opcional','Flexible']};
+  const markup=h.sandbox.renderItineraryItem(item);
   for(const text of ['trip-progress-done','confirmed','trip-progress-badge','✓ Fet','Desfer','Opcional','Flexible'])assert.ok(markup.includes(text),text);
+  const options=markup.indexOf('data-itinerary-card-options');
+  assert.ok(options>0,'Activity management disclosure');
+  assert.ok(markup.indexOf('data-trip-progress')<options,'Undo remains outside the disclosure');
+  assert.ok(markup.indexOf('data-itinerary-source=')>options,'Source action remains available inside the disclosure');
+  const manual=h.sandbox.renderItineraryItem({...item,sourceType:'manual'});
+  assert.ok(manual.indexOf('data-delete-manual-itinerary')>manual.indexOf('data-itinerary-card-options'),'Delete remains in management options');
+  h.row.activity_type='transport';
+  const transport=h.sandbox.renderItineraryItem(item);
+  assert.doesNotMatch(transport,/data-itinerary-card-options/);
+  assert.match(transport,/data-itinerary-source=/,'Transport source action remains directly accessible');
 });
 test('projection uses canonical progress; migration is additive and universal reminder filters are present',()=>{
   const projection=html.slice(html.indexOf('function normalizedItineraryProjection'),html.indexOf('function itineraryStatusLabel'));
