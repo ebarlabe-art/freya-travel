@@ -1,4 +1,5 @@
-export {importantConflicts,unreviewedConflicts,conflictFlashHtml,conflictSummaryHtml} from './itinerary-conflict-review.mjs';
+import {importantConflicts,unreviewedConflicts,conflictFlashHtml,conflictSummaryHtml} from './itinerary-conflict-review.mjs';
+export {importantConflicts,unreviewedConflicts,conflictFlashHtml,conflictSummaryHtml};
 import {combineImportItinerary,assessCombinedItinerary,proposeItinerarySolutions,planningPairs,planningRouteInput,planningSignature,verifiedPlanningRoute} from './import-itinerary-planning.mjs';
 import {RouteQueue,routeReasons,routeFeasibility} from './itinerary-route.mjs';
 export {initialPlanningDecisions,refreshAutomaticDecisions,automaticEquivalentDecisions,acceptItinerarySolution,editItinerarySolution} from './import-itinerary-planning.mjs';
@@ -7,6 +8,16 @@ export function analyzePlanning(snapshot,state,context,previous={}){
  const combined=combineImportItinerary(snapshot,state,context),options={routes:previous.routes||{},openings:previous.openings||{},sourcesReady:context.sourcesReady,bufferMinutes:context.bufferMinutes??5};
  const assessment=assessCombinedItinerary(combined,options),solutions=proposeItinerarySolutions(combined,options,context);
  return {combined,assessment,solutions,options,routes:options.routes,openings:options.openings,signature:planningSignature(combined),context};
+}
+// Generate additional alternatives only when the currently reviewed conflict was outside the initial mobile analysis.
+export function ensureCurrentConflictSolutions(analysis,reviewed=[],selected=null){
+ if(!analysis)return;
+ const conflict=importantConflicts(analysis).find(c=>c.fingerprint===selected)||unreviewedConflicts(analysis,reviewed)[0];
+ if(!conflict)return;
+ const keys=conflict.items.filter(x=>x.mutable).map(x=>x.key);
+ if(!keys.length||analysis.solutions.some(p=>conflict.items.some(x=>x.mutable&&x.sourceOrder===p.sourceOrder)))return;
+ const extra=proposeItinerarySolutions(analysis.combined,{...analysis.options,focusKeys:keys},analysis.context);
+ for(const proposal of extra)analysis.solutions.push({...proposal,id:analysis.solutions.length});
 }
 export async function calculatePlanningRoutes(analysis,{tripId,invoke,current,online,onProgress=()=>{}}){
  const queue=new RouteQueue({invoke:input=>current()?invoke(input):Promise.resolve({error:'stale_record'}),max:20,parallel:2});queue.reset(tripId);

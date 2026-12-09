@@ -105,4 +105,12 @@ export async function prepareReconciliationRequest(snapshot,state,context){
  changes.push(...plan.retire.map(r=>({action:'retire',id:r.id})));
  return {p_trip_id:context.tripId,p_document_id:context.documentId,p_operation_id:crypto.randomUUID(),p_expected_existing:plan.expected_existing,p_changes:changes};
 }
+// Validate the receipt against the actual confirmed request, not the UI preview.
+export function reconciliationReceiptMatches(request,data){
+ if(!request||!data||data.operation_id!==request.p_operation_id||!Array.isArray(request.p_changes)||!request.p_changes.length)return false;
+ const fields={add:'added',update:'updated',retire:'retired'};
+ const expected={added:0,updated:0,retired:0};
+ for(const change of request.p_changes){if(!Object.hasOwn(fields,change.action))return false;expected[fields[change.action]]++}
+ return Object.keys(expected).every(key=>Number.isInteger(data[key])&&data[key]===expected[key]);
+}
 export function reconciliationError(error){return ({RIG_STORAGE:'No s’ha enviat cap canvi: el navegador no permet conservar el comprovant de recuperació. Revisa l’espai o els permisos d’emmagatzematge.',RIG_STALE:'El planning ha canviat. Torna a carregar la comparació i revisa les decisions.',RIG_PROTECTED:'Una visita té fotos, vincles, progrés o un horari fix. No s’ha modificat res.',RIG_FORBIDDEN:'No tens accés a aquest viatge.',RIG_DOCUMENT_UNAVAILABLE:'El document original ja no és accessible.',RIG_DATE:'Revisa les dates respecte del viatge.',RIG_ZONE:'Revisa la zona horària.',RIG_END_TIME:'Revisa l’hora final. El nou horari ha de conservar una hora final vàlida si l’activitat ja en tenia una.',RIG_TARGET_EXISTS:'Una visita ja consta al viatge. Recarrega i revisa la comparació.'})[error?.message]||'No s’ha confirmat el desament. Pots reintentar la mateixa operació sense duplicar-la.'}
