@@ -110,7 +110,34 @@ try{
   db.removeChannel=async()=>{};
   await renderSession({access_token:'synthetic-token',user:{id:userId,email:'builder@example.invalid'}});
  },userId);
- const entry=page.locator('#designTripView'),options=entry.locator('.builder-entry-options > button');
+ const welcome=page.locator('#homeTripsEmpty'),home=page.locator('#tripsHomeView');
+ await welcome.waitFor({state:'visible'});
+ assert.equal(await welcome.locator('h1').textContent(),'Benvingut a Vola Vola!');
+ const firstActions=welcome.locator('[data-first-trip-action]');
+ assert.equal(await firstActions.count(),4);
+ assert.equal(await home.locator('#homeTripsHero').isVisible(),false);
+ assert.equal(await home.locator('[data-home-view=joinTripView]').isVisible(),false);
+ assert.equal(await home.locator('#openOfflineDocManagerHome').isVisible(),true);
+ for(const width of [390,320]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  for(const height of await firstActions.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height)))assert.ok(height>=44);
+ }
+ await page.setViewportSize({width:390,height:844});
+ if(captures)await page.screenshot({path:resolve(captures,'benvinguda-v121.png'),fullPage:true,animations:'disabled'});
+ await welcome.locator('[data-first-trip-action=join]').click();
+ await page.locator('#inviteInput').waitFor();
+ await page.locator('#joinTripView [data-builder-back]').click();await welcome.waitFor();
+ await welcome.locator('[data-first-trip-action=manual]').click();
+ await page.locator('#createTripForm').waitFor();
+ await page.locator('#manualTripView [data-builder-back]').click();await welcome.waitFor();
+ assert.equal(await page.evaluate(()=>builderFixture.patches.length),0,'Welcome, join and manual navigation must not create drafts');
+ await page.evaluate(()=>{trips=[{id:'synthetic-existing',name:'Existing trip',start_date:'2027-01-01',end_date:'2027-01-02',time_zone:'Europe/Madrid'}];renderTripsHome()});
+ assert.equal(await welcome.isVisible(),false);
+ assert.equal(await home.locator('#homeTripsHero').isVisible(),true);
+ assert.equal(await home.locator('[data-home-view=joinTripView]').isVisible(),true);
+ await page.evaluate(()=>{trips=[];renderTripsHome()});await welcome.waitFor();
+  const entry=page.locator('#designTripView'),options=entry.locator('.builder-entry-options > button');
  await page.locator('#tripsHomeView [data-home-view=designTripView]').click();
  await entry.locator('[data-resume-brief]').waitFor();
  assert.deepEqual(await options.locator('strong').allTextContents(),['Inspira’m','Dissenya’m el viatge','Organitza’m el viatge']);

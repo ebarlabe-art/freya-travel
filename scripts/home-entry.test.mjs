@@ -56,7 +56,27 @@ test('four Home doors; drafts stay in Dissenya and undated trips in Propers',()=
  assert.doesNotMatch(html,/id="constructionView"/);
 });
 test('empty trips hide conditional blocks and show category empty states',()=>{
- const {s,$}=harness();s.renderTripsHome();assert.ok($('homeActive').classList.contains('hidden'));assert.ok($('homeUndated').classList.contains('hidden'));assert.ok(!$('homeTripsEmpty').classList.contains('hidden'));assert.match($('upcomingTripsList').innerHTML,/Encara no tens/);assert.match($('pastTripsList').innerHTML,/Encara no tens/);
+ const {s,$}=harness();s.renderTripsHome();assert.ok($('homeActive').classList.contains('hidden'));assert.ok($('homeUndated').classList.contains('hidden'));assert.ok($('homeTripsEmpty').classList.contains('hidden'),'An unverified or offline-only list cannot activate onboarding');
+ vm.runInContext("homeTripsConfirmedOwner='u'",s);s.renderTripsHome();
+ assert.ok(!$('homeTripsEmpty').classList.contains('hidden'));assert.ok($('homeTripsHero').classList.contains('hidden'));assert.ok($('homeTripDoors').classList.contains('home-first-trip'));
+ assert.match($('upcomingTripsList').innerHTML,/Encara no tens/);assert.match($('pastTripsList').innerHTML,/Encara no tens/);
+ s.trips=[trip()];s.renderTripsHome();assert.ok($('homeTripsEmpty').classList.contains('hidden'));assert.ok(!$('homeTripsHero').classList.contains('hidden'));assert.ok(!$('homeTripDoors').classList.contains('home-first-trip'));
+ s.trips=[];s.session={user:{id:'another'}};s.renderTripsHome();assert.ok($('homeTripsEmpty').classList.contains('hidden'),'No onboarding from a different account’s list');
+});
+test('first-trip actions reuse the established Builder and invitation routes',async()=>{
+ const {s}=harness(),calls=[];
+ s.startBuilder=async mode=>{calls.push(mode)};s.navigateBuilder=view=>calls.push(view);s.canLeaveBuilder=()=>true;
+ s.openFirstTripAction('inspire');assert.equal(calls.length,0);
+ vm.runInContext("homeTripsConfirmedOwner='u'",s);
+ for(const action of ['inspire','destination','manual','join','unknown'])await s.openFirstTripAction(action);
+ assert.deepEqual(calls,['inspire','destination','manualTripView','joinTripView']);
+ s.view='joinTripView';s.openFirstTripAction('inspire');assert.equal(calls.length,4);
+ s.view='tripsHomeView';s.canLeaveBuilder=()=>false;s.openFirstTripAction('destination');assert.equal(calls.length,4);
+ const welcome=html.split('id="homeTripsEmpty"')[1].split('id="homeTripDoors"')[0];
+ assert.deepEqual([...welcome.matchAll(/data-first-trip-action="([^"]+)"/g)].map(m=>m[1]),['inspire','destination','manual','join']);
+ for(const key of [...welcome.matchAll(/data-trip-text="([^"]+)"/g)].map(m=>m[1])){
+  const copy=html.match(new RegExp('^  '+key+':(\\[.*\\]),$','m'));assert.ok(copy,key);assert.equal(JSON.parse(copy[1]).length,5);
+ }
 });
 test('active and undated visible on Home; categories are exclusive and cards remain operational',()=>{
  const {s,$}=harness();s.trips=[trip({id:'a',start_date:'2000-01-01',end_date:'2099-12-31'}),trip({id:'u',start_date:null,end_date:null}),trip({id:'p',start_date:'2000-01-01',end_date:'2000-01-02'}),trip({id:'f',start_date:'2099-01-01',end_date:'2099-01-02'})];s.renderTripsHome();for(const [id,list] of [['a','activeTripsList'],['u','undatedTripsList'],['p','pastTripsList'],['f','upcomingTripsList']])assert.equal(($ (list).innerHTML.match(/data-select-trip="([^"]+)"/)||[])[1],id);assert.ok(!$('homeActive').classList.contains('hidden'));assert.ok(!$('homeUndated').classList.contains('hidden'));
