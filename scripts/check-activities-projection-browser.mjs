@@ -52,7 +52,11 @@ try{
  await page.locator('#itineraryView [data-back]').click();await page.locator('#activitiesView').waitFor({state:'visible'});
  await page.goForward();await page.locator('#itineraryView').waitFor({state:'visible'});
  await page.goBack();await page.locator('#activitiesView').waitFor({state:'visible'});
- await link().click();await page.locator(`[data-itinerary-key="${key}"] [data-itinerary-source]`).click();
+ await link().click();
+ const management=page.locator(`[data-itinerary-key="${key}"] [data-itinerary-card-options]`);
+ await management.locator('summary').waitFor({state:'visible'});
+ if(!await management.evaluate(node=>node.open))await management.locator('summary').click();
+ await page.locator(`[data-itinerary-key="${key}"] [data-itinerary-source]`).click();
  await page.locator('#manualItineraryTitle').fill('Piazza Maggiore editada');await page.locator('#saveManualItinerary').click();
  await page.waitForFunction(()=>fixture.writes.length===1);
  assert.deepEqual(await page.evaluate(()=>fixture.writes.map(x=>({table:x.table,id:x.filters.id,trip:x.filters.trip_id,version:x.filters.updated_at}))),[{table:'trip_itinerary_items',id:id(20),trip:id(1),version:'2026-10-22T10:00:00Z'}]);

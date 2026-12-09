@@ -42,18 +42,52 @@ try{
  await page.locator('#pwaDiagnostic summary').click();
  await page.waitForFunction(()=>document.querySelector('#pwaDiagnosticSummary')?.textContent.includes('Planning llegit: 13'));
  const diagnosis=await page.locator('#pwaDiagnosticSummary').innerText();
- assert.match(diagnosis,/Versió de la pàgina: pwa-session-recovery-v119/);
+ assert.match(diagnosis,/Versió de la pàgina: pwa-session-recovery-v120/);
  assert.match(diagnosis,/Mode: Safari \/ navegador · Ruta: \/freya-travel\//);
  assert.match(diagnosis,/Planning llegit: 13 · Planning visible: 13/);
  assert.doesNotMatch(diagnosis,/synthetic@example|12800000-0000-4000/);
  await page.locator('#pwaDiagnosticRefresh').click();
- await page.waitForFunction(()=>document.querySelector('#pwaDiagnosticSummary')?.textContent.includes('Versió pública consultada: pwa-session-recovery-v119'));
+ await page.waitForFunction(()=>document.querySelector('#pwaDiagnosticSummary')?.textContent.includes('Versió pública consultada: pwa-session-recovery-v120'));
  assert.equal(await page.evaluate(()=>fixture.writes),0);
  await page.locator('#pwaDiagnostic summary').click();
  for(const [day,count] of [['27',7],['28',6]]){
   await page.locator(`[data-generic-itinerary-day="2026-12-${day}"]`).click();
   assert.equal(await page.locator('#genericItineraryDays [data-itinerary-key]').count(),count);
  }
+
+ // Compact cards: the same controls remain available; editing does not clutter the agenda.
+ await page.locator('[data-generic-itinerary-day="2026-12-27"]').click();
+ const firstCard=page.locator('#genericItineraryDays [data-itinerary-key]').first();
+ const options=firstCard.locator('[data-itinerary-card-options]');
+ const summary=options.locator('summary');
+ await summary.waitFor({state:'visible'});
+ assert.equal(await options.evaluate(node=>node.open),false);
+ assert.equal(await firstCard.locator('[data-itinerary-source]').isVisible(),false);
+ assert.equal(await firstCard.locator('[data-delete-manual-itinerary]').isVisible(),false);
+ assert.equal(await firstCard.locator('[data-trip-progress]').isVisible(),true);
+ assert.equal(await firstCard.locator('[data-cultural-guide]').isVisible(),true);
+ assert.match(await firstCard.innerText(),/Esmorzar lliure/);
+ await summary.click();
+ assert.equal(await firstCard.locator('[data-itinerary-source]').isVisible(),true);
+ assert.equal(await firstCard.locator('[data-delete-manual-itinerary]').isVisible(),true);
+ await page.evaluate(()=>renderGenericItinerary());
+ assert.equal(await options.evaluate(node=>node.open),true,'Open management options survive an agenda redraw');
+ await summary.click();
+ assert.equal(await options.evaluate(node=>node.open),false);
+ if(!process.env.ITINERARY_TABLET){
+  const original=page.viewportSize();
+  for(const width of [390,320]){
+   await page.setViewportSize({width,height:844});
+   assert.equal(await firstCard.evaluate(entry=>{
+    const time=entry.querySelector('.generic-itinerary-time'),card=entry.querySelector('.generic-itinerary-card');
+    const t=time.getBoundingClientRect(),c=card.getBoundingClientRect();
+    return t.bottom<=c.top+1&&c.width>=entry.clientWidth-2&&c.right<=innerWidth+1&&card.scrollWidth<=card.clientWidth+1;
+   }),true,'Time above a full-width card without overflow at '+width+'px');
+   assert.ok((await summary.boundingBox()).height>=44,'Disclosure touch target is at least 44px');
+  }
+  await page.setViewportSize(original);
+ }
+ assert.equal(await page.evaluate(()=>fixture.writes),0);
  assert.match(await page.locator('#itinerarySourceStatus').innerText(),/Vols i documents de vol: no s’ha pogut carregar/);
  assert.equal(await page.evaluate(()=>itinerarySourcesAreReady()),false);
  assert.equal(await page.evaluate(()=>deriveTripHomeState({trip,ready:itinerarySourcesAreReady(),items:itineraryProjection},'2026-12-27T07:00:00Z').next),null);
