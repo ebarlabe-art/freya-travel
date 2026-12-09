@@ -89,7 +89,7 @@ export function combineImportItinerary(snapshot,state,{projection:agenda=[],conv
   const conditional=timing.is_optional||(item.source_warnings||[]).some(w=>w.startsWith('Alternativa opcional:'));
   const convert=t=>t&&v.local_date&&v.time_zone?convertLocalTime(v.local_date+'T'+t,v.time_zone):null;
   const old=state.existing.find(r=>r.id===row.target_id);
-  items.push({key:'pdf:'+row.source_order,sourceType:'manual',sourceId:row.target_id,sourceOrder:row.source_order,title:v.title,localDate:v.local_date,startsAt:v.timing_kind==='approximate'?null:convert(v.start_local_time),endsAt:v.timing_kind==='approximate'?null:convert(v.end_local_time),timeZone:v.time_zone,timingKind:v.start_local_time?(timing.is_tentative?'approximate':'exact'):'date',sourceUpdatedAt:old?.updated_at,location_name:v.location_name,address:v.address,city:v.city,values:{...v},conditional,mutable:item.classification_hint==='manual'&&!old?.is_fixed&&!/reserva(?:da|t|tada)?|confirmad[ao]|confirmed|booked|ticket|bitllet|entrada|entrades|transport|tren\b|train\b|autob[uú]s|bus\b|ferry|vol\b|flight\b/i.test(v.title+' '+(v.notes||'')),status:'planned',fixed:false});
+  items.push({key:'pdf:'+row.source_order,sourceType:'manual',sourceId:row.target_id,sourceOrder:row.source_order,title:v.title,localDate:v.local_date,startsAt:v.timing_kind==='approximate'?null:convert(v.start_local_time),endsAt:v.timing_kind==='approximate'?null:convert(v.end_local_time),timeZone:v.time_zone,timingKind:v.start_local_time?(timing.is_tentative?'approximate':'exact'):'date',sourceUpdatedAt:old?.updated_at,location_name:v.location_name,address:v.address,city:v.city,values:{...v},conditional,mutable:['manual','activity'].includes(item.classification_hint)&&!old?.is_fixed&&!/reserva(?:da|t|tada)?|confirmad[ao]|confirmed|booked|ticket|bitllet|entrada|entrades|transport|tren\b|train\b|autob[uú]s|bus\b|ferry|vol\b|flight\b/i.test(v.title+' '+(v.notes||'')),status:'planned',fixed:false});
  }
  if(items.length>200)throw Error('Limita la revisió a 200 elements per analitzar-la al mòbil.');
  return {items,plan,complete:plan.complete};
@@ -175,7 +175,7 @@ export function proposeItinerarySolutions(combined,options,context){
  const base=assessCombinedItinerary(combined,options),bad=new Set(base.issues.filter(x=>x.kind==='conflict'||x.kind==='tight').flatMap(x=>x.keys)),proposals=[];
  const signature=planningSignature(combined);
  if(options.sourcesReady===false)return proposals;
- for(const item of combined.items.filter(x=>x.mutable&&bad.has(x.key)).sort((a,b)=>flexibility(b)-flexibility(a)).slice(0,10)){
+ for(const item of combined.items.filter(x=>x.mutable&&bad.has(x.key)&&(!options.focusKeys||options.focusKeys.includes(x.key))).sort((a,b)=>flexibility(b)-flexibility(a)).slice(0,10)){
   const involved=new Set(base.issues.filter(i=>i.kind==='conflict'&&i.keys.includes(item.key)).flatMap(i=>i.keys));
   if(combined.items.some(x=>involved.has(x.key)&&(x.timingKind!=='exact'||stamp(x.startsAt)===null||stamp(x.endsAt)===null||stamp(x.endsAt)<=stamp(x.startsAt))))continue;
   const start=stamp(item.startsAt),end=stamp(item.endsAt),duration=end-start;
@@ -209,8 +209,8 @@ export function proposeItinerarySolutions(combined,options,context){
 }
 export function acceptItinerarySolution(review,solution,combined,options,context){
  if(!solution||solution.signature!==planningSignature(combined))throw Error('L’esborrany ha canviat. Torna a analitzar-lo.');
- if(!options||!context||!proposeItinerarySolutions(combined,options,context).some(p=>p.sourceOrder===solution.sourceOrder&&planningSignature(p.edits)===planningSignature(solution.edits)))throw Error('Les dades de viabilitat han canviat. Revisa les noves propostes.');
  const target=combined.items.find(x=>x.sourceOrder===solution.sourceOrder);
+ if(!options||!context||!target||!proposeItinerarySolutions(combined,{...options,focusKeys:[target.key]},context).some(p=>p.sourceOrder===solution.sourceOrder&&planningSignature(p.edits)===planningSignature(solution.edits)))throw Error('Les dades de viabilitat han canviat. Revisa les noves propostes.');
  if(!target?.mutable)throw Error('Aquesta reserva no es pot modificar.');
  const index=review.items.findIndex(x=>x.source_order===solution.sourceOrder);
  const next=structuredClone(review);

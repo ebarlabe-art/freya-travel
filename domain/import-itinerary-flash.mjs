@@ -23,6 +23,22 @@ export function prepareFlashDecisions(snapshot,state,context){
  const draft={...snapshot,items:snapshot.items.filter(i=>!importScheduleIssue(i,context)&&!flashMatches(i,state,context).length).map(i=>({...i,review_flags:i.review_flags.filter(f=>f!=='possible_overlap_in_review')}))};
  return proposeUnmatchedReconciliationDecisions(draft,state);
 }
+// Explicit batch action: never guesses a target or overrides an earlier choice.
+export function clearScheduleUpdates(snapshot,state,context,flash){
+ if(context.sourcesReady===false)return [];
+ const matches=snapshot.items.filter(i=>i.included!==false).map(item=>({item,rows:flashMatches(item,state,context)}));
+ const used=new Set(state.decisions.map(d=>d.target_id));
+ return matches.flatMap(({item,rows})=>{
+  if(!['manual','activity'].includes(item.classification_hint)||state.decisions.some(d=>d.source_order===item.source_order)||state.manualReview?.has(item.source_order)||flash.deferred.includes(item.source_order)||importScheduleIssue(item,context)||rows.length!==1)return [];
+  const target=rows[0],v=item.values;
+  if(protectedRow(target)||used.has(target.id)||state.retire.includes(target.id)||matches.filter(m=>m.rows.some(r=>r.id===target.id)).length!==1)return [];
+  const c=compareImportActivity(v,[target]);
+  if(c.kind!=='modified'||c.targetId!==target.id||!c.changes.some(x=>['local_date','start_local_time','end_local_time'].includes(x.key)))return [];
+  if(!v.local_date||!v.time_zone||!v.start_local_time||!v.end_local_time||v.timing_kind==='approximate'||item.source_warnings?.some(w=>/^(Alternativa opcional:|Evidència pendent:|Data ambigua:)/.test(w)))return [];
+  if(/reserva(?:da|t|tada)?|confirmad[ao]|confirmed|booked|ticket|bitllet|entrada|entrades|transport|tren\b|train\b|autob[uú]s|bus\b|ferry|vol\b|flight\b/i.test(v.title+' '+(v.notes||'')))return [];
+  return [{source_order:item.source_order,action:'update',target_id:target.id}];
+ });
+}
 export function flashQueue(snapshot,state,context,flash){
  return snapshot.items.filter(i=>i.included!==false&&!state.decisions.some(d=>d.source_order===i.source_order)&&!flash.deferred.includes(i.source_order)&&flashMatches(i,state,context).length);
 }

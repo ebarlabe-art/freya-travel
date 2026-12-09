@@ -245,3 +245,20 @@ test('RIG04 review: draft Edge auth, validation, stale references and rate limit
  assert.equal((await req({...input,origin:{type:'manual',id:id(7),updated_at:'new'}})).status,409);assert.equal(count,0);
  assert.equal((await req(input)).status,200);assert.equal((await req(input)).status,429);assert.equal(count,2);
 });
+
+// Regression: a conflict beyond the initial ten still gets a real, accepted scheduling solution.
+test('Late conflict alternatives remain actionable after the initial bounded analysis',async()=>{
+ const {ensureCurrentConflictSolutions,importantConflicts}=await import('../domain/import-itinerary-planning-ui.mjs');
+ const items=[];for(let i=0;i<12;i++){const day='2030-12-'+String(i+10);const time=(h)=>day+'T'+h+':00Z';items.push({...event('pdf:'+i,'10:00','11:30',{mutable:true,sourceOrder:i}),localDate:day,startsAt:time('10:00'),endsAt:time('11:30')},{...event('booking:'+i,'11:00','12:00',{sourceType:'activity'}),localDate:day,startsAt:time('11:00'),endsAt:time('12:00')});}
+ const c=combined(items),ctx={...context,startDate:'2030-12-10',endDate:'2030-12-28',days:[]},options={now};
+ const a={combined:c,assessment:assessCombinedItinerary(c,options),solutions:proposeItinerarySolutions(c,options,ctx),options,context:ctx};
+ assert.ok(!a.solutions.some(p=>p.sourceOrder===11));const conflicts=importantConflicts(a);const late=conflicts.find(x=>x.keys.includes('pdf:11'));assert.ok(late);
+ ensureCurrentConflictSolutions(a,[],late.fingerprint);const proposal=a.solutions.find(p=>p.sourceOrder===11);assert.ok(proposal);
+ const draft={read_only:true,items:[{source_order:11,edits:{},original:{title:'Visit'}}]};assert.notDeepEqual(acceptItinerarySolution(draft,proposal,c,options,ctx),draft);
+});
+test('PDF activity classification is movable only as a draft and confirmed receipt must match each change',async()=>{
+ const snapshot={read_only:true,items:[{...item(0,'Catedral de Riga',{start_local_time:'12:00',end_local_time:'13:00'}),classification_hint:'activity'}]},r=state([{source_order:0,action:'update',target_id:old.id}]);
+ assert.equal(combineImportItinerary(snapshot,r,context).items.find(x=>x.sourceOrder===0).mutable,true);
+ const {clearScheduleUpdates}=await import('../domain/import-itinerary-flash.mjs');assert.equal(clearScheduleUpdates(snapshot,state(),context,{deferred:[]}).length,1);assert.equal(clearScheduleUpdates(snapshot,{...state(),existing:[{...old,is_fixed:true}]},context,{deferred:[]}).length,0);
+ const {reconciliationReceiptMatches}=await import('../domain/import-itinerary-reconciliation-ui.mjs');const request={p_operation_id:id(90),p_changes:[{action:'update'},{action:'add'}]},receipt={operation_id:id(90),added:1,updated:1,retired:0};assert.ok(reconciliationReceiptMatches(request,receipt));assert.equal(reconciliationReceiptMatches(request,{...receipt,updated:0}),false);assert.equal(reconciliationReceiptMatches(request,{...receipt,operation_id:id(91)}),false);
+});

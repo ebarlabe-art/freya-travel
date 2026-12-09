@@ -52,7 +52,7 @@ try{
   await page.locator('[data-planning-summary]').waitFor({state:'attached'});
   await page.waitForFunction(()=>!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
   assert.equal(await page.locator('#itineraryImportPlanning').isVisible(),false);
-  assert.ok(await page.evaluate(()=>fixture.requests.length>0),'routes start automatically');
+  assert.equal(await page.evaluate(()=>fixture.requests.length),0,'review does not wait for route calls');
   if(mode==='local'){
    assert.equal(await page.evaluate(()=>fixture.transient),true);
    assert.equal(await page.evaluate(()=>fixture.writes),0);
