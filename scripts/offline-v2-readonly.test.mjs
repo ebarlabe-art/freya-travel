@@ -143,16 +143,17 @@ test('Logout preserves encrypted account vault while denying signed-out reads',(
 });
 
 test('Offline V2 keeps user-switch teardown and handles rejected auth initialization',()=>{
-  const auth=html.slice(html.indexOf('db.auth.onAuthStateChange('));
+  const auth=html.slice(html.indexOf('function handleAuthStateChange('));
   assert.match(auth,/if\(event==='SIGNED_OUT'\)\{/);
-  assert.match(auth,/if\(event==='INITIAL_SESSION'&&navigator\.onLine===false\)/);
+  assert.match(auth,/if\(event==='INITIAL_SESSION'&&\(!next\|\|authInitializationResolved\)\)return/);
   assert.match(auth,/if\(restoreOfflineReadOnlySession\(\)\)return/);
   assert.match(auth,/clearOfflineUserData\(session\?\.user\?\.id\|\|lastAuthenticatedUserId\)/);
   assert.match(auth,/if\(passwordRecoveryMode\)\{session=next/);
   assert.match(auth,/renderSession\(next\);/);
   assert.doesNotMatch(auth,/onAuthStateChange\(\(event,next\)=>\{\s*session=next;/);
-  assert.match(auth,/\.catch\(\(\)=>\{/);
-  assert.match(auth,/renderSession\(null\);msg\('authMsg'/);
+  assert.match(auth,/getSession\(\)\.then\(applyInitialSession,\(\)=>applyInitialSession\(\{error:\{status:0\}\}\)\)/);
+  assert.match(auth,/if\(authInitializationResolved\|\|!current\(\)\)return/);
+  assert.match(auth,/if\(generation!==authEventGeneration\|\|restored\|\|offlineReadOnlySession\)return/);
 });
 
 test('Intermittent network failures must fall back to cached document metadata',async()=>{
@@ -281,11 +282,11 @@ test('Offline documents require explicit download, encrypted account-scoped Inde
 test('Offline documents are not served by the service worker, and blob links are revoked',()=>{
   assert.doesNotMatch(worker,/offline-private-documents|offline-docs\/.*cache/);
   assert.match(html,/URL\.revokeObjectURL\(documentViewerObjectUrl\)/);
-  const auth=html.slice(html.indexOf('db.auth.onAuthStateChange('));
+  const auth=html.slice(html.indexOf('function handleAuthStateChange('));
   assert.match(auth,/if\(event==='SIGNED_OUT'\)\{/);
   assert.match(auth,/if\(restoreOfflineReadOnlySession\(\)\)return;/);
   assert.match(auth,/restoreOfflineWhenAuthServerUnreachable\(\)\.then\(restored=>/);
-  assert.match(auth,/if\(restored\|\|offlineReadOnlySession\)return;/);
+  assert.match(auth,/if\(generation!==authEventGeneration\|\|restored\|\|offlineReadOnlySession\)return;/);
   assert.match(auth,/clearOfflineUserData\(session\?\.user\?\.id\|\|lastAuthenticatedUserId\|\|grant\.userId\)/);
   assert.match(html,/if\(!grant\|\|\(session\?\.user\?\.id&&session\.user\.id!==grant\.userId\)\)return false;/);
   assert.match(html,/clearOfflineDocumentUserData\(userId\)/);
@@ -373,7 +374,7 @@ test('Encrypted parking reservation preview opens offline without a second downl
 
 test('Cold offline without a prior valid grant must show login even if Supabase auth never resolves',async()=>{
   const begin=html.lastIndexOf('if(navigator.onLine===false&&!passwordRecoveryMode){');
-  const end=html.indexOf('db.auth.getSession().then(',begin);
+  const end=html.indexOf('}else if(startupSignInRequired){',begin)+1;
   assert.ok(begin>0&&end>begin);
   const piece=html.slice(begin,end),calls=[];
   const context=vmModule.createContext({
@@ -391,7 +392,7 @@ test('Cold offline without a prior valid grant must show login even if Supabase 
 });
 test('Valid offline grant still opens cached data without showing login',()=>{
   const begin=html.lastIndexOf('if(navigator.onLine===false&&!passwordRecoveryMode){');
-  const end=html.indexOf('db.auth.getSession().then(',begin);
+  const end=html.indexOf('}else if(startupSignInRequired){',begin)+1;
   const calls=[];
   const context=vmModule.createContext({
     window:{freyaBoot:{step(){}}},navigator:{onLine:false},passwordRecoveryMode:false,authInitializationResolved:false,
@@ -403,13 +404,36 @@ test('Valid offline grant still opens cached data without showing login',()=>{
   assert.equal(context.authInitializationResolved,true);
   assert.deepEqual(calls,['grant']);
 });
+test('A stalled health probe is bounded and cannot restore over a newer auth event',async()=>{
+  const begin=html.indexOf('let offlineAuthConnectivityProbe=');
+  const end=html.indexOf('function offlineAuthNetworkError(',begin);
+  let deadline,restored=0,lastSignal;
+  const context=vmModule.createContext({
+    navigator:{onLine:true},passwordRecoveryMode:false,session:null,authEventGeneration:0,
+    readOfflineSessionGrant:()=>({userId:'participant'}),
+    restoreOfflineReadOnlySession:confirmed=>{assert.equal(confirmed,true);restored++;return true},
+    SUPABASE_URL:'https://auth.example.invalid',AbortController,
+    fetch:(url,{signal})=>{assert.match(url,/\/auth\/v1\/health$/);lastSignal=signal;return new Promise(()=>{})},
+    setTimeout:fn=>{deadline=fn;return 1},clearTimeout(){}
+  });
+  vmModule.runInContext(html.slice(begin,end),context);
+  const old=context.restoreOfflineWhenAuthServerUnreachable();
+  context.authEventGeneration+=1;
+  context.session={user:{id:'participant'}};
+  deadline();
+  assert.equal(await old,false);
+  assert.equal(lastSignal.aborted,true);
+  assert.equal(restored,0);
+  const current=context.restoreOfflineWhenAuthServerUnreachable();
+  deadline();assert.equal(await current,true);assert.equal(restored,1);
+});
 test('An SDK/bootstrap failure cannot keep an infinite splash on the iPhone',()=>{
   const sdkIndex=html.indexOf('<script id="freyaSdk"');
   const fallbackIndex=html.indexOf('// Runs before SDK/application parsing.');
   assert.ok(fallbackIndex>0&&fallbackIndex<sdkIndex);
   assert.match(html.slice(fallbackIndex,sdkIndex),/setTimeout\(/);
   assert.match(html.slice(fallbackIndex,sdkIndex),/No cal esborrar l’app ni les còpies offline/);
-  assert.match(worker,/const CACHE='freya-travel-release-6444-v117'/);
+  assert.match(worker,/const CACHE='freya-travel-release-6444-v119'/);
 });
 
 test('Parking offline leaves read-only Veure reserva enabled while disabling edits',()=>{
@@ -432,7 +456,7 @@ test('Parking offline leaves read-only Veure reserva enabled while disabling edi
   assert.ok(edits.every(e=>!e.disabled));
   assert.equal(selectors.length,2);
   assert.match(html,/button\.classList\.remove\('hidden'\);button\.disabled=false;\s*button\.onclick=\(\)=>openDocument\(doc\.id,documentRows,'parkingMsg'\)/);
-  assert.match(worker,/const CACHE='freya-travel-release-6444-v117'/);
+  assert.match(worker,/const CACHE='freya-travel-release-6444-v119'/);
 });
 
 test('Automatic encrypted document rules include useful screenshots and exclude travel photos',()=>{
@@ -529,6 +553,7 @@ test('A document can override the trip protection and protected copies ignore th
 test('Reconnection retains read-only mode until getUser confirms the same user',async()=>{
   const begin=html.indexOf('async function validateOfflineSessionAfterReconnect(){');
   const end=html.indexOf("window.addEventListener('online'",begin);
+  const finish=html.indexOf('function finishStartupSignIn(){');
   assert.ok(begin>=0&&end>begin);
   const validate=html.slice(begin,end);
   let resolveUser;
@@ -537,10 +562,12 @@ test('Reconnection retains read-only mode until getUser confirms the same user',
   const ctx=vmModule.createContext({
     offlineReadOnlySession:true,offlineSessionRevalidating:false,tripJournalController:null,
     navigator:{onLine:true},session:{user:{id:'local-owner'}},
+    startupSignInRequired:true,URL,location:{href:'https://test/freya-travel/?view=tickets&freya_auth_recovery=1#saved'},
+    history:{replaceState:(_state,_title,url)=>events.push(['route',url])},setTimeout:fn=>fn(),
     restoreOfflineWhenAuthServerUnreachable:async()=>false,
     db:{auth:{
       getSession:async()=>({data:{session:{user:{id:'local-owner'},access_token:'fresh-online-token'}},error:null}),
-      getUser:()=>userCheck
+      getUser:()=>userCheck,initialize:async()=>events.push(['initialize'])
     }},
     renderSession:async value=>events.push(['render',value?.user?.id]),
     refreshAfterReconnect:async()=>events.push(['refresh']),
@@ -549,7 +576,7 @@ test('Reconnection retains read-only mode until getUser confirms the same user',
     msg:()=>events.push(['message']),
     offlineAuthNetworkError:()=>false
   });
-  vmModule.runInContext(validate,ctx);
+  vmModule.runInContext(validate+html.slice(finish,html.indexOf('db.auth.onAuthStateChange(',finish)),ctx);
   const pending=ctx.validateOfflineSessionAfterReconnect();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(ctx.offlineReadOnlySession,true,'A token from getSession alone must not grant writes');
@@ -557,7 +584,8 @@ test('Reconnection retains read-only mode until getUser confirms the same user',
   resolveUser({data:{user:{id:'local-owner'}},error:null});
   await pending;
   assert.equal(ctx.offlineReadOnlySession,false);
-  assert.deepEqual(events.slice(0,2),[['render','local-owner'],['refresh']]);
+  assert.equal(ctx.startupSignInRequired,false);
+  assert.deepEqual(events.slice(0,4),[['route','https://test/freya-travel/?view=tickets#saved'],['initialize'],['render','local-owner'],['refresh']]);
   assert.equal(ctx.offlineSessionRevalidating,false);
 });
 
