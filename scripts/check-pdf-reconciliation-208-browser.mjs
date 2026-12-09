@@ -31,6 +31,9 @@ try{
  };
  for(const choice of ['keep','update']){
   await page.evaluate(seed);
+  // The fixture starts with a review already open. Leave that review before testing a new import from the agenda.
+  await page.evaluate(()=>closeItineraryImport());
+  assert.equal(await page.locator('#genericItineraryBrowse').isVisible(),true);
   await page.locator('#openItineraryImport').tap();await page.locator('#itineraryImportUpload').tap();await page.locator('#itineraryImportChooseExisting').tap();
   await page.locator('#itineraryImportExisting').selectOption('20800000-0000-4000-8000-000000000006');await page.locator('#itineraryImportConsent').check();await page.locator('#itineraryImportAnalyze').tap();
   await page.waitForFunction(()=>itineraryImportState?.planning&&!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
