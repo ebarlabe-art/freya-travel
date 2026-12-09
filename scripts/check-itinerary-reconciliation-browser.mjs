@@ -25,6 +25,8 @@ try{
   for(const id of ['itineraryView','itineraryImportPanel','itineraryImportPreview']){let n=document.getElementById(id);while(n){n.classList.remove('hidden');n=n.parentElement}}document.getElementById('loginCard').classList.add('hidden');document.getElementById('itineraryImportSource').classList.add('hidden');renderItineraryImportPreview();
  };
  await page.evaluate(installFixture);
+ assert.equal(await page.locator('#genericItineraryBrowse').isVisible(),false,'saved agenda must not be visible under the import task');
+ assert.equal(await page.locator('#itineraryImportSteps').isVisible(),true,'the import shows its actual progress');
  await page.locator('#itineraryImportCompare').tap();await page.locator('[data-reconcile-summary]').waitFor();
  assert.match(await page.locator('[data-reconcile-summary]').innerText(),/13 existents conservades · 25 decisions pendents/);assert.equal(await page.locator('#itineraryImportWrite').isDisabled(),true);
  assert.equal(await page.locator('#itineraryImportPdfDetails').evaluate(el=>el.open),false,'PDF duplicate list must collapse when comparing');
@@ -144,6 +146,7 @@ assert.equal(await page.evaluate(()=>fixture.writes.length),1);
  await page.locator('#itineraryImportDone').tap();
  await page.waitForFunction(()=>itineraryImportState===null);
  assert.equal(await page.evaluate(()=>fixture.writes.length),beforeFinish,'no-change finish never saves activities');
+ assert.equal(await page.locator('#genericItineraryBrowse').isVisible(),true,'agenda is restored after leaving the import task');
  assert.deepEqual(errors,[]);
  console.log(`PASS RIG-03B ${engine}: real touch 13→25 comparison, explicit choices/retirement, pending guard, cancel, offline, slow RPC, identical retry, return to itinerary, no direct writes.`);
 }finally{await browser.close();server.close()}

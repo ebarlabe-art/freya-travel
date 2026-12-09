@@ -82,6 +82,47 @@ export function reconciliationHtml(snapshot,state,disabled=false){
   }).join('')+'</details>';
  return html;
 }
+// Infer local clock zones from day evidence, never from the device. Ambiguous
+// destinations stay grouped for a single explicit user choice.
+export function missingImportZoneGroups(snapshot,existing=[],stops=[],tripZone=''){
+ const groups=new Map();
+ const valid=z=>{if(typeof z!=='string'||!z)return false;try{new Intl.DateTimeFormat('en',{timeZone:z});return true}catch{return false}};
+ const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ for(const item of snapshot.items){
+  if(!item.included||!item.values.local_date||!item.values.start_local_time||item.values.time_zone||['flight','accommodation'].includes(item.classification_hint))continue;
+  const day=item.values.local_date;if(!groups.has(day))groups.set(day,[]);groups.get(day).push(item);
+ }
+ return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([day,items])=>{
+  const known=[...new Set(existing.filter(x=>(x.localDate||x.local_date)===day&&x.status!=='cancelled').map(x=>x.time_zone).concat(snapshot.items.filter(x=>x.included&&x.values.local_date===day&&!['flight','accommodation'].includes(x.classification_hint)).map(x=>x.values.time_zone)).filter(valid))];
+  const options=[...new Set([...known,...stops.map(x=>x.time_zone),tripZone].filter(valid))];
+  const namedOther=items.some(item=>stops.some(stop=>{const name=normalize(stop.canonical_name||stop.label);return name&&valid(stop.time_zone)&&stop.time_zone!==known[0]&&normalize([item.values.city,item.values.location_name,item.values.title].join(' ')).includes(name)}));
+  const crossBorder=items.some(item=>/\b(vol|flight|ferry|transfronterer|international|internacional)\b/i.test(item.values.title||''));
+  return {day,items:items.map(x=>x.index),options,suggested:known.length===1?known[0]:options.length===1?options[0]:'',automatic:known.length===1&&!namedOther&&!crossBorder?known[0]:''};
+ });
+}
+export function applyImportDayZone(review,api,snapshot,day,zone){
+ if(!zone||typeof zone!=='string')throw Error('Indica un fus horari vàlid.');
+ try{new Intl.DateTimeFormat('en',{timeZone:zone})}catch{throw Error('Indica un fus horari vàlid.')}
+ const group=missingImportZoneGroups(snapshot).find(x=>x.day===day);
+ if(!group)return 0;
+ for(const index of group.items)api.changeItineraryReviewItem(review,index,'time_zone',zone);
+ return group.items.length;
+}
+const protectedForReplacement=row=>row.status!=='planned'||row.is_fixed||row.photo_count!==0||row.link_count!==0||/\b(reserva|reservad[ao]|confirmad[ao]|confirmed|booked|ticket|bitllet|entrada|entrades)\b/i.test(row.title+' '+(row.notes||''));
+// A revised programme never cancels a row by omission. Only explicitly selected,
+// unlinked manual rows on a day represented by the PDF can be retired.
+export function replacementCandidates(snapshot,state){
+ const days=new Set(snapshot.items.filter(x=>x.included&&x.values.local_date).map(x=>x.values.local_date));
+ const linked=new Set(state.decisions.filter(x=>['keep','update'].includes(x.action)).map(x=>x.target_id));
+ return state.existing.filter(row=>days.has(row.localDate||row.local_date)&&!linked.has(row.id)&&!protectedForReplacement(row)&&!snapshot.items.some(item=>item.included&&matchingExistingImportItems(item.values,[row]).length));
+}
+export function selectReplacementRetirements(snapshot,state,ids){
+ const allowed=new Set(replacementCandidates(snapshot,state).map(x=>x.id));
+ if(!Array.isArray(ids)||ids.some(id=>!allowed.has(id)))throw Error('Hi ha visites protegides o vinculades que no es poden retirar.');
+ const retire=[...new Set([...state.retire.filter(id=>!allowed.has(id)),...ids])];
+ reconciliationPlan(snapshot,{...state,retire});
+ return retire;
+}
 export async function prepareReconciliationRequest(snapshot,state,context){
  const plan=reconciliationPlan(snapshot,state);
  if(!plan.can_commit)throw Error('Resol totes les decisions abans de desar.');
