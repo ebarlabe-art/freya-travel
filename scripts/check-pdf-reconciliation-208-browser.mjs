@@ -96,6 +96,8 @@ try{
   const c=fixture.proposal.candidates[0];c.fields.title.value='Catedral de Riga i plaça principal del centre històric';c.fields.location_name.value='Catedral de Riga';c.fields.start_local_time.value='09:30';delete c.fields.end_local_time;
   const b=fixture.proposal.candidates[1];b.fields.title.value='Esmorzar lliure prop del centre';b.fields.start_local_time.value='09:00';b.fields.end_local_time.value='10:00';
  });
+ await page.evaluate(()=>closeItineraryImport());
+ assert.equal(await page.locator('#genericItineraryBrowse').isVisible(),true);
  await page.locator('#openItineraryImport').tap();await page.locator('#itineraryImportUpload').tap();await page.locator('#itineraryImportChooseExisting').tap();await page.locator('#itineraryImportExisting').selectOption('20800000-0000-4000-8000-000000000006');await page.locator('#itineraryImportConsent').check();await page.locator('#itineraryImportAnalyze').tap();
  await page.waitForFunction(()=>itineraryImportState?.planning&&!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
  assert.match(await page.locator('#itineraryImportFlash').innerText(),/Viabilitat pendent/);assert.match(await page.locator('#itineraryImportFlash').innerText(),/durada/);

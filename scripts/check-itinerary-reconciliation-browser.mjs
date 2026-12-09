@@ -170,7 +170,7 @@ assert.equal(await page.evaluate(()=>fixture.writes.length),1);
  assert.equal(await page.evaluate(()=>fixture.writes.length),0,'review does not write');
  assert.equal(await page.locator('#itineraryImportWrite').isEnabled(),true);
  await page.locator('#itineraryImportWrite').tap();
- assert.equal(await page.locator('#itineraryImportConfirm').isVisible(),true);
+ await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
  assert.match(await page.locator('#itineraryImportConfirmText').innerText(),/Museu Nacional/);
  await page.locator('#itineraryImportConfirmYes').tap();
  await page.waitForFunction(()=>fixture.loads===1);
