@@ -983,6 +983,19 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
  #genericItineraryContent .generic-itinerary-actions>button,#genericItineraryContent .generic-itinerary-actions>a{min-height:44px;min-width:0;padding:7px 8px;white-space:normal;text-align:center;overflow-wrap:anywhere}
  #genericItineraryContent .generic-itinerary-actions>:only-child{grid-column:1/-1}
 }
+
+/* First-trip guidance reuses the established Builder cards and existing navigation. */
+#homeTripsEmpty .trips-hero h1{font-size:clamp(1.65rem,6vw,2.25rem);overflow-wrap:anywhere}
+#homeTripsEmpty .trips-hero{padding:22px}
+#homeTripsEmpty h2{margin:16px 0 12px;font-size:1.15rem}
+#homeTripsEmpty .builder-entry-options>button{min-height:84px;gap:10px;padding:12px}
+#homeTripsEmpty .builder-entry-label{min-width:0;overflow-wrap:anywhere}
+#homeTripDoors .home-resume-design{display:none}
+#homeTripDoors.home-first-trip{gap:8px;margin:16px 0}
+#homeTripDoors.home-first-trip [data-home-view="upcomingTripsView"],#homeTripDoors.home-first-trip [data-home-view="joinTripView"],#homeTripDoors.home-first-trip [data-home-view="pastTripsView"],#homeTripDoors.home-first-trip .home-standard-design{display:none}
+#homeTripDoors.home-first-trip .home-resume-design{display:inline}
+#homeTripDoors.home-first-trip button{min-height:44px;background:#eee8f4;color:#4f378b;font-size:.95rem;padding:12px 14px}
+@media(min-width:660px){#homeTripsEmpty .home-onboarding-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -1019,21 +1032,33 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 
 
     <div id="tripsHomeView" class="hidden trips-home">
-      <section class="trips-hero">
+      <section id="homeTripsHero" class="trips-hero">
         <div class="trips-kicker">Freya Travel 6.0</div>
         <h1>Els meus viatges</h1>
         <p>Cada aventura té el seu espai, sense perdre mai els records de les anteriors.</p>
       </section>
 
       <section id="homeActive" class="hidden"><h2>En curs</h2><div id="activeTripsList" class="trip-list"></div></section>
-      <nav class="home-doors" aria-label="Els meus viatges">
+      <section id="homeTripsEmpty" class="hidden home-welcome" aria-labelledby="homeWelcomeTitle">
+        <div class="trips-hero">
+          <h1 id="homeWelcomeTitle" data-trip-text="firstTripWelcome">Benvingut a Vola Vola!</h1>
+          <p data-trip-text="firstTripIntro">La teva companya de viatge. Des de la primera idea fins a l’últim record.</p>
+        </div>
+        <h2 id="homeWelcomeStart" data-trip-text="firstTripStart">Com vols començar?</h2>
+        <div class="builder-entry-options home-onboarding-options" aria-labelledby="homeWelcomeStart">
+          <button type="button" data-first-trip-action="inspire"><span class="builder-entry-icon" aria-hidden="true">✦</span><span class="builder-entry-label"><strong data-trip-text="firstTripInspire">Inspira’m</strong><span data-trip-text="firstTripInspireCopy">Encara no sé on vull anar.</span></span><span class="builder-entry-arrow" aria-hidden="true">→</span></button>
+          <button type="button" data-first-trip-action="destination"><span class="builder-entry-icon" aria-hidden="true">⌖</span><span class="builder-entry-label"><strong data-trip-text="firstTripDesign">Dissenya’m el viatge</strong><span data-trip-text="firstTripDesignCopy">Tinc una destinació. Ajuda’m a preparar-la.</span></span><span class="builder-entry-arrow" aria-hidden="true">→</span></button>
+          <button type="button" data-first-trip-action="manual"><span class="builder-entry-icon" aria-hidden="true">▤</span><span class="builder-entry-label"><strong data-trip-text="firstTripOrganize">Organitza’m el viatge</strong><span data-trip-text="firstTripOrganizeCopy">Vull tenir totes les reserves, els plans i els records en un sol lloc.</span></span><span class="builder-entry-arrow" aria-hidden="true">→</span></button>
+          <button type="button" data-first-trip-action="join"><span class="builder-entry-icon" aria-hidden="true">👥</span><span class="builder-entry-label"><strong data-trip-text="firstTripJoin">M’han convidat a un viatge</strong><span data-trip-text="firstTripJoinCopy">Tinc un codi d’invitació.</span></span><span class="builder-entry-arrow" aria-hidden="true">→</span></button>
+        </div>
+      </section>
+      <nav id="homeTripDoors" class="home-doors" aria-label="Els meus viatges">
         <button type="button" data-home-view="upcomingTripsView">✈️ Propers</button>
-        <button type="button" data-home-view="designTripView">✨ Dissenya un viatge</button>
+        <button type="button" data-home-view="designTripView"><span class="home-standard-design">✨ Dissenya un viatge</span><span class="home-resume-design" data-trip-text="firstTripResume">Reprèn un projecte de viatge</span></button>
         <button type="button" data-home-view="joinTripView">👥 Uneix-te a un viatge</button>
         <button type="button" data-home-view="pastTripsView">📚 Passats</button>
         <button id="openOfflineDocManagerHome" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
       </nav>
-      <p id="homeTripsEmpty" class="muted hidden">Encara no tens cap viatge. Dissenya’n un o uneix-te a un viatge.</p>
     </div>
     <div id="upcomingTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>✈️ Propers</h1><p class="muted">Tots els teus viatges futurs, tant si ja estan organitzats com si els continues preparant.</p><div id="upcomingTripsList" class="trip-list"></div><section id="homeUndated" class="hidden"><h2>Dates pendents</h2><div id="undatedTripsList" class="trip-list"></div></section></div>
     <div id="pastTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>📚 Passats</h1><div id="pastTripsList" class="trip-list"></div></div>
@@ -2871,7 +2896,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v120';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v121';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -3357,6 +3382,18 @@ const tripDashboardCopy={
   diningError:["No s’ha pogut obrir la cerca. Torna-ho a provar.","No se ha podido abrir la búsqueda. Inténtalo de nuevo.","Could not open the search. Try again.","Impossible d’ouvrir la recherche. Réessayez.","Impossibile aprire la ricerca. Riprova."],
   restaurants:["Restaurants","Restaurantes","Restaurants","Restaurants","Ristoranti"],
   restaurantsCopy:["On menjar a cada zona","Dónde comer en cada zona","Where to eat by area","Où manger par quartier","Dove mangiare in ogni zona"],
+  firstTripWelcome:["Benvingut a Vola Vola!","¡Te damos la bienvenida a Vola Vola!","Welcome to Vola Vola!","Bienvenue sur Vola Vola !","Ti diamo il benvenuto in Vola Vola!"],
+  firstTripIntro:["La teva companya de viatge. Des de la primera idea fins a l’últim record.","Tu compañera de viaje. Desde la primera idea hasta el último recuerdo.","Your travel companion. From the first idea to the last memory.","Votre compagnon de voyage. De la première idée au dernier souvenir.","La tua compagna di viaggio. Dalla prima idea all’ultimo ricordo."],
+  firstTripStart:["Com vols començar?","¿Cómo quieres empezar?","How would you like to start?","Comment souhaitez-vous commencer ?","Come vuoi iniziare?"],
+  firstTripInspire:["Inspira’m","Inspírame","Inspire me","Inspirez-moi","Ispirami"],
+  firstTripInspireCopy:["Encara no sé on vull anar.","Todavía no sé adónde quiero ir.","I don’t know where I want to go yet.","Je ne sais pas encore où aller.","Non so ancora dove voglio andare."],
+  firstTripDesign:["Dissenya’m el viatge","Diseña mi viaje","Design my trip","Concevez mon voyage","Progetta il mio viaggio"],
+  firstTripDesignCopy:["Tinc una destinació. Ajuda’m a preparar-la.","Tengo un destino. Ayúdame a prepararlo.","I have a destination. Help me plan it.","J’ai une destination. Aidez-moi à préparer mon voyage.","Ho una destinazione. Aiutami a organizzare il viaggio."],
+  firstTripOrganize:["Organitza’m el viatge","Organiza mi viaje","Organize my trip","Organisez mon voyage","Organizza il mio viaggio"],
+  firstTripOrganizeCopy:["Vull tenir totes les reserves, els plans i els records en un sol lloc.","Quiero tener todas las reservas, los planes y los recuerdos en un solo lugar.","I want all my bookings, plans and memories in one place.","Je veux réunir mes réservations, mes projets et mes souvenirs.","Voglio avere prenotazioni, programmi e ricordi in un unico posto."],
+  firstTripJoin:["M’han convidat a un viatge","Me han invitado a un viaje","I’ve been invited to a trip","J’ai été invité à un voyage","Ho ricevuto un invito a un viaggio"],
+  firstTripJoinCopy:["Tinc un codi d’invitació.","Tengo un código de invitación.","I have an invitation code.","J’ai un code d’invitation.","Ho un codice di invito."],
+  firstTripResume:["Reprèn un projecte de viatge","Retoma un proyecto de viaje","Resume a trip project","Reprendre un projet de voyage","Riprendi un progetto di viaggio"],
   myTrips:["Els meus viatges", "Mis viajes", "My trips", "Mes voyages", "I miei viaggi"],
   upcoming:["Propers", "Próximos", "Upcoming trips", "Voyages à venir", "Prossimi viaggi"],
   past:["Passats", "Pasados", "Past trips", "Voyages passés", "Viaggi passati"],
@@ -7422,6 +7459,7 @@ async function restoreBuilderSession(){
 document.querySelectorAll('[data-home-view]').forEach(button=>button.onclick=()=>navigateBuilder(button.dataset.homeView));
 document.querySelectorAll('[data-builder-back]').forEach(button=>button.onclick=()=>builderBack(button.dataset.builderBack));
 document.querySelectorAll('[data-builder-mode]').forEach(button=>button.onclick=()=>startBuilder(button.dataset.builderMode));
+document.querySelectorAll('[data-first-trip-action]').forEach(button=>button.onclick=()=>openFirstTripAction(button.dataset.firstTripAction));
 $('builderStartRetry').onclick=$('builderRetry').onclick=runBuilderPending;$('builderListRetry').onclick=loadBuilderList;
 $('builderNotesForm').onsubmit=saveBuilderNotes;
 $('builderInspireOptions').addEventListener?.('input',refreshInspirationSummaries);
@@ -10986,7 +11024,10 @@ function renderTripsHome(){
   const groups=homeTripGroups(trips),rows=key=>groups.find(g=>g.key===key)?.rows||[];
   $('homeActive').classList.toggle('hidden',!rows('active').length);
   $('homeUndated').classList.toggle('hidden',!rows('undated').length);
-  $('homeTripsEmpty').classList.toggle('hidden',!!trips.length);
+  const firstTrip=homeFirstTripReady();
+  $('homeTripsEmpty').classList.toggle('hidden',!firstTrip);
+  $('homeTripsHero').classList.toggle('hidden',firstTrip);
+  $('homeTripDoors').classList.toggle('home-first-trip',firstTrip);
   for(const [key,id] of [['active','activeTripsList'],['upcoming','upcomingTripsList'],['past','pastTripsList'],['undated','undatedTripsList']]){
     $(id).innerHTML=rows(key).length?rows(key).map(value=>{
     const duration=tripDuration(value),london=isLondonTrip(value),selected=value.id===trip?.id;
@@ -10996,6 +11037,14 @@ function renderTripsHome(){
     $(id).querySelectorAll('[data-select-trip]').forEach(button=>button.onclick=()=>openHomeTrip(button.dataset.selectTrip));
     $(id).querySelectorAll('[data-discard-trip]').forEach(button=>button.onclick=()=>discardUndatedTrip(button.dataset.discardTrip,button.dataset.discardName));
   }
+}
+// A pending/failed or cached-only list must not be mistaken for a new account.
+let homeTripsConfirmedOwner=null;
+function homeFirstTripReady(){return !!session?.user?.id&&homeTripsConfirmedOwner===session.user.id&&!trips.length}
+function openFirstTripAction(action){
+  if(visibleAppView()!=='tripsHomeView'||!homeFirstTripReady())return;
+  if(action==='inspire'||action==='destination'){if(canLeaveBuilder())return startBuilder(action);return}
+  if(action==='manual'||action==='join')navigateBuilder(action==='manual'?'manualTripView':'joinTripView');
 }
 async function discardUndatedTrip(id,name){
   const row=trips.find(value=>value.id===id);
@@ -11296,7 +11345,7 @@ async function refreshTrips({preferredTripId=null,open=false,coldStart=false}={}
     try{loaded=await loadHomeTrips(db,requestUserId,()=>session?.user?.id===requestUserId);if(loaded)rememberOfflineTrips(loaded,requestUserId)}
     catch(error){const cached=readOfflineTrips(requestUserId);if(!cached)throw error;loaded=cached.rows;usedOfflineTrips=true;offlineSnapshotSavedAt=cached.savedAt||offlineSnapshotSavedAt}
   }
-  if(!loaded)return false;trips=loaded;if(usedOfflineTrips){offlineSnapshotActive=true;updateConnectivityBanner()}else if(!connectionUnavailable()){markOfflineDataFresh()}
+  if(!loaded||session?.user?.id!==requestUserId)return false;trips=loaded;homeTripsConfirmedOwner=usedOfflineTrips?null:requestUserId;if(usedOfflineTrips){offlineSnapshotActive=true;updateConnectivityBanner()}else if(!connectionUnavailable()){markOfflineDataFresh()}
   // A stale/offline list must not open a different trip after create or join.
   if(open&&preferredTripId&&!trips.some(t=>t.id===preferredTripId)){renderTripsHome();return false}
   if(open&&preferredTripId)recordHomeTripEntry(preferredTripId);
@@ -11343,7 +11392,7 @@ async function renderSession(next){
   }
   if(next?.user?.id!==session?.user?.id)closeItineraryImport();
   const renderGeneration=++sessionRenderGeneration,nextUserId=next?.user?.id||null;
-  if(nextUserId!==session?.user?.id){closeTripJournal();closeOfflineDocManager();resetBuilderUi();clearParkingReservationPreview()}
+  if(nextUserId!==session?.user?.id){homeTripsConfirmedOwner=null;closeTripJournal();closeOfflineDocManager();resetBuilderUi();clearParkingReservationPreview()}
   if(nextUserId&&lastAuthenticatedUserId&&nextUserId!==lastAuthenticatedUserId){clearNavigationState(lastAuthenticatedUserId);clearDocumentsReturnContext();clearAccommodationVoucherFocus();clearGenericItineraryState()}
   if(nextUserId)lastAuthenticatedUserId=nextUserId;session=next;if(passwordRecoveryMode){renderPasswordRecovery();return}hide('loading');hide('auth');hide('noTrip');hide('tripView');
   if(!session){if(lastAuthenticatedUserId)clearNavigationState(lastAuthenticatedUserId);lastAuthenticatedUserId=null;trips=[];trip=null;tripLoadGeneration+=1;stopLondonFlightTimer();if('speechSynthesis' in window)speechSynthesis.cancel();clearGenericItineraryState();void disconnectTripRealtime();clearTripScopedState();resetAccommodationFormUi();show('auth');show('loginCard');hide('passwordRecoveryCard');window.freyaBoot?.ready();return}

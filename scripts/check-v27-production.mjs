@@ -24,5 +24,5 @@ async function scan(dir){
  }
 }
 await scan(root);
-assert.match(await readFile(new URL('sw.js',root),'utf8'),/freya-travel-release-6444-v120/);
-console.log('PASS public artifact: intended project only, public client key, entry parity, v120 worker, no independent-environment files.');
+assert.match(await readFile(new URL('sw.js',root),'utf8'),/freya-travel-release-6444-v121/);
+console.log('PASS public artifact: intended project only, public client key, entry parity, v121 worker, no independent-environment files.');
