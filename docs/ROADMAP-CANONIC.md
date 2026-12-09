@@ -3,7 +3,7 @@
 - **Versió del document** · 1.6
 - **Data de tall** · 5 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
-- **Darrer desplegament verificat** · PWA v119, `main` `874105f`, 09/12/2026. [PR #314](https://github.com/ebarlabe-art/freya-travel/pull/314) · [Pages v119](https://github.com/ebarlabe-art/freya-travel/actions/runs/48327649556)
+- **Darrer desplegament verificat** · PWA v120, `main` `539f75b`, 09/12/2026. [PR #317](https://github.com/ebarlabe-art/freya-travel/pull/317) · [Pages v120](https://github.com/ebarlabe-art/freya-travel/actions/runs/48338169880)
 - **Estat del document** · CANÒNIC
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
@@ -16,7 +16,7 @@
 - **C2 · Diari C2.1–C2.5 implementat.** Les validacions acreditades i les pendents es detallen a [C2](#c2-diari-de-viatge-pensat-per-capturar-sense-robar-temps). L’abast de la prova del Travel Book és el de les tres accions principals.
 - **C3 · Mapes del record implementats.** Accés des de Records i «Àlbum digital», amb postals incorporables al Travel Book. [#286](https://github.com/ebarlabe-art/freya-travel/pull/286) · [#293](https://github.com/ebarlabe-art/freya-travel/pull/293) · [#298](https://github.com/ebarlabe-art/freya-travel/pull/298)
 
-La [taula de prioritats](#7-ordre-de-treball-canònic) fixa l’ordre aprovat fins a la publicació. Els blocs resolts es reobren quan hi ha una incidència real. Les entrades datades conserven l’estat i les decisions del moment. Aquesta revisió i el [relleu de l’inventari](PROJECT-INVENTORY.md#relleu-vigent--roadmap-v16--pwa-v119-09122026) recullen l’estat vigent.
+La [taula de prioritats](#7-ordre-de-treball-canònic) fixa l’ordre aprovat fins a la publicació. Els blocs resolts es reobren quan hi ha una incidència real. Les entrades datades conserven l’estat i les decisions del moment. Aquesta revisió i el [relleu de l’inventari](PROJECT-INVENTORY.md#relleu-vigent--roadmap-v16--pwa-v120-09122026) recullen l’estat vigent.
 
 ## Seguiment operatiu · PWA v113
 
@@ -436,7 +436,7 @@ Per determinar si un tràmit concret és aplicable caldrien dades suficients i c
 
 **Prioritat P1 · Publicat a la PWA v116.** #311 es va fusionar a `main` (`cf61160`) i es va publicar a Pages. El tauler dels viatges genèrics obre la cerca de restaurants a Google Maps. L’usuari pot fer servir la ubicació del dispositiu, la pròxima visita amb hora coneguda, l’allotjament que correspon a l’etapa o una zona del viatge. També pot indicar una adreça o zona manualment. [Desplegament v116](https://github.com/ebarlabe-art/freya-travel/actions/runs/48119076487)
 
-La #312 va indicar on reactivar el permís. La #314, publicada a v119, ofereix cerca directa a Maps, precisió estàndard fins a 1 km i reintent al cap de 12 segons. La recuperació de sessió v118 es conserva; ambdues validacions físiques continuen pendents. [PR #314](https://github.com/ebarlabe-art/freya-travel/pull/314) · [Pages v119](https://github.com/ebarlabe-art/freya-travel/actions/runs/48327649556)
+La #312 va indicar on reactivar el permís. La #314, publicada a v119, ofereix cerca directa a Maps, precisió estàndard fins a 1 km i reintent al cap de 12 segons. La Product Owner ha confirmat la comprovació física de B5.2 el 09/12/2026; CLOSED en l’abast comprovat. La recuperació de sessió v118 es conserva i la seva validació física continua pendent. [PR #314](https://github.com/ebarlabe-art/freya-travel/pull/314) · [Pages v119](https://github.com/ebarlabe-art/freya-travel/actions/runs/48327649556)
 
 «Els meus restaurants» reutilitza la llista de favorits local, per compte i viatge. El mòdul de Londres i els seus records conserven el seu recorregut. El recomanador gastronòmic intel·ligent es preveu a P2.
 
@@ -649,8 +649,8 @@ No forma part del camí crític fins a publicació:
 | **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | PWA v112 publicada. Causa reproduïda amb reserves sense vincle | Prova física autoritzada | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
 | **P1 · Qualitat comercial** | Trajectes compartits i bitllets de transport | #308 fusionada i v113 publicada | Validació física pendent | Un únic trajecte per servei, tots els documents accessibles, conflictes reals visibles i costos conjunts o individuals verificats |
 | **P1 · Qualitat comercial** | UX-02 i UX-02.1 · Builder | Entrada v114 i frontend de diferenciació v115 publicats | Validació física i verificació remota del generador pendents d’acreditar | Tres entrades equivalents, modes diferenciats amb recuperació d’esborranys, ubicacions verificables i peces desades que arriben al generador |
-| **P1 · Qualitat comercial** | B5 · On mengem? | Publicat a la v116 amb #311. B5.2 publicada a v119 (#314) | Itinerari, allotjaments, parades i favorits locals del viatge. Validacions físiques de sessió i de restaurants independents | Cerques contextuals a Google Maps, alternativa manual i restaurants desats recuperables. Validació física pendent |
-| **P1 · Qualitat comercial** | Targetes d’itinerari · simplificació visual | Candidata v120 en branca independent; CI i autorització de publicació pendents | Reutilitzar les dades, els estats i les accions disponibles a les targetes | Les targetes a l’iPhone mostren primer l’hora, el títol i l’estat rellevant, amb accions comprensibles i menys elements redundants |
+| **P1 · Qualitat comercial** | B5 · On mengem? | B5.2 CLOSED. Publicada a v119 (#314) i validada físicament el 09/12/2026 | Cap bloqueig pendent del cas acreditat | Cerques contextuals a Google Maps, alternativa manual i restaurants desats recuperables |
+| **P1 · Qualitat comercial** | Targetes d’itinerari · simplificació visual | CLOSED. v120 publicada (#317), CI 8/8 i comprovació física confirmada el 09/12/2026 | Cap bloqueig pendent de l’abast acreditat | Les targetes a l’iPhone mostren primer l’hora, el títol i l’estat rellevant, amb accions comprensibles i menys elements redundants |
 | **P2 · Model de negoci** | Hotels i cotxes reals, afiliació, Vola Vola Bàsic/Pro, costos | Contractes de cerca preparats. Activació, oferta i model de costos pendents | Criteris de cobertura i fiabilitat, acords de proveïdors, termes d’afiliació i pressupost | Abast comercial aprovat, costos i límits de consum documentats, afiliació identificable i serveis previstos al llançament verificats |
 | **P2 · Model de negoci** | Recomanador gastronòmic intel·ligent | Definició pendent | Ubicacions, preferències, fonts i costos | Suggeriments contextuals verificables amb un cost i una cobertura acordats |
 | **Prepublicació** | Seguretat, privacitat, condicions d’ús, comptes, monitoratge i manteniment, dossier, beta externa i llançament | Pendent de preparació i aprovació del Release Candidate | P0 tancat, abast inicial acordat, proves acreditades i responsables d’operació identificats | Dossier i polítiques revisats, beta externa amb incidències classificades, Release Candidate aprovat i autorització expressa de llançament |
