@@ -44,10 +44,11 @@ const hotels=[
 const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'ca',reducedMotion:'reduce'});
 await context.addInitScript(()=>{
  window.b5GeoCalls=0;window.b5GeoMode='denied';
- navigator.geolocation.getCurrentPosition=(ok,bad)=>{
-  window.b5GeoCalls++;
+ navigator.geolocation.getCurrentPosition=(ok,bad,options)=>{
+  window.b5GeoCalls++;window.b5GeoOptions=options;
   if(window.b5GeoMode==='denied'){bad({code:1});return}
-  const receive=()=>ok({timestamp:Date.now(),coords:{latitude:59.44,longitude:24.75,accuracy:18}});
+  if(window.b5GeoMode==='no-coordinates'){ok({timestamp:Date.now()});return}
+  const receive=()=>ok({timestamp:Date.now(),coords:{latitude:59.44,longitude:24.75,accuracy:650}});
   if(window.b5GeoMode==='pending')window.b5FinishPosition=receive;else receive();
  };
 });
@@ -97,7 +98,7 @@ const mapQuery=async locator=>{
  assert.equal(url.searchParams.get('api'),'1');return url.searchParams.get('query');
 };
 try{
- await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+ await page.clock.install({time:new Date('2026-12-08T09:00:00Z')});
  await page.goto(url);await signIn(user);await openTrip(trip);
  if(captures){
   await dashboard.locator('#genericDiningCard').scrollIntoViewIfNeeded();
@@ -110,11 +111,16 @@ try{
  await stay.waitFor();
  assert.equal(await mapQuery(stay),'restaurants a prop de Hotel del Barri Vell, Viru 12, Tallinn, Estònia');
  assert.equal(await page.evaluate(()=>window.b5GeoCalls),0);
+ const nearby=view.getByRole('link',{name:'Cerca a prop meu a Google Maps'});
+ assert.equal(await mapQuery(nearby),'restaurants a prop meu');
+ assert.equal(await nearby.getAttribute('target'),'_blank');
  if(captures)await page.screenshot({path:resolve(captures,'on-mengem.png'),fullPage:true,animations:'disabled'});
 
  await view.locator('#diningNear').click();
  await view.getByText('Permet la ubicació als ajustos del lloc web o de l’iPhone i torna-ho a provar.').waitFor();
  assert.equal(await page.evaluate(()=>window.b5GeoCalls),1);
+ assert.equal(await page.evaluate(()=>window.b5GeoOptions.enableHighAccuracy),false);
+ assert.equal(await mapQuery(nearby),'restaurants a prop meu');
  const choice=view.locator('#diningAreaSelect'),area=view.locator('#diningManualArea'),query=view.locator('#diningAreaQuery');
  await choice.selectOption({label:'Riga'});
  assert.equal(await query.inputValue(),'restaurants a prop de Riga, LV');
@@ -126,13 +132,28 @@ try{
  const retry=view.getByRole('button',{name:'A prop meu Torna a provar la ubicació'});
  await retry.click();
  assert.equal(await page.evaluate(()=>window.b5GeoCalls),2);
- assert.equal(await view.locator('#diningGeoMap').isVisible(),false);
+ assert.equal(await mapQuery(nearby),'restaurants a prop meu');
+ await page.evaluate(()=>window.b5GeoMode='no-coordinates');
+ await retry.click();
+ await view.getByText('No s’ha pogut obtenir una ubicació prou precisa. Pots triar una zona.').waitFor();
+ assert.equal(await mapQuery(nearby),'restaurants a prop meu');
  await page.evaluate(()=>window.b5GeoMode='allowed');
  await retry.click();
  assert.equal(await mapQuery(view.locator('#diningGeoMap')),'restaurants a prop de 59.44,24.75');
- assert.equal(await page.evaluate(()=>window.b5GeoCalls),3);
+ assert.equal(await page.evaluate(()=>window.b5GeoCalls),4);
  assert.equal(await view.locator('#diningGeoStatus').textContent(),'');
  await view.getByRole('button',{name:'A prop meu Utilitza la ubicació del dispositiu'}).waitFor();
+
+ // WebKit can leave the request pending. The link opens Maps independently of it.
+ await page.evaluate(()=>window.b5GeoMode='pending');
+ await view.locator('#diningNear').click();
+ assert.equal(await mapQuery(nearby),'restaurants a prop meu');
+ assert.equal(await view.locator('#diningNear').isDisabled(),true);
+ await page.clock.fastForward(12_000);
+ await retry.waitFor();
+ assert.equal(await retry.isEnabled(),true);
+ await page.evaluate(()=>window.b5FinishPosition());
+ assert.equal(await mapQuery(nearby),'restaurants a prop meu');
 
  await view.locator('#diningFavorites summary').click();
  await view.locator('#diningFavoriteName').fill('Cafè del Passatge');
@@ -148,7 +169,7 @@ try{
 
  await page.evaluate(()=>history.back());await dashboard.waitFor();
  await page.evaluate(()=>history.forward());await view.locator('#tripDiningBody').waitFor();
- assert.equal(await view.locator('#diningGeoMap').isVisible(),false);
+ assert.equal(await mapQuery(nearby),'restaurants a prop meu');
  await view.locator('#diningFavorites summary').click();
  await view.locator('#diningFavoriteList').getByText('Cafè del Passatge').waitFor();
  await page.evaluate(()=>window.b5GeoMode='pending');
@@ -197,7 +218,7 @@ try{
  assert.equal(await view.isVisible(),false);
  assert.equal(externalRequests.some(url=>new URL(url).hostname==='www.google.com'),false,'no Maps transfer until deliberate activation');
  assert.deepEqual(errors,[]);
- console.log(`PASS B5 ${engine}: verified visit, stage lodging, explicit geolocation, manual fallback, local favorites across reload and scope, and London isolation`);
+ console.log(`PASS B5 ${engine}: nearby Maps fallback, approximate location, bounded retry, visit, lodging, manual search, favorites and London isolation`);
 }finally{
  await browser.close();await new Promise(ready=>server.close(ready));
 }
