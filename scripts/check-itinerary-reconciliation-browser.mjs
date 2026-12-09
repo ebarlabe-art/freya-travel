@@ -147,6 +147,37 @@ assert.equal(await page.evaluate(()=>fixture.writes.length),1);
  await page.waitForFunction(()=>itineraryImportState===null);
  assert.equal(await page.evaluate(()=>fixture.writes.length),beforeFinish,'no-change finish never saves activities');
  assert.equal(await page.locator('#genericItineraryBrowse').isVisible(),true,'agenda is restored after leaving the import task');
+ // Revised Riga days: grouped local clocks, old museum retirement and actual confirmed request.
+ await page.evaluate(installFixture);
+ await page.evaluate(async()=>{
+  const s=itineraryImportState,field=value=>({value,confidence:'high',evidence:[{kind:'text',excerpt:value,page:1}]});
+  const candidates=[['Esmorzar abans de sortir','2030-12-27','07:00','07:30'],['Catedral de Riga','2030-12-28','11:00','11:40'],['Passeig per la riba del Daugava','2030-12-28','12:20','12:45']].map(([title,date,start,end],i)=>({source_order:i,classification_hint:'manual',warnings:[],fields:{title:field(title),local_date:field(date),start_local_time:field(start),end_local_time:field(end)}}));
+  s.review=s.api.createItineraryReview({schema_version:1,source:{kind:'document',document_id:s.documentId,mime_type:'application/pdf'},candidates},{tripId:s.tripId,userId:s.userId,documentId:s.documentId});
+  const mk=(n,title,day,start,end,zone='Europe/Riga',fixed=false)=>({id:rigId(n),title,localDate:day,timeLabel:start.slice(11,16),timing_kind:'exact',starts_at:start,ends_at:end,time_zone:zone,status:'planned',updated_at:'2026-10-29T12:00Z',photo_count:0,link_count:0,is_fixed:fixed});
+  const existing=[mk(70,'Passeig antic','2030-12-27','2030-12-27T08:00:00Z','2030-12-27T09:00:00Z'),mk(71,'Catedral de Riga','2030-12-28','2030-12-28T08:00:00Z','2030-12-28T09:00:00Z'),mk(72,'Museu Nacional d’Art de Letònia','2030-12-28','2030-12-28T08:30:00Z','2030-12-28T10:00:00Z'),mk(73,'Visita a Tallinn','2030-12-30','2030-12-30T08:00:00Z','2030-12-30T09:00:00Z','Europe/Tallinn'),mk(74,'Reserva protegida','2030-12-28','2030-12-28T14:00:00Z','2030-12-28T15:00:00Z','Europe/Riga',true)];
+  fixture.existing=existing;tripStopRows=[{canonical_name:'Riga',time_zone:'Europe/Riga'},{canonical_name:'Tallinn',time_zone:'Europe/Tallinn'}];
+  s.unified=true;s.planningApi=await loadTravelBookModule('import-itinerary-planning-ui.mjs');s.flashApi=await loadTravelBookModule('import-itinerary-flash.mjs');s.flash={deferred:[],history:[],targets:{}};
+  s.reconciliation={api:await loadTravelBookModule('import-itinerary-reconciliation-ui.mjs'),existing,decisions:[{source_order:0,action:'add'},{source_order:1,action:'update',target_id:rigId(71)},{source_order:2,action:'add'}],retire:[],pendingRequest:null,unified:true,manualReview:new Set()};
+  db.rpc=async(name,payload)=>{if(name==='read_itinerary_reconciliation')return {data:structuredClone(fixture.existing),error:null};if(name!=='commit_itinerary_reconciliation')throw Error('Unexpected RPC');fixture.writes.push(structuredClone(payload));return {data:{operation_id:payload.p_operation_id,added:2,updated:1,retired:1},error:null}};
+  renderItineraryImportPreview();
+ });
+ assert.equal(await page.locator('#itineraryImportZoneGroups [data-import-day-zone]').count(),0,'known Riga day zones are filled in without per-activity prompts');
+ assert.equal(await page.evaluate(()=>itineraryImportState.api.summarizeItineraryReview(itineraryImportState.review).items.every(x=>x.values.time_zone==='Europe/Riga')),true);
+ await page.locator('#itineraryImportReplacement summary').tap();
+ assert.equal(await page.locator('[data-import-retire-candidate]').count(),2,'other days and protected visits are never offered for retirement');
+ await page.locator('[data-import-retire-candidate][value="'+await page.evaluate(()=>rigId(72))+'"]').check();
+ await page.locator('[data-import-apply-retire]').tap();
+ assert.equal(await page.evaluate(()=>fixture.writes.length),0,'review does not write');
+ assert.equal(await page.locator('#itineraryImportWrite').isEnabled(),true);
+ await page.locator('#itineraryImportWrite').tap();
+ assert.equal(await page.locator('#itineraryImportConfirm').isVisible(),true);
+ assert.match(await page.locator('#itineraryImportConfirmText').innerText(),/Museu Nacional/);
+ await page.locator('#itineraryImportConfirmYes').tap();
+ await page.waitForFunction(()=>fixture.loads===1);
+ const revised=await page.evaluate(()=>fixture.writes[0].p_changes);
+ assert.equal(revised.length,4);assert.deepEqual(revised.filter(x=>x.action==='retire'),[{action:'retire',id:await page.evaluate(()=>rigId(72))}]);
+ assert.equal(revised.find(x=>x.action==='update').fields.starts_at,'2030-12-28T09:00:00.000Z');
+ assert.equal(await page.locator('#genericItineraryBrowse').isVisible(),true);
  assert.deepEqual(errors,[]);
  console.log(`PASS RIG-03B ${engine}: real touch 13→25 comparison, explicit choices/retirement, pending guard, cancel, offline, slow RPC, identical retry, return to itinerary, no direct writes.`);
 }finally{await browser.close();server.close()}

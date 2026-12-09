@@ -14048,6 +14048,20 @@ function closeItineraryImport(){
  $('itineraryImportPhotoFile').value='';
 }
 const itineraryImportCopy={
+ programme:["Veure el programa del PDF","Ver el programa del PDF","View the PDF itinerary","Voir le programme du PDF","Visualizza il programma del PDF"],
+ dayActivities:["{count} activitats","{count} actividades","{count} activities","{count} activités","{count} attività"],
+ localHours:["Confirma l’hora local del programa d’aquest dia.","Confirma la hora local del programa de este día.","Confirm the local time for this day's itinerary.","Confirmez l’heure locale du programme de cette journée.","Conferma l’ora locale del programma di questa giornata."],
+ chooseDestination:["Tria la destinació","Elige el destino","Choose the destination","Choisissez la destination","Scegli la destinazione"],
+ applyDay:["Aplica a tot el dia","Aplica a todo el día","Apply to the whole day","Appliquer à toute la journée","Applica a tutta la giornata"],
+ replaceVisits:["Substitueix visites del planning anterior ({count})","Sustituye visitas del itinerario anterior ({count})","Replace visits from the previous itinerary ({count})","Remplacer des visites du programme précédent ({count})","Sostituisci le visite del programma precedente ({count})"],
+ replaceHelp:["Tria quines visites dels dies revisats ja no formen part del nou programa. No es tocaran reserves, visites protegides ni altres dies. Es cancel·laran només quan confirmis.","Elige qué visitas de los días revisados ya no forman parte del nuevo programa. No se modificarán reservas, visitas protegidas ni otros días. Solo se cancelarán al confirmar.","Choose which visits on the revised days are no longer part of the new itinerary. Bookings, protected visits and other days remain unchanged. Cancellation occurs only on confirmation.","Choisissez les visites des jours révisés qui ne figurent plus au programme. Les réservations, visites protégées et autres jours restent inchangés. L’annulation intervient uniquement après confirmation.","Scegli le visite dei giorni rivisti che non fanno più parte del nuovo programma. Prenotazioni, visite protette e altri giorni restano invariati. L’annullamento avviene solo alla conferma."],
+ selectRetire:["Selecciona totes les visites anteriors d’aquests dies","Selecciona todas las visitas anteriores de esos días","Select all previous visits listed for these days","Sélectionner toutes les visites précédentes listées pour ces jours","Seleziona tutte le visite precedenti elencate per questi giorni"],
+ prepareRetire:["Prepara les retirades seleccionades","Prepara las retiradas seleccionadas","Prepare selected cancellations","Préparer les annulations sélectionnées","Prepara gli annullamenti selezionati"],
+ zonesPrepared:["Hores locals preparades. Encara no s’ha desat res.","Horas locales preparadas. Aún no se ha guardado nada.","Local times prepared. Nothing has been saved yet.","Heures locales préparées. Rien n’a encore été enregistré.","Ore locali preparate. Non è stato ancora salvato nulla."],
+ retirePrepared:["{count} visites preparades per retirar. Confirma la incorporació per desar els canvis.","{count} visitas preparadas para retirar. Confirma la incorporación para guardar los cambios.","{count} visits prepared for cancellation. Confirm the import to save changes.","{count} visites préparées pour annulation. Confirmez l’importation pour enregistrer les modifications.","{count} visite pronte per l’annullamento. Conferma l’importazione per salvare le modifiche."],
+ importStep1:["1 · Tria el document","1 · Elige el documento","1 · Choose the document","1 · Choisir le document","1 · Scegli il documento"],
+ importStep2:["2 · Revisa els canvis","2 · Revisa los cambios","2 · Review changes","2 · Vérifier les modifications","2 · Rivedi le modifiche"],
+ importStep3:["3 · Confirma","3 · Confirma","3 · Confirm","3 · Confirmer","3 · Conferma"],
  open:['Importa un itinerari','Importar un itinerario','Import an itinerary','Importer un itinéraire','Importa un itinerario'],
  title:['Importa un itinerari','Importar un itinerario','Import an itinerary','Importer un itinéraire','Importa un itinerario'],
  preview:['Revisa l’itinerari','Revisa el itinerario','Review your itinerary','Vérifiez votre itinéraire','Controlla l’itinerario'],
@@ -14133,8 +14147,9 @@ function localizeItineraryImport(){
   itineraryImportExistingLabel:'existingLabel',itineraryImportFormats:'formats',itineraryImportConsentText:'consent',itineraryImportAnalyze:'analyze',itineraryImportEdit:'edit',itineraryImportCancel:'cancel',
   itineraryImportPlanTitle:'comparison',itineraryImportAlternativesTitle:'other',itineraryImportConfirmNo:'cancel'};
  Object.entries(labels).forEach(([id,key])=>{$(id).textContent=itineraryImportText(key)});
- for(const [id,key] of [['itineraryImportAdvanced','advanced'],['itineraryImportPdfDetails','details']])
+ for(const [id,key] of [['itineraryImportAdvanced','advanced'],['itineraryImportPdfDetails','details'],['itineraryImportProgramme','programme']])
   $(id).querySelector('summary').textContent=itineraryImportText(key);
+ document.querySelectorAll('#itineraryImportSteps [data-import-step]').forEach(node=>{node.textContent=itineraryImportText('importStep'+node.dataset.importStep)});
 }
 const ITINERARY_IMPORT_MIMES=new Set(['application/pdf','image/jpeg','image/png','image/webp']);
 function itineraryImportMimeAllowed(type){return ITINERARY_IMPORT_MIMES.has(type)}
@@ -14430,18 +14445,18 @@ function renderImportReviewGroups(state,snapshot){
  const disabled=state.busy||state.preparing||state.planningBusy?' disabled':'';
  const fmt=day=>new Intl.DateTimeFormat(insightsLanguage,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day+'T12:00Z'));
  const groups=r.api.missingImportZoneGroups(snapshot,r.existing,tripStopRows,trip.time_zone);
- zones.innerHTML=groups.map(g=>'<section class="import-review-group"><strong>'+esc(fmt(g.day))+' · '+g.items.length+' activitats</strong><p>Confirma l’hora local del programa d’aquest dia.</p><label><span>Zona horària</span><select data-import-day-zone="'+esc(g.day)+'"'+disabled+'><option value="">Tria la destinació</option>'+g.options.map(z=>'<option value="'+esc(z)+'"'+(z===g.suggested?' selected':'')+'>'+esc(z)+'</option>').join('')+'</select></label><button type="button" data-import-apply-zone="'+esc(g.day)+'"'+disabled+'>Aplica a tot el dia</button></section>').join('');
+ zones.innerHTML=groups.map(g=>'<section class="import-review-group"><strong>'+esc(fmt(g.day))+' · '+esc(itineraryImportText('dayActivities',{count:g.items.length}))+'</strong><p>'+esc(itineraryImportText('localHours'))+'</p><label><span>'+esc(itineraryImportText('zoneField'))+'</span><select data-import-day-zone="'+esc(g.day)+'"'+disabled+'><option value="">'+esc(itineraryImportText('chooseDestination'))+'</option>'+g.options.map(z=>'<option value="'+esc(z)+'"'+(z===g.suggested?' selected':'')+'>'+esc(z)+'</option>').join('')+'</select></label><button type="button" data-import-apply-zone="'+esc(g.day)+'"'+disabled+'>'+esc(itineraryImportText('applyDay'))+'</button></section>').join('');
  const rows=r.api.replacementCandidates(snapshot,r);
  if(!rows.length)return;
  const days=[...new Set(rows.map(x=>x.localDate||x.local_date))].sort();
- replacement.innerHTML='<details class="import-review-group" data-import-replacement-details'+(state.replacementOpen?' open':'')+'><summary>Substitueix visites del planning anterior ('+rows.length+')</summary><p>Tria quines visites dels dies revisats ja no formen part del nou programa. No es tocaran reserves, visites protegides ni altres dies. Es cancel·laran només quan confirmis.</p>'+days.map(day=>'<section><strong>'+esc(fmt(day))+'</strong>'+rows.filter(x=>(x.localDate||x.local_date)===day).map(x=>'<label><input type="checkbox" data-import-retire-candidate value="'+esc(x.id)+'"'+(r.retire.includes(x.id)?' checked':'')+disabled+'><span>'+esc((x.timeLabel?x.timeLabel+' · ':'')+x.title)+'</span></label>').join('')+'</section>').join('')+'<button type="button" class="secondary" data-import-select-retire'+disabled+'>Selecciona totes les visites anteriors d’aquests dies</button><button type="button" data-import-apply-retire'+disabled+'>Prepara les retirades seleccionades</button></details>';
+ replacement.innerHTML='<details class="import-review-group" data-import-replacement-details'+(state.replacementOpen?' open':'')+'><summary>'+esc(itineraryImportText('replaceVisits',{count:rows.length}))+'</summary><p>'+esc(itineraryImportText('replaceHelp'))+'</p>'+days.map(day=>'<section><strong>'+esc(fmt(day))+'</strong>'+rows.filter(x=>(x.localDate||x.local_date)===day).map(x=>'<label><input type="checkbox" data-import-retire-candidate value="'+esc(x.id)+'"'+(r.retire.includes(x.id)?' checked':'')+disabled+'><span>'+esc((x.timeLabel?x.timeLabel+' · ':'')+x.title)+'</span></label>').join('')+'</section>').join('')+'<button type="button" class="secondary" data-import-select-retire'+disabled+'>'+esc(itineraryImportText('selectRetire'))+'</button><button type="button" data-import-apply-retire'+disabled+'>'+esc(itineraryImportText('prepareRetire'))+'</button></details>';
  replacement.querySelector('details').addEventListener('toggle',event=>{state.replacementOpen=event.target.open});
 }
 $('itineraryImportZoneGroups').addEventListener('click',event=>{
  const button=event.target.closest('button[data-import-apply-zone]'),s=itineraryImportState,r=s?.reconciliation;
  if(!button||!itineraryImportStillCurrent(s)||!r||s.busy||s.preparing||s.planningBusy||r.pendingRequest)return;
  const day=button.dataset.importApplyZone,zone=$('itineraryImportZoneGroups').querySelector('[data-import-day-zone="'+day+'"]')?.value;
- try{const snapshot=s.api.summarizeItineraryReview(s.review,r.existing);r.api.applyImportDayZone(s.review,s.api,snapshot,day,zone);renderItineraryImportPreview();$('itineraryImportSaveStatus').textContent='Hores locals preparades. Encara no s’ha desat res.'}catch(error){$('itineraryImportSaveStatus').textContent=error.message}
+ try{const snapshot=s.api.summarizeItineraryReview(s.review,r.existing);r.api.applyImportDayZone(s.review,s.api,snapshot,day,zone);renderItineraryImportPreview();$('itineraryImportSaveStatus').textContent=itineraryImportText('zonesPrepared')}catch(error){$('itineraryImportSaveStatus').textContent=error.message}
 });
 $('itineraryImportReplacement').addEventListener('click',event=>{
  const button=event.target.closest('button'),s=itineraryImportState,r=s?.reconciliation;
@@ -14449,7 +14464,7 @@ $('itineraryImportReplacement').addEventListener('click',event=>{
  const choices=[...$('itineraryImportReplacement').querySelectorAll('[data-import-retire-candidate]')];
  if(button.dataset.importSelectRetire!==undefined){choices.forEach(x=>{x.checked=true});return}
  if(button.dataset.importApplyRetire===undefined)return;
- try{const snapshot=s.api.summarizeItineraryReview(s.review,r.existing);r.retire=r.api.selectReplacementRetirements(snapshot,r,choices.filter(x=>x.checked).map(x=>x.value));s.selectedConflict=null;s.replacementOpen=true;renderItineraryImportPreview();$('itineraryImportSaveStatus').textContent=r.retire.length+' visites preparades per retirar. Confirma la incorporació per desar els canvis.'}catch(error){$('itineraryImportSaveStatus').textContent=error.message}
+ try{const snapshot=s.api.summarizeItineraryReview(s.review,r.existing);r.retire=r.api.selectReplacementRetirements(snapshot,r,choices.filter(x=>x.checked).map(x=>x.value));s.selectedConflict=null;s.replacementOpen=true;renderItineraryImportPreview();$('itineraryImportSaveStatus').textContent=itineraryImportText('retirePrepared',{count:r.retire.length})}catch(error){$('itineraryImportSaveStatus').textContent=error.message}
 });
 function openItineraryImportEditor(index){
  const state=itineraryImportState;
