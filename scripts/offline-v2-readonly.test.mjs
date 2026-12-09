@@ -369,7 +369,7 @@ test('Encrypted parking reservation preview opens offline without a second downl
   ctx.clearParkingReservationPreview();
   assert.deepEqual(revoked,['blob:local-private']);
   assert.equal($('parkingReservationImage').src,'');
-  assert.match(html,/if\(nextUserId!==session\?\.user\?\.id\)\{closeTripJournal\(\);closeOfflineDocManager\(\);resetBuilderUi\(\);clearParkingReservationPreview\(\)\}/);
+  assert.match(html,/if\(nextUserId!==session\?\.user\?\.id\)\{homeTripsConfirmedOwner=null;closeTripJournal\(\);closeOfflineDocManager\(\);resetBuilderUi\(\);clearParkingReservationPreview\(\)\}/);
 });
 
 test('Cold offline without a prior valid grant must show login even if Supabase auth never resolves',async()=>{
