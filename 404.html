@@ -2851,31 +2851,32 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v118';
 (function(){
-  var stage='sdk',finished=false,timer,workerFailure=false;
-  var release='pwa-inline-sdk-v22';
-  var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
+  var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
+  var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
   function fail(reason){
     if(finished)return;
     clearTimeout(timer);
     var splash=document.getElementById('loading');if(!splash)return;
     splash.classList.remove('hidden');splash.replaceChildren();
     var text=document.createElement('p');text.textContent=messages[reason]||messages.app;splash.appendChild(text);
-    var help=document.createElement('p');help.textContent='Torna-ho a provar des d’aquesta mateixa icona. No cal esborrar l’app ni les còpies offline.';splash.appendChild(help);
-    var detail=document.createElement('small');detail.textContent=release+' · '+reason+(workerFailure?' · actualització pendent':'');splash.appendChild(detail);
-    var button=document.createElement('button');button.type='button';button.id='retryFreyaBoot';button.textContent='Torna a obrir Freya';button.style.minHeight='44px';button.style.display='block';button.style.margin='16px auto 0';
+    var signIn=reason==='session'&&sessionRecovery;
+    var help=document.createElement('p');help.textContent=signIn?'Amb connexió, torna a entrar amb el teu compte des d’aquesta icona. Les còpies offline es conserven.':'Torna-ho a provar des d’aquesta mateixa icona. No cal esborrar l’app ni les còpies offline.';splash.appendChild(help);
+    var detail=document.createElement('small');detail.textContent=FREYA_FRONTEND_RELEASE+' · '+reason+(workerFailure?' · actualització pendent':'');splash.appendChild(detail);
+    var button=document.createElement('button');button.type='button';button.id='retryFreyaBoot';button.textContent=signIn?'Inicia sessió de nou':'Torna a obrir Freya';button.style.minHeight='44px';button.style.display='block';button.style.margin='16px auto 0';
     button.onclick=function(){
       button.disabled=true;
       // Reload the same entry, keeping recovery parameters/hash and every local store.
-      var reload=function(){var target=new URL(location.href);target.searchParams.set('freya_boot_retry',String(Date.now()));location.replace(target.href)};
+      var reload=function(){var target=new URL(location.href);target.searchParams.set('freya_boot_retry',String(Date.now()));if(signIn)target.searchParams.set('freya_auth_recovery','1');location.replace(target.href)};
       if('serviceWorker' in navigator){
         Promise.race([navigator.serviceWorker.getRegistration('/freya-travel/').then(function(r){if(r)return r.update()}).catch(function(){}),new Promise(function(resolve){setTimeout(resolve,1500)})]).then(reload);
       }else reload();
     };
     splash.appendChild(button);
   }
-  function step(next){if(finished)return;stage=next;clearTimeout(timer);timer=setTimeout(function(){fail(stage)},10000)}
-  window.freyaBoot={step:step,fail:fail,ready:function(){finished=true;clearTimeout(timer);var splash=document.getElementById('loading');if(splash)splash.classList.add('hidden')},workerFailed:function(){workerFailure=true;if(!finished)fail('worker')}};
+  function step(next,onTimeout){if(finished)return;stage=next;clearTimeout(timer);timer=setTimeout(function(){fail(next);if(onTimeout)onTimeout()},10000)}
+  window.freyaBoot={step:step,fail:fail,allowSessionRecovery:function(){sessionRecovery=true},ready:function(){finished=true;clearTimeout(timer);var splash=document.getElementById('loading');if(splash)splash.classList.add('hidden')},workerFailed:function(){workerFailure=true;if(!finished)fail('worker')}};
   window.addEventListener('error',function(event){
     if(finished)return;
     if(event.target&&event.target.id==='freyaSdk')fail('sdk');
@@ -3492,7 +3493,6 @@ document.getElementById('tripHome').setAttribute('aria-label',dashboardText('now
 </script>
 <script id="freyaSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.freyaBoot.step('app')" onerror="window.freyaBoot.fail('sdk')"></script>
 <script>
-const FREYA_FRONTEND_RELEASE='pwa-destinations-v117';
 window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');
 const SUPABASE_URL='https://otueskpksylzvkhldoft.supabase.co';
 const SUPABASE_KEY='sb_publishable_7h0TSVy6-7FizgVZe2iYow_IOl1luOF';
@@ -3503,8 +3503,12 @@ const PUSH_MIGRATION_PENDING_KEY='freya-push-vapid-migration-pending';
 const PASSWORD_RECOVERY_REDIRECT='https://ebarlabe-art.github.io/freya-travel/?view=password-recovery';
 const initialAuthRouteParams=new URLSearchParams(window.location.search);
 let passwordRecoveryMode=initialAuthRouteParams.get('view')==='password-recovery';
+const openingAuthCallback=passwordRecoveryMode||[initialAuthRouteParams,new URLSearchParams(window.location.hash.slice(1))]
+  .some(params=>['code','access_token','token_hash','error','error_code','error_description'].some(key=>params.has(key)));
+let startupSignInRequired=initialAuthRouteParams.get('freya_auth_recovery')==='1'&&!openingAuthCallback;
 let passwordRecoverySessionValid=false,passwordRecoverySubmitting=false,authInitializationResolved=false;
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let authEventGeneration=0;
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,startupSignInRequired?{auth:{skipAutoInitialize:true}}:undefined);
 let deferredInstallPrompt=null;
 let session=null;
 let trips = [];
@@ -4941,19 +4945,17 @@ let offlineAuthConnectivityProbe=null;
 function restoreOfflineWhenAuthServerUnreachable(){
   if(!readOfflineSessionGrant()||passwordRecoveryMode)return Promise.resolve(false);
   if(navigator.onLine===false)return Promise.resolve(restoreOfflineReadOnlySession());
-  if(offlineAuthConnectivityProbe)return offlineAuthConnectivityProbe;
+  const expectedSession=session,expectedGeneration=authEventGeneration;
   // navigator.onLine can stay true on an unusable Wi-Fi connection.
   // A reachable auth server (even one returning an error) never unlocks offline fallback.
-  offlineAuthConnectivityProbe=(async()=>{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
-    try{
-      await fetch(SUPABASE_URL+'/auth/v1/health',{cache:'no-store',signal:controller.signal});
-      return false;
-    }catch(_){
-      return restoreOfflineReadOnlySession(true);
-    }finally{clearTimeout(timer)}
-  })().finally(()=>{offlineAuthConnectivityProbe=null});
-  return offlineAuthConnectivityProbe;
+  if(!offlineAuthConnectivityProbe){
+    const controller=new AbortController();let timer;
+    const deadline=new Promise(resolve=>{timer=setTimeout(()=>{resolve(true);controller.abort()},3000)});
+    const networkFailed=fetch(SUPABASE_URL+'/auth/v1/health',{cache:'no-store',signal:controller.signal}).then(()=>false,()=>true);
+    offlineAuthConnectivityProbe=Promise.race([networkFailed,deadline]).finally(()=>{clearTimeout(timer);offlineAuthConnectivityProbe=null});
+  }
+  return offlineAuthConnectivityProbe.then(unreachable=>unreachable&&session===expectedSession&&
+    authEventGeneration===expectedGeneration&&restoreOfflineReadOnlySession(true));
 }
 function offlineAuthNetworkError(error){
   return error?.name==='AuthRetryableFetchError'||error?.status===0||
@@ -5952,6 +5954,7 @@ async function validateOfflineSessionAfterReconnect(){
     if(checked.data?.user?.id!==previousId||data.session.user?.id!==previousId)
       throw Error('La identitat del compte ha canviat.');
     const journalTrip=tripJournalController?trip?.id:null;
+    finishStartupSignIn();
     offlineReadOnlySession=false;
     await renderSession(data.session);
     if(journalTrip&&session?.user?.id===previousId&&trip?.id===journalTrip)setAppView('journalView');
@@ -11314,11 +11317,12 @@ async function renderSession(next){
   if(nextUserId!==session?.user?.id){closeTripJournal();closeOfflineDocManager();resetBuilderUi();clearParkingReservationPreview()}
   if(nextUserId&&lastAuthenticatedUserId&&nextUserId!==lastAuthenticatedUserId){clearNavigationState(lastAuthenticatedUserId);clearDocumentsReturnContext();clearAccommodationVoucherFocus();clearGenericItineraryState()}
   if(nextUserId)lastAuthenticatedUserId=nextUserId;session=next;if(passwordRecoveryMode){renderPasswordRecovery();return}hide('loading');hide('auth');hide('noTrip');hide('tripView');
-  if(!session){if(lastAuthenticatedUserId)clearNavigationState(lastAuthenticatedUserId);lastAuthenticatedUserId=null;trips=[];trip=null;tripLoadGeneration+=1;stopLondonFlightTimer();if('speechSynthesis' in window)speechSynthesis.cancel();clearGenericItineraryState();await disconnectTripRealtime();clearTripScopedState();resetAccommodationFormUi();show('auth');show('loginCard');hide('passwordRecoveryCard');window.freyaBoot?.ready();return}
+  if(!session){if(lastAuthenticatedUserId)clearNavigationState(lastAuthenticatedUserId);lastAuthenticatedUserId=null;trips=[];trip=null;tripLoadGeneration+=1;stopLondonFlightTimer();if('speechSynthesis' in window)speechSynthesis.cancel();clearGenericItineraryState();void disconnectTripRealtime();clearTripScopedState();resetAccommodationFormUi();show('auth');show('loginCard');hide('passwordRecoveryCard');window.freyaBoot?.ready();return}
   $('userEmail1').textContent=session.user.email||'';$('userEmail2').textContent='';
   try{
     const coldStart=coldStartNavigationPending;
     if(coldStart&&!pendingInitialRoute){show('tripView');setAppView('tripsHomeView');window.freyaBoot?.ready()}
+    else if(coldStart){show('loading');window.freyaBoot?.step('trips')}
     const tripsLoaded=await refreshTrips({coldStart});
     if(renderGeneration!==sessionRenderGeneration)return;
     if(!tripsLoaded){
@@ -16204,17 +16208,17 @@ $('genericEnablePush').onclick=enablePushNotifications;
 window.addEventListener('load',()=>{updateInstallUi();refreshPushUi();initGuide()});
 window.addEventListener('pageshow',refreshPushUi);
 
-db.auth.onAuthStateChange((event,next)=>{
+function handleAuthStateChange(event,next,generation){
+  if(generation!==authEventGeneration)return;
   // An SDK refresh may fail while offline even though the user never signed out.
   // Explicit logout deletes the local grant BEFORE triggering SIGNED_OUT.
   if(event==='SIGNED_OUT'){
     if(restoreOfflineReadOnlySession())return;
     const grant=readOfflineSessionGrant();
     if(grant&&navigator.onLine!==false&&(!session?.user?.id||session.user.id===grant.userId)){
-      // A failed SDK token refresh can emit SIGNED_OUT while the device still
-      // claims to be online. Do not destroy a valid local grant before probing.
+      // An online indicator is not enough to revoke previously authorized local access.
       void restoreOfflineWhenAuthServerUnreachable().then(restored=>{
-        if(restored||offlineReadOnlySession)return;
+        if(generation!==authEventGeneration||restored||offlineReadOnlySession)return;
         clearOfflineUserData(session?.user?.id||lastAuthenticatedUserId||grant.userId);
         offlineReadOnlySession=false;
         void renderSession(null);
@@ -16224,13 +16228,8 @@ db.auth.onAuthStateChange((event,next)=>{
     clearOfflineUserData(session?.user?.id||lastAuthenticatedUserId);
     offlineReadOnlySession=false;
   }
-  if(event==='INITIAL_SESSION'&&navigator.onLine===false){
-    if(restoreOfflineReadOnlySession())return;
-    renderSession(null);
-    return;
-  }
   if(event==='PASSWORD_RECOVERY'){
-    session=next;passwordRecoveryMode=true;passwordRecoverySessionValid=!!next;authInitializationResolved=true;renderPasswordRecovery();return;
+    session=next;passwordRecoverySessionValid=!!next;renderPasswordRecovery();return;
   }
   if(passwordRecoveryMode){session=next;if(!next)passwordRecoverySessionValid=false;renderPasswordRecovery();return}
   // SDK auth events alone cannot unlock a locally restored account.
@@ -16241,42 +16240,70 @@ db.auth.onAuthStateChange((event,next)=>{
   }
   if(navigator.onLine===false&&next){
     if(restoreOfflineReadOnlySession())return;
-    renderSession(null);
-    return;
+    void renderSession(null);return;
   }
-  renderSession(next);
+  void renderSession(next);
+}
+function finishStartupSignIn(){
+  if(!startupSignInRequired)return;
+  startupSignInRequired=false;
+  const target=new URL(location.href);target.searchParams.delete('freya_auth_recovery');
+  target.searchParams.delete('freya_boot_retry');
+  history.replaceState(history.state,'',target.href);
+  // Restore the SDK's normal visibility/refresh lifecycle after authentication.
+  setTimeout(()=>{void db.auth.initialize()},0);
+}
+db.auth.onAuthStateChange((event,next)=>{
+  if(startupSignInRequired){
+    // This entry was explicitly opened to authenticate again, even if an old refresh is still pending.
+    if(event!=='SIGNED_IN'||!next?.user?.id)return;
+    finishStartupSignIn();
+  }
+  if(event==='INITIAL_SESSION'&&(!next||authInitializationResolved))return;
+  if(event==='PASSWORD_RECOVERY')passwordRecoveryMode=true;
+  const generation=++authEventGeneration;
+  authInitializationResolved=true;
+  // Keep the SDK callback synchronous. Rendering can make authenticated requests.
+  setTimeout(()=>handleAuthStateChange(event,next,generation),0);
 });
+if(!openingAuthCallback)window.freyaBoot.allowSessionRecovery();
 if(navigator.onLine===false&&!passwordRecoveryMode){
   authInitializationResolved=true;
-  // Safari can leave getSession() pending indefinitely while fully offline.
-  // Without a valid local grant, show the signed-out screen immediately;
-  // never grant offline data access just because the network is unavailable.
   if(!restoreOfflineReadOnlySession()){
     void renderSession(null).then(()=>{
       if(navigator.onLine===false)msg('authMsg','📵 No hi ha una sessió offline autoritzada en aquest dispositiu. Connecta’t a Internet i inicia sessió per preparar-la.',true);
     });
   }
-}
-window.freyaBoot.step('session');
-db.auth.getSession().then(async({data,error})=>{
+}else if(startupSignInRequired){
   authInitializationResolved=true;
-  if(passwordRecoveryMode){session=data?.session||null;renderPasswordRecovery();return}
-  if(restoreOfflineReadOnlySession()||offlineReadOnlySession)return;
-  if((!data?.session||error)&&(!error||offlineAuthNetworkError(error))
-    &&await restoreOfflineWhenAuthServerUnreachable())return;
-  if(navigator.onLine===false||error){
-    renderSession(null);
-    msg('authMsg','No s’ha pogut verificar la sessió. Connecta’t a Internet i torna-ho a provar.',true);
-    return;
-  }
-  renderSession(data?.session||null);
-}).catch(()=>{
-  authInitializationResolved=true;
-  if(restoreOfflineReadOnlySession()||offlineReadOnlySession)return;
-  void restoreOfflineWhenAuthServerUnreachable().then(restored=>{
-    if(!restored&&!session){renderSession(null);msg('authMsg','No s’ha pogut verificar la sessió. Torna a obrir Freya amb connexió.',true)}
+  void renderSession(null);
+  msg('authMsg','Torna a iniciar sessió amb el teu compte per continuar.');
+}else{
+  const generation=authEventGeneration;
+  const current=()=>generation===authEventGeneration;
+  window.freyaBoot.step('session',()=>{
+    if(authInitializationResolved||!current())return;
+    authInitializationResolved=true;
+    // The local grant check must run even when the SDK initialization never resolves.
+    if(!restoreOfflineReadOnlySession())void restoreOfflineWhenAuthServerUnreachable();
   });
-});
+  const applyInitialSession=async({data,error})=>{
+    if(authInitializationResolved||!current())return;
+    authInitializationResolved=true;
+    if(passwordRecoveryMode){session=data?.session||null;renderPasswordRecovery();return}
+    if(restoreOfflineReadOnlySession()||offlineReadOnlySession)return;
+    if((!data?.session||error)&&(!error||offlineAuthNetworkError(error))
+      &&await restoreOfflineWhenAuthServerUnreachable())return;
+    if(!current())return;
+    if(navigator.onLine===false||error){
+      void renderSession(null);
+      msg('authMsg','No s’ha pogut verificar la sessió. Connecta’t a Internet i torna-ho a provar.',true);
+      return;
+    }
+    void renderSession(data?.session||null);
+  };
+  void db.auth.getSession().then(applyInitialSession,()=>applyInitialSession({error:{status:0}}));
+}
 </script>
 </body>
 </html>

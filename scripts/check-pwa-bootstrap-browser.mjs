@@ -5,12 +5,15 @@ import {createServer} from 'node:http';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const engine=process.env.PWA_ENGINE||'chromium';
+const authOnly=process.env.PWA_AUTH_ONLY==='1';
 const pw=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
 const dist=resolve('dist'),legacy=await readFile(new URL('./fixtures/pwa-sw-v20.js',import.meta.url),'utf8');
 // The v52–v57 fixtures use the same policy with distinct cache names.
 const currentWorker=await readFile(new URL('../sw.js',import.meta.url),'utf8');
 const workerCache=/^(const CACHE='freya-travel-release-6444-v)\d+(';)/m;
 assert.match(currentWorker,workerCache,'Missing cache declaration for the versioned worker fixtures');
+const expectedWorker='freya-travel-release-6444-v118';
+const expectedRelease='pwa-session-recovery-v118';
 const previousWorker=version=>currentWorker.replace(workerCache,(_,prefix,suffix)=>prefix+version+suffix);
 let fault='',oldWorker=null;
 const serve=async(req,res)=>{
@@ -23,7 +26,12 @@ const serve=async(req,res)=>{
  try{
   let body=await readFile(path);
   if(name==='sw.js'&&oldWorker)body=[52,53,54,55,56,57].includes(oldWorker)?previousWorker(oldWorker):legacy.replaceAll('6444-v20','6444-v'+oldWorker);
-  if(fault==='syntax'&&(!name||name==='index.html'))body=body.toString().replace("const FREYA_FRONTEND_RELEASE=","const deliberatelyBroken = ; const FREYA_FRONTEND_RELEASE=");
+  if(fault==='syntax'&&(!name||name==='index.html')){
+   const marker="window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');";
+   const source=body.toString(),app=source.lastIndexOf(marker);
+   assert.ok(app>source.indexOf(marker),'Missing separate application script');
+   body=source.slice(0,app)+'const deliberatelyBroken = ; '+source.slice(app);
+  }
   if(['sdk','init','session'].includes(fault)&&(!name||name==='index.html')){
    const marker="window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');";
    const inject=fault==='sdk'?"window.supabase=undefined;window.freyaBoot.fail('sdk');":
@@ -46,6 +54,16 @@ let url=await newFixtureOrigin();
 const browser=await pw[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const uid='13200000-0000-4000-8000-000000000001',tid='13200000-0000-4000-8000-000000000002';
 const trip={id:tid,name:'Synthetic Baltic trip',owner_id:uid,is_owner:true,start_date:'2026-12-26',end_date:'2027-01-02',time_zone:'Europe/Riga'};
+const guestTrip={...trip,name:'Synthetic shared trip',owner_id:'13200000-0000-4000-8000-000000000003',is_owner:false};
+const offlinePdf='%PDF-1.4\nSynthetic private document\n%%EOF';
+const guestDoc={id:'13200000-0000-4000-8000-000000000004',trip_id:tid,category:'Documents',title:'Synthetic private document',file_name:'fixture.pdf',file_path:'fixtures/private.pdf',mime_type:'application/pdf'};
+const sessionKey='sb-otueskpksylzvkhldoft-auth-token';
+function guestSession(seconds,refreshToken){
+ const expires=Math.floor(Date.now()/1000)+seconds;
+ const claims=Buffer.from(JSON.stringify({sub:uid,exp:expires,role:'authenticated'})).toString('base64url');
+ return {access_token:'eyJhbGciOiJIUzI1NiJ9.'+claims+'.synthetic',refresh_token:refreshToken,expires_at:expires,
+  expires_in:seconds,token_type:'bearer',user:{id:uid,email:'synthetic@example.invalid'}};
+}
 const rows=Array.from({length:13},(_,i)=>({id:`13200000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,trip_id:tid,title:'Synthetic plan '+i,timing_kind:'exact',starts_at:`2026-12-${i<7?'27':'28'}T07:00:00Z`,time_zone:'Europe/Riga',location_name:null,status:'planned',sort_order:i}));
 // Playwright's waitForFunction treats a returned Promise as truthy before its
 // boolean resolves. Poll the resolved browser result for asynchronous SW checks.
@@ -58,7 +76,7 @@ async function waitForAsyncCondition(page,predicate,arg,{timeout=12000}={}){
  assert.fail('Timed out waiting for the resolved service-worker condition');
 }
 let writes=0;
-async function context({sw=false,persisted=false,tablet=false}={}){
+async function context({sw=false,persisted=false,tablet=false,guest=null}={}){
  const ctx=await browser.newContext({viewport:tablet?{width:1024,height:768}:{width:390,height:844},hasTouch:true,isMobile:!tablet,serviceWorkers:sw?'allow':'block'});
  await ctx.addInitScript(({persisted,uid})=>{
   sessionStorage.boots=String(Number(sessionStorage.boots||0)+1);
@@ -74,8 +92,38 @@ async function context({sw=false,persisted=false,tablet=false}={}){
   if(u.hostname==='otueskpksylzvkhldoft.supabase.co'){
    const headers={'access-control-allow-origin':new URL(url).origin,'access-control-allow-credentials':'true','access-control-allow-headers':request.headers()['access-control-request-headers']||'authorization,apikey,x-client-info,content-type','access-control-allow-methods':'GET,POST,HEAD,OPTIONS'};
    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(guest&&request.method()==='POST'&&u.pathname==='/auth/v1/token'){
+    const grant=u.searchParams.get('grant_type');
+    if(grant==='refresh_token'){
+     // Leave the native SDK's refresh pending across the recovery. It must not
+     // be the request which releases the second page or logs in the participant.
+     guest.refreshRequests++;
+     assert.equal(request.postDataJSON().refresh_token,'expired-fixture');
+     return;
+    }
+    if(grant==='password'){
+     guest.signIns++;
+     assert.equal(request.postDataJSON().email,'synthetic@example.invalid');
+     guest.fresh=guestSession(3600,'fresh-fixture');
+     return route.fulfill({status:200,headers,json:guest.fresh});
+    }
+   }
+   if(guest&&u.pathname==='/auth/v1/health'){
+    guest.healthProbes++;
+    if(guest.unreachableAuth)return route.abort();
+   }
    if(!['GET','HEAD'].includes(request.method())&&!u.pathname.includes('/rpc/')&&!u.pathname.includes('/functions/')){writes++;throw Error('Unexpected data mutation')}
-   const data=u.pathname.endsWith('/rpc/get_my_trips')?[trip]:u.pathname.endsWith('/trip_itinerary_items')?rows:u.pathname.endsWith('/user')?{id:uid}:[];
+   if(guest&&u.pathname.endsWith('/rpc/join_trip_v2')){
+    assert.equal(request.postDataJSON().p_invite_code,'FIXTURE-INVITE');
+    assert.equal(request.headers().authorization,'Bearer '+guest.fresh?.access_token);
+    guest.joins++;
+    return route.fulfill({status:200,headers,json:[guestTrip]});
+   }
+   if(guest?.fresh&&u.pathname.endsWith('/rpc/get_my_trips'))
+    assert.equal(request.headers().authorization,'Bearer '+guest.fresh.access_token);
+   const data=u.pathname.endsWith('/rpc/get_my_trips')?[guest?guestTrip:trip]:
+    u.pathname.endsWith('/trip_itinerary_items')?rows:u.pathname.endsWith('/travel_documents')&&guest?[guestDoc]:
+    u.pathname.endsWith('/user')?{id:uid}:[];
    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
   }return route.abort();
  });
@@ -86,12 +134,95 @@ try{
   fault=kind;const ctx=await context(),page=await ctx.newPage();page.setDefaultTimeout(20000);
   await page.goto(url);await page.locator('#retryFreyaBoot').waitFor();
   assert.match(await page.locator('#loading').innerText(),new RegExp(kind==='sdk'?'component d’accés':kind==='session'?'sessió':'iniciar aquesta versió'));
+  assert.ok((await page.locator('#loading').innerText()).includes(expectedRelease+' · '+(kind==='init'||kind==='syntax'?'app':kind)));
   assert.equal(await page.evaluate(()=>localStorage.getItem('freya-unsynced-test-draft')),'preserve');
-  fault='';await page.locator('#retryFreyaBoot').click();await page.locator('#loginCard').waitFor({state:'visible'});
+  // Keep the unresolved SDK promises on the second load for the session case.
+  if(kind!=='session')fault='';
+  await page.locator('#retryFreyaBoot').click();await page.locator('#loginCard').waitFor({state:'visible'});
+  if(kind==='session')assert.equal(new URL(page.url()).searchParams.get('freya_auth_recovery'),'1');
   assert.equal(await page.locator('#loading').isVisible(),false);await ctx.close();console.log('PASS '+engine+' inline SDK failure/retry '+kind);
  }
- // Browser-level regression for the actual iPhone screenshot (also runs on WebKit).
+ // Use the real packaged SDK, an invitee account and an actually expired
+ // persisted session. Only the live service responses are fixtures.
  {
+  fault='';
+  const guest={refreshRequests:0,signIns:0,healthProbes:0,joins:0};
+  const ctx=await context({persisted:true,guest}),page=await ctx.newPage();
+  page.setDefaultTimeout(20000);
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const guestDashboard=page.locator('#genericDashboardView');
+  const waitForTripList=()=>page.waitForFunction(userId=>authInitializationResolved&&!coldStartNavigationPending&&
+   session?.user?.id===userId&&trips.length===1,uid);
+  const waitForGuest=async()=>{
+   await guestDashboard.waitFor({state:'visible'});
+   assert.deepEqual(await page.evaluate(()=>({id:trip.id,isOwner:trip.is_owner})),{id:tid,isOwner:false});
+   assert.equal(await page.locator('#genericTripSettingsToggle').isVisible(),false);
+  };
+  await page.goto(url);await waitForTripList();
+  await page.locator('[data-home-view="upcomingTripsView"]').click();
+  await page.locator('[data-select-trip="'+tid+'"]').click();await waitForGuest();
+  assert.equal(guest.signIns,0);
+  assert.equal(await page.evaluate(async({doc,pdf})=>{
+   const scope=offlineDocScope();
+   await offlineDocSaveBlob(scope,doc,new Blob([pdf],{type:doc.mime_type}));
+   const database=await offlineDocDatabase();
+   const key=await offlineDocKey(database,scope.userId);
+   const row=await offlineDocRead(database,'records',offlineDocId(scope.userId,scope.tripId,doc.id));
+   return key?.extractable===false&&row.ciphertext.byteLength===row.size+16;
+  },{doc:guestDoc,pdf:offlinePdf}),true);
+  const expireSession=()=>page.evaluate(({key,session})=>localStorage.setItem(key,JSON.stringify(session)),
+   {key:sessionKey,session:guestSession(-60,'expired-fixture')});
+  await expireSession();
+  const probe=page.waitForResponse(response=>new URL(response.url()).pathname==='/auth/v1/health');
+  await page.reload();
+  const retry=page.locator('#retryFreyaBoot');
+  await retry.waitFor();await probe;
+  assert.ok(guest.refreshRequests>=1);
+  assert.ok(guest.healthProbes>=1,'The startup deadline independently probes the healthy auth server');
+  assert.match(await page.locator('#loading').innerText(),/pwa-session-recovery-v118 · session/);
+  assert.match(await retry.innerText(),/Inicia sessió de nou/);
+  await retry.click();await page.locator('#loginCard').waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).searchParams.get('freya_auth_recovery'),'1');
+  assert.deepEqual(await page.evaluate(key=>({
+   refresh:JSON.parse(localStorage.getItem(key))?.refresh_token,
+   grant:readOfflineSessionGrant()?.userId,
+   draft:localStorage.getItem('freya-unsynced-test-draft'),
+   offline:offlineReadOnlySession
+  }),sessionKey),{refresh:'expired-fixture',grant:uid,draft:'preserve',offline:false});
+  await page.locator('#email').fill('synthetic@example.invalid');
+  await page.locator('#password').fill('synthetic-password');
+  await page.locator('#authForm button[type=submit]').click();
+  await waitForTripList();
+  assert.equal(guest.signIns,1);
+  assert.equal(new URL(page.url()).searchParams.has('freya_auth_recovery'),false);
+  assert.equal(await page.evaluate(()=>Number(sessionStorage.boots)),3,'Recovery must not automatically reload the entry');
+  // Use the invitation UI against the synthetic join RPC. An invitee must
+  // retain member permissions after sign-in and returning via the join route.
+  await page.locator('[data-home-view="joinTripView"]').click();
+  await page.locator('#inviteInput').fill('FIXTURE-INVITE');
+  await page.locator('#joinTrip').click();await waitForGuest();
+  assert.equal(guest.joins,1);
+  const readPrivateCopy=()=>page.evaluate(async doc=>{
+   const recovered=await offlineDocGetBlob(offlineDocScope(),doc);
+   return recovered&&recovered.blob.text();
+  },guestDoc);
+  assert.equal(await readPrivateCopy(),offlinePdf);
+  // The same pending refresh on a deceptive online connection must make
+  // the existing private copy available only through the prior read grant.
+  guest.unreachableAuth=true;
+  await expireSession();await page.reload();
+  await page.waitForFunction(userId=>navigator.onLine&&offlineReadOnlySession&&session?.offlineOnly&&
+   session.user.id===userId&&coldStartNavigationPending===false,uid);
+  await page.locator('[data-home-view="upcomingTripsView"]').click();
+  await page.locator('[data-select-trip="'+tid+'"]').click();await waitForGuest();
+  assert.equal(await readPrivateCopy(),offlinePdf);
+  assert.equal(await page.evaluate(()=>session.access_token),undefined);
+  assert.deepEqual(errors,[]);
+  await ctx.close();
+  console.log('PASS '+engine+' invited participant: existing session, stuck expired refresh, fresh sign-in, invitation and encrypted copy online and read-only');
+ }
+ // Browser-level regression for the actual iPhone screenshot (also runs on WebKit).
+ if(!authOnly){
   fault='';const ctx=await context(),page=await ctx.newPage();page.setDefaultTimeout(20000);
   await page.goto(url);await page.locator('#loginCard').waitFor({state:'visible'});
   await page.evaluate(async()=>{
@@ -122,7 +253,7 @@ try{
   assert.equal(await panel.locator('[data-quick-itinerary-place]').count(),0);
   await ctx.close();console.log('PASS '+engine+' 260px compound place picker + non-vertical close button');
  }
- for(const tablet of [false,true]){
+ for(const tablet of authOnly?[]:[false,true]){
   const ctx=await context({persisted:true,tablet}),page=await ctx.newPage();page.setDefaultTimeout(20000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);await page.locator('#tripsHomeView').waitFor({state:'visible'});
   // The cold-start shell is visible before authenticated trip loading finishes.
@@ -135,7 +266,7 @@ try{
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await ctx.close();console.log('PASS '+engine+' persisted auth/13 plans/reload '+(tablet?'tablet':'390px'));
  }
  // Real old SW scripts, shell/SDK caches and activation. Never delete the legacy data cache.
- for(const version of [18,19,20,52,53,54,55,56,57,58,59]){
+ for(const version of authOnly?[]:[18,19,20,52,53,54,55,56,57,58,59]){
   // Keep the earlier ports bound until the run ends so the OS cannot reuse
   // an origin still known to a WebKit service-worker process.
   url=await newFixtureOrigin();
@@ -165,21 +296,21 @@ try{
   assert.equal(await page.locator('#updateToast').isVisible(),false,'First installation is not an app update');
   const boots=await page.evaluate(()=>sessionStorage.boots);
   oldWorker=null;await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()});
-  await waitForAsyncCondition(page,async version=>{const keys=await caches.keys(),r=await navigator.serviceWorker.getRegistration();return keys.includes('freya-travel-release-6444-v117')&&!keys.includes('freya-travel-release-6444-v'+version)&&r?.active?.state==='activated'&&!r.installing&&!r.waiting&&navigator.serviceWorker.controller?.state==='activated'},version);
+  await waitForAsyncCondition(page,async({version,expectedWorker})=>{const keys=await caches.keys(),r=await navigator.serviceWorker.getRegistration();return keys.includes(expectedWorker)&&!keys.includes('freya-travel-release-6444-v'+version)&&r?.active?.state==='activated'&&!r.installing&&!r.waiting&&navigator.serviceWorker.controller?.state==='activated'},{version,expectedWorker});
   assert.equal(await page.evaluate(()=>sessionStorage.boots),boots,'An activated update must not reload a usable app or lose drafts');
-  await waitForAsyncCondition(page,()=>new Promise(resolve=>{
+  await waitForAsyncCondition(page,expectedWorker=>new Promise(resolve=>{
    const channel=new MessageChannel(),timer=setTimeout(()=>resolve(false),500);
-   channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data?.cache==='freya-travel-release-6444-v117')};
+   channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data?.cache===expectedWorker)};
    navigator.serviceWorker.controller?.postMessage({type:'FREYA_BOOT_VERSION'},[channel.port2]);
-  }));
+  }),expectedWorker);
   await page.reload();await page.locator('#loginCard').waitFor({state:'visible'});
   await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
   // WebKit may report worker activation before its precached shell is queryable.
   // Wait for the actual stored index; this never fabricates a cached response.
-  await waitForAsyncCondition(page,async()=>!!(await (await caches.open('freya-travel-release-6444-v117')).match(new URL('index.html',location.href).href)),null,{timeout:12000});
-  assert.equal(await page.evaluate(async()=>!!(await (await caches.open('freya-travel-release-6444-v117')).match(new URL('index.html',location.href).href))),true);
+  await waitForAsyncCondition(page,async cache=>!!(await (await caches.open(cache)).match(new URL('index.html',location.href).href)),expectedWorker,{timeout:12000});
+  assert.equal(await page.evaluate(async cache=>!!(await (await caches.open(cache)).match(new URL('index.html',location.href).href)),expectedWorker),true);
   // 503 is not an offline exception: the previous worker returned the error instead of its SDK cache.
-  fault='shell503';await page.reload().catch(async error=>{console.error('SW fallback failure',version,await page.evaluate(async()=>({keys:await caches.keys(),controller:navigator.serviceWorker.controller?.state,cache:!!(await (await caches.open('freya-travel-release-6444-v117')).match('./index.html'))})).catch(()=>null));throw error});await page.locator('#loginCard').waitFor({state:'visible'});fault='';
+  fault='shell503';await page.reload().catch(async error=>{console.error('SW fallback failure',version,await page.evaluate(async cache=>({keys:await caches.keys(),controller:navigator.serviceWorker.controller?.state,cache:!!(await (await caches.open(cache)).match('./index.html'))}),expectedWorker).catch(()=>null));throw error});await page.locator('#loginCard').waitFor({state:'visible'});fault='';
   assert.equal(await page.evaluate(async()=>{
    const response=await (await caches.open('freya-travel-v1.5')).match('/freya-travel/local-copy');
    return response?await response.text():null;
