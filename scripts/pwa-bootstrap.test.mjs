@@ -51,9 +51,21 @@ function bootstrap(){
 }
 test('pre-SDK watchdog identifies pending session without inventing auth or exposing errors',()=>{
  const h=bootstrap();h.ctx.freyaBoot.step('session');h.timers.at(-1)();
- assert.match(h.children.map(c=>c.textContent).join(' '),/sessió no ha acabat/);
+ const text=h.children.map(c=>c.textContent).join(' ');
+ assert.match(text,/sessió no ha acabat/);assert.match(text,/pwa-session-recovery-v118 · session/);
  assert.equal(h.children.at(-1).id,'retryFreyaBoot');
  h.children.at(-1).onclick();const u=new URL(h.redirect());assert.equal(u.searchParams.get('view'),'password-recovery');assert.equal(u.hash,'#type=recovery');assert.ok(u.searchParams.has('freya_boot_retry'));
+ assert.equal(u.searchParams.has('freya_auth_recovery'),false);
+});
+test('session timeout invokes local recovery and provides a deliberate fresh-sign-in entry',()=>{
+ const h=bootstrap();let calls=0;
+ h.ctx.location.href='https://test/freya-travel/?view=itinerary#saved-tab';
+ h.ctx.freyaBoot.allowSessionRecovery();h.ctx.freyaBoot.step('session',()=>calls++);h.timers.at(-1)();
+ assert.equal(calls,1);assert.equal(h.redirect(),undefined,'no automatic reload');
+ assert.equal(h.children.at(-1).textContent,'Inicia sessió de nou');
+ h.children.at(-1).onclick();const target=new URL(h.redirect());
+ assert.equal(target.searchParams.get('freya_auth_recovery'),'1');
+ assert.equal(target.searchParams.get('view'),'itinerary');assert.equal(target.hash,'#saved-tab');
 });
 test('parse/init error recovery never prints exception content and stops after successful entry',()=>{
  const h=bootstrap();h.ctx.freyaBoot.step('app');h.listeners.error({error:Error('secret-personal-data')});
