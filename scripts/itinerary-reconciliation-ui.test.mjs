@@ -118,3 +118,27 @@ test('RIG-UX: no accidental delete, HTML injection or write control in simplifie
  assert.match(html,/Marca 1 com a noves \(sense desar\)/);
  assert.doesNotMatch(html,/data-reconcile-action="1"[^]*<button[^>]*type="submit"/);
 });
+
+// Riga revision: local-hour gaps and omitted old visits are resolved as a batch, not as dozens of conflicts.
+test('Riga revised days infer known local zones; explicit retirement preserves other days and protected rows',async()=>{
+ const {missingImportZoneGroups,applyImportDayZone,replacementCandidates,selectReplacementRetirements}=await import('../domain/import-itinerary-reconciliation-ui.mjs');
+ const {createItineraryReview,summarizeItineraryReview,changeItineraryReviewItem}=await import('../domain/import-itinerary-review.mjs');
+ const field=value=>({value,confidence:'high',evidence:[{kind:'text',excerpt:value,page:1}]});
+ const candidates=[['Safari motos de neu','2030-12-27','10:00',''],['Bobsleigh a Sigulda','2030-12-27','13:45',''],['Catedral de Riga','2030-12-28','11:00','Europe/Riga'],['Passeig per la riba','2030-12-28','12:20','']].map(([title,date,time,zone],i)=>({source_order:i,classification_hint:'manual',warnings:[],fields:{title:field(title),local_date:field(date),start_local_time:field(time),...(zone?{time_zone:field(zone)}:{})}}));
+ const review=createItineraryReview({schema_version:1,source:{kind:'document',document_id:id(3)},candidates},{tripId:id(2),userId:id(4),documentId:id(3)});
+ const day27={...old,id:id(10),title:'Passeig antic',localDate:'2030-12-27',time_zone:'Europe/Riga'},museum={...old,id:id(11),title:'Museu Nacional d’Art de Letònia',localDate:'2030-12-28',time_zone:'Europe/Riga'},protectedRow={...museum,id:id(12),title:'Reserva protegida',is_fixed:true},otherDay={...museum,id:id(13),title:'Visita a Tallinn',localDate:'2030-12-30',time_zone:'Europe/Tallinn'},cathedral={...old,id:id(14),time_zone:'Europe/Riga'};
+ const existing=[day27,museum,protectedRow,otherDay,cathedral],stops=[{canonical_name:'Riga',time_zone:'Europe/Riga'},{canonical_name:'Tallinn',time_zone:'Europe/Tallinn'}];
+ let snapshot=summarizeItineraryReview(review,existing);
+ const groups=missingImportZoneGroups(snapshot,existing,stops,'Europe/Riga');assert.deepEqual(groups.map(g=>[g.day,g.items.length,g.automatic]),[['2030-12-27',2,'Europe/Riga'],['2030-12-28',1,'Europe/Riga']]);
+ for(const g of groups)applyImportDayZone(review,{changeItineraryReviewItem},snapshot,g.day,g.automatic);
+ snapshot=summarizeItineraryReview(review,existing);assert.equal(missingImportZoneGroups(snapshot,existing,stops).length,0);
+ const state={existing,decisions:snapshot.items.map(x=>x.source_order===2?{source_order:2,action:'update',target_id:cathedral.id}:{source_order:x.source_order,action:'add'}),retire:[]};
+ assert.deepEqual(replacementCandidates(snapshot,state).map(x=>x.id),[day27.id,museum.id]);
+ assert.throws(()=>selectReplacementRetirements(snapshot,state,[protectedRow.id]),/protegides/);assert.throws(()=>selectReplacementRetirements(snapshot,state,[otherDay.id]),/protegides/);
+ state.retire=selectReplacementRetirements(snapshot,state,[museum.id]);
+ const request=await prepareReconciliationRequest(snapshot,state,{...context,convertLocalTime:s=>s+':00Z'});
+ assert.equal(request.p_changes.length,5);assert.equal(request.p_changes.find(x=>x.action==='update').id,cathedral.id);assert.deepEqual(request.p_changes.filter(x=>x.action==='retire'),[{action:'retire',id:museum.id}]);
+ assert.ok(request.p_changes.filter(x=>x.fields).every(x=>x.fields.time_zone==='Europe/Riga'));
+ assert.equal(existing.find(x=>x.id===museum.id).status,'planned','preview never changes stored data');
+ const ambiguous={...snapshot,items:[{...snapshot.items[0],values:{...snapshot.items[0].values,title:'Visita a Tallinn',city:'Tallinn',time_zone:''}}]};assert.equal(missingImportZoneGroups(ambiguous,existing,stops)[0].automatic,'');
+});
