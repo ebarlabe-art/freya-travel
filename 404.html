@@ -963,6 +963,26 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
     .checklist-suggestions summary{display:list-item;padding:.6rem 0;cursor:pointer}
     .checklist-return-shortcut{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.5rem 0;min-height:44px;text-align:start}
     .checklist-screen [hidden],.checklist-return-shortcut[hidden]{display:none}
+
+/* Compact agenda cards: full available width on phones, without hiding operational information. */
+#genericItineraryContent .generic-itinerary-card-options{margin-top:5px;border-top:1px solid var(--line);min-width:0}
+#genericItineraryContent .generic-itinerary-card-options>summary{min-height:44px;box-sizing:border-box;padding:12px 2px;color:#4f378b;font-size:.84rem;font-weight:750;cursor:pointer;line-height:1.35}
+#genericItineraryContent .generic-itinerary-card-options>summary:focus-visible{outline:2px solid #6750a4;outline-offset:2px}
+#genericItineraryContent .generic-itinerary-card-options>.generic-itinerary-actions{margin-top:0;margin-bottom:4px}
+@media(max-width:560px){
+ #genericItineraryContent .generic-itinerary-entry{grid-template-columns:minmax(0,1fr);gap:4px}
+ #genericItineraryContent .generic-itinerary-time{padding:0 2px;text-align:left;font-size:.86rem;line-height:1.3}
+ #genericItineraryContent .generic-itinerary-time:empty{display:none}
+ #genericItineraryContent .generic-itinerary-card{padding:10px 12px;border-radius:14px}
+ #genericItineraryContent .generic-itinerary-main{gap:8px}
+ #genericItineraryContent .generic-itinerary-icon{width:30px;height:30px;border-radius:9px;font-size:1rem}
+ #genericItineraryContent .generic-itinerary-copy{flex:1}
+ #genericItineraryContent .generic-itinerary-copy small{margin-bottom:2px;font-size:.75rem}
+ #genericItineraryContent .generic-itinerary-status,#genericItineraryContent .generic-itinerary-tag{margin:4px 4px 0 0;padding:3px 7px}
+ #genericItineraryContent .generic-itinerary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+ #genericItineraryContent .generic-itinerary-actions>button,#genericItineraryContent .generic-itinerary-actions>a{min-height:44px;min-width:0;padding:7px 8px;white-space:normal;text-align:center;overflow-wrap:anywhere}
+ #genericItineraryContent .generic-itinerary-actions>:only-child{grid-column:1/-1}
+}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -2851,7 +2871,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v119';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v120';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -10303,7 +10323,13 @@ let agendaFlightIdentityLoading=false;
 function renderItineraryItem(item,unscheduled=false,extra=""){
   const mapUrl=item.sourceType==='manual'&&itineraryPointScope?.api?manualItineraryMapUrl(tripHomeSourceRow(item)):item.mapUrl;
   const details=[item.subtitle,...item.details].filter(Boolean);
-  return `<article class="generic-itinerary-entry" data-itinerary-key="${esc(item.key)}"><div class="generic-itinerary-time ${item.timingKind==='approximate'?'approximate':''}">${unscheduled?'':esc(item.timeLabel)}</div><div class="generic-itinerary-card ${item.isCancelled?'cancelled':''} ${item.isCompleted?'trip-progress-done':''}"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">${item.icon}</div><div class="generic-itinerary-copy"><small>${esc(item.eyebrow)}</small><strong>${esc(item.title)}</strong>${details.map(detail=>`<p>${esc(detail)}</p>`).join('')}${itineraryPointHtml(item)}${tripProgressStatusHtml(item)}${(item.tags||[]).map(tag=>`<span class="generic-itinerary-tag">${esc(tag)}</span>`).join('')}</div></div><div class="generic-itinerary-actions">${culturalGuideButton(item)}${tripProgressButton(item)}${item.documents.map(document=>`<button type="button" data-itinerary-document="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}" data-itinerary-document-role="${esc(document.role)}" ${document.documentId?`data-itinerary-document-id="${esc(document.documentId)}"`:''}>${esc(document.label)}</button>`).join('')}${mapUrl&&(!itineraryPointRow(item)||!verifiedActivityMapUrl(itineraryPointRow(item)))?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Maps</a>`:''}<button type="button" class="source-action" data-itinerary-source="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}">${esc(itinerarySourceLabel(item.sourceType,item.sourceId))}</button>${itineraryPointRow(item)?`<button type="button" data-activity-points="${esc(item.key)}">📍 Edita els punts</button>`:''}${item.sourceType==='manual'&&!itineraryPointRow(item)&&!item.mapUrl?`<button type="button" data-itinerary-find-place="${esc(item.sourceId)}">📍 Cerca ubicació</button>`:''}${item.overnightCorrectionDate?`<button type="button" data-confirm-overnight-date="${esc(item.sourceId)}" data-overnight-target="${esc(item.overnightCorrectionDate)}">✓ Confirma la data del ${esc(item.overnightCorrectionDate.slice(-2))}, a les ${esc(item.timeLabel)}</button>`:''}${item.sourceType==='manual'?`<button type="button" data-delete-manual-itinerary="${esc(item.sourceId)}">Elimina</button>`:''}</div>${extra}</div></article>`;
+  // The operational actions stay visible. Editing and destructive actions use a native disclosure.
+  const manageSeparately=item.sourceType==='manual'||(item.sourceType==='activity'&&!item.transportTicket&&!isLocalTransportActivity(tripHomeSourceRow(item)));
+  const sourceAction=`<button type="button" class="source-action" data-itinerary-source="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}">${esc(itinerarySourceLabel(item.sourceType,item.sourceId))}</button>`;
+  const deleteAction=item.sourceType==='manual'?`<button type="button" data-delete-manual-itinerary="${esc(item.sourceId)}">Elimina</button>`:'';
+  const optionLabel=({ca:'Més opcions',es:'Más opciones',en:'More options',fr:'Plus d’options',it:'Altre opzioni'})[insightsLanguage]||'Més opcions';
+  const management=manageSeparately?`<details class="generic-itinerary-card-options" data-itinerary-card-options><summary>${esc(optionLabel)}</summary><div class="generic-itinerary-actions">${sourceAction}${deleteAction}</div></details>`:'';
+  return `<article class="generic-itinerary-entry" data-itinerary-key="${esc(item.key)}"><div class="generic-itinerary-time ${item.timingKind==='approximate'?'approximate':''}">${unscheduled?'':esc(item.timeLabel)}</div><div class="generic-itinerary-card ${item.isCancelled?'cancelled':''} ${item.isCompleted?'trip-progress-done':''}"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">${item.icon}</div><div class="generic-itinerary-copy"><small>${esc(item.eyebrow)}</small><strong>${esc(item.title)}</strong>${tripProgressStatusHtml(item)}${(item.tags||[]).map(tag=>`<span class="generic-itinerary-tag">${esc(tag)}</span>`).join('')}${details.map(detail=>`<p>${esc(detail)}</p>`).join('')}${itineraryPointHtml(item)}</div></div><div class="generic-itinerary-actions">${culturalGuideButton(item)}${tripProgressButton(item)}${item.documents.map(document=>`<button type="button" data-itinerary-document="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}" data-itinerary-document-role="${esc(document.role)}" ${document.documentId?`data-itinerary-document-id="${esc(document.documentId)}"`:''}>${esc(document.label)}</button>`).join('')}${mapUrl&&(!itineraryPointRow(item)||!verifiedActivityMapUrl(itineraryPointRow(item)))?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Maps</a>`:''}${manageSeparately?'':sourceAction}${itineraryPointRow(item)?`<button type="button" data-activity-points="${esc(item.key)}">📍 Edita els punts</button>`:''}${item.sourceType==='manual'&&!itineraryPointRow(item)&&!item.mapUrl?`<button type="button" data-itinerary-find-place="${esc(item.sourceId)}">📍 Cerca ubicació</button>`:''}${item.overnightCorrectionDate?`<button type="button" data-confirm-overnight-date="${esc(item.sourceId)}" data-overnight-target="${esc(item.overnightCorrectionDate)}">✓ Confirma la data del ${esc(item.overnightCorrectionDate.slice(-2))}, a les ${esc(item.timeLabel)}</button>`:''}${manageSeparately?'':deleteAction}</div>${management}${extra}</div></article>`;
 }
 
 async function confirmOvernightItineraryDate(button){
@@ -10655,6 +10681,8 @@ function renderGenericItinerary(){
     return group?.dataset.flightJourney||group?.dataset.itineraryKey;
   };
   const openJourneyGroups=new Set([...$('genericItineraryDays').querySelectorAll('[data-journey-tickets][open]')].map(journeyDrawerKey));
+  const cardOptionsKey=drawer=>drawer.closest('[data-itinerary-key]')?.dataset.itineraryKey;
+  const openCardOptions=new Set([...$('genericItineraryContent').querySelectorAll('[data-itinerary-card-options][open]')].map(cardOptionsKey));
   const restorePointEditor=preserveActivityPointEditor();
   renderItinerarySourceStatus();
   if($('pwaDiagnostic').open)void refreshPwaDiagnostics();
@@ -10675,6 +10703,7 @@ function renderGenericItinerary(){
   tabs.querySelectorAll('[data-generic-itinerary-day]').forEach(button=>button.onclick=()=>{genericItinerarySelectedTripId=trip.id;genericItinerarySelectedDay=button.dataset.genericItineraryDay;renderGenericItinerary()});
   const activeTab=tabs.querySelector('.active');if(activeTab)tabs.scrollLeft=Math.max(0,activeTab.offsetLeft-(tabs.clientWidth-activeTab.offsetWidth)/2);
   for(const drawer of $('genericItineraryDays').querySelectorAll('[data-journey-tickets]'))drawer.open=openJourneyGroups.has(journeyDrawerKey(drawer));
+  for(const drawer of $('genericItineraryContent').querySelectorAll('[data-itinerary-card-options]'))drawer.open=openCardOptions.has(cardOptionsKey(drawer));
   bindItineraryActions($('genericItineraryContent'));bindDayMetadataEditor();
   if(tripHomeItineraryFocus){
     const focus=tripHomeItineraryFocus;tripHomeItineraryFocus=null;
