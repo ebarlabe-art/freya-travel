@@ -28,7 +28,9 @@ const serve=async(req,res)=>{
   if(name==='sw.js'&&oldWorker)body=[52,53,54,55,56,57].includes(oldWorker)?previousWorker(oldWorker):legacy.replaceAll('6444-v20','6444-v'+oldWorker);
   if(fault==='syntax'&&(!name||name==='index.html')){
    const marker="window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');";
-   body=body.toString().replace(marker,"const deliberatelyBroken = ; "+marker);
+   const source=body.toString(),app=source.lastIndexOf(marker);
+   assert.ok(app>source.indexOf(marker),'Missing separate application script');
+   body=source.slice(0,app)+'const deliberatelyBroken = ; '+source.slice(app);
   }
   if(['sdk','init','session'].includes(fault)&&(!name||name==='index.html')){
    const marker="window.freyaBoot.step(window.supabase?.createClient?'app':'sdk');";
@@ -128,7 +130,7 @@ async function context({sw=false,persisted=false,tablet=false,guest=null}={}){
  await ctx.routeWebSocket('**/*',s=>s.close());return ctx;
 }
 try{
- for(const kind of authOnly?['session']:['sdk','init','syntax','session']){
+ for(const kind of ['sdk','init','syntax','session']){
   fault=kind;const ctx=await context(),page=await ctx.newPage();page.setDefaultTimeout(20000);
   await page.goto(url);await page.locator('#retryFreyaBoot').waitFor();
   assert.match(await page.locator('#loading').innerText(),new RegExp(kind==='sdk'?'component d’accés':kind==='session'?'sessió':'iniciar aquesta versió'));
