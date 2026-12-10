@@ -137,7 +137,10 @@ export function planItineraryReconciliation({snapshot,existing,decisions=[],reti
   let target=null;
   if(item.included===false&&decision?.action!=='skip'&&decision)
    raise('No es pot modificar una activitat exclosa de la proposta.');
-  if(action==='add'&&matches.length)
+  // An explicitly selected replacement may add a new visit while retiring all
+  // active matches in the same atomic request. Ordinary ADD still rejects matches.
+  const replacesMatches=allMatches.some(old=>retireExistingIds.includes(old.id))&&allMatches.every(old=>old.status==='cancelled'||retireExistingIds.includes(old.id));
+  if(action==='add'&&matches.length&&!replacesMatches)
    raise('Hi ha una possible coincidència: revisa-la abans d’afegir una visita duplicada.');
   if(action==='update'||action==='keep'){
    target=originals.get(decision.target_id);

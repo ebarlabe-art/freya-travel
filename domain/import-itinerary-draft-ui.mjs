@@ -10,7 +10,7 @@ export async function pause(s,c){
  try{
   s.busy=true;c.status('Guardant la revisió xifrada en aquest dispositiu…');
   await saveImportDraft(scope(s),{
-   documentId:s.documentId,review:s.review,
+   documentId:s.documentId,review:s.review,guided:s.guided||null,
    reconciliation:{existing:s.reconciliation.existing,decisions:s.reconciliation.decisions,retire:s.reconciliation.retire,
     manualReview:[...(s.reconciliation.manualReview||[])]},
    flash:s.flash||{deferred:[],history:[],targets:{}},
@@ -38,7 +38,7 @@ export async function resume(s,c){
   reconciliation:{api:reconcileApi,existing,decisions:stale?[]:d.reconciliation.decisions||[],retire:stale?[]:d.reconciliation.retire||[],
    manualReview:new Set(!stale&&Array.isArray(d.reconciliation.manualReview)?d.reconciliation.manualReview:[]),pendingRequest:null,unified:true},
   planningApi,flashApi,flash:stale?{deferred:[],history:[],targets:{}}:d.flash||{deferred:[],history:[],targets:{}},
-  reviewedConflicts:[],selectedConflict:null,planning:null,unified:true
+  reviewedConflicts:[],selectedConflict:null,planning:null,unified:true,guidedMode:true,guided:stale?null:d.guided||null
  });
  if(stale){
   const snapshot=reviewApi.summarizeItineraryReview(s.review,existing);

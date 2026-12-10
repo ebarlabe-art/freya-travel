@@ -172,6 +172,10 @@
 .itinerary-import-more-options>summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:center}
 .itinerary-import-more-options>p{margin:8px 0}
 .itinerary-import-more-options>button{min-height:44px}
+#genericItineraryContent.import-task-active>.generic-itinerary-hero,#genericItineraryContent.import-task-active>#genericItineraryBrowse,#genericItineraryContent.import-task-active>#itineraryImportDraftNotice,#genericItineraryContent.import-task-active>#genericItineraryMoreOptions,#genericItineraryContent.import-task-active>#genericItineraryMessage,#genericItineraryContent.import-task-active>#itinerarySourceStatus,#genericItineraryContent.import-task-active>#genericItineraryLoading,#genericItineraryContent.import-task-active>#manualItineraryFormCard{display:none!important}
+#itineraryImportPanel.guided-review #itineraryImportDayPreview,#itineraryImportPanel.guided-review #itineraryImportFlash,#itineraryImportPanel.guided-review #itineraryConflictFlash,#itineraryImportPanel.guided-review #itineraryImportAlternatives,#itineraryImportPanel.guided-review #itineraryImportReviewResult,#itineraryImportPanel.guided-review #itineraryImportReviewHelp,#itineraryImportPanel.guided-review #itineraryImportAdvanced,#itineraryImportPanel.guided-review #itineraryImportApplyClear,#itineraryImportPanel.guided-review #itineraryImportEdit,#itineraryImportPanel.guided-review #itineraryImportCancel,#itineraryImportPanel.guided-review #itineraryImportPlanDetails{display:none!important}
+#itineraryImportPanel.guided-review.confirming-review #itineraryImportGuided,#itineraryImportPanel.guided-review.confirming-review #itineraryImportActions,#itineraryImportPanel.guided-review.confirming-review #itineraryImportRemaining,#itineraryImportPanel.guided-review.confirming-review #itineraryImportNoChanges{display:none!important}
+.guided-import{display:grid;gap:12px;min-width:0}.guided-import fieldset{margin:0;min-width:0;border:1px solid var(--line);border-radius:16px;padding:12px}.guided-mode legend{font-weight:750}.guided-mode-option{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.guided-mode-option:last-of-type{border-bottom:0}.guided-mode-option span,.guided-row>div{display:grid;gap:3px;min-width:0}.guided-import small{color:var(--muted);font-size:.82rem;line-height:1.35}.guided-import input[type=checkbox],.guided-import input[type=radio]{width:20px;min-width:20px;height:20px;margin:3px 0;accent-color:var(--purple)}.guided-import .guided-check{display:grid;place-items:center;min-height:44px;min-width:44px}.guided-day{display:grid;gap:8px;min-width:0}.guided-day h4{margin:8px 0 0;text-transform:capitalize}.guided-box,.guided-item{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;overflow-wrap:anywhere;background:#fff}.guided-row{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.guided-tag{font-size:.75rem;color:#654ba1;font-weight:700}.guided-place,.guided-before,.guided-note,.guided-item p,.guided-box p{font-size:.86rem;margin:6px 0;line-height:1.4}.guided-protection{font-size:.85rem;color:var(--muted);margin:0}.guided-pending{border-color:#d6ad66;background:#fffaf0}.guided-import details>summary{min-height:44px;align-content:center;cursor:pointer;font-size:.86rem;font-weight:650}.guided-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.guided-fields label{min-width:0}.guided-fields label:first-child,.guided-fields label:last-child{grid-column:1/-1}.guided-fields input,.guided-fields textarea,.guided-item select,.guided-box input[type=text]{min-width:0;width:100%;font-size:16px}.guided-checkline{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0}.guided-footer{display:flex;flex-wrap:wrap;gap:8px}.guided-footer button{flex:1 1 130px;min-height:44px}.guided-import button{min-height:44px}.guided-box summary{font-weight:700}.guided-box label{min-width:0}.guided-fields span{font-size:.8rem;color:var(--muted)}.guided-before{color:var(--muted)}@media(max-width:370px){.guided-fields{grid-template-columns:1fr}}
 .itinerary-import-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:12px 0 16px;padding:0}
 .itinerary-import-steps li{flex:1 1 100px;padding:9px 10px;border-radius:12px;background:#f1edf6;color:#6d627c;font-weight:650;font-size:.89rem;text-align:center}
 .itinerary-import-steps li[aria-current="step"]{background:#654ba1;color:#fff}
@@ -2748,7 +2752,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <div id="genericItineraryLoading" class="generic-itinerary-loading hidden">Preparant l’itinerari…</div>
         <section id="itineraryImportPanel" class="card hidden" aria-labelledby="itineraryImportTitle">
           <div class="topbar"><h3 id="itineraryImportTitle">Importa un itinerari des d’un document</h3><button id="itineraryImportClose" class="ghost" type="button">Tanca</button></div>
-          <ol id="itineraryImportSteps" class="itinerary-import-steps hidden" aria-label="Passos per importar un itinerari"><li data-import-step="1" aria-current="step">1 · Tria el document</li><li data-import-step="2">2 · Revisa els canvis</li><li data-import-step="3">3 · Confirma</li></ol>
+          <ol id="itineraryImportSteps" class="itinerary-import-steps" aria-label="Passos per importar un itinerari"><li data-import-step="1" aria-current="step">1 · Tria el document</li><li data-import-step="2">2 · Revisa els canvis</li><li data-import-step="3">3 · Confirma</li></ol>
           <div id="itineraryImportSource" class="stack">
             <button id="itineraryImportUpload" type="button" class="secondary" aria-expanded="false" aria-controls="itineraryImportSourceMenu">＋ Pujar un document</button>
             <div id="itineraryImportSourceMenu" class="itinerary-import-source-choice hidden">
@@ -2779,6 +2783,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
               <div id="itineraryImportAlternativesByDay"></div>
             </section>
             <div id="itineraryImportReviewWork">
+            <div id="itineraryImportGuided" class="guided-import hidden"></div>
             <p id="itineraryImportRemaining" role="status" aria-live="polite"></p>
             <div id="itineraryImportActions" class="trip-home-actions">
               <button type="button" id="itineraryImportWrite" disabled>Incorpora l’itinerari</button>
@@ -2898,7 +2903,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v122';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v123';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -13943,7 +13948,7 @@ function itineraryImportStillCurrent(state){
 function itineraryReconciliationRecoveryKey(state){return 'freya-rig03b-pending:'+state.userId+':'+state.tripId}
 function persistItineraryReconciliation(state){
  const r=state.reconciliation;
- sessionStorage.setItem(itineraryReconciliationRecoveryKey(state),JSON.stringify({documentId:state.documentId,review:state.review,existing:r.existing,decisions:r.decisions,retire:r.retire,pendingRequest:r.pendingRequest}));
+ sessionStorage.setItem(itineraryReconciliationRecoveryKey(state),JSON.stringify({documentId:state.documentId,review:state.review,existing:r.existing,decisions:r.decisions,retire:r.retire,pendingRequest:r.pendingRequest,guidedMode:!!state.guidedMode,guided:state.guided||null}));
 }
 async function recoverItineraryReconciliation(state){
  const raw=sessionStorage.getItem(itineraryReconciliationRecoveryKey(state));if(!raw)return false;
@@ -13951,7 +13956,7 @@ async function recoverItineraryReconciliation(state){
  if(!request||request.p_trip_id!==state.tripId||request.p_document_id!==saved.documentId)throw Error('Revisió pendent invàlida');
  const [api,saveApi,reconcileApi]=await Promise.all(['import-itinerary-review.mjs','import-itinerary-write.mjs','import-itinerary-reconciliation-ui.mjs'].map(loadTravelBookModule));
  if(!itineraryImportContextIsCurrent(state))return true;
- Object.assign(state,{api,saveApi,documentId:saved.documentId,review:saved.review,reconciliation:{api:reconcileApi,existing:saved.existing,decisions:saved.decisions,retire:saved.retire,pendingRequest:request}});
+ Object.assign(state,{api,saveApi,documentId:saved.documentId,review:saved.review,guidedMode:!!saved.guidedMode,guided:saved.guided||null,unified:!!saved.guidedMode,reconciliation:{api:reconcileApi,existing:saved.existing,decisions:saved.decisions,retire:saved.retire,pendingRequest:request}});
  $('itineraryImportSource').classList.add('hidden');$('itineraryImportPreview').classList.remove('hidden');
  $('itineraryImportSaveStatus').textContent='Hi ha un desament pendent de confirmar. Reintenta la mateixa operació per comprovar-ne el resultat sense duplicar-la.';
  renderItineraryImportPreview();return true;
@@ -14004,6 +14009,9 @@ function showItineraryImportStep(step){
  });
 }
 function closeItineraryImport(){
+ $('genericItineraryContent')?.classList.remove('import-task-active');
+ $('itineraryImportPanel').classList.remove('guided-review','confirming-review');
+ $('itineraryImportGuided')?.classList.add('hidden');
  $('itineraryImportViewExisting').classList.add('hidden');
  itineraryImportState?.confirmResolver?.(false);
  $('itineraryImportConfirm').classList.add('hidden');
@@ -14032,6 +14040,56 @@ function closeItineraryImport(){
  $('itineraryImportPhotoFile').value='';
 }
 const itineraryImportCopy={
+ guideReplaceVisit:["Substitueix per una visita nova","Sustituye por una visita nueva","Replace with a new visit","Remplacer par une nouvelle visite","Sostituisci con una nuova visita"],
+ guideSuggestions:["Alternatives d’horari","Alternativas de horario","Schedule alternatives","Horaires alternatifs","Alternative di orario"],
+ guideApplySuggestion:["Aplica","Aplica","Apply","Appliquer","Applica"],
+ guideDiagnostics:["Comprovacions opcionals","Comprobaciones opcionales","Optional checks","Vérifications facultatives","Verifiche facoltative"],
+ guideMode:["Què vols fer amb aquest document?","¿Qué quieres hacer con este documento?","What would you like to do with this document?","Que souhaitez-vous faire avec ce document ?","Cosa vuoi fare con questo documento?"],
+ guideMode_create:["Crear un itinerari","Crear un itinerario","Create an itinerary","Créer un itinéraire","Crea un itinerario"],
+ guideModeDesc_create:["Prepara un programa des de zero.","Prepara un programa desde cero.","Prepare a new itinerary.","Préparez un nouveau programme.","Prepara un nuovo programma."],
+ guideMode_complete:["Completar el meu itinerari","Completar mi itinerario","Complete my itinerary","Compléter mon itinéraire","Completa il mio itinerario"],
+ guideModeDesc_complete:["Afegeix el que falta, sense duplicar ni retirar visites.","Añade lo que falta sin duplicar ni retirar visitas.","Add missing activities without duplicates or cancellations.","Ajoutez les activités manquantes sans doublons ni annulations.","Aggiungi le attività mancanti senza duplicati o annullamenti."],
+ guideMode_replace:["Modificar els dies seleccionats","Modificar los días seleccionados","Replace selected days","Modifier les jours sélectionnés","Sostituisci i giorni selezionati"],
+ guideModeDesc_replace:["Prepara el nou programa i les retirades dels dies que triïs.","Prepara el nuevo programa y las retiradas de los días que elijas.","Prepare the new programme and cancellations for the selected days.","Préparez le nouveau programme et les retraits des jours choisis.","Prepara il nuovo programma e gli annullamenti dei giorni scelti."],
+ guideSuggestReplace:["El PDF coincideix amb dies que ja tens planificats. Si és una revisió, tria Modificar.","El PDF coincide con días ya planificados. Si es una revisión, elige Modificar.","The PDF covers days already planned. If it is a revision, choose Replace.","Le PDF couvre des jours déjà planifiés. S’il s’agit d’une révision, choisissez Modifier.","Il PDF include giorni già pianificati. Se è una revisione, scegli Sostituisci."],
+ guideDays:["Dies que vols substituir","Días que quieres sustituir","Days to replace","Jours à remplacer","Giorni da sostituire"],
+ guideDaysHelp:["Els dies desmarcats quedaran intactes. Revisa les retirades abans de confirmar.","Los días desmarcados quedarán intactos. Revisa las retiradas antes de confirmar.","Unselected days will remain unchanged. Review cancellations before confirming.","Les jours décochés resteront inchangés. Vérifiez les retraits avant de confirmer.","I giorni deselezionati resteranno invariati. Controlla gli annullamenti prima di confermare."],
+ guideProtected:["Vols, hotels, reserves, visites protegides i documents es conserven. Res no es desa fins a la confirmació.","Se conservan vuelos, hoteles, reservas, visitas protegidas y documentos. No se guarda nada hasta confirmar.","Flights, hotels, bookings, protected visits and documents are kept. Nothing is saved until confirmation.","Les vols, hôtels, réservations, visites protégées et documents sont conservés. Rien n’est enregistré avant confirmation.","Voli, hotel, prenotazioni, visite protette e documenti vengono conservati. Nulla viene salvato prima della conferma."],
+ guideLocalHours:["{count} activitats","{count} actividades","{count} activities","{count} activités","{count} attività"],
+ guideZoneHelp:["Confirma l’hora local d’aquest grup només si no la podem deduir del viatge.","Confirma la hora local de este grupo solo si no podemos deducirla del viaje.","Confirm the local time zone for this group only when it cannot be inferred.","Confirmez le fuseau local de ce groupe uniquement s’il ne peut pas être déduit.","Conferma il fuso locale del gruppo solo se non è possibile dedurlo."],
+ guideApplyZone:["Aplica al grup","Aplica al grupo","Apply to group","Appliquer au groupe","Applica al gruppo"],
+ guideOut:["Dia sense canvis","Día sin cambios","Day unchanged","Jour inchangé","Giorno invariato"],
+ guideNew:["Nova","Nueva","New","Nouvelle","Nuova"],
+ guideUpdated:["Actualitza","Actualiza","Update","Mettre à jour","Aggiorna"],
+ guideKept:["Conserva","Conserva","Keep","Conserver","Mantieni"],
+ guideSkipped:["No incorpora","No incorpora","Do not import","Ne pas importer","Non importare"],
+ guidePending:["Pendent de revisar","Pendiente de revisar","Needs review","À vérifier","Da verificare"],
+ guideBefore:["Abans","Antes","Before","Avant","Prima"],
+ guideMatch:["Hi ha una possible coincidència. Tria quina visita vols conservar o actualitzar.","Hay una posible coincidencia. Elige qué visita conservar o actualizar.","A possible match exists. Choose the visit to keep or update.","Une correspondance est possible. Choisissez la visite à conserver ou modifier.","Esiste una possibile corrispondenza. Scegli la visita da mantenere o aggiornare."],
+ guideReservedMatch:["Possible reserva existent. No es pot modificar des d’aquí.","Posible reserva existente. No se puede modificar desde aquí.","Possible existing booking. It cannot be edited here.","Réservation existante possible. Elle ne peut pas être modifiée ici.","Possibile prenotazione esistente. Non può essere modificata qui."],
+ guideDecision:["Decisió sobre aquesta visita","Decisión sobre esta visita","Decision for this visit","Décision pour cette visite","Decisione per questa visita"],
+ guideNotesPreserved:["Si actualitzes una visita, es mantenen les notes que ja tenia; les del PDF continuen al document original.","Si actualizas una visita, se mantienen sus notas anteriores; las del PDF quedan en el documento original.","Updating a visit preserves its existing notes; PDF notes remain in the original document.","La modification conserve les notes existantes ; les notes du PDF restent dans le document original.","L’aggiornamento conserva le note esistenti; quelle del PDF restano nel documento originale."],
+ guideRetiring:["{count} visites anteriors per retirar","{count} visitas anteriores por retirar","{count} previous visits to cancel","{count} visites précédentes à retirer","{count} visite precedenti da annullare"],
+ guideExisting:["{count} visites existents que es conserven","{count} visitas existentes que se conservan","{count} existing visits kept","{count} visites existantes conservées","{count} visite esistenti conservate"],
+ guideLocked:["Protegida","Protegida","Protected","Protégée","Protetta"],
+ guideConflicts:["{count} incompatibilitats horàries","{count} incompatibilidades horarias","{count} scheduling conflicts","{count} incompatibilités horaires","{count} incompatibilità di orario"],
+ guideConflictsHelp:["Revisa els horaris incompatibles o confirma que els vols mantenir. Les comprovacions opcionals no impedeixen desar.","Revisa los horarios incompatibles o confirma que quieres mantenerlos. Las comprobaciones opcionales no impiden guardar.","Review conflicting times or confirm that you want to keep them. Optional checks do not prevent saving.","Vérifiez les horaires incompatibles ou confirmez leur maintien. Les vérifications facultatives ne bloquent pas l’enregistrement.","Controlla gli orari incompatibili o conferma di volerli mantenere. Le verifiche facoltative non impediscono il salvataggio."],
+ guideAcknowledge:["He revisat els conflictes i els mantinc","He revisado los conflictos y los mantengo","I reviewed these conflicts and will keep them","J’ai vérifié ces conflits et les conserve","Ho verificato questi conflitti e li mantengo"],
+ guideAcknowledged:["Conflictes revisats. Continuaran visibles a l’agenda.","Conflictos revisados. Seguirán visibles en la agenda.","Conflicts reviewed. They will remain visible in the itinerary.","Conflits vérifiés. Ils resteront visibles dans l’itinéraire.","Conflitti verificati. Rimarranno visibili nell’itinerario."],
+ guidePause:["Desa la revisió i surt","Guarda la revisión y sal","Save review and exit","Enregistrer la révision et quitter","Salva la revisione ed esci"],
+ guideReset:["Recomença les decisions","Reinicia las decisiones","Reset decisions","Réinitialiser les décisions","Reimposta le decisioni"],
+ guideDiscard:["Descarta la proposta","Descarta la propuesta","Discard proposal","Abandonner la proposition","Scarta la proposta"],
+ guideReload:["Actualitza la comparació","Actualiza la comparación","Refresh comparison","Actualiser la comparaison","Aggiorna il confronto"],
+ guideStale:["El planning ha canviat. Actualitza la comparació abans de desar.","El itinerario ha cambiado. Actualiza la comparación antes de guardar.","The itinerary has changed. Refresh the comparison before saving.","L’itinéraire a changé. Actualisez la comparaison avant d’enregistrer.","L’itinerario è cambiato. Aggiorna il confronto prima di salvare."],
+ guideVerification:["Comprovant els canvis efectivament desats…","Comprobando los cambios guardados…","Verifying the saved changes…","Vérification des modifications enregistrées…","Verifica delle modifiche salvate…"],
+ guideVerifyFailed:["El servidor ha respost, però no hem pogut verificar els canvis a l’agenda. Reintenta la mateixa operació; no es duplicarà.","El servidor ha respondido, pero no hemos podido verificar los cambios en la agenda. Reintenta la misma operación; no se duplicará.","The server responded, but we could not verify the itinerary changes. Retry the same operation; it will not be duplicated.","Le serveur a répondu, mais les modifications n’ont pas pu être vérifiées. Réessayez la même opération sans doublons.","Il server ha risposto, ma non abbiamo potuto verificare le modifiche. Riprova la stessa operazione senza duplicati."],
+ guideResetConfirm:["Vols recomençar les decisions del document? Es conserva el PDF i no es modifica el viatge.","¿Quieres reiniciar las decisiones del documento? Se conserva el PDF y no se modifica el viaje.","Reset the document decisions? The PDF is kept and the trip is unchanged.","Réinitialiser les décisions du document ? Le PDF est conservé et le voyage reste inchangé.","Reimpostare le decisioni del documento? Il PDF viene conservato e il viaggio resta invariato."],
+ guideStep1:["1 · Document","1 · Documento","1 · Document","1 · Document","1 · Documento"],
+ guideStep2:["2 · Revisió","2 · Revisión","2 · Review","2 · Révision","2 · Revisione"],
+ guideStep3:["3 · Confirmació","3 · Confirmación","3 · Confirmation","3 · Confirmation","3 · Conferma"],
+ guidePlanUnavailable:["La viabilitat no s’ha pogut comprovar del tot. Revisa el programa; no s’han inventat horaris.","No se ha podido comprobar del todo la viabilidad. Revisa el programa; no se han inventado horarios.","Feasibility could not be fully checked. Review the programme; no times have been invented.","La faisabilité n’a pas pu être entièrement vérifiée. Vérifiez le programme ; aucun horaire n’a été inventé.","Non è stato possibile verificare completamente la fattibilità. Controlla il programma; non sono stati inventati orari."],
+ guideNoChanges:["No hi ha canvis per desar amb les decisions actuals.","No hay cambios que guardar con las decisiones actuales.","There are no changes to save with the current choices.","Aucune modification à enregistrer avec les choix actuels.","Non ci sono modifiche da salvare con le decisioni attuali."],
+ guideResetDone:["Decisions reiniciades. El document es conserva.","Decisiones reiniciadas. El documento se conserva.","Decisions reset. The document is preserved.","Décisions réinitialisées. Le document est conservé.","Decisioni reimpostate. Il documento è conservato."],
  open:['Importa un itinerari','Importar un itinerario','Import an itinerary','Importer un itinéraire','Importa un itinerario'],
  title:['Importa un itinerari','Importar un itinerario','Import an itinerary','Importer un itinéraire','Importa un itinerario'],
  preview:['Revisa l’itinerari','Revisa el itinerario','Review your itinerary','Vérifiez votre itinéraire','Controlla l’itinerario'],
@@ -14112,6 +14170,7 @@ function itineraryImportText(key,values={}){
  return label.replace(/\{(\w+)\}/g,(_,name)=>String(values[name]??''));
 }
 function localizeItineraryImport(){
+ document.querySelectorAll('#itineraryImportSteps [data-import-step]').forEach(node=>{node.textContent=itineraryImportText('guideStep'+node.dataset.importStep)});
  const labels={itineraryImportTitle:'title',itineraryImportPreviewTitle:'preview',itineraryImportClose:'close',
   itineraryImportUpload:'sources',itineraryImportChoosePdf:'device',itineraryImportChoosePhoto:'photo',itineraryImportChooseExisting:'existing',
   itineraryImportExistingLabel:'existingLabel',itineraryImportFormats:'formats',itineraryImportConsentText:'consent',itineraryImportAnalyze:'analyze',itineraryImportEdit:'edit',itineraryImportCancel:'cancel',
@@ -14149,6 +14208,7 @@ async function openItineraryImport(fromSavedPdf=false,pickFile=false){
   epoch:++itineraryImportEpoch,review:null,api:null,busy:false,documentId:null,file:null,uploadedDoc:null,docs:[]};
  itineraryImportState=state;
  $('itineraryImportPanel').classList.remove('hidden');
+ $('genericItineraryContent').classList.add('import-task-active');
  showItineraryImportStep(1);
  $('itineraryImportSource').classList.remove('hidden');
  $('itineraryImportPreview').classList.add('hidden');
@@ -14276,6 +14336,7 @@ const itineraryImportReviewLabels={
 function renderItineraryImportPreview(){
  const state=itineraryImportState;if(!itineraryImportContextIsCurrent(state)||!state.review||!state.api)return;
  showItineraryImportStep(2);
+ if(state.guidedMode&&state.reconciliation){renderGuidedItineraryImport(state);return}
  $('itineraryImportSaveProposalWrap').classList?.toggle?.('hidden',!state.review||!!state.saveCompleted);
  const pendingSave=!!state.reconciliation?.pendingRequest;
  $('itineraryImportDiscardDraft').classList.toggle('hidden',!!state.saveCompleted);
@@ -14396,6 +14457,121 @@ function renderItineraryImportPreview(){
  if(state.reconciliation?.plan?.conflicts.some(c=>c.reason==='excluded_needs_decision'))
   $('itineraryImportReviewHelp').textContent='Cal decidir què fer amb les activitats excloses indicades més amunt abans de confirmar.';
 }
+
+function guidedImportSnapshot(state){
+ const raw=state.api.summarizeItineraryReview(state.review,state.reconciliation.existing);
+ return state.guidedMode&&state.guided?state.reconciliation.api.guidedScopeSnapshot(raw,state.guided):raw;
+}
+function relevantGuidedConflicts(state){
+ return state.planningApi?.importantConflicts(state.planning).filter(c=>c.items.some(item=>String(item.key).startsWith('pdf:')))||[];
+}
+function renderGuidedItineraryImport(state){
+ const r=state.reconciliation,api=r.api,context=planningContext(state),host=$('itineraryImportGuided'),pending=!!r.pendingRequest;
+ $('itineraryImportPanel').classList.add('guided-review');
+ host.classList.remove('hidden');
+ const disabled=state.busy||state.preparing||pending||state.comparisonStale||state.saveCompleted;
+ const diagnosticsOpen=host.querySelector('[data-guide-diagnostics]')?.open;
+ const open=new Set([...host.querySelectorAll('details[open]')].map(n=>n.dataset.guideEditor!==undefined?'edit:'+n.dataset.guideEditor:n.dataset.guideChoice!==undefined?'choice:'+n.dataset.guideChoice:''));
+ let raw=state.api.summarizeItineraryReview(state.review,r.existing);
+ state.guided??=api.createGuidedImport(raw,r.existing,context);
+ let snapshot=api.guidedScopeSnapshot(raw,state.guided),problem='';
+ const matches=item=>state.flashApi?.flashMatches(item,r,context)||[];
+ if(!pending&&!state.busy&&!state.comparisonStale){
+  for(const g of api.guidedZoneGroups(snapshot,r.existing,tripStopRows,trip.time_zone,context.projection))
+   if(g.automatic)api.applyGuidedZone(state.review,state.api,g,g.automatic);
+  raw=state.api.summarizeItineraryReview(state.review,r.existing);
+  const proposed=api.prepareGuidedImport(raw,r,state.guided,context,matches);
+  snapshot=proposed.snapshot;r.decisions=proposed.decisions;r.retire=proposed.retire;
+ }
+ state.guidedZones=api.guidedZoneGroups(snapshot,r.existing,tripStopRows,trip.time_zone,context.projection).filter(g=>!g.automatic);
+ try{r.plan=api.reconciliationPlan(snapshot,r)}catch(error){r.plan=null;problem=error.message}
+ if(!pending&&state.planningApi&&r.plan){
+  try{state.planning=state.planningApi.analyzePlanning(snapshot,r,context,state.planning||{})}
+  catch{state.planning=null;problem||=itineraryImportText('guidePlanUnavailable')}
+ }
+ const conflicts=relevantGuidedConflicts(state);
+ host.innerHTML=api.guidedImportHtml(raw,r,state.guided,{text:itineraryImportText,language:insightsLanguage,context,zones:state.guidedZones,conflicts,reviewed:state.reviewedConflicts||[],busy:disabled,reservationMatches:matches,error:problem,diagnostics:state.planningApi?.planningHtml(state.planning,{busy:disabled||state.planningBusy})||'',solutions:(state.planning?.solutions||[]).filter(p=>state.guided.mode!=='replace'||state.guided.days.includes(p.edits.local_date)).slice(0,6)});
+ if(diagnosticsOpen&&host.querySelector('[data-guide-diagnostics]'))host.querySelector('[data-guide-diagnostics]').open=true;
+ if(state.comparisonStale)host.insertAdjacentHTML('afterbegin','<section class="guided-box"><p>'+esc(itineraryImportText('guideStale'))+'</p><button type="button" data-guide-reload>'+esc(itineraryImportText('guideReload'))+'</button></section>');
+ host.querySelectorAll('[data-guide-editor],[data-guide-choice]').forEach(n=>{
+  const key=n.dataset.guideEditor!==undefined?'edit:'+n.dataset.guideEditor:'choice:'+n.dataset.guideChoice;
+  if(open.has(key))n.open=true;
+ });
+ $('itineraryImportSummary').textContent=itineraryImportText('found',{total:raw.total-raw.items.filter(i=>i.source_warnings.some(w=>w.startsWith('Alternativa opcional:'))).length});
+ const p=r.plan?.summary;
+ $('itineraryImportRemaining').textContent=p?itineraryImportText('counts',p):itineraryImportText('reviewIssue');
+ $('itineraryImportWrite').textContent=itineraryImportText(pending?'retrySave':'incorporate');
+ $('itineraryImportWrite').disabled=!!state.busy||!!state.preparing||!!state.saveCompleted||connectionUnavailable()||!!offlineReadOnlySession||
+  (!pending&&(state.comparisonStale||!state.planningApi||!r.plan?.can_commit||context.sourcesReady===false||conflicts.some(c=>!(state.reviewedConflicts||[]).includes(c.fingerprint))));
+ const unchanged=!pending&&!state.busy&&!state.preparing&&!state.comparisonStale&&!!p&&!p.pending&&!p.new&&!p.updated&&!p.retired;
+ $('itineraryImportNoChanges').classList.toggle('hidden',!unchanged);
+ $('itineraryImportNoChangesTitle').textContent=itineraryImportText('noChangesTitle');
+ $('itineraryImportNoChangesText').textContent=itineraryImportText('guideNoChanges');
+ $('itineraryImportReopenChanges').classList.add('hidden');
+ $('itineraryImportReviewWork').classList.remove('hidden');
+ // Pending requests remain immutable, but can be retried or explicitly abandoned.
+ if(pending){
+  const discard=host.querySelector('[data-guide-discard]');
+  if(discard)discard.disabled=!!state.busy;
+ }
+}
+$('itineraryImportGuided').addEventListener('change',event=>{
+ const state=itineraryImportState,r=state?.reconciliation,t=event.target;
+ if(!state?.guidedMode||!r||!itineraryImportStillCurrent(state)||state.busy||state.preparing||r.pendingRequest||state.comparisonStale)return;
+ const guide=state.guided,raw=state.api.summarizeItineraryReview(state.review,r.existing);
+ const resetOrder=order=>{r.decisions=r.decisions.filter(d=>d.source_order!==order);r.manualReview?.delete(order)};
+ try{
+  if(t.name==='guided-import-mode'&&['create','complete','replace'].includes(t.value)){guide.mode=t.value;state.reviewedConflicts=[]}
+  else if(t.dataset.guideDay!==undefined){const day=t.dataset.guideDay;if(t.checked&&!guide.days.includes(day))guide.days.push(day);else if(!t.checked)guide.days=guide.days.filter(d=>d!==day)}
+  else if(t.dataset.guideRetire!==undefined){const id=t.dataset.guideRetire;guide.preserved=guide.preserved.filter(x=>x!==id);if(!t.checked)guide.preserved.push(id)}
+  else if(t.dataset.guideInclude!==undefined||t.dataset.guideEdit!==undefined){
+   const index=Number(t.dataset.guideInclude??t.dataset.guideEdit),item=raw.items.find(i=>i.index===index);
+   if(!item)return;
+   if(t.dataset.guideInclude!==undefined)state.api.changeItineraryReviewItem(state.review,index,'included',t.checked);
+   else state.api.changeItineraryReviewItem(state.review,index,t.dataset.guideField,t.value);
+   resetOrder(item.source_order);
+   if(t.dataset.guideInclude!==undefined&&!t.checked)r.decisions.push({source_order:item.source_order,action:'skip'});
+  }
+  else if(t.dataset.guideChoiceSelect!==undefined){
+   const order=Number(t.dataset.guideChoiceSelect),item=raw.items.find(i=>i.source_order===order);
+   if(!item)return;
+   const [action,target_id]=t.value.split(':');
+   resetOrder(order);r.manualReview??=new Set();
+   if(action==='review')r.manualReview.add(order);
+   else if(action==='replace'&&target_id)r.decisions.push({source_order:order,action:'add',replace_target_id:target_id});
+   else if(['add','skip','keep','update'].includes(action))r.decisions.push({source_order:order,action,...(target_id?{target_id}:{})});
+  }else return;
+  state.reviewedConflicts=[];
+  renderItineraryImportPreview();
+ }catch(error){$('itineraryImportSaveStatus').textContent=error.message}
+});
+$('itineraryImportGuided').addEventListener('click',event=>{
+ const state=itineraryImportState,r=state?.reconciliation,b=event.target.closest('button');
+ if(!b||!state?.guidedMode||!r||!itineraryImportContextIsCurrent(state)||state.busy)return;
+ if(b.hasAttribute('data-guide-discard')){$('itineraryImportDiscardDraft').click();return}
+ if(b.hasAttribute('data-guide-reload')){state.guided=null;state.reconciliation=null;void prepareUnifiedItineraryImport(state);return}
+ if(r.pendingRequest||state.preparing||state.comparisonStale)return;
+ try{
+  if(b.hasAttribute('data-guide-pause')){void pauseItineraryImport();return}
+  if(b.hasAttribute('data-guide-reset')){
+   if(!window.confirm(itineraryImportText('guideResetConfirm')))return;
+   r.decisions=[];r.retire=[];r.manualReview=new Set();state.guided=null;state.reviewedConflicts=[];
+   renderItineraryImportPreview();$('itineraryImportSaveStatus').textContent=itineraryImportText('guideResetDone');return;
+  }
+  if(b.hasAttribute('data-guide-ack'))state.reviewedConflicts=relevantGuidedConflicts(state).map(c=>c.fingerprint);
+  else if(b.dataset.guideZone!==undefined){
+   const index=Number(b.dataset.guideZone),group=state.guidedZones[index],zone=$('itineraryImportGuided').querySelector('[data-guide-zone-input="'+index+'"]')?.value?.trim();
+   r.api.applyGuidedZone(state.review,state.api,group,zone);
+  }else if(b.dataset.guideSkip!==undefined){
+   const index=Number(b.dataset.guideSkip),item=state.review.items[index];
+   if(!item)return;
+   r.decisions=r.decisions.filter(d=>d.source_order!==item.source_order);
+   r.decisions.push({source_order:item.source_order,action:'skip'});r.manualReview?.delete(item.source_order);
+  }else return;
+  renderItineraryImportPreview();
+ }catch(error){$('itineraryImportSaveStatus').textContent=error.message==='RIG_ZONE'?itineraryImportText('invalid_time_zone'):error.message}
+});
+
 function openItineraryImportEditor(index){
  const state=itineraryImportState;
  if(!itineraryImportContextIsCurrent(state)||state.busy||state.reconciliation?.pendingRequest)return;
@@ -14491,7 +14667,12 @@ function renderImportConflictFlash(state,hasMatch=false,busy=false){
 }
 function guardImportConflicts(state){
  if(!state.planningApi||!state.reconciliation)return true;
- const snapshot=state.api.summarizeItineraryReview(state.review,state.reconciliation.existing);
+ const snapshot=guidedImportSnapshot(state);
+ if(state.guidedMode){
+  try{state.planning=state.planningApi.analyzePlanning(snapshot,state.reconciliation,planningContext(state),state.planning||{})}catch{state.planning=null;return true}
+  if(relevantGuidedConflicts(state).every(c=>(state.reviewedConflicts||[]).includes(c.fingerprint)))return true;
+  $('itineraryImportSaveStatus').textContent=itineraryImportText('guideConflictsHelp');return false;
+ }
  state.planning=state.planningApi.analyzePlanning(snapshot,state.reconciliation,planningContext(state),state.planning||{});
  if(!state.planningApi.unreviewedConflicts(state.planning,state.reviewedConflicts).length)return true;
  state.selectedConflict=null;renderImportConflictFlash(state,false,false);
@@ -14514,9 +14695,10 @@ function handleImportConflictClick(event){
 $('itineraryConflictFlash').addEventListener('click',handleImportConflictClick);
 $('itineraryPlanningReport').addEventListener('click',handleImportConflictClick);
 $('itineraryConflictFlash').addEventListener('click',handleItineraryPlanningClick);
+ $('itineraryImportGuided').addEventListener('click',handleItineraryPlanningClick);
 async function prepareUnifiedItineraryImport(s){
  if(!itineraryImportStillCurrent(s)||s.busy||s.reconciliation?.pendingRequest)return;
- s.unified=true;s.preparing=true;
+ s.unified=true;s.guidedMode=true;s.preparing=true;
  $('itineraryImportStatus').textContent=itineraryImportText('comparing');
  $('itineraryImportPlanning').classList.add('hidden');
  try{
@@ -14529,7 +14711,8 @@ async function prepareUnifiedItineraryImport(s){
   s.flash={deferred:[],history:[],targets:{}};
   $('itineraryImportAdvanced').open=false;$('itineraryImportDecisionDetails').open=false;
   const snapshot=s.api.summarizeItineraryReview(s.review,s.reconciliation.existing);
-  s.reconciliation.decisions.push(...api.automaticEquivalentDecisions(snapshot,s.reconciliation.existing,s.reconciliation.decisions));
+  // The guided review prepares decisions from the canonical snapshot on render.
+  s.guided??=s.reconciliation.api.createGuidedImport(snapshot,s.reconciliation.existing,planningContext(s));
   $('itineraryImportPdfDetails').open=false;
   renderItineraryImportPreview();
   // Route checks are optional and explicit: a slow provider must never block the first review.
@@ -14550,18 +14733,20 @@ async function verifyItineraryDraftRoutes(s){
  const current=s.planning;s.planningBusy=true;let active=true,timer;renderItineraryImportPreview();
  $('itineraryImportSaveStatus').textContent=itineraryImportText('routesChecking');
  try{await Promise.race([s.planningApi.calculatePlanningRoutes(current,{tripId:s.tripId,online:!connectionUnavailable(),current:()=>active&&itineraryImportContextIsCurrent(s)&&s.planning?.signature===current.signature,invoke:async body=>{const {data,error}=await db.functions.invoke('itinerary-route',{body});return error?{error:'provider_unavailable'}:data}}),new Promise(resolve=>{timer=setTimeout(resolve,12000)})])}
- finally{active=false;clearTimeout(timer);if(itineraryImportContextIsCurrent(s)){s.planningBusy=false;renderItineraryImportPreview();$('itineraryImportSaveStatus').textContent=itineraryImportText('routesPending')}}
+ finally{active=false;clearTimeout(timer);if(itineraryImportContextIsCurrent(s)){s.planningBusy=false;if(!s.busy&&!s.confirmResolver){renderItineraryImportPreview();$('itineraryImportSaveStatus').textContent=itineraryImportText('routesPending')}}}
 }
 // Keep a scheduling choice as an explicit reconciliation decision across rerenders.
 function applyImportScheduleChoice(s,proposal,edits){
  const r=s.reconciliation,context=planningContext(s),current=s.planning;
- const fresh=s.planningApi.analyzePlanning(s.api.summarizeItineraryReview(s.review,r.existing),r,context,current);
+ if(s.guidedMode&&s.guided.mode==='replace'&&!s.guided.days.includes((edits||proposal.edits).local_date))throw Error(itineraryImportText('guideDaysHelp'));
+ const fresh=s.planningApi.analyzePlanning(guidedImportSnapshot(s),r,context,current);
  const next=edits?s.planningApi.editItinerarySolution(s.review,proposal,edits,fresh.combined,fresh.options,fresh.context):s.planningApi.acceptItinerarySolution(s.review,proposal,fresh.combined,fresh.options,fresh.context);
  const decision=r.decisions.find(d=>d.source_order===proposal.sourceOrder&&['add','update'].includes(d.action));
  if(!decision)throw Error('Revisa la coincidència abans de modificar l’horari.');
- const {suggested,automatic,...explicit}=decision;
+ const {suggested,automatic,guided,...explicit}=decision;
  const decisions=r.decisions.map(d=>d===decision?explicit:d);
- r.api.reconciliationPlan(s.api.summarizeItineraryReview(next,r.existing),{...r,decisions});
+ const nextSnapshot=s.api.summarizeItineraryReview(next,r.existing);
+ r.api.reconciliationPlan(s.guidedMode?r.api.guidedScopeSnapshot(nextSnapshot,s.guided):nextSnapshot,{...r,decisions});
  s.review=next;r.decisions=decisions;s.selectedConflict=null;
 }
 async function handleItineraryPlanningClick(event){
@@ -14728,12 +14913,12 @@ $('itineraryImportReconciliation').addEventListener('change',event=>{
  renderItineraryImportPreview();
 });
 async function writeItineraryReconciliation(state){
- if(!itineraryImportStillCurrent(state)||state.busy||state.preparing||state.planningBusy||state.saveCompleted||state.comparisonStale)return;
+ if(!itineraryImportStillCurrent(state)||state.busy||state.preparing||(!state.guidedMode&&state.planningBusy)||state.saveCompleted||state.comparisonStale)return;
  if(!state.reconciliation.pendingRequest&&!guardImportConflicts(state))return;
  const r=state.reconciliation;state.busy=true;renderItineraryImportPreview();
  try{
   if(!r.pendingRequest){
-   const snapshot=state.api.summarizeItineraryReview(state.review,r.existing);
+   const snapshot=guidedImportSnapshot(state);
    let request=await r.api.prepareReconciliationRequest(snapshot,r,{tripId:state.tripId,userId:state.userId,documentId:state.documentId,convertLocalTime:zonedLocalToIso,tripStartDate:trip.start_date,tripEndDate:trip.end_date});
    if(!itineraryImportStillCurrent(state))return;
    const confirmation=requestItineraryImportConfirmation(state,0,0),p=r.api.reconciliationPlan(snapshot,r);
@@ -14741,7 +14926,7 @@ async function writeItineraryReconciliation(state){
    else $('itineraryImportConfirmText').textContent=`Confirma: ${p.summary.new} noves, ${p.summary.updated} actualitzades, ${p.summary.retired} retirades (cancel·lades, conservades), ${p.summary.preserved} existents sense canvis. El document original es conserva.`;
    $('itineraryImportConfirmText').textContent+='\n'+p.rows.filter(row=>['add','update'].includes(row.action)).map(row=>(row.action==='update'?'↻ ':'+ ')+row.title+' · '+row.date+' '+(row.values.start_local_time||'')+(row.values.end_local_time?'–'+row.values.end_local_time:'')).concat(p.retire.map(row=>'− '+row.title)).join('\n');
    $('itineraryImportConfirmText').style.whiteSpace='pre-line';
-   if(state.planning){$('itineraryImportConfirmText').textContent+=' Viabilitat: '+state.planning.assessment.label+'.';const conflicts=state.planningApi.importantConflicts(state.planning);if(conflicts.length)$('itineraryImportConfirmText').textContent+=' ⚠ Mantens '+conflicts.length+' conflictes revisats però NO resolts: '+conflicts.map(c=>c.message).join(' ');}
+   if(state.planning){$('itineraryImportConfirmText').textContent+=' Viabilitat: '+state.planning.assessment.label+'.';const conflicts=state.guidedMode?relevantGuidedConflicts(state):state.planningApi.importantConflicts(state.planning);if(conflicts.length)$('itineraryImportConfirmText').textContent+=' ⚠ Mantens '+conflicts.length+' conflictes revisats però NO resolts: '+conflicts.map(c=>c.message).join(' ');}
    if(!await confirmation){$('itineraryImportSaveStatus').textContent='Desament cancel·lat. La revisió continua disponible.';return}
    if(!itineraryImportStillCurrent(state))return;
    if(!guardImportConflicts(state))return;
@@ -14761,12 +14946,18 @@ async function writeItineraryReconciliation(state){
   if(!itineraryImportContextIsCurrent(state))return;
   if(error){if(error.code==='PT409'||error.code==='22023'||error.code==='42501'){sessionStorage.removeItem(itineraryReconciliationRecoveryKey(state));r.pendingRequest=null;state.comparisonStale=error.code==='PT409'}throw error}
   if(!r.api.reconciliationReceiptMatches(r.pendingRequest,data))throw Error('RIG_RECEIPT_MISMATCH');
+  if(state.guidedMode){
+   $('itineraryImportSaveStatus').textContent=itineraryImportText('guideVerification');
+   const {data:rows,error:readError}=await db.rpc('read_itinerary_reconciliation',{p_trip_id:state.tripId});
+   if(!itineraryImportContextIsCurrent(state))return;
+   if(readError||!r.api.guidedReceiptPersisted(r.pendingRequest,rows))throw Error('RIG_READBACK');
+  }
   sessionStorage.removeItem(itineraryReconciliationRecoveryKey(state));
   state.saveCompleted=true;
   try{const api=await loadTravelBookModule('import-itinerary-draft-ui.mjs');await api.discardImportDraft({userId:state.userId,tripId:state.tripId})}catch(_){}
   closeItineraryImport();void refreshImportDraftButton();await loadGenericItinerary(true);
   if(trip?.id===state.tripId&&session?.user?.id===state.userId)msg('genericItineraryMessage',`✅ Planning desat: ${data.added} noves, ${data.updated} actualitzades i ${data.retired} retirades. Avisos sincronitzats.`);
- }catch(error){if(itineraryImportContextIsCurrent(state))$('itineraryImportSaveStatus').textContent=error?.message==='RIG_RECEIPT_MISMATCH'?itineraryImportText('saveMismatch'):(!r.pendingRequest&&!error?.code&&!String(error?.message||'').startsWith('RIG_')?error.message:r.api.reconciliationError(error))}
+ }catch(error){if(itineraryImportContextIsCurrent(state))$('itineraryImportSaveStatus').textContent=error?.message==='RIG_READBACK'?itineraryImportText('guideVerifyFailed'):error?.message==='RIG_RECEIPT_MISMATCH'?itineraryImportText('saveMismatch'):(!r.pendingRequest&&!error?.code&&!String(error?.message||'').startsWith('RIG_')?error.message:r.api.reconciliationError(error))}
  finally{if(itineraryImportContextIsCurrent(state)){state.busy=false;renderItineraryImportPreview()}}
 }
 
@@ -14995,6 +15186,7 @@ function requestItineraryImportConfirmation(state,count,warnings){
  return new Promise(resolve=>{
   const panel=$('itineraryImportConfirm');
   showItineraryImportStep(3);
+  if(state.guidedMode)$('itineraryImportPanel').classList.add('confirming-review');
   $('itineraryImportConfirmYes').textContent=state.reconciliation?'Confirma els canvis':'Confirmar i afegir';
   $('itineraryImportConfirmText').textContent='Vols afegir '+count+
    ' activitats seleccionades al planning compartit de «'+trip.name+'»? No es modificarà cap activitat existent.'+
@@ -15003,6 +15195,7 @@ function requestItineraryImportConfirmation(state,count,warnings){
    if(state.confirmResolver!==settle)return;
    state.confirmResolver=null;
    panel.classList.add('hidden');
+   if(state.guidedMode)$('itineraryImportPanel').classList.remove('confirming-review');
    showItineraryImportStep(2);
    $('itineraryImportConfirmYes').onclick=null;
    $('itineraryImportConfirmNo').onclick=null;
