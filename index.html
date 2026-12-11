@@ -5630,6 +5630,11 @@ async function offlineDocManagerAction(element,action){
   const row=group.rows.find(row=>row.documentId===id);
   const doc=scope.docs.find(doc=>doc.id===id);
   state.busy=true;
+  // Lock the current controls before the first await. During a collapse or
+  // refresh, a second click must not hit stale, still-enabled controls.
+  const root=$('offlineDocManagerGroups');
+  root.setAttribute('aria-busy','true');
+  root.querySelectorAll('button,input').forEach(control=>{control.disabled=true});
   offlineDocManagerMessage(state,'');
   try{
     if(action==='group'){

@@ -42,7 +42,16 @@ try{
  const guide=page.locator('#itineraryImportGuided');
  await guide.waitFor({state:'visible'});
  assert.doesNotMatch(await guide.innerText(),/00:00/);
- assert.equal(await guide.locator('[data-guided-day]').count(),4);
+ // Four confirmed days plus a separate pending-date group. Never turn an
+ // ambiguous alternative into a dated activity just to fit the trip's days.
+ assert.deepEqual(await guide.locator('[data-guided-day]').evaluateAll(nodes=>nodes.map(node=>node.dataset.guidedDay)),['2026-11-06','2026-11-07','2026-11-08','2026-11-09','']);
+ const undated=items.filter(item=>!item.original.local_date);
+ assert.ok(undated.length>0,'the original PDF includes an undated alternative');
+ assert.ok(undated.every(item=>!item.included),'undated proposals are excluded initially');
+ const pendingDay=guide.locator('[data-guided-day=""]');
+ assert.match(await pendingDay.innerText(),/Dia pendent/);
+ assert.equal(await pendingDay.locator('[data-guided-row]').count(),undated.length);
+ assert.equal(await pendingDay.locator('[data-guide-include]:checked').count(),0);
  assert.equal(await guide.locator('[data-guided-row]:visible').count(),16);
  // The same four optional proposals now appear directly inside their days,
  // rather than in a separate alternatives panel.
@@ -50,7 +59,7 @@ try{
  assert.equal(optional.length,4);
  assert.equal(optional.filter(({item})=>item.original.local_date==='2026-11-09').length,2);
  for(const {item,index} of optional){
-  const row=guide.locator('[data-guided-day="'+item.original.local_date+'"] [data-guided-row="'+item.source_order+'"]');
+  const row=guide.locator('[data-guided-day="'+(item.original.local_date||'')+'"] [data-guided-row="'+item.source_order+'"]');
   assert.equal(await row.isVisible(),true);
   assert.match(await row.innerText(),/Activitat opcional/);
   const control=row.locator('[data-guide-include="'+index+'"]');
@@ -65,6 +74,14 @@ try{
  await alternative.uncheck();await page.waitForFunction(()=>itineraryImportState.review.items[14].included===false);
  assert.equal(await alternative.isChecked(),false);
  assert.equal(await page.evaluate(()=>itineraryImportState.review.items.filter(i=>i.included).length),12);
+ assert.equal(await guide.locator('[data-guide-include]:checked').count(),12);
+ const missingDate=pendingDay.locator('[data-guide-include]').first();
+ await missingDate.check();
+ await page.waitForFunction(()=>itineraryImportState.reconciliation.plan.summary.pending>0);
+ assert.equal(await page.locator('#itineraryImportWrite').isDisabled(),true,'an undated selected proposal requires an explicit date or exclusion');
+ await missingDate.uncheck();
+ await page.waitForFunction(()=>itineraryImportState.reconciliation.plan.summary.pending===0);
+ assert.equal(await pendingDay.locator('[data-guide-include]:checked').count(),0);
  assert.equal(await guide.locator('[data-guide-include]:checked').count(),12);
  assert.equal(await page.evaluate(()=>fixture.writes.length),0);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -84,5 +101,5 @@ try{
  await page.locator('#itineraryImportExistingWrap').waitFor({state:'visible'});
  assert.equal(await page.evaluate(()=>fixture.writes.length),0);
  await mkdir('artifacts/aran',{recursive:true});await page.screenshot({path:`artifacts/aran/${engine}-review.png`,fullPage:true});
- assert.deepEqual(errors,[]);console.log(`PASS Aran ${engine}: original PDF selection, captured-real-provider 16 proposals/12 selected, four dates, visible grouped opt-in/cancel alternatives, no writes, 390x844.`);
+ assert.deepEqual(errors,[]);console.log(`PASS Aran ${engine}: original PDF selection, captured-real-provider 16 proposals/12 selected, four dated groups and pending-date alternatives, visible opt-in/cancel alternatives, no writes, 390x844.`);
 }finally{await browser.close();await new Promise(r=>server.close(r))}
