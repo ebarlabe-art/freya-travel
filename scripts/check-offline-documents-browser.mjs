@@ -137,6 +137,8 @@ try{
   // The same v1 vault must accept more than 30 copies across past/future trips.
   const manager=online.locator('#offlineDocManager');
   const group=(page,id)=>page.locator('[data-vault-trip="'+id+'"]');
+  const managerIdle=()=>online.waitForFunction(()=>offlineDocManagerState&&!offlineDocManagerState.busy&&!$('offlineDocManagerGroups').hasAttribute('aria-busy'));
+  const vaultIds=()=>online.evaluate(async()=>offlineDocUserRows(await offlineDocDatabase(),session.user.id,true).then(rows=>rows.map(row=>row.documentId).sort()));
   await online.locator('#openOfflineDocManagerTrip').click();
   const past=group(online,pastTrip.id),future=group(online,futureTrip.id);
   await past.locator('[data-vault-action="group"]').click();
@@ -151,15 +153,34 @@ try{
   await manager.locator('#offlineDocManagerUsage').getByText(/Espai ocupat.*Espai estimat disponible/).waitFor();
 
   // A browser which reports no usable headroom must leave every existing copy.
+  await managerIdle();
+  const originalIds=await vaultIds();assert.equal(originalIds.length,37);
   showExtra=true;
-  await online.evaluate(()=>Object.defineProperty(navigator.storage,'estimate',{
-    configurable:true,value:async()=>({quota:1024*1048576,usage:992*1048576})
-  }));
-  await future.locator('[data-vault-action="group"]').click();
-  await future.locator('[data-vault-action="group"]').click();
-  await future.locator('[data-vault-action="prepare"][data-vault-document="future-trip-16"]').click();
-  await manager.locator('#offlineDocManagerStatus').getByText(/Tria què vols retirar/).waitFor();
-  assert.equal(await online.evaluate(async()=>offlineDocUserRows(await offlineDocDatabase(),session.user.id,true).then(rows=>rows.length)),37);
+  // Patch the prototype so WebKit cannot lose an instance-level override when
+  // its native StorageManager wrapper is reclaimed between async operations.
+  await online.evaluate(()=>{
+    window.fixtureQuotaEstimates=0;
+    Object.defineProperty(Object.getPrototypeOf(navigator.storage),'estimate',{
+      configurable:true,value:async()=>{window.fixtureQuotaEstimates++;return {quota:1024*1048576,usage:992*1048576}}
+    });
+  });
+  assert.equal(await online.evaluate(()=>offlineDocAvailableBytes()),0,'the application sees the simulated zero headroom');
+  const futureGroup=future.locator('[data-vault-action="group"]');
+  assert.equal(await futureGroup.getAttribute('aria-expanded'),'true');
+  await futureGroup.click();await managerIdle();
+  assert.equal(await futureGroup.getAttribute('aria-expanded'),'false');
+  await futureGroup.click();await managerIdle();
+  assert.equal(await futureGroup.getAttribute('aria-expanded'),'true');
+  const prepareExtra=future.locator('[data-vault-action="prepare"][data-vault-document="future-trip-16"]');
+  await prepareExtra.waitFor({state:'visible'});
+  const callsBefore=await online.evaluate(()=>window.fixtureQuotaEstimates);
+  await prepareExtra.click();await managerIdle();
+  const outcome=await online.evaluate(()=>({status:$('offlineDocManagerStatus').textContent,available:offlineDocManagerState.available,estimates:window.fixtureQuotaEstimates}));
+  assert.match(outcome.status,/Tria què vols retirar/,JSON.stringify(outcome));
+  assert.equal(outcome.available,0);
+  assert.ok(outcome.estimates>callsBefore,'the prepare operation checked storage capacity');
+  assert.equal(downloads.filter(id=>id===extra.id).length,1,'the additional copy went through the real download and quota path');
+  assert.deepEqual(await vaultIds(),originalIds,'quota rejection neither saves the extra document nor evicts an existing copy');
   await online.evaluate(({pastTrip,userId})=>{
     const storageKey=offlineTripKey(pastTrip.id,userId);
     const previous=JSON.parse(localStorage.getItem(storageKey));

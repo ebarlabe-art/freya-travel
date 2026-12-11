@@ -31,7 +31,7 @@ try{
   for(const id of ['itineraryView','itineraryImportPanel','itineraryImportPreview']){let n=document.getElementById(id);while(n){n.classList.remove('hidden');n=n.parentElement}}document.getElementById('loginCard').classList.add('hidden');document.getElementById('itineraryImportSource').classList.add('hidden');renderItineraryImportPreview();
  };
  for(const mode of ['existing','new','compound','local']){
-  await page.evaluate(installFixture,mode);
+  await page.evaluate(installFixture,mode);await page.evaluate(()=>closeItineraryImport());
   // A previous case can leave a local review. Here each scenario is independent;
   // resume is exercised by the dedicated draft/flash tests.
   await page.evaluate(async()=>{
@@ -49,90 +49,85 @@ try{
   }
   await page.locator('#itineraryImportConsent').check();await page.locator('#itineraryImportAnalyze').tap();
   await page.locator('#itineraryImportPreview').waitFor({state:'visible'});
-  await page.locator('[data-planning-summary]').waitFor({state:'attached'});
+  await page.locator('#itineraryImportGuided [data-planning-summary]').waitFor({state:'attached'});
   await page.waitForFunction(()=>!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
   assert.equal(await page.locator('#itineraryImportPlanning').isVisible(),false);
   assert.equal(await page.evaluate(()=>fixture.requests.length),0,'review does not wait for route calls');
   if(mode==='local'){
    assert.equal(await page.evaluate(()=>fixture.transient),true);
    assert.equal(await page.evaluate(()=>fixture.writes),0);
-   for(let reviewed=0;await page.locator('[data-conflict-ack]').count();reviewed++){assert.ok(reviewed<200,'conflict review must advance');await page.locator('[data-conflict-ack]').tap();}
+   if(await page.locator('[data-guide-ack]').count())await page.locator('[data-guide-ack]').tap();
   await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
    assert.equal(await page.evaluate(()=>fixture.writes),0);
    await page.locator('#itineraryImportConfirmNo').tap();await page.waitForFunction(()=>!itineraryImportState.busy);
    assert.equal(await page.evaluate(()=>fixture.writes),0);
    await page.evaluate(()=>{
-    fixture.commits=[];fixture.uploads=0;fixture.documentWrites=0;
+    fixture.commits=[];fixture.uploads=0;fixture.documentWrites=0;fixture.persisted=[];
     db.storage.from=()=>({upload:async()=>{fixture.uploads++;return {data:{},error:null}},remove:async()=>{throw Error('Unexpected cleanup')}});
     db.from=table=>({insert:row=>{fixture.documentWrites++;return {select:()=>({single:async()=>({data:{...row,id:'14000000-0000-4000-8000-000000000099'},error:null})})}}});
-    db.rpc=async(name,request)=>{if(name==='read_itinerary_reconciliation')return {data:[],error:null};if(name!=='commit_itinerary_reconciliation')throw Error('Unexpected RPC');fixture.commits.push(request);if(fixture.commits.length===1)return {data:null,error:{code:'PT409',message:'RIG_STALE'}};return {data:{operation_id:request.p_operation_id,added:3,updated:0,retired:0},error:null}};
+    db.rpc=async(name,request)=>{if(name==='read_itinerary_reconciliation')return {data:structuredClone(fixture.persisted),error:null};if(name!=='commit_itinerary_reconciliation')throw Error('Unexpected RPC');fixture.commits.push(request);if(fixture.commits.length===1)return {data:null,error:{code:'PT409',message:'RIG_STALE'}};fixture.persisted=request.p_changes.map(c=>({id:c.id,status:'planned',...c.fields}));return {data:{operation_id:request.p_operation_id,added:3,updated:0,retired:0},error:null}};
     loadGenericItinerary=async()=>{};
    });
-   for(let reviewed=0;await page.locator('[data-conflict-ack]').count();reviewed++){assert.ok(reviewed<200,'conflict review must advance');await page.locator('[data-conflict-ack]').tap();}
+   if(await page.locator('[data-guide-ack]').count())await page.locator('[data-guide-ack]').tap();
   await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
    assert.equal(await page.evaluate(()=>fixture.uploads+fixture.documentWrites+fixture.commits.length),0);
    await page.locator('#itineraryImportConfirmYes').tap();await page.waitForFunction(()=>itineraryImportState?.comparisonStale&&!itineraryImportState.busy);
-   await page.locator('#itineraryImportAdvanced > summary').tap();
-   await page.locator('#itineraryImportDecisionDetails > summary').tap();
-   await page.locator('#itineraryImportCompare').tap();await page.waitForFunction(()=>!itineraryImportState.preparing);
-   for(let reviewed=0;await page.locator('[data-conflict-ack]').count();reviewed++){assert.ok(reviewed<200,'conflict review must advance');await page.locator('[data-conflict-ack]').tap();}
-  await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirmYes').tap();await page.waitForFunction(()=>itineraryImportState===null);
+   await page.locator('[data-guide-reload]').tap();await page.waitForFunction(()=>!itineraryImportState.preparing);
+   if(await page.locator('[data-guide-ack]').count())await page.locator('[data-guide-ack]').tap();
+  await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});await page.locator('#itineraryImportConfirmYes').tap();await page.waitForFunction(()=>itineraryImportState===null);
    assert.deepEqual(await page.evaluate(()=>[fixture.uploads,fixture.documentWrites,fixture.commits.length]),[1,1,2]);
    assert.equal(await page.evaluate(()=>fixture.commits[0].p_document_id),'14000000-0000-4000-8000-000000000099');
    assert.equal(await page.evaluate(()=>fixture.commits[0].p_changes.length),3);continue;
   }
   if(mode==='compound'){
-   assert.equal(await page.locator('[data-flash-order]').count(),1);
    assert.equal(await page.locator('#itineraryImportWrite').isDisabled(),true);
    for(const order of [0,1]){
-    assert.equal(await page.locator('[data-flash-order]').getAttribute('data-flash-order'),String(order));
-    await page.locator('[data-flash-action="keep"]').tap();
+    await page.locator('[data-guide-choice-select="'+order+'"]').selectOption('keep:14000000-0000-4000-8000-'+String(20+order).padStart(12,'0'));
    }
-   assert.equal(await page.locator('#itineraryImportWrite').isEnabled(),true);
-   for(let reviewed=0;await page.locator('[data-conflict-ack]').count();reviewed++){assert.ok(reviewed<200,'conflict review must advance');await page.locator('[data-conflict-ack]').tap();}
+   assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.plan.summary.pending),0);
+   if(await page.locator('[data-guide-ack]').count())await page.locator('[data-guide-ack]').tap();
   await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
    assert.equal(await page.evaluate(()=>fixture.writes),0);await page.locator('#itineraryImportConfirmNo').tap();
    await page.waitForFunction(()=>!itineraryImportState.busy);
    assert.equal(await page.evaluate(()=>fixture.writes),0);
-   if(!await page.locator('#itineraryImportAdvanced').evaluate(node=>node.open))await page.locator('#itineraryImportAdvanced > summary').tap();
-  await page.locator('#itineraryImportExit').tap();await page.waitForFunction(()=>itineraryImportState===null);
+   await page.locator('[data-guide-pause]').tap();await page.waitForFunction(()=>itineraryImportState===null);
    await page.evaluate(async()=>{const m=await loadTravelBookModule('import-itinerary-draft.mjs');await m.discardImportDraft({userId:session.user.id,tripId:trip.id})});continue;
   }
   assert.equal(await page.locator('#itineraryImportDecisionDetails').evaluate(n=>n.open),false);
   assert.equal(await page.locator('#itineraryImportPdfDetails').evaluate(n=>n.open),false);
+  if(mode==='existing'&&await page.evaluate(()=>itineraryImportState.reconciliation.plan.summary.pending>0))await page.locator('[data-guide-choice-select="0"]').selectOption('keep:14000000-0000-4000-8000-000000000020');
   const before=await page.evaluate(()=>JSON.stringify(itineraryImportState.review));
   assert.equal(await page.evaluate(()=>fixture.writes),0);
   const counts=await page.evaluate(()=>({keep:itineraryImportState.reconciliation.decisions.filter(x=>x.action==='keep').length,add:itineraryImportState.reconciliation.decisions.filter(x=>x.action==='add').length}));
   assert.deepEqual(counts,mode==='existing'?{keep:1,add:2}:{keep:0,add:3});
-  assert.match(await page.locator('[data-planning-summary]').textContent(),/incompatibilitats/);
-  await page.locator('#itineraryImportPlanTitle').tap();
-  await page.locator('#itineraryPlanningReport [data-planning-accept]').first().tap();
+  assert.match(await page.locator('#itineraryImportGuided [data-planning-summary]').textContent(),/incompatibilitats/);
+  await page.locator('[data-guide-diagnostics] > summary').tap();
+  await page.locator('[data-guide-diagnostics] [data-planning-accept]').first().tap();
   assert.notEqual(await page.evaluate(()=>JSON.stringify(itineraryImportState.review)),before);
   assert.equal(await page.evaluate(()=>JSON.stringify(fixture.existing)===fixture.before&&JSON.stringify(itineraryProjection)===fixture.agenda),true);
   assert.equal(await page.evaluate(()=>fixture.writes),0);assert.match(await page.locator('#itineraryImportSaveStatus').innerText(),/només a l’esborrany/);
-  if(!await page.locator('#itineraryImportAdvanced').evaluate(n=>n.open))await page.locator('#itineraryImportAdvanced > summary').tap();
+  if(!await page.locator('[data-guide-diagnostics]').evaluate(n=>n.open))await page.locator('[data-guide-diagnostics] > summary').tap();
   await page.locator('[data-planning-routes]').tap();await page.waitForFunction(()=>!itineraryImportState.planningBusy);
   await page.locator('[data-planning-pending] summary').tap();
-  assert.match(await page.locator('#itineraryPlanningDiagnostics').innerText(),/pendent|verificar/);
+  assert.match(await page.locator('[data-guide-diagnostics]').innerText(),/pendent|verificar/);
   const requests=await page.evaluate(()=>fixture.requests);assert.ok(requests.length>0,JSON.stringify(await page.evaluate(()=>({items:itineraryImportState.planning.combined.items,routes:itineraryImportState.planning.routes,status:document.getElementById("itineraryImportSaveStatus").textContent}))));assert.ok(requests.every(r=>r.kind==='draft'));
   assert.doesNotMatch(JSON.stringify(requests),/bookingCode|documents|notes/);
   await page.evaluate(()=>fixture.fail=false);await page.locator('[data-planning-routes]').tap();await page.waitForFunction(()=>!itineraryImportState.planningBusy);
   assert.equal(await page.evaluate(()=>fixture.writes),0);
   assert.ok(await page.evaluate(()=>itineraryImportState.planning.assessment.issues.some(i=>i.code==='travel')),'verified route reveals insufficient transfer time');
   await page.locator('[data-planning-calculated] summary').tap();
-  assert.match(await page.locator('#itineraryPlanningDiagnostics').innerText(),/10 min a peu/);
-  for(let reviewed=0;await page.locator('[data-conflict-ack]').count();reviewed++){assert.ok(reviewed<200,'conflict review must advance');await page.locator('[data-conflict-ack]').tap();}
+  assert.match(await page.locator('[data-guide-diagnostics]').innerText(),/10 min a peu/);
+  if(await page.locator('[data-guide-ack]').count())await page.locator('[data-guide-ack]').tap();
   await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>fixture.writes),0);
   await page.locator('#itineraryImportConfirmNo').tap();await page.waitForFunction(()=>!itineraryImportState.busy);
   assert.equal(await page.evaluate(()=>fixture.writes),0);
   const afterRoutes=await page.evaluate(()=>fixture.requests.length);
-  if(!await page.locator('#itineraryImportAdvanced').evaluate(n=>n.open))await page.locator('#itineraryImportAdvanced > summary').tap();
+  if(!await page.locator('[data-guide-diagnostics]').evaluate(n=>n.open))await page.locator('[data-guide-diagnostics] > summary').tap();
   await page.locator('[data-planning-routes]').tap();await page.waitForFunction(()=>!itineraryImportState.planningBusy);
   assert.equal(await page.evaluate(()=>fixture.requests.length),afterRoutes,'fresh routes are reused');
-  await page.locator('#itineraryImportPdfDetails > summary').tap();
-  const endField=page.locator('input[data-import-edit="2"][data-import-field="end_local_time"]');
-  const card=page.locator('#itineraryImportCandidates details').filter({has:endField});
+  const endField=page.locator('input[data-guide-edit="2"][data-guide-field="end_local_time"]');
+  const card=page.locator('[data-guide-editor="2"]');
   if(!await card.evaluate(n=>n.open))await card.locator('summary').first().tap();
   await endField.fill('');await endField.press('Tab');
   assert.ok(await page.evaluate(()=>itineraryImportState.planning.assessment.issues.some(i=>i.code==='duration'&&i.keys.includes('pdf:2'))));
@@ -144,8 +139,7 @@ try{
    assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.decisions.some(d=>d.source_order===0&&d.automatic)),false,'changed PDF hours invalidate automatic equivalence');
   }
   assert.notEqual(await page.locator('[data-planning-summary]').textContent(),'Compatible amb les dades verificades; els trajectes són estimacions','missing openings cannot certify the itinerary');
-  if(!await page.locator('#itineraryImportAdvanced').evaluate(node=>node.open))await page.locator('#itineraryImportAdvanced > summary').tap();
-  await page.locator('#itineraryImportExit').tap();await page.waitForFunction(()=>itineraryImportState===null);
+  await page.locator('[data-guide-pause]').tap();await page.waitForFunction(()=>itineraryImportState===null);
    await page.evaluate(async()=>{const m=await loadTravelBookModule('import-itinerary-draft.mjs');await m.discardImportDraft({userId:session.user.id,tripId:trip.id})});
  }
  assert.deepEqual(errors,[]);console.log('PASS RIG04 '+engine+': existing/new draft, multilingual KEEP, distinct museums, fixed reservation, real touch acceptance, route failure/retry, cancel, zero writes.');

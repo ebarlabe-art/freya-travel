@@ -22,7 +22,7 @@ try{
   const proposal={schema_version:1,source:{kind:'document',document_id:id(6),mime_type:'application/pdf'},candidates};
   itineraryImportState={tripId:trip.id,userId:session.user.id,generation:tripLoadGeneration,api,saveApi,documentId:id(6),review:api.createItineraryReview(proposal,{tripId:trip.id,userId:session.user.id,documentId:id(6)}),busy:false};
   window.fixture={proposal,existing,before:JSON.stringify(existing),flights:JSON.stringify(flightRows),writes:[],reads:0};
-  db.rpc=async(name,request)=>{if(name==='read_itinerary_reconciliation')return {data:structuredClone(existing),error:null};if(name!=='commit_itinerary_reconciliation')throw Error('Unexpected RPC');fixture.writes.push(request);return {data:{operation_id:request.p_operation_id,added:1,updated:1,retired:0},error:null}};
+  db.rpc=async(name,request)=>{if(name==='read_itinerary_reconciliation')return {data:structuredClone(existing),error:null};if(name!=='commit_itinerary_reconciliation')throw Error('Unexpected RPC');fixture.writes.push(request);for(const c of request.p_changes){if(c.action==='add')existing.push({id:c.id,status:'planned',...c.fields});else if(c.action==='update')Object.assign(existing.find(row=>row.id===c.id),Object.fromEntries(Object.entries(c.fields).filter(([k,v])=>v!==null)));else existing.find(row=>row.id===c.id).status='cancelled'}return {data:{operation_id:request.p_operation_id,added:1,updated:1,retired:0},error:null}};
   db.from=table=>{if(table!=='travel_documents')throw Error('Unexpected table');let photos=false;const q={select:()=>q,eq:(k,v)=>{if(k==='category'&&v==='Foto')photos=true;return q},neq:()=>q,order:async()=>({data:photos?[]:[{id:id(6),title:'PDF sintètic 208',file_name:'synthetic.pdf',mime_type:'application/pdf',category:'Altres'}],error:null})};return q};
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name,{body})=>name==='import-itinerary'?(fixture.reads++,{data:{proposal:{...proposal,source:{...proposal.source,document_id:body.document_id}}},error:null}):{data:null,error:{message:'Synthetic route unavailable'}}}});
   loadGenericItinerary=async()=>{};
@@ -30,21 +30,28 @@ try{
   for(const id of ['itineraryView','itineraryImportPanel','itineraryImportPreview']){let n=document.getElementById(id);while(n){n.classList.remove('hidden');n=n.parentElement}}document.getElementById('loginCard').classList.add('hidden');document.getElementById('itineraryImportSource').classList.add('hidden');renderItineraryImportPreview();
  };
  for(const choice of ['keep','update']){
+  await page.evaluate(()=>closeItineraryImport());
+  assert.equal(await page.locator('#itineraryImportGuided > *').count(),0,'closing the importer clears the previous review and expanded editors');
   await page.evaluate(seed);
   await page.locator('#openItineraryImport').tap();await page.locator('#itineraryImportUpload').tap();await page.locator('#itineraryImportChooseExisting').tap();
   await page.locator('#itineraryImportExisting').selectOption('20800000-0000-4000-8000-000000000006');await page.locator('#itineraryImportConsent').check();await page.locator('#itineraryImportAnalyze').tap();
   await page.waitForFunction(()=>itineraryImportState?.planning&&!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
   assert.equal(await page.evaluate(()=>fixture.reads),1);
-  assert.equal(await page.locator('[data-import-comparison="modified"]').count(),1);assert.match(await page.locator('#itineraryImportFlash').innerText(),/Abans · Inici/);assert.match(await page.locator('#itineraryImportFlash').innerText(),/Després · Inici/);
+  const guide=page.locator('#itineraryImportGuided');
+  assert.match(await guide.locator('[data-guided-row="0"]').innerText(),/10:15/);
   assert.equal(await page.evaluate(()=>itineraryImportState.planning.assessment.issues.filter(i=>i.kind==='conflict'&&i.keys.some(k=>k.startsWith('flight:'))).length),0);
-  await page.locator('[data-flash-action="'+choice+'"]').tap();
-  const flash=page.locator('#itineraryConflictFlash');await flash.waitFor({state:'visible'});assert.match(await flash.innerText(),/Bastejkalna/);assert.match(await flash.innerText(),/Confiança baixa/);assert.match(await flash.innerText(),/obertures/);
+  await guide.locator('[data-guide-choice-select="0"]').selectOption(choice+':20800000-0000-4000-8000-000000000020');
+  assert.match(await guide.innerText(),/Bastejkalna/);
   const before=await page.evaluate(()=>JSON.stringify(itineraryImportState.review));
-  await flash.locator('[data-solution-editor] > summary').tap();await flash.locator('[data-solution-start]').fill('15:00');await flash.locator('[data-planning-cancel-edit]').tap();
-  assert.equal(await page.evaluate(()=>JSON.stringify(itineraryImportState.review)),before);assert.equal(await page.evaluate(()=>fixture.writes.length),0);
-  if(choice==='keep'){
-   await flash.locator('[data-solution-editor] > summary').tap();await flash.locator('[data-solution-end]').fill('16:00');await flash.locator('[data-planning-edit]').tap();
-  }else await flash.locator('[data-planning-accept]').first().tap();
+  const editor=guide.locator('[data-guide-editor="1"]');
+  assert.equal(await editor.evaluate(node=>node.open),false,'a new import starts with the editor closed');
+  await editor.locator('summary').tap();
+  await editor.locator('[data-guide-field="end_local_time"]').waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>JSON.stringify(itineraryImportState.review)),before);
+  await guide.locator('[data-guide-edit="1"][data-guide-field="end_local_time"]').fill('16:00');
+  await guide.locator('[data-guide-edit="1"][data-guide-field="end_local_time"]').blur();
+  await guide.locator('[data-guide-edit="1"][data-guide-field="start_local_time"]').fill('15:00');
+  await guide.locator('[data-guide-edit="1"][data-guide-field="start_local_time"]').blur();
   await page.waitForFunction(()=>itineraryImportState.planning.assessment.counts.conflicts===0);
   assert.equal(await page.evaluate(()=>fixture.writes.length),0);assert.equal(await page.evaluate(()=>JSON.stringify(fixture.existing)===fixture.before&&JSON.stringify(flightRows)===fixture.flights),true);
   await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
@@ -54,7 +61,7 @@ try{
  }
 
  // #210: actual agenda renderer, not just the scheduling projection.
- await page.evaluate(seed);
+ await page.evaluate(()=>closeItineraryImport());await page.evaluate(seed);
  await page.evaluate(()=>{
   renderAgendaRoutes=()=>{};proposeItineraryAutoPlaces=()=>{};proposeActivityPoints=async()=>{};generateItineraryDayContext=async()=>{};renderItineraryDayWeather=()=>{};
   flightRows=flightRows.slice(0,2).map((r,i)=>({...r,flight_number:'IB7848',airline:'IBERIA',departure_airport_code:'BCN',arrival_airport_code:'RIX',departure_at:'2026-12-26T16:00Z',arrival_at:'2026-12-26T19:40Z',departure_time_zone:'Europe/Madrid',arrival_time_zone:'Europe/Riga'}));
@@ -87,7 +94,7 @@ try{
  await page.evaluate(()=>{flightRows[1].flight_number='IB9999';itineraryProjection=normalizedItineraryProjection(trip.id,tripLoadGeneration,session.user.id);renderGenericItinerary()});
  assert.equal(await page.locator('.generic-itinerary-timeline > article').count(),2);
  // Real PDF entry point with the cathedral/optional breakfast evidence.
- await page.evaluate(seed);
+ await page.evaluate(()=>closeItineraryImport());await page.evaluate(seed);
  await page.evaluate(()=>{
   const old=fixture.existing[0];old.title='Visita a la Catedral de Riga, plaça Doma laukums';old.location_name='Catedral de Riga';old.starts_at='2026-12-27T08:00Z';old.ends_at='2026-12-27T09:00Z';
   const c=fixture.proposal.candidates[0];c.fields.title.value='Catedral de Riga i plaça principal del centre històric';c.fields.location_name.value='Catedral de Riga';c.fields.start_local_time.value='09:30';delete c.fields.end_local_time;
@@ -95,14 +102,11 @@ try{
  });
  await page.locator('#openItineraryImport').tap();await page.locator('#itineraryImportUpload').tap();await page.locator('#itineraryImportChooseExisting').tap();await page.locator('#itineraryImportExisting').selectOption('20800000-0000-4000-8000-000000000006');await page.locator('#itineraryImportConsent').check();await page.locator('#itineraryImportAnalyze').tap();
  await page.waitForFunction(()=>itineraryImportState?.planning&&!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
- assert.match(await page.locator('#itineraryImportFlash').innerText(),/Viabilitat pendent/);assert.match(await page.locator('#itineraryImportFlash').innerText(),/durada/);
- assert.equal(await page.locator('#itineraryImportFlash .flash-recommended').count(),0);
- const cathedralComparison=await page.locator('#itineraryImportFlash [data-import-comparison="modified"]').innerText();
- assert.match(cathedralComparison,/Abans · Inici\s+10:00/);
- assert.match(cathedralComparison,/Després · Inici\s+09:30/);
- assert.match(cathedralComparison,/Abans · Dia\s+2026-12-27/);
- assert.match(cathedralComparison,/Després · Dia\s+2026-12-28/);
- assert.doesNotMatch(cathedralComparison,/(?:Abans|Després) · Final/);
+ const cathedralComparison=await page.locator('#itineraryImportGuided [data-guided-row="0"]').innerText();
+ assert.match(cathedralComparison,/09:30/);
+ assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.decisions.some(d=>d.source_order===0&&d.action==='update')),false,'no automatic replacement of a different day in complete mode');
+ assert.equal(await page.locator('#itineraryImportWrite').isDisabled(),true);
+ assert.match(await page.locator('[data-guide-choice-select="0"]').innerText(),/10:00/);
  const cathedralUpdate=await page.evaluate(async()=>{
   const s=itineraryImportState,r=s.reconciliation,old=r.existing[0];
   const snapshot=s.api.summarizeItineraryReview(s.review,r.existing);
@@ -119,5 +123,5 @@ try{
  assert.equal(cathedralUpdate.expected.updated_at,'2026-11-02T12:00Z');
  assert.equal(await page.evaluate(()=>fixture.writes.length),0);
  console.log('PASS #210 '+engine+': one IB7848 agenda journey, individual tickets/documents/actions, refresh, different flights, actual cathedral PDF without duration has no preferred date.');
- assert.deepEqual(errors,[]);console.log('PASS #208 '+engine+': real PDF flow, shared-flight projection, before/after, keep/update, park priority, confidence, edit/cancel/accept, final cancel/confirm, original tickets unchanged.');
+ assert.deepEqual(errors,[]);console.log('PASS #208 '+engine+': real PDF flow, shared-flight projection, before/after, keep/update, guided conflict repair, editing, final cancel/confirm, original tickets unchanged.');
 }finally{await browser.close();server.close()}
