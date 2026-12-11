@@ -30,7 +30,9 @@ try{
   for(const id of ['itineraryView','itineraryImportPanel','itineraryImportPreview']){let n=document.getElementById(id);while(n){n.classList.remove('hidden');n=n.parentElement}}document.getElementById('loginCard').classList.add('hidden');document.getElementById('itineraryImportSource').classList.add('hidden');renderItineraryImportPreview();
  };
  for(const choice of ['keep','update']){
-  await page.evaluate(()=>closeItineraryImport());await page.evaluate(seed);
+  await page.evaluate(()=>closeItineraryImport());
+  assert.equal(await page.locator('#itineraryImportGuided > *').count(),0,'closing the importer clears the previous review and expanded editors');
+  await page.evaluate(seed);
   await page.locator('#openItineraryImport').tap();await page.locator('#itineraryImportUpload').tap();await page.locator('#itineraryImportChooseExisting').tap();
   await page.locator('#itineraryImportExisting').selectOption('20800000-0000-4000-8000-000000000006');await page.locator('#itineraryImportConsent').check();await page.locator('#itineraryImportAnalyze').tap();
   await page.waitForFunction(()=>itineraryImportState?.planning&&!itineraryImportState.preparing&&!itineraryImportState.planningBusy);
@@ -41,7 +43,10 @@ try{
   await guide.locator('[data-guide-choice-select="0"]').selectOption(choice+':20800000-0000-4000-8000-000000000020');
   assert.match(await guide.innerText(),/Bastejkalna/);
   const before=await page.evaluate(()=>JSON.stringify(itineraryImportState.review));
-  await guide.locator('[data-guide-editor="1"] > summary').tap();
+  const editor=guide.locator('[data-guide-editor="1"]');
+  assert.equal(await editor.evaluate(node=>node.open),false,'a new import starts with the editor closed');
+  await editor.locator('summary').tap();
+  await editor.locator('[data-guide-field="end_local_time"]').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>JSON.stringify(itineraryImportState.review)),before);
   await guide.locator('[data-guide-edit="1"][data-guide-field="end_local_time"]').fill('16:00');
   await guide.locator('[data-guide-edit="1"][data-guide-field="end_local_time"]').blur();

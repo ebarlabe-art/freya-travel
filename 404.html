@@ -14012,6 +14012,7 @@ function closeItineraryImport(){
  $('genericItineraryContent')?.classList.remove('import-task-active');
  $('itineraryImportPanel').classList.remove('guided-review','confirming-review');
  $('itineraryImportGuided')?.classList.add('hidden');
+ $('itineraryImportGuided')?.replaceChildren();
  $('itineraryImportViewExisting').classList.add('hidden');
  itineraryImportState?.confirmResolver?.(false);
  $('itineraryImportConfirm').classList.add('hidden');
