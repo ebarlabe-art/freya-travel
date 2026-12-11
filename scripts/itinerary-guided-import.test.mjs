@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGuidedImport,guidedScopeSnapshot,guidedZoneGroups,prepareGuidedImport,guidedReceiptPersisted} from '../domain/import-itinerary-reconciliation-ui.mjs';
+import {createGuidedImport,guidedScopeSnapshot,guidedZoneGroups,prepareGuidedImport,guidedReceiptPersisted,guidedSaveSummaryHtml,guidedImportHtml} from '../domain/import-itinerary-reconciliation-ui.mjs';
 const date='2026-12-27',next='2026-12-28';
 const row=(id,day,extra={})=>({id,title:'Visita antiga '+id,localDate:day,timeLabel:'09:00',time_zone:'Europe/Riga',status:'planned',photo_count:0,link_count:0,...extra});
 const item=(index,day,extra={})=>({index,source_order:index,classification_hint:'manual',included:true,review_flags:[],source_warnings:[],values:{title:'Activitat nova '+index,local_date:day,start_local_time:'10:00',time_zone:'Europe/Riga',...extra}});
@@ -41,4 +41,30 @@ test('readback must establish both inserted data and cancellation, not merely re
  assert.equal(guidedReceiptPersisted(req,persisted),true);
  assert.equal(guidedReceiptPersisted(req,persisted.slice(0,1)),false);
  assert.equal(guidedReceiptPersisted(req,[{...persisted[0],title:'wrong'},persisted[1]]),false);
+});
+
+test('save summary follows real pending decisions, conflict gate, offline, and ready state',()=>{
+ const raw=snap([item(0,date,{title:'Catedral <Riga>'}),item(1,next,{title:'Museu'})]);
+ const guide=createGuidedImport(raw,[]);
+ const state={existing:[],decisions:[],retire:[],plan:{can_commit:false,summary:{pending:2},conflicts:[{source_order:0,reason:'possible_existing_match'},{source_order:1,reason:'decision_required'}]}};
+ const opts={text:key=>key,conflicts:[{fingerprint:'overlap'}]};
+ const html=guidedSaveSummaryHtml(raw,state,guide,opts);
+ assert.match(html,/data-guide-jump="row:0:choice"/);
+ assert.match(html,/Catedral &lt;Riga&gt;/);
+ assert.match(html,/data-guide-jump="row:1:row"/);
+ assert.match(html,/data-guide-jump="conflicts"/);
+ assert.match(guidedSaveSummaryHtml(raw,state,guide,{...opts,offline:true}),/guideOffline/);
+ assert.match(guidedSaveSummaryHtml(raw,state,guide,{...opts,canSave:true}),/guideSaveReady/);
+ assert.doesNotMatch(guidedSaveSummaryHtml(raw,state,guide,{...opts,canSave:true}),/data-guide-jump/);
+});
+test('ambiguous matches show actual old and proposed fields before a choice, not invented missing values',()=>{
+ const raw=snap([item(0,next,{title:'Catedral de Riga',start_local_time:'11:15'})]);
+ const existing=[row('old',date,{title:'Catedral de Riga',starts_at:date+'T08:00:00Z',ends_at:date+'T09:00:00Z',location_name:'Catedral de Riga'})];
+ const state={existing,decisions:[],retire:[],plan:null};
+ const guide=createGuidedImport(raw,existing);
+ const html=guidedImportHtml(raw,state,guide,{text:key=>key});
+ assert.match(html,/data-guide-comparison="0"/);
+ assert.match(html,/guideAgendaBefore/);assert.match(html,/guidePdfAfter/);
+ assert.match(html,/10:00/);assert.match(html,/11:15/);assert.match(html,/guidePdfMissing/);
+ assert.match(html,/guided-difference/);
 });

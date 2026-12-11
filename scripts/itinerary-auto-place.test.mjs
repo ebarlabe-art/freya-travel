@@ -8,7 +8,10 @@ const fallback=readFileSync(new URL('../404.html',import.meta.url),'utf8');
 const start=html.indexOf('function itineraryAutoPlaceRows(');
 const end=html.indexOf('async function fetchAgendaManualItems(',start);
 assert.ok(start>=0&&end>start,'A2.12 grouped place code must be present');
-const source=html.slice(start,end);
+const cancelledStart=html.indexOf('function agendaItemCancelled(');
+const cancelledEnd=html.indexOf('\n',cancelledStart);
+assert.ok(cancelledStart>=0&&cancelledEnd>cancelledStart,'load the actual cancellation predicate');
+const source=html.slice(cancelledStart,cancelledEnd)+'\n'+html.slice(start,end);
 const place=(name,coordinate_role='exact_location')=>({
  canonical_name:name,administrative_area:'Rīga',country_code:'LV',locality:'Riga',provider:'geoapify',provider_place_id:name,attribution:'Synthetic',
  latitude:56.95,longitude:24.10,coordinate_role
@@ -54,7 +57,7 @@ function makeHarness({rows,stops=[{canonical_name:'Riga'}],answers=[{data:{candi
  const scope={
   $,$noop:()=>{},trip:{id:'trip-a',name:'Riga'},tripStopRows:stops,session:{user:{id:'user-a'}},
   tripLoadGeneration:3,genericItinerarySelectedDay:'2026-12-27',
-  itineraryProjection:rows.map(row=>({sourceType:'manual',sourceId:row.id,localDate:row.local_date})),
+  itineraryProjection:rows.map(row=>({sourceType:'manual',sourceId:row.id,localDate:row.local_date,status:row.status,isCancelled:row.status==='cancelled'})),
   manualItineraryRows:rows,isLocalTransportActivity:row=>row.activity_type==='transport',loadActivities:async()=>{},connectionUnavailable:()=>false,isLondonTrip:()=>false,
   itineraryRequestIsCurrent:()=>true,
   manualItineraryPlaceQuery:row=>(row.title.replace(/^Visita al /,'')+', Riga'),db,
@@ -350,4 +353,18 @@ test('trip entry loads the country required by both automatic and manual resolut
  const entry=html.slice(html.indexOf('async function selectTrip('),html.indexOf('async function initializeChecklistDefaults('));
  const selected=entry.match(/from\('trip_stops'\)\.select\('([^']+)'\)/)?.[1].split(',');
  assert.ok(selected?.includes('country_code'),'PostgREST only returns explicitly selected columns');
+});
+
+
+test('v124: cancelled activities are excluded from location suggestions without deleting history',()=>{
+ const rows=[
+  {id:'active',title:'Visita al Castell de Riga',location_name:null,address:null,city:null,status:'planned',updated_at:'rev-1',local_date:'2026-12-27',trip_id:'trip-a'},
+  {id:'cancelled',title:'Visita a la Catedral de Riga',location_name:null,address:null,city:null,status:'cancelled',updated_at:'rev-1',local_date:'2026-12-27',trip_id:'trip-a'}
+ ];
+ const h=makeHarness({rows});
+ assert.equal(h.fn.itineraryAutoPlaceRows('2026-12-27').length,1);
+ assert.equal(h.fn.itineraryAutoPlaceRows('2026-12-27')[0].id,'active');
+ assert.equal(h.scope.itineraryProjection.length,2);
+ assert.equal(h.rows[1].status,'cancelled');
+ assert.equal(h.updates.length,0);
 });

@@ -52,7 +52,7 @@ function bootstrap(){
 test('pre-SDK watchdog identifies pending session without inventing auth or exposing errors',()=>{
  const h=bootstrap();h.ctx.freyaBoot.step('session');h.timers.at(-1)();
  const text=h.children.map(c=>c.textContent).join(' ');
- assert.match(text,/sessió no ha acabat/);assert.match(text,/pwa-session-recovery-v123 · session/);
+ assert.match(text,/sessió no ha acabat/);assert.match(text,/pwa-session-recovery-v124 · session/);
  assert.equal(h.children.at(-1).id,'retryFreyaBoot');
  h.children.at(-1).onclick();const u=new URL(h.redirect());assert.equal(u.searchParams.get('view'),'password-recovery');assert.equal(u.hash,'#type=recovery');assert.ok(u.searchParams.has('freya_boot_retry'));
  assert.equal(u.searchParams.has('freya_auth_recovery'),false);

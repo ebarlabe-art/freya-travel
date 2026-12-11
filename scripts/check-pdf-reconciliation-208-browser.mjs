@@ -107,6 +107,15 @@ try{
  assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.decisions.some(d=>d.source_order===0&&d.action==='update')),false,'no automatic replacement of a different day in complete mode');
  assert.equal(await page.locator('#itineraryImportWrite').isDisabled(),true);
  assert.match(await page.locator('[data-guide-choice-select="0"]').innerText(),/10:00/);
+ const comparison=page.locator('[data-guide-comparison="0"]');
+ assert.match(await comparison.innerText(),/Agenda actual/);assert.match(await comparison.innerText(),/Proposta del PDF/);
+ assert.match(await comparison.innerText(),/09:30/);assert.match(await comparison.innerText(),/10:00/);
+ assert.match(await comparison.innerText(),/No indicat al PDF/);
+ const blocker=page.locator('[data-guide-save-summary] [data-guide-jump="row:0:choice"]');
+ await blocker.tap();
+ assert.equal(await page.evaluate(()=>document.activeElement?.dataset.guidedRow),'0');
+ assert.equal(await page.locator('[data-guide-choice="0"]').evaluate(node=>node.open),true);
+ assert.equal(await page.evaluate(()=>fixture.writes.length),0);
  const cathedralUpdate=await page.evaluate(async()=>{
   const s=itineraryImportState,r=s.reconciliation,old=r.existing[0];
   const snapshot=s.api.summarizeItineraryReview(s.review,r.existing);
@@ -121,6 +130,26 @@ try{
  // The reconciliation RPC retains the stored end when a proposed end is absent.
  assert.equal(cathedralUpdate.fields.ends_at,null);
  assert.equal(cathedralUpdate.expected.updated_at,'2026-11-02T12:00Z');
+ assert.equal(await page.evaluate(()=>fixture.writes.length),0);
+ // Cancellation is history, not part of the active agenda or routes.
+ await page.evaluate(()=>{
+  closeItineraryImport();agendaCancelledScope=null;
+  const make=(key,title,status)=>({key,sourceType:'manual',sourceId:key.split(':')[1],tripId:trip.id,title,eyebrow:'Planning',icon:'📝',status,isCancelled:status==='cancelled',localDate:'2026-12-27',timeLabel:'10:00',timingKind:'date',details:[],tags:[],documents:[]});
+  itineraryProjection=[make('manual:live','Safari sintètic vigent','planned'),make('manual:old','Visita sintètica cancel·lada','cancelled')];
+  genericItinerarySelectedTripId=trip.id;genericItinerarySelectedDay='2026-12-27';
+  fixture.routeKeys=[];
+  renderAgendaRoutes=items=>{fixture.routeKeys=items.map(x=>x.key)};
+  renderGenericItinerary();
+ });
+ assert.equal(await page.locator('[data-itinerary-key="manual:live"]').isVisible(),true);
+ assert.equal(await page.locator('[data-itinerary-key="manual:old"]').count(),0);
+ await page.locator('#genericItineraryMoreOptions > summary').tap();
+ await page.locator('#agendaToggleCancelled').tap();
+ assert.equal(await page.locator('[data-agenda-cancelled-history] [data-itinerary-key="manual:old"]').isVisible(),true);
+ assert.deepEqual(await page.evaluate(()=>fixture.routeKeys),['manual:live']);
+ await page.locator('#agendaToggleCancelled').tap();
+ assert.equal(await page.locator('[data-itinerary-key="manual:old"]').count(),0);
+ assert.equal(await page.evaluate(()=>itineraryProjection.length),2,'historical data remain intact');
  assert.equal(await page.evaluate(()=>fixture.writes.length),0);
  console.log('PASS #210 '+engine+': one IB7848 agenda journey, individual tickets/documents/actions, refresh, different flights, actual cathedral PDF without duration has no preferred date.');
  assert.deepEqual(errors,[]);console.log('PASS #208 '+engine+': real PDF flow, shared-flight projection, before/after, keep/update, guided conflict repair, editing, final cancel/confirm, original tickets unchanged.');
