@@ -53,79 +53,81 @@ try{
   assert.equal(await page.locator('#itineraryImportSteps [data-import-step="2"]').getAttribute('aria-current'),'step');
   assert.equal(await page.evaluate(()=>fixture.writes),0);
   assert.equal(await page.locator('#itineraryImportAdvanced').evaluate(n=>n.open),false);
+  const guide=page.locator('#itineraryImportGuided'),write=page.locator('#itineraryImportWrite');
+  await guide.waitFor({state:'visible'});
+  assert.equal(await page.locator('#itineraryImportFlash').isVisible(),false,'one guided review replaces sequential cards');
+  assert.equal(await page.locator('#itineraryImportAdvanced').isVisible(),false);
+  assert.equal(await guide.locator('[data-guide-diagnostics]').evaluate(n=>n.open),false,'optional checks stay collapsed');
+  assert.equal(await page.evaluate(()=>fixture.requests.length),0,'review does not wait for route checks');
+  const choose=async(order,action)=>{
+   const card=guide.locator('[data-guide-choice="'+order+'"]');
+   if(!await card.evaluate(n=>n.open))await card.locator('summary').tap();
+   await card.locator('select').selectOption(action);
+  };
+  const id0='14000000-0000-4000-8000-000000000020',id1='14000000-0000-4000-8000-000000000021';
+  assert.equal(await guide.locator('[data-guided-row]').count(),mode==='existing'?8:3);
+  assert.equal(await guide.locator('[data-guided-day]').count(),mode==='existing'?6:1);
+  assert.equal(await guide.locator('input[name="guided-import-mode"]:checked').inputValue(),mode==='new'?'create':'complete');
   if(mode!=='new'){
-   assert.equal(await page.locator('[data-flash-order]').getAttribute('data-flash-order'),'0');
-   assert.match(await page.locator('.flash-progress').innerText(),/1 de 2/i);
-   assert.match(await page.locator('.flash-advice').innerText(),/Conservar evita/);
-   assert.equal(await page.locator('[data-flash-date-options] > section').count(),2);
-   if(capture&&mode==='existing')await page.locator('#itineraryImportFlash').screenshot({path:capture+'/'+engine+'-flash.png'});
-   await page.locator('[data-flash-action="keep"]').tap();assert.equal(await page.locator('[data-flash-order]').getAttribute('data-flash-order'),'1');
-   if(mode==='protected')assert.equal(await page.locator('[data-flash-action="update"]').isDisabled(),true);
-   else assert.match(await page.locator('.flash-advice').innerText(),/No tinc prou informació/);
-   await page.locator('#itineraryImportFlash [data-flash-undo]').tap();assert.equal(await page.locator('[data-flash-order]').getAttribute('data-flash-order'),'0');
-   await page.locator('[data-flash-action="keep"]').tap();
-   await page.locator('[data-flash-action="later"]').tap();assert.equal(await page.locator('#itineraryImportFlash').isVisible(),false);
-   assert.equal(await page.locator('#itineraryImportWrite').isDisabled(),true);
-   await page.locator('#itineraryImportPlanTitle').tap();
-   await page.locator('[data-flash-resume]').tap();assert.equal(await page.locator('[data-flash-order]').getAttribute('data-flash-order'),'1');
-   await page.locator('[data-flash-action="keep"]').tap();
+   assert.equal(await guide.locator('[data-guide-choice-select]').count(),2);
+   assert.equal(await write.isDisabled(),true,'ambiguous matches block confirmation');
+   if(capture&&mode==='existing')await guide.screenshot({path:capture+'/'+engine+'-flash.png'});
+   await choose(0,'keep:'+id0);
+   assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.decisions.some(d=>d.source_order===0&&d.action==='keep')),true);
+   await choose(0,'review');
+   assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.decisions.some(d=>d.source_order===0)),false,'revisit removes the earlier decision');
+   assert.equal(await write.isDisabled(),true);
+   await choose(0,'keep:'+id0);
+   await choose(1,'review');
+   assert.equal(await write.isDisabled(),true,'unresolved second match blocks confirmation');
+   if(mode==='protected')assert.equal(await guide.locator('[data-guide-choice-select="1"] option[value="update:'+id1+'"]').count(),0,'protected visit cannot be updated');
+   await choose(1,'keep:'+id1);
+   assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.plan.summary.pending),0);
    if(mode==='existing'){
-    await page.locator('#itineraryPlanningReport [data-flash-revisit]').tap();
-    assert.equal(await page.locator('[data-flash-order]').getAttribute('data-flash-order'),'0','revisit restores the first match card');
-    await page.locator('[data-flash-action="keep"]').tap();
-    await page.locator('[data-flash-action="keep"]').tap();
-    await page.locator('#itineraryPlanningReport [data-flash-undo]').tap();
-    await page.locator('#itineraryImportFlash [data-flash-undo]').tap();
-    await page.locator('[data-flash-action="update"]').tap();
-    await page.locator('[data-flash-action="keep"]').tap();
-    assert.match(await page.locator('[data-flash-conflicts]').innerText(),/Reserva confirmada/);
-    if(capture)await page.locator('#itineraryPlanningReport').screenshot({path:capture+'/'+engine+'-conflicts.png'});
+    await choose(0,'update:'+id0);
+    assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.decisions.some(d=>d.source_order===0&&d.action==='update')),true);
+    assert.match(await guide.innerText(),/Reserva confirmada/);
+    if(capture)await guide.screenshot({path:capture+'/'+engine+'-conflicts.png'});
    }
-  }else assert.equal(await page.locator('[data-flash-order]').count(),0,'empty trip skips flash');
-  assert.equal(await page.locator('#itineraryPlanningReport .flash-overview > section').count(),2);
-  assert.equal(await page.locator('[data-planning-routes]').isVisible(),false);
-  assert.doesNotMatch(await page.locator('#itineraryPlanningReport').innerText(),/aspectes pendents|trams pendents|decisions per prendre/);
-  if(capture&&mode==='new')await page.locator('#itineraryPlanningReport').screenshot({path:capture+'/'+engine+'-empty.png'});
-  if(capture&&mode==='existing')await page.locator('#itineraryPlanningReport').screenshot({path:capture+'/'+engine+'-overview.png'});
+  }else{
+   assert.equal(await guide.locator('[data-guide-choice-select]').count(),0,'empty trip needs no matching decisions');
+   assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.plan.summary.new),3);
+   if(capture)await guide.screenshot({path:capture+'/'+engine+'-empty.png'});
+  }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   if(mode==='existing'){
-   await page.locator('#itineraryConflictFlash').waitFor({state:'visible'});
-   assert.match(await page.locator('#itineraryConflictFlash').innerText(),/Reserva confirmada/);
-   assert.equal(await page.locator('#itineraryPlanningReport .itinerary-conflict-badge').count(),2);
-   await page.locator('#itineraryImportWrite').tap();
-   assert.equal(await page.locator('#itineraryImportConfirm').isVisible(),false,'unreviewed conflict blocks confirmation');
+   await guide.locator('[data-guide-ack]').waitFor({state:'visible'});
+   assert.equal(await write.isDisabled(),true,'unreviewed conflict blocks confirmation');
+   assert.equal(await page.locator('#itineraryImportConfirm').isVisible(),false);
    assert.equal(await page.evaluate(()=>fixture.writes),0);
-   if(capture)await page.locator('#itineraryConflictFlash').screenshot({path:capture+'/'+engine+'-conflict-flash.png'});
-   // #202: real encrypted IndexedDB survives loss of all page state; entry resumes without re-import.
-   const saved=await page.evaluate(()=>({review:itineraryImportState.review,decisions:itineraryImportState.reconciliation.decisions,flash:itineraryImportState.flash}));
+   // #202: real encrypted IndexedDB survives loss of all page state; resume without interpreting again.
+   const saved=await page.evaluate(()=>({review:itineraryImportState.review,decisions:itineraryImportState.reconciliation.decisions,guided:itineraryImportState.guided}));
    assert.equal(saved.review.items.length,8);
-   if(!await page.locator('#itineraryImportAdvanced').evaluate(node=>node.open))await page.locator('#itineraryImportAdvanced > summary').tap();
-   await page.locator('#itineraryImportExit').tap();await page.waitForFunction(()=>itineraryImportState===null);
+   await guide.locator('[data-guide-pause]').tap();await page.waitForFunction(()=>itineraryImportState===null);
    await page.reload();await page.locator('#loginCard').waitFor({state:'visible'});
    await page.evaluate(installFixture,mode);
    await page.evaluate(async()=>{closeItineraryImport();await refreshImportDraftButton(true)});
-   await page.locator('#itineraryConflictFlash').waitFor({state:'visible'});
-   assert.deepEqual(await page.evaluate(()=>({review:itineraryImportState.review,decisions:itineraryImportState.reconciliation.decisions,flash:itineraryImportState.flash})),saved);
+   await guide.locator('[data-guide-ack]').waitFor({state:'visible'});
+   assert.deepEqual(await page.evaluate(()=>({review:itineraryImportState.review,decisions:itineraryImportState.reconciliation.decisions,guided:itineraryImportState.guided})),saved);
    assert.match(await page.locator('#itineraryImportSaveStatus').innerText(),/Proposta desada · Pendent de confirmar/);
-   assert.equal(await page.locator('#itineraryPlanningReport .flash-overview > section').count(),2);
-   assert.equal(await page.locator('#itineraryPlanningReport .itinerary-conflict-badge').count(),2);
-   assert.doesNotMatch(await page.locator('#itineraryPlanningReport').innerText(),/Itinerari vàlid, sense conflictes/);
+   assert.equal(await guide.locator('[data-guided-row]').count(),8);
+   assert.match(await guide.innerText(),/Reserva confirmada/);
    assert.equal(await page.evaluate(()=>fixture.importCalls),0,'resume does not interpret the PDF again');
    assert.equal(await page.evaluate(()=>fixture.writes),0,'resume never commits provisional activities');
    assert.equal(await page.evaluate(()=>JSON.stringify(fixture.existing)===fixture.before&&JSON.stringify(itineraryProjection)===fixture.agenda),true);
-   await page.locator('#itineraryImportWrite').tap();
-   assert.equal(await page.locator('#itineraryImportConfirm').isVisible(),false,'restored conflict still requires review');
-   if(capture)await page.locator('#itineraryImportPreview').screenshot({path:capture+'/'+engine+'-saved-proposal-resumed.png'});
-   await page.locator('[data-conflict-ack]').tap();
+   assert.equal(await write.isDisabled(),true,'restored conflict still requires review');
+   if(capture)await guide.screenshot({path:capture+'/'+engine+'-saved-proposal-resumed.png'});
+   await guide.locator('[data-guide-ack]').tap();
    await page.waitForFunction(()=>itineraryImportState.reviewedConflicts?.length>0);
-   await page.locator('#itineraryImportPlanTitle').tap();
-   assert.match(await page.locator('.itinerary-conflict-summary').innerText(),/Revisat, no resolt/);
+   assert.match(await guide.innerText(),/Conflictes revisats/);
    // Changed source evidence must invalidate acknowledgement, including at final confirmation.
    await page.evaluate(()=>{itineraryImportState.reconciliation.existing[0].updated_at='2030-12-02T00:00:00Z';renderItineraryImportPreview()});
-   await page.locator('[data-conflict-ack]').waitFor({state:'visible'});
-   await page.locator('[data-conflict-ack]').tap();
-  }else assert.equal(await page.locator('#itineraryConflictFlash').isVisible(),false,'no alarm for uncertainty alone');
-  await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
+   await guide.locator('[data-guide-ack]').waitFor({state:'visible'});
+   assert.equal(await write.isDisabled(),true);
+   await guide.locator('[data-guide-ack]').tap();
+  }else assert.equal(await guide.locator('[data-guide-ack]').count(),0,'no alarm for uncertainty alone');
+  assert.equal(await write.isEnabled(),true);
+  await write.tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
   assert.equal(await page.locator('#itineraryImportSteps [data-import-step="3"]').getAttribute('aria-current'),'step');
   assert.equal(await page.evaluate(()=>fixture.writes),0);
   if(mode==='existing'){
@@ -134,30 +136,31 @@ try{
    await page.locator('#itineraryImportConfirmYes').tap();
    await page.waitForFunction(()=>!itineraryImportState.busy);
    assert.equal(await page.evaluate(()=>fixture.writes),0,'changed evidence at confirmation does not write');
-   await page.locator('[data-conflict-ack]').tap();
-   await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
+   await guide.locator('[data-guide-ack]').tap();
+   await write.tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});
   }
   await page.locator('#itineraryImportConfirmNo').tap();await page.waitForFunction(()=>!itineraryImportState.busy);
   assert.equal(await page.locator('#itineraryImportSteps [data-import-step="2"]').getAttribute('aria-current'),'step');
   assert.equal(await page.evaluate(()=>JSON.stringify(fixture.existing)===fixture.before&&JSON.stringify(itineraryProjection)===fixture.agenda),true);
   if(mode==='existing'){
-   await page.locator('[data-conflict-open]').tap();
-   await page.locator('#itineraryConflictFlash').getByRole('button',{name:'Acceptar el canvi proposat',exact:true}).tap();
-   assert.equal(await page.locator('#itineraryConflictFlash').isVisible(),false,'safe proposal resolves overlap in draft');
+   const solutionId=await page.evaluate(()=>itineraryImportState.planning.solutions.find(s=>s.sourceOrder===0)?.id);
+   assert.notEqual(solutionId,undefined,'a safe schedule alternative is available for the conflicting visit');
+   const diagnostics=guide.locator('[data-guide-diagnostics]');
+   if(!await diagnostics.evaluate(n=>n.open))await diagnostics.locator('summary').first().tap();
+   await diagnostics.locator('[data-planning-accept="'+solutionId+'"]').tap();
+   assert.equal(await page.evaluate(()=>relevantGuidedConflicts(itineraryImportState).length),0,'safe proposal resolves overlap in draft');
    assert.equal(await page.evaluate(()=>fixture.writes),0);
   }
-  if(!await page.locator('#itineraryImportAdvanced').evaluate(node=>node.open))await page.locator('#itineraryImportAdvanced > summary').tap();
-  await page.locator('#itineraryImportExit').tap();
+  await guide.locator('[data-guide-pause]').tap();
   await page.waitForFunction(()=>itineraryImportState===null);
   if(mode==='existing'){
    await page.locator('#itineraryImportResume').waitFor({state:'visible'});
    assert.equal(await page.locator('#openItineraryImport').isVisible(),false,'saved PDF is resumed contextually');
    await page.locator('#itineraryImportResume').tap();
-   await page.waitForFunction(()=>itineraryImportState?.flashApi&&itineraryImportState?.reconciliation?.existing);
+   await page.waitForFunction(()=>itineraryImportState?.guidedMode&&itineraryImportState?.reconciliation?.existing);
    assert.match(await page.locator('#itineraryImportStatus').innerText(),/Proposta desada · Pendent de confirmar|El planning ha canviat/);
    assert.equal(await page.evaluate(()=>fixture.writes),0,'pause and resume never commit');
-   await page.locator('#itineraryImportAdvanced > summary').tap();
-   await page.locator('#itineraryImportDiscardDraft').tap();
+   await guide.locator('[data-guide-discard]').tap();
    await page.waitForFunction(()=>itineraryImportState?.review===null);
    await page.locator('#itineraryImportClose').tap();
    await page.waitForFunction(()=>itineraryImportState===null);
@@ -180,5 +183,5 @@ try{
  await page.waitForFunction(()=>document.activeElement?.dataset.itineraryKey==='manual:synthetic0');
  if(capture){await page.locator('#agendaConflictSummary').screenshot({path:capture+'/'+engine+'-agenda-conflicts.png'});await page.locator('#genericItineraryDays').screenshot({path:capture+'/'+engine+'-agenda-cards.png'});}
  assert.equal(await page.evaluate(()=>fixture.writes),0);
- assert.deepEqual(errors,[]);console.log('PASS #196/#198 '+engine+': sequential flash, alternatives, whole-plan advice, unknown evidence, undo, postpone, protected visit, empty-trip fast path, cancellation, conflict gate/review/invalidation/solution, agenda badges, zero writes.');
+ assert.deepEqual(errors,[]);console.log('PASS #196/#198 '+engine+': guided review, explicit and revisitable choices, pending guard, protected visit, empty-trip fast path, encrypted resume, cancellation, conflict gate/review/invalidation/solution, agenda badges, zero writes.');
 }finally{await browser.close();server.close()}
