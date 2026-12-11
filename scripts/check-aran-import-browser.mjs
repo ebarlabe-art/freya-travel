@@ -10,7 +10,7 @@ const rawProposal=itineraryPdfTranscriptToProposal(transcript,{kind:'document',d
 const proposal=await itineraryPdfEnrichTimeZones(rawProposal,{transcript,source:rawProposal.source,resolvePlace:async city=>city==='ARTIES'?'Europe/Madrid':null});
 const browser=await pw[engine].launch({headless:true});
 try{
- const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ca-ES',serviceWorkers:'block'});
  await ctx.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await ctx.routeWebSocket('**/*',s=>s.close());
  const page=await ctx.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.locator('#loginCard').waitFor({state:'visible'});
  await page.evaluate(async proposal=>{
