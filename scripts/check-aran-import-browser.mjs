@@ -49,7 +49,7 @@ try{
  assert.ok(undated.length>0,'the original PDF includes an undated alternative');
  assert.ok(undated.every(item=>!item.included),'undated proposals are excluded initially');
  const pendingDay=guide.locator('[data-guided-day=""]');
- assert.match(await pendingDay.innerText(),/Dia pendent/);
+ assert.match(await pendingDay.locator('h4').innerText(),/^Dia pendent$/i);
  assert.equal(await pendingDay.locator('[data-guided-row]').count(),undated.length);
  assert.equal(await pendingDay.locator('[data-guide-include]:checked').count(),0);
  assert.equal(await guide.locator('[data-guided-row]:visible').count(),16);
