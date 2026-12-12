@@ -114,6 +114,14 @@ try{
  await welcome.waitFor({state:'visible'});
  assert.equal(await welcome.locator('h1').textContent(),'Benvingut a Vola Vola!');
  const firstActions=welcome.locator('[data-first-trip-action]');
+ const tileLayout=async tiles=>{
+  const geometry=await tiles.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,color:getComputedStyle(n).backgroundColor,overflow:n.scrollWidth>n.clientWidth||n.scrollHeight>n.clientHeight}}));
+  assert.ok(geometry.length>=2);
+  assert.equal(geometry[0].y,geometry[1].y,'mobile entry cards share the first row');
+  assert.ok(geometry[1].x>geometry[0].x);
+  assert.ok(geometry.every(g=>g.w>100&&g.h>=44&&!g.overflow),'tiles stay readable without clipping');
+  assert.equal(new Set(geometry.map(g=>g.color)).size,geometry.length,'each entry has its own pastel tone');
+ };
  assert.equal(await firstActions.count(),4);
  assert.equal(await home.locator('#homeTripsHero').isVisible(),false);
  assert.equal(await home.locator('[data-home-view=joinTripView]').isVisible(),false);
@@ -122,9 +130,10 @@ try{
   await page.setViewportSize({width,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   for(const height of await firstActions.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height)))assert.ok(height>=44);
+  await tileLayout(firstActions);
  }
  await page.setViewportSize({width:390,height:844});
- if(captures)await page.screenshot({path:resolve(captures,'benvinguda-v121.png'),fullPage:true,animations:'disabled'});
+ if(captures)await page.screenshot({path:resolve(captures,'benvinguda-v127.png'),fullPage:true,animations:'disabled'});
  await welcome.locator('[data-first-trip-action=join]').click();
  await page.locator('#inviteInput').waitFor();
  await page.locator('#joinTripView [data-builder-back]').click();await welcome.waitFor();
@@ -136,6 +145,7 @@ try{
  assert.equal(await welcome.isVisible(),false);
  assert.equal(await home.locator('#homeTripsHero').isVisible(),true);
  assert.equal(await home.locator('[data-home-view=joinTripView]').isVisible(),true);
+ for(const width of [320,390]){await page.setViewportSize({width,height:844});await tileLayout(home.locator('#homeTripDoors > [data-home-view]'));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)}
  await page.evaluate(()=>{trips=[];renderTripsHome()});await welcome.waitFor();
   const entry=page.locator('#designTripView'),options=entry.locator('.builder-entry-options > button');
  await page.locator('#tripsHomeView [data-home-view=designTripView]').click();
@@ -146,6 +156,7 @@ try{
   'Ja sé on vull anar. Ajuda’m a construir el meu viatge.',
   'Ja tinc el viatge preparat o el vull preparar pel meu compte. Ajuda’m a tenir-ho tot a mà i acompanya’m durant l’aventura.',
  ]);
+ for(const width of [320,390]){await page.setViewportSize({width,height:844});await tileLayout(options);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)}
  const heights=await options.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
  assert.equal(new Set(heights).size,1);
  if(captures){
