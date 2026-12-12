@@ -12,6 +12,7 @@
 
 ## Actualització operativa · 12/12/2026
 
+- **Accés del participant convidat CLOSED.** L’Eva confirma que en Xesc va poder entrar. Es tanca la incidència física d’accés; les variants de caducitat de sessió tenen cobertura automatitzada, sense atribuir-los una nova prova física.
 - **A2 · Importació PDF CLOSED.** v126 validada físicament a l’iPhone i tancada expressament per la Product Owner. Recuperació de 19 propostes de Tallinn, agenda preservada i finalització sense canvis. Pendent no bloquejant: retirar el missatge superior de confirmació pendent quan la revisió ja és completa, a la pròxima actualització funcional. Abast i límits de l’evidència a l’[inventari](PROJECT-INVENTORY.md). No reobrir sense incidència real.
 - **Onboarding v121 publicat.** #319 fusionada (`07129c3`), funcionalitat present a v126; validació física amb compte sense viatges pendent.
 
@@ -643,7 +644,7 @@ No forma part del camí crític fins a publicació:
 
 | Prioritat | Bloc | Estat vigent | Dependència o bloqueig per resoldre | Criteri de tancament |
 | --- | --- | --- | --- | --- |
-| **P0 · Tancament funcional** | Arrencada de sessió a la PWA | Incidència física a la v117 el 08/12/2026 en un participant convidat a Sri Lanka i Maldives. Correcció de la #315 publicada a la v118 | Validar a l’iPhone amb un participant convidat | Una sessió existent o caducada té una via de recuperació visible i acotada. Es respecten la invitació, els permisos i l’accés autoritzat a les còpies xifrades |
+| **P0 · Tancament funcional** | Arrencada de sessió a la PWA | CLOSED. Correcció #315 publicada a v118 i accés del participant convidat confirmat per l’Eva el 12/12/2026 | Cap bloqueig d’accés vigent; reobrir només si es reprodueix | Una sessió existent o caducada té una via de recuperació visible i acotada. Es respecten la invitació, els permisos i l’accés autoritzat a les còpies xifrades |
 | **P0 · Tancament funcional** | B3 · Incidència d’obertura offline a Brussel·les | Incidència històrica. Arrencada en mode avió acreditada amb v109 i v113. Correcció de la descàrrega interrompuda publicada | Tornar a distingir document i sessió si es reprodueix al dispositiu | Arrencada sense cobertura i consulta autoritzada amb la PWA preparada. Pantalla i recuperació visibles davant d’una fallada |
 | **P0 · Tancament funcional** | A2 · Importació intel·ligent | CLOSED. v126 validada a l’iPhone el 12/12/2026; Vall d’Aran tancada prèviament | Cap bloqueig vigent; missatge de confirmació obsolet pendent cosmètic per a la pròxima actualització | Camps buits o amb només puntuació tractats com a absents, amb regressió automatitzada superada i sense falses modificacions ni sobreescriptures per aquest motiu |
 | **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | CLOSED. Prova física el 07/12/2026 amb v113 | Prova completada amb la sessió i les dades preparades al dispositiu | Caducitat natural observada, reobertura i consulta local en només lectura, bloqueig d’escriptures, renovació i accés autoritzat acreditats |
@@ -706,7 +707,7 @@ No es crea un roadmap paral·lel.
 
 ## Pròxim pas
 
-**Primer gate P0 · Arrencada de sessió amb participant convidat.** Validar la recuperació a l’iPhone, sense refer la correcció ja publicada si no es reprodueix la incidència.
+**Accés amb participant convidat CLOSED.** Següent validació immediata: onboarding d’un compte sense viatges. B1/B2 es manté com a gate P0 en el viatge real.
 
 **B1/B2 · Validar DURANT en un viatge real.** Acreditar el recorregut integral amb l’iPhone, inclosos els canvis de cobertura i la coordinació entre dos membres. La prova física de B3 a la v113 ja acredita la caducitat natural i la reconnexió.
 
