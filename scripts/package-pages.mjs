@@ -24,6 +24,7 @@ const runtimeDomain=[
   'tb-confirmation.mjs',
   'tb-budget.mjs',
   'tb-budget-view.mjs',
+  'tb-budget-payments.mjs','tb-budget-payments-ui.mjs',
   'tb-build.mjs',
   'travel-search.mjs',
   'proposal-refinement.mjs',

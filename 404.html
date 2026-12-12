@@ -127,6 +127,27 @@
     #transportMergeDialog form{display:grid;gap:12px}
     .budget-category:first-child{border-top:0}.budget-category:last-child{padding-bottom:0}
     .budget-category span{text-align:end;overflow-wrap:anywhere}.budget-category small{display:block}
+    #budgetPayments{overflow-wrap:anywhere;min-width:0}
+    #budgetPayments .budget-due{margin:0 0 10px}
+    #budgetPayments .budget-due summary{min-height:44px}
+    #budgetPayments .budget-due summary>span{display:block;font-size:.9rem;margin-top:4px}
+    #budgetPayments .budget-due summary small{margin-top:0}
+    #budgetPayments .budget-due-body{padding:0 12px 12px}
+    #budgetPayments .budget-due dl{margin:0 0 12px;font-size:.92rem}
+    #budgetPayments .budget-due dl div{border-top:1px solid #0002;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0}
+    #budgetPayments .budget-due dt{margin:0;padding:0;border:0}
+    #budgetPayments dd{text-align:end}
+    #budgetPayments .budget-group>summary,#budgetPayments article summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:700}
+    #budgetPayments article{padding:12px 0;border-top:1px solid var(--line)}
+    #budgetPayments article small{display:block}
+    #budgetPayments form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:10px 0}
+    #budgetPayments form label{display:grid;gap:4px;font-size:.9rem;min-width:0}
+    #budgetPayments form :is(input,select,button){min-width:0;max-width:100%;margin:0;font-size:1rem}
+    #budgetPayments form input{width:100%;box-sizing:border-box}
+    #budgetPayments form [name=clear],#budgetPayments form [role=alert]{grid-column:1/-1}
+    #budgetPayments .budget-due-body>button{width:100%;margin:4px 0 0}
+    #budgetPayments h3{margin:0 0 12px}
+    @media(max-width:370px){#budgetPayments form{grid-template-columns:minmax(0,1fr)}}
     #budgetSettingsPanel h3{margin:0 0 8px}
     #sharedExpensesRoot.budget-expense-entry>section:not([data-expense-card]){display:none}
     #sharedExpensesRoot>[data-shared-status]:empty{padding:0;margin:0;border:0}
@@ -1439,6 +1460,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <label><span data-budget-text="currency">Moneda</span><select id="budgetCurrency" data-currency-select></select></label>
         <div class="accommodation-form-actions wide"><button id="saveBudgetSettings" type="submit" data-budget-text="save">Desa</button><button id="budgetCancelEdit" type="button" class="secondary" data-budget-text="cancel">Cancel·la</button></div>
       </form></section>
+      <div id="budgetPayments"></div>
       <section id="budgetCategoriesPanel" class="card budget-categories hidden" aria-labelledby="budgetCategoriesHeading">
         <h3 id="budgetCategoriesHeading" data-budget-text="categories">Per categories</h3>
         <div id="budgetCategories"></div>
@@ -2942,7 +2964,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v128';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v129';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -6648,7 +6670,9 @@ async function loadCarRentals(silent=false){
   }catch(fetchError){rentals={error:fetchError};links={error:null}}
   if(!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId||sequence!==carRentalLoadSequence)return null;
   $('carRentalLoading')?.classList.add('hidden');const error=rentals.error||links.error;if(error){const restored=restoreOfflineCarRentals();if(!silent&&!restored)msg('carRentalMsg',error.message,true);return restored?carRentalRows:null}
-  carRentalRows=rentals.data||[];carRentalDocumentLinks=links.data||[];renderCarRentals();persistOfflineCarRentals();return carRentalRows;
+  carRentalRows=rentals.data||[];carRentalDocumentLinks=links.data||[];renderCarRentals();persistOfflineCarRentals();
+  if(itinerarySourceContext?.sourceType==='car_rental')openPendingItinerarySource('car_rental');
+  return carRentalRows;
 }
 function setCarRentalFormMode(active){$('carRentalBrowse').classList.toggle('hidden',active);$('addCarRental').classList.toggle('hidden',active);$('carRentalFormCard').classList.toggle('hidden',!active)}
 function resetCarRentalForm(){
@@ -6891,11 +6915,34 @@ function resetBudgetForm(settings){
   $('budgetMaximum').value=settings?.maximum_amount??'';
   setCurrencyValue('budgetCurrency',settings?.currency||'',true);
 }
+function budgetToday(){
+  return tripHomeLocalDate(Date.now(),trip.time_zone)||tripHomeLocalDate(Date.now(),Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+async function checkBudgetDeadlines(){
+  if(!trip||isLondonTrip()||connectionUnavailable())return;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,sequence=budgetReadSequence;
+  const current=()=>itineraryRequestIsCurrent(tripId,generation,userId)&&sequence===budgetReadSequence;
+  try{
+    const today=budgetToday();
+    const until=new Date(Date.parse(today)+7*86400000).toISOString().slice(0,10);
+    const {data,error}=await db.from('trip_budget_deadlines').select('due_date').eq('trip_id',tripId).lte('due_date',until).limit(1);
+    if(error||!data?.length||!current())return;
+    const [api,ui,model]=await Promise.all(['tb-budget-view.mjs','tb-budget-payments-ui.mjs','tb-budget-payments.mjs'].map(loadTravelBookModule));
+    if(!current())return;
+    const budget=await api.loadOperationalBudget(db,tripId);
+    if(!current()||!budget?.bookings)return;
+    const alert=ui.dueAlert(model.budgetSchedule(budget,today),ui.paymentCopy(insightsLanguage));
+    if(alert)$('genericBudgetModuleStatus').textContent=alert;
+  }catch{ /* The dashboard remains usable when the optional budget read fails. */ }
+}
 async function loadBudgetView(){
   if(!trip||isLondonTrip())return false;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,sequence=++budgetReadSequence;
   const current=()=>visibleAppView()==='budgetView'&&tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId&&sequence===budgetReadSequence;
+  const previous=budgetSettings;
   budgetSettings=null;
+  $('budgetPayments').replaceChildren();
+  $('budgetPayments').onsubmit=null;
   setBudgetEditing(false);
   $('budgetEdit').disabled=true;
   $('budgetTotals').replaceChildren();$('budgetObjective').replaceChildren();$('budgetNotices').replaceChildren();
@@ -6910,9 +6957,17 @@ async function loadBudgetView(){
       node.textContent=(node.id==='budgetBack'?'← ':'')+copy[node.dataset.budgetText];
     });
     msg('budgetMsg',copy.loading);
-    const budget=await api.loadOperationalBudget(db,tripId);
+    const cached=connectionUnavailable()&&previous?.tripId===tripId&&previous.userId===userId&&previous.generation===generation;
+    const budget=cached?previous.budget:await api.loadOperationalBudget(db,tripId);
     if(!current())return false;
-    budgetSettings={tripId,generation,userId,settings:budget.settings,copy};
+    const payments=Array.isArray(budget.bookings)&&Array.isArray(budget.payments);
+    const ui=payments?await loadTravelBookModule('tb-budget-payments-ui.mjs'):null;
+    if(!current())return false;
+    if(ui){
+      Object.assign(copy,ui.paymentCopy(insightsLanguage));
+      document.querySelector('#budgetSettingsForm [data-budget-text="currency"]').textContent=copy.main;
+    }
+    budgetSettings={tripId,generation,userId,settings:budget.settings,copy,budget};
     const currencies=$('budgetCurrency');
     const currencyNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([insightsLanguage],{type:'currency'}):null;
     for(const option of currencies.options)option.textContent=option.value?(currencyNames?`${option.value} · ${currencyNames.of(option.value)}`:option.value):copy.selectCurrency;
@@ -6937,6 +6992,18 @@ async function loadBudgetView(){
     $('budgetCategoriesPanel').classList.toggle('hidden',!view.categories.length);
     if($('genericBudgetModuleStatus'))$('genericBudgetModuleStatus').textContent=view.currencies.filter(row=>row.projected!=='—').map(row=>row.projected).join(' · ')||dashboardText('budgetCopy');
     msg('budgetMsg','');
+    if(ui){
+      if(!connectionUnavailable()){
+        await ui.refreshBudgetRates(budget);
+        if(!current())return false;
+      }
+      const alert=ui.renderBudgetPayments($('budgetPayments'),{
+        budget,db,tripId,userId,copy,currencyCopy,language:insightsLanguage,today:budgetToday(),
+        current,offline:connectionUnavailable,esc,openBooking:openBudgetBooking,record:openBudgetExpense,
+        reload:async()=>{if(await loadBudgetView())msg('budgetMsg',copy.saved)}
+      });
+      if(alert)$('genericBudgetModuleStatus').textContent=alert;
+    }
     return true;
   }catch(error){
     if(current())msg('budgetMsg',copy?.loadError||dashboardText('budget'),true);
@@ -7894,11 +7961,24 @@ async function loadBuildView(){
   }
 }
 
-$('budgetAddExpense').onclick=()=>{
+function openBudgetBooking(booking,push=true){
+  const child=({flight:'genericFlightsView',accommodation:'accommodationView',car_rental:'carRentalView',
+    activity:booking.category==='transport'?'localTransportView':'activitiesView'})[booking.kind];
+  if(!child||!setOperationalReturnRoute(child,'budgetView'))return;
+  const detail={tripId:trip.id,userId:session.user.id,id:booking.id,kind:booking.kind};
+  if(push)history.pushState({...history.state,budgetBooking:detail},'');
+  itinerarySourceContext={...detail,generation:tripLoadGeneration,sourceType:booking.kind,sourceId:booking.id,
+    pending:true,originView:'budgetView'};
+  updateItinerarySourceBack();
+  setAppView(child);
+  if(booking.kind==='activity'&&activityRows.some(row=>row.id===booking.id))openPendingItinerarySource('activity');
+}
+function openBudgetExpense(booking=null){
   if(!setOperationalReturnRoute('sharedExpensesView','budgetView'))return;
-  history.pushState({...history.state,budgetExpense:{tripId:trip.id,userId:session.user.id}},'');
+  history.pushState({...history.state,budgetExpense:{tripId:trip.id,userId:session.user.id,booking:booking?.key}},'');
   setAppView('sharedExpensesView');
-};
+}
+$('budgetAddExpense').onclick=()=>openBudgetExpense();
 $('budgetEdit').onclick=()=>{resetBudgetForm(budgetSettings?.settings);setBudgetEditing(true,true)};
 $('budgetCancelEdit').onclick=()=>setBudgetEditing(false,true);
 $('budgetSettingsForm').onsubmit=async event=>{
@@ -7911,10 +7991,11 @@ $('budgetSettingsForm').onsubmit=async event=>{
   const target=$('budgetTarget').value,maximum=$('budgetMaximum').value,currency=$('budgetCurrency').value.toUpperCase();
   if(((target||maximum)&&!/^[A-Z]{3}$/.test(currency))||(target&&maximum&&Number(maximum)<Number(target))){msg('budgetMsg',copy.invalid,true);return}
   const submit=$('saveBudgetSettings');if(submit.disabled)return;
+  if(copy.currencyChange&&settings?.currency&&settings.currency!==currency&&(target||maximum)&&!confirm(copy.currencyChange))return;
   submit.disabled=true;
   try{
     const api=await tbBudgetApi();
-    await api.saveBudgetSettings(db,{tripId,expectedRevision:Number(settings?.revision||0),targetAmount:target===''?null:Number(target),maximumAmount:maximum===''?null:Number(maximum),currency:(target||maximum)?currency:null});
+    await api.saveBudgetSettings(db,{tripId,expectedRevision:Number(settings?.revision||0),targetAmount:target===''?null:Number(target),maximumAmount:maximum===''?null:Number(maximum),currency:currency||null});
     if(current()&&await loadBudgetView()&&visibleAppView()==='budgetView'){msg('budgetMsg',copy.saved);$('budgetEdit').focus();}
   }catch(error){if(current())msg('budgetMsg',copy.saveError,true);}
   finally{submit.disabled=false;}
@@ -7939,11 +8020,18 @@ function loadSharedExpenseScreen(){
   root.textContent='';
   void Promise.all([loadTravelBookModule('shared-trip-expenses.mjs'),loadTravelBookModule('tb-budget-view.mjs')]).then(([api,budgetApi])=>{
     if(!current())return;
-    const copy=budgetApi.budgetCopy(insightsLanguage);
+    const context=fromBudget&&budgetSettings?.tripId===tripId&&budgetSettings.userId===userId&&budgetSettings.generation===generation?budgetSettings:null;
+    const copy=context?.copy||budgetApi.budgetCopy(insightsLanguage);
     $('sharedExpensesBack').textContent='← '+(fromBudget?copy.backBudget:copy.back);
     if(offlineReadOnlySession||navigator.onLine===false){root.textContent=copy.connection;return;}
     sharedExpensesController?.dispose();
-    sharedExpensesController=api.mountSharedExpenses({root,db,tripId,userId,copy,language:insightsLanguage,fromBudget,current:()=>current()&&!offlineReadOnlySession&&navigator.onLine!==false});
+    const detail=history.state?.budgetExpense;
+    const selected=currentBudgetExpenseHistory(detail)?context?.budget.bookings?.find(row=>row.kind+'|'+row.id===detail.booking):null;
+    sharedExpensesController=api.mountSharedExpenses({
+      root,db,tripId,userId,copy,language:insightsLanguage,fromBudget,selected,
+      primary:context?.budget.payments?context.settings?.currency:null,
+      current:()=>current()&&!connectionUnavailable()
+    });
   }).catch(()=>{
     if(current())root.textContent=dashboardText('sharedExpenses');
   });
@@ -10941,10 +11029,15 @@ function validItinerarySourceContext(type=null){
 }
 function updateItinerarySourceBack(){
   const context=validItinerarySourceContext(),moduleContext=validModuleReturnContext();
+  if(context?.originView==='budgetView'){
+    document.querySelectorAll('[data-source-back]').forEach(button=>button.textContent='← '+budgetSettings.copy.backBudget);
+    return;
+  }
   document.querySelectorAll('[data-source-back]').forEach(button=>button.textContent=context&&context.originView!=='genericDashboardView'?'← Tornar a Itinerari':moduleContext?.view==='buildView'?'← Tornar a Construir el meu viatge':'← Torna al tauler');
 }
 function handleItinerarySourceBack(){
   const context=validItinerarySourceContext(),moduleContext=validModuleReturnContext(),target=context?.originView||(context?'itineraryView':moduleContext?.view||tripDashboardId());
+  if(target==='budgetView'&&currentBudgetExpenseHistory(history.state?.budgetBooking)){history.back();return}
   itinerarySourceContext=null;moduleReturnContext=null;updateItinerarySourceBack();setAppView(target);
 }
 function focusItinerarySourceCard(type,id,messageId){
@@ -10955,6 +11048,13 @@ function focusItinerarySourceCard(type,id,messageId){
 }
 function openPendingItinerarySource(type){
   const context=validItinerarySourceContext(type);if(!context?.pending)return false;
+  if(context.originView==='budgetView'&&!validOperationalReturnRoute(visibleAppView()))return false;
+  if(type==='car_rental'){
+    context.pending=false;
+    if(carRentalRows.some(row=>row.id===context.sourceId))void openCarRentalForm(context.sourceId);
+    else msg('carRentalMsg',budgetSettings.copy.unavailableBooking,true);
+    return true;
+  }
   const rows=type==='flight'?flightRows:type==='accommodation'?accommodationRows:activityRows;
   if(!rows.some(row=>row.id===context.sourceId)){context.pending=false;msg(type==='flight'?'flightMsg':type==='accommodation'?'accommodationMsg':'activityMsg','Aquest element ja no està disponible.',true);return false}
   if(type==='accommodation'){
@@ -11027,6 +11127,9 @@ function clearTripScopedState(){
   closeDocumentViewer();
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
+  budgetSettings=null;
+  $('budgetPayments').replaceChildren();
+  $('budgetPayments').onsubmit=null;
   disposeTripDining();
   transportMergeContext=null;
   if($('transportMergeDialog')?.open)$('transportMergeDialog').close();
@@ -11168,6 +11271,14 @@ function handleHomeTripPopState(event){
   if(handleCulturalGuideHistory(event))return true;
   if(handleActivityPlanningHistory(event))return true;
   const view=visibleAppView(),nav=event.state?.builderNav,detail=event.state?.homeTripDetail;
+  const booking=event.state?.budgetBooking;
+  if(view==='budgetView'&&currentBudgetExpenseHistory(booking)){
+    const row=budgetSettings?.budget.bookings?.find(item=>item.id===booking.id&&item.kind===booking.kind);
+    if(row){openBudgetBooking(row,false);return true}
+  }
+  if(view!=='sharedExpensesView'&&validOperationalReturnRoute(view)?.parentView==='budgetView'&&!currentBudgetExpenseHistory(booking)){
+    clearOperationalReturnRoute(view);clearItinerarySourceContext();setAppView('budgetView');return true;
+  }
   const budgetExpense=currentBudgetExpenseHistory(event.state?.budgetExpense);
   if(view==='sharedExpensesView'&&!budgetExpense&&validOperationalReturnRoute('sharedExpensesView')?.parentView==='budgetView'){
     returnFromBudgetExpense();return true;
@@ -11392,7 +11503,10 @@ async function selectTrip(tripId,{open=false,applyDeepLink=false}={}){
   if(!connectionUnavailable()){subscribe();subscribeDocuments();if(isLondonTrip())subscribeExpenses();else{subscribeAccommodations();subscribeFlights();subscribeActivities();subscribeCarRentals();subscribeManualItineraryItems();subscribeTripDayMetadata()}}
   if(applyDeepLink)applyPendingInitialView();
   refreshPushUi();
-  if(open&&!applyDeepLink&&!isLondonTrip())await refreshImportDraftButton(true);
+  if(open&&!applyDeepLink&&!isLondonTrip()){
+    void checkBudgetDeadlines();
+    await refreshImportDraftButton(true);
+  }
   return true;
 }
 async function initializeChecklistDefaults(){
