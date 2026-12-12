@@ -1004,7 +1004,11 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 /* V127: shared visual language for the three entry screens; no route changes. */
 #homeTripDoors:not(.home-first-trip),#homeTripsEmpty .home-onboarding-options,#designTripView .builder-entry-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
 #homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button,#designTripView .builder-entry-options>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;text-align:start;width:100%;min-width:0;min-height:148px;margin:0;padding:14px;border:1px solid var(--tile-border,#ded3ee);border-radius:20px;background:var(--tile-bg,#eee9fa);color:var(--tile-ink,#4c3278);box-shadow:none;white-space:normal;overflow-wrap:anywhere;position:relative}
-#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button{aspect-ratio:1/1}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button{min-height:clamp(148px,44vw,180px);height:auto;aspect-ratio:auto;align-self:stretch}
+#homeTripsEmpty .builder-entry-options>button,#designTripView .builder-entry-options>button{min-height:148px;height:auto}
+#homeTripsEmpty .builder-entry-label,#designTripView .builder-entry-label{flex:0 0 auto}
+#homeTripDoors .home-tile-title,#homeTripDoors .home-tile-copy{max-width:100%;flex:0 0 auto}
+@media(max-width:370px){#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button,#designTripView .builder-entry-options>button{padding:10px;gap:7px}#homeTripDoors .home-tile-icon,#homeTripsEmpty .builder-entry-icon,#designTripView .builder-entry-icon{width:36px;height:36px;font-size:1.35rem}}
 #homeTripDoors:not(.home-first-trip)>button[data-home-view] .home-tile-icon,#homeTripsEmpty .builder-entry-icon,#designTripView .builder-entry-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--tile-icon,#e1d7f4);color:var(--tile-ink,#4c3278);font-size:1.55rem;line-height:1}
 #homeTripDoors .home-tile-title,#homeTripsEmpty .builder-entry-label strong,#designTripView .builder-entry-label strong{display:block;color:inherit;font-size:1.02rem;line-height:1.23;font-weight:720}
 #homeTripDoors .home-tile-copy,#homeTripsEmpty .builder-entry-label span,#designTripView .builder-entry-label span{display:block;color:var(--tile-ink,#4c3278);font-size:.82rem;line-height:1.35;font-weight:400;margin:4px 0 0}
@@ -1021,7 +1025,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 @media(min-width:660px){#homeTripDoors:not(.home-first-trip),#homeTripsEmpty .home-onboarding-options{grid-template-columns:repeat(4,minmax(0,1fr))}#designTripView .builder-entry-options{grid-template-columns:repeat(3,minmax(0,1fr))}#designTripView .builder-entry-options>[data-home-view="manualTripView"]{grid-column:auto}}
 @media(max-width:319px){#homeTripDoors:not(.home-first-trip),#homeTripsEmpty .home-onboarding-options,#designTripView .builder-entry-options{grid-template-columns:minmax(0,1fr)}#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button{aspect-ratio:auto}}
 #homeTripDoors:not(.home-first-trip){grid-auto-rows:auto}
-#homeTripDoors:not(.home-first-trip)>button[data-home-view]{height:100%}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view]{align-self:stretch}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
