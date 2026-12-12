@@ -98,3 +98,42 @@ export function budgetPresentation(budget, language) {
     ].filter(Boolean),
   };
 }
+
+const remainingLabels = {
+  ca:'Pendent estimat', es:'Pendiente estimado', en:'Estimated remaining',
+  fr:'Reste estimé', it:'Residuo stimato',
+};
+
+export function budgetTiles(budget, view, language) {
+  const copy = budgetCopy(language);
+  const {settings, mixed_payment_currency:mixed} = budget;
+  const remaining = remainingLabels[language] || remainingLabels.ca;
+  const money = (value, currency) => new Intl.NumberFormat(language, {
+    style:'currency', currency, currencyDisplay:'code',
+  }).format(value);
+  return view.currencies.map(row => {
+    const raw = budget.currencies.find(item => item.currency === row.currency);
+    const limit = settings?.currency === row.currency ? settings.maximum_amount : null;
+    const comparable = !mixed && raw.projected != null && budget.currencies.length === 1;
+    const over = comparable && limit != null && Number(raw.projected) > Number(limit);
+    const gap = mixed || raw.projected == null || raw.paid == null ? null :
+      Math.round(Number(raw.projected)*100) - Math.round(Number(raw.paid)*100);
+    const balance = gap == null || gap < 0 ? '—' : money(gap/100,row.currency);
+    const breakdown = key => budget.categories
+      .filter(item => item.currency === row.currency && item[key] != null)
+      .map(item => [copy[item.category] || copy.other, money(item[key], row.currency)]);
+    const target = view.objective.filter(([label]) => label !== copy.maximum);
+    return {currency:row.currency, tiles:[
+      {tone:over?'rose':'lilac', icon:'🎯', label:copy.maximum,
+        amount:limit == null?'—':money(limit,row.currency),
+        lines:over ? [[copy.overMaximum,money(raw.projected-limit,row.currency)],...target] :
+          settings?.currency === row.currency && target.length ? target : [[copy.currency,row.currency]]},
+      {tone:'sky', icon:'🧳', label:copy.projected, amount:row.projected,
+        lines:[[copy.confirmed,row.confirmed],...breakdown('projected')]},
+      {tone:'mint', icon:'✓', label:copy.paid, amount:row.paid,
+        lines:breakdown('paid').length ? breakdown('paid') : [[copy.paid,row.paid]]},
+      {tone:'peach', icon:'🧾', label:remaining, amount:balance,
+        lines:mixed ? [[copy.mixed,'']] : [[copy.projected,row.projected],['− '+copy.paid,row.paid]]},
+    ]};
+  });
+}
