@@ -119,7 +119,7 @@ try{
   assert.ok(geometry.length>=2);
   assert.equal(geometry[0].y,geometry[1].y,'mobile entry cards share the first row');
   assert.ok(geometry[1].x>geometry[0].x);
-  assert.ok(geometry.every(g=>g.w>100&&g.h>=44&&!g.overflow),'tiles stay readable without clipping');
+  assert.ok(geometry.every(g=>g.w>100&&g.h>=44&&!g.overflow),'tiles stay readable without clipping: '+JSON.stringify(geometry));
   assert.equal(new Set(geometry.map(g=>g.color)).size,geometry.length,'each entry has its own pastel tone');
  };
  assert.equal(await firstActions.count(),4);
