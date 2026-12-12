@@ -206,12 +206,12 @@ export function guidedRetireCandidates(snapshot,state,guide,context={}){
  return state.existing.filter(row=>guide.days.includes(guideDay(row))&&!guideProtected(row)&&!linked.has(row.id)&&
   !snapshot.items.some(item=>matchingExistingImportItems(item.values,[row]).length));
 }
-function guideSameClock(item,row){
+function guideSameClock(item,row,{preserveNotes=false}={}){
  const v=item.values,b=existingReviewValues({...row,time_zone:row.time_zone||row.timeZone,starts_at:row.starts_at||row.startsAt,ends_at:row.ends_at||row.endsAt});
  return normalizeGuide(v.title)===normalizeGuide(b.title)&&v.local_date===b.local_date&&
   (!v.start_local_time||classifyReconciliationTiming(v).is_tentative===(b.timing_kind==='approximate'||b.timingKind==='approximate'))&&
   (v.start_local_time||'')===(b.start_local_time||'')&&
-  ['end_local_time','time_zone','location_name','city','address','notes'].every(k=>!v[k]||normalizeGuide(v[k])===normalizeGuide(b[k]));
+  ['end_local_time','time_zone','location_name','city','address',...(preserveNotes?[]:['notes'])].every(k=>!v[k]||normalizeGuide(v[k])===normalizeGuide(b[k]));
 }
 function guideSafePartialEnd(item,row){
  const v=item.values,b=existingReviewValues(row);
@@ -230,12 +230,15 @@ export function prepareGuidedImport(raw,state,guide,context={},reservationMatche
  const decisions=explicit.filter(d=>{const item=raw.items.find(i=>i.source_order===d.source_order);return item&&guideInScope(item,guide)&&(d.action!=='update'||guidedCanUpdate(item,state.existing.find(r=>r.id===d.target_id),guide))&&(!d.replace_target_id||guidedCanReplace(item,state.existing.find(r=>r.id===d.replace_target_id),state,guide)&&!reservationMatches(item).some(row=>row.reservation))});
  const used=new Set(decisions.map(d=>d.target_id));
  const matches=new Map(snapshot.items.map(item=>[item.source_order,state.existing.filter(row=>matchingExistingImportItems(item.values,[row]).length)]));
+ // In complete mode an identical scheduled visit is already present. PDF notes
+ // do not overwrite existing notes, and need not trigger a question by themselves.
+ const same=(item,row)=>guideSameClock(item,row,{preserveNotes:guide.mode==='complete'});
  const add=(item,action,target_id)=>{decisions.push({source_order:item.source_order,action,...(target_id?{target_id}:{}),guided:true});if(target_id)used.add(target_id)};
  for(const item of snapshot.items){
   if(decisions.some(d=>d.source_order===item.source_order)||state.manualReview?.has(item.source_order)&&guideInScope(item,guide))continue;
   if(!guideInScope(raw.items.find(i=>i.source_order===item.source_order),guide)){add(item,'skip');continue}
   const candidates=matches.get(item.source_order);
-  const exact=candidates.filter(r=>r.status!=='cancelled'&&guideSameClock(item,r));
+  const exact=candidates.filter(r=>r.status!=='cancelled'&&same(item,r));
   const found=exact.length===1?exact[0]:candidates.length===1?candidates[0]:null;
   const reserved=reservationMatches(item).filter(row=>row.reservation);
   if(!item.included){
@@ -244,7 +247,7 @@ export function prepareGuidedImport(raw,state,guide,context={},reservationMatche
   }
   if(context.sourcesReady===false)continue;
   if(importScheduleIssue(item,context))continue;
-  if(reserved.length){
+  if(reserved.length&&exact.length!==1){
    // A matching reservation is not writable by this RPC. A unique unchanged
    // commitment is preserved; ambiguous changes require explicit exclusion.
    if(reserved.length===1&&!candidates.length&&guideSameClock(item,reserved[0]))add(item,'skip');
@@ -253,9 +256,9 @@ export function prepareGuidedImport(raw,state,guide,context={},reservationMatche
   if(!found&&!candidates.length){add(item,'add');continue}
   if(!found||used.has(found.id))continue;
   const shared=snapshot.items.filter(i=>i.included&&matches.get(i.source_order).some(r=>r.id===found.id));
-  if(shared.length!==1&&!(exact.length===1&&shared.filter(i=>guideSameClock(i,found)).length===1))continue;
+  if(shared.length!==1&&!(exact.length===1&&shared.filter(i=>same(i,found)).length===1))continue;
   const comparison=compareImportActivity(item.values,[found]);
-  if(found.status!=='cancelled'&&(guideSameClock(item,found)||comparison.kind==='unchanged')){add(item,'keep',found.id);continue}
+  if(found.status!=='cancelled'&&(same(item,found)||comparison.kind==='unchanged')){add(item,'keep',found.id);continue}
   if(guide.mode==='replace'&&guide.days.includes(guideDay(found))&&!guideProtected(found)&&
    comparison.kind==='modified'&&guideSafePartialEnd(item,found)&&['manual','activity'].includes(item.classification_hint)&&
    (!item.values.notes||normalizeGuide(item.values.notes)===normalizeGuide(found.notes)) /* SQL preserves original notes on UPDATE */)add(item,'update',found.id);
@@ -288,11 +291,20 @@ export function guidedReceiptPersisted(request,rows){
 }
 
 
+// A no-op is a successful review only when all sources and decisions are ready.
+export function guidedNoChanges(state,guide,{context={},conflicts=[],reviewed=[],busy=false,preparing=false,completed=false,offline=false,stale=false,planningReady=true,error=''}={}){
+ const p=state.plan?.summary;
+ return !state.pendingRequest&&!busy&&!preparing&&!completed&&!offline&&!stale&&planningReady&&!error&&context.sourcesReady!==false&&
+  !(guide.mode==='replace'&&!guide.days.length)&&!!p&&state.plan.complete!==false&&!p.pending&&!p.new&&!p.updated&&!p.retired&&
+  !conflicts.some(c=>!reviewed.includes(c.fingerprint));
+}
 /** Present the actual save gate and reconciliation decisions, without changing either. */
-export function guidedSaveSummaryHtml(raw,state,guide,{text,language='ca',context={},zones=[],conflicts=[],reviewed=[],busy=false,preparing=false,completed=false,offline=false,stale=false,planningReady=true,canSave=false}={}){
+export function guidedSaveSummaryHtml(raw,state,guide,{text,language='ca',context={},zones=[],conflicts=[],reviewed=[],busy=false,preparing=false,completed=false,offline=false,stale=false,planningReady=true,canSave=false,error=''}={}){
  const t=(key,values)=>esc(text(key,values));
  const dayLabel=day=>/^\d{4}-\d{2}-\d{2}$/.test(day||'')?new Intl.DateTimeFormat(language,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day+'T12:00Z')):text('pendingDay');
- if(canSave)return '<section class="guided-save-summary" data-guide-save-summary role="status"><strong>'+t(state.pendingRequest?'guideRetryReady':'guideSaveReady')+'</strong></section>';
+ const counts=state.plan?.summary?'<p>'+t('counts',state.plan.summary)+'</p>':'';
+ if(guidedNoChanges(state,guide,{context,conflicts,reviewed,busy,preparing,completed,offline,stale,planningReady,error}))return '';
+ if(canSave)return '<section class="guided-save-summary" data-guide-save-summary role="status"><strong>'+t(state.pendingRequest?'guideRetryReady':'guideSaveReady')+'</strong>'+counts+'</section>';
  const blockers=[],seenZones=new Set();
  const add=(key,target='',title='')=>blockers.push({key,target,title});
  if(busy||preparing)add('guideWait');
@@ -302,7 +314,7 @@ export function guidedSaveSummaryHtml(raw,state,guide,{text,language='ca',contex
   if(stale)add('guideStale','reload');
   if(context.sourcesReady===false)add('guideSourcesPending');
   if(!planningReady&&!preparing)add('guidePlanUnavailable','error');
-  if(!state.plan&&!preparing)add('guideReviewError','error');
+  if((!state.plan||error)&&!preparing)add('guideReviewError','error');
   if(guide.mode==='replace'&&!guide.days.length)add('guideSelectDays','days');
   for(const conflict of state.plan?.conflicts||[]){
    const item=raw.items.find(i=>i.source_order===conflict.source_order);
@@ -318,7 +330,7 @@ export function guidedSaveSummaryHtml(raw,state,guide,{text,language='ca',contex
   if(state.plan&&!state.plan.can_commit&&!state.plan.summary.pending&&!(guide.mode==='replace'&&!guide.days.length))add('guideNoChanges');
  }
  if(!blockers.length)add('guideReviewError','error');
- return '<section class="guided-save-summary guided-pending" data-guide-save-summary><h4>'+t('guideSaveBlocked')+'</h4><p>'+t('guideSaveWhy')+'</p>'+
+ return '<section class="guided-save-summary guided-pending" data-guide-save-summary><h4>'+t('guideSaveBlocked')+'</h4>'+counts+'<p>'+t('guideSaveWhy')+'</p>'+
   '<ul>'+blockers.map(b=>'<li>'+(b.title?'<strong>'+esc(b.title)+'</strong> ':'')+'<span>'+t(b.key)+'</span>'+
    (b.target&&!busy&&!preparing?'<button type="button" class="secondary" data-guide-jump="'+esc(b.target)+'" aria-label="'+esc(text('guideReview')+(b.title?': '+b.title:': '+text(b.key)))+'">'+t('guideReview')+'</button>':'')+'</li>').join('')+'</ul></section>';
 }
@@ -357,6 +369,7 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
   const reserved=reservationMatches(item).filter(row=>row.reservation);
   const issue=importScheduleIssue(item,context);
   const pending=!decision&&inScope&&(item.included||item.source_warnings?.some(w=>w.startsWith('Evidència pendent:')));
+  const identical=decision?.action==='keep'&&old&&guideSameClock(item,old,{preserveNotes:guide.mode==='complete'});
   const editable=busy||!inScope?' disabled':'';
   const fields=[['title','titleField','text',200],['local_date','dateField','date',10],['start_local_time','startField','time',5],['end_local_time','endField','time',5],['location_name','placeField','text',200],['city','cityField','text',200],['address','addressField','text',500],['time_zone','zoneField','text',100],['notes','notesField','text',4000]];
   return '<article class="guided-item'+(pending?' guided-pending':'')+'" data-guided-row="'+item.source_order+'"><div class="guided-row"><div><small>'+esc(importReviewTime(v)||'')+'</small><strong>'+esc(v.title||text('missingTitle'))+'</strong><span class="guided-tag">'+t(status(item,decision))+'</span></div><label class="guided-check"><input type="checkbox" data-guide-include="'+item.index+'"'+(item.included?' checked':'')+editable+' aria-label="'+esc(text('include')+': '+v.title)+'"></label></div>'+
@@ -370,7 +383,7 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
    (pending&&!item.included?'<button type="button" class="secondary" data-guide-skip="'+item.index+'"'+editable+'>'+t('skip')+'</button>':'')+
    (item.included&&inScope&&(matched.length||reserved.length||decision?.action==='skip')?
     '<details data-guide-choice="'+item.source_order+'"'+(pending&&!issue?' open':'')+'><summary>'+t('guideDecision')+'</summary>'+
-    guidedComparisonHtml(item,matched.length?matched:reserved,{text,dayLabel})+
+    (identical?'<p>'+t('guideNoFieldDifference')+'</p>':guidedComparisonHtml(item,matched.length?matched:reserved,{text,dayLabel}))+
     '<select data-guide-choice-select="'+item.source_order+'" aria-label="'+t('guideDecision')+'"'+editable+'>'+
     '<option value="review"'+(!decision?' selected':'')+'>'+t('guidePending')+'</option>'+
     (decision?.action==='add'&&!decision?.replace_target_id?'<option value="add" selected>'+t('guideNew')+'</option>':'')+
@@ -396,7 +409,9 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
    const rows=items.filter(i=>(i.values.local_date||'')===day).sort((a,b)=>(a.values.start_local_time||'99:99').localeCompare(b.values.start_local_time||'99:99'));
    const retiring=retirement.filter(r=>guideDay(r)===day);
    const oldRows=state.existing.filter(row=>guideDay(row)===day&&row.status!=='cancelled'&&!retiring.includes(row)&&!state.retire.includes(row.id)&&!state.decisions.some(d=>d.target_id===row.id&&['update','keep'].includes(d.action)));
-   return '<section class="guided-day" data-guided-day="'+esc(day)+'"><h4>'+esc(dayLabel(day))+'</h4>'+rows.map(renderItem).join('')+
+   const kept=rows.filter(i=>{const d=actions.get(i.source_order);return d?.guided&&d.action==='keep'});
+   return '<section class="guided-day" data-guided-day="'+esc(day)+'"><h4>'+esc(dayLabel(day))+'</h4>'+rows.filter(i=>!kept.includes(i)).map(renderItem).join('')+
+    (kept.length?'<details class="guided-box" data-guide-kept="'+esc(day)+'"><summary>'+t('guideAlreadyPresent',{count:kept.length})+'</summary>'+kept.map(renderItem).join('')+'</details>':'')+
     (retiring.length?'<details class="guided-box" open><summary>'+t('guideRetiring',{count:retiring.filter(r=>!guide.preserved.includes(r.id)).length})+'</summary>'+retiring.map(row=>'<label class="guided-checkline"><input type="checkbox" data-guide-retire="'+esc(row.id)+'"'+(!guide.preserved.includes(row.id)?' checked':'')+disabled+'><span>'+esc((row.timeLabel?row.timeLabel+' · ':'')+row.title)+'</span></label>').join('')+'</details>':'')+
     (explicitRetirement.filter(row=>guideDay(row)===day).length?'<section class="guided-box"><strong>'+t('guideRetiring',{count:explicitRetirement.filter(row=>guideDay(row)===day).length})+'</strong>'+explicitRetirement.filter(row=>guideDay(row)===day).map(row=>'<p>'+esc(row.title)+'</p>').join('')+'</section>':'')+
     (oldRows.length?'<details class="guided-box"><summary>'+t('guideExisting',{count:oldRows.length})+'</summary>'+oldRows.map(row=>'<p>'+esc((row.timeLabel?row.timeLabel+' · ':'')+row.title)+(guideProtected(row)?' · '+t('guideLocked'):'')+'</p>').join('')+'</details>':'')+'</section>';

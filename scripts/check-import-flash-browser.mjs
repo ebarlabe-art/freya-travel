@@ -171,6 +171,30 @@ try{
    await api.discardImportDraft({userId:session.user.id,tripId:trip.id});
   });
  }
+ // v126: identical PDF reimport shows a completion, not a disabled save.
+ await page.evaluate(installFixture,'new');
+ await page.evaluate(()=>{
+  const field=value=>({value,confidence:'high',evidence:[{kind:'text',excerpt:value,page:1}]});
+  const day='2030-12-29',title='Mercat de Nadal de Tallinn',zone='Europe/Tallinn';
+  fixture.existing.push({id:'14000000-0000-4000-8000-000000000022',trip_id:trip.id,title,location_name:title,city:'Tallinn',timing_kind:'exact',starts_at:day+'T15:10:00Z',ends_at:day+'T16:30:00Z',time_zone:zone,local_date:null,updated_at:'2026-10-29T12:00:00Z',status:'planned',photo_count:0,link_count:0,is_fixed:false,notes:'Notes personals'});
+  fixture.before=JSON.stringify(fixture.existing);
+  fixture.proposal.candidates.splice(0,fixture.proposal.candidates.length,{source_order:0,classification_hint:'manual',warnings:[],fields:{title:field(title),location_name:field(title),city:field('Tallinn'),local_date:field(day),start_local_time:field('17:10'),end_local_time:field('18:30'),time_zone:field(zone),notes:field('Raekoja plats, Tallinn · Parades')}});
+ });
+ await page.evaluate(async()=>{const api=await loadTravelBookModule('import-itinerary-draft.mjs');await api.discardImportDraft({userId:session.user.id,tripId:trip.id});await refreshImportDraftButton()});
+ await page.locator('#openItineraryImport').tap();await page.locator('#itineraryImportUpload').tap();await page.locator('#itineraryImportChooseExisting').tap();
+ await page.locator('#itineraryImportExisting').selectOption('14000000-0000-4000-8000-000000000006');await page.locator('#itineraryImportConsent').check();await page.locator('#itineraryImportAnalyze').tap();
+ await page.locator('#itineraryImportNoChanges').waitFor({state:'visible'});
+ assert.match(await page.locator('#itineraryImportNoChangesTitle').innerText(),/ja està al dia/);
+ assert.equal(await page.locator('#itineraryImportWrite').isVisible(),false);
+ assert.equal(await page.locator('[data-guide-save-summary]').count(),0);
+ await page.locator('#itineraryImportReopenChanges').tap();
+ const kept=page.locator('[data-guide-kept]');assert.equal(await kept.evaluate(n=>n.open),false);
+ await kept.locator('summary').first().tap();
+ assert.match(await kept.innerText(),/Mercat de Nadal de Tallinn/);
+ assert.equal(await page.locator('#itineraryImportWrite').isVisible(),false);
+ await page.locator('#itineraryImportDone').tap();await page.waitForFunction(()=>itineraryImportState===null);
+ assert.equal(await page.evaluate(()=>fixture.writes),0);
+ assert.equal(await page.evaluate(()=>JSON.stringify(fixture.existing)===fixture.before),true);
  await page.evaluate(()=>{
   renderAgendaRoutes=()=>{};proposeItineraryAutoPlaces=()=>{};proposeActivityPoints=async()=>{};generateItineraryDayContext=async()=>{};renderItineraryDayWeather=()=>{};
   itineraryProjection=[['Museu Nacional d’Art de Letònia','10:30','12:00'],['Reserva confirmada','11:30','12:30']].map(([title,start,end],i)=>({key:'manual:synthetic'+i,tripId:trip.id,sourceId:'synthetic'+i,sourceType:'manual',title,localDate:'2030-12-28',timeZone:'UTC',startsAt:'2030-12-28T'+start+':00Z',endsAt:'2030-12-28T'+end+':00Z',timingKind:'exact',status:'planned',timeLabel:start,details:[],documents:[],tags:[],eyebrow:'Planning sintètic',icon:'📝'}));
