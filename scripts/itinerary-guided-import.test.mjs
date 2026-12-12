@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGuidedImport,guidedScopeSnapshot,guidedZoneGroups,prepareGuidedImport,guidedReceiptPersisted,guidedSaveSummaryHtml,guidedImportHtml} from '../domain/import-itinerary-reconciliation-ui.mjs';
+import {createGuidedImport,guidedScopeSnapshot,guidedZoneGroups,prepareGuidedImport,guidedReceiptPersisted,guidedSaveSummaryHtml,guidedImportHtml,guidedNoChanges} from '../domain/import-itinerary-reconciliation-ui.mjs';
 const date='2026-12-27',next='2026-12-28';
 const row=(id,day,extra={})=>({id,title:'Visita antiga '+id,localDate:day,timeLabel:'09:00',time_zone:'Europe/Riga',status:'planned',photo_count:0,link_count:0,...extra});
 const item=(index,day,extra={})=>({index,source_order:index,classification_hint:'manual',included:true,review_flags:[],source_warnings:[],values:{title:'Activitat nova '+index,local_date:day,start_local_time:'10:00',time_zone:'Europe/Riga',...extra}});
@@ -95,4 +95,33 @@ test('seasonal market names in different places are not duplicate identities, ev
  const old=row('riga',date,{title:'Mercat de Nadal de Doma laukums.',timeLabel:'17:00'});
  assert.deepEqual(matchingExistingImportItems(incoming,[old]),[]);
  assert.equal(matchingExistingImportItems(incoming,[row('tallinn',date,{title:incoming.title,city:'Tallinn',time_zone:'Europe/Tallinn'})]).length,1);
+});
+
+test('complete mode keeps a unique identical scheduled visit even if PDF notes differ; changed hours and duplicate targets still need review',()=>{
+ const old=row('market',date,{title:'Mercat de Nadal de Tallinn',timeLabel:'17:10',approximate_start_time:null,starts_at:date+'T15:10:00Z',ends_at:date+'T16:30:00Z',timing_kind:'exact',time_zone:'Europe/Tallinn',location_name:'Mercat de Nadal de Tallinn',notes:'Notes personals'});
+ const values={title:old.title,start_local_time:'17:10',end_local_time:'18:30',time_zone:old.time_zone,location_name:old.location_name,notes:'Raekoja plats, Tallinn · Parades'};
+ const raw=snap([item(0,date,values)]);
+ const guide=createGuidedImport(raw,[old]);
+ const state={existing:[old],decisions:[],retire:[]};
+ const p=prepareGuidedImport(raw,state,guide,{sourcesReady:true});
+ assert.deepEqual(p.decisions,[{source_order:0,action:'keep',target_id:'market',guided:true}]);
+ assert.equal(old.notes,'Notes personals');
+ const html=guidedImportHtml(raw,{...state,...p},guide,{text:key=>key});
+ assert.match(html,/data-guide-kept/);assert.doesNotMatch(html,/data-guide-comparison="0"/);
+ const moved=snap([item(0,date,{...values,start_local_time:'17:30'})]);
+ assert.equal(prepareGuidedImport(moved,state,guide).decisions.length,0);
+ assert.equal(prepareGuidedImport(raw,{...state,existing:[old,{...old,id:'duplicate'}]},guide).decisions.length,0);
+ assert.equal(prepareGuidedImport(raw,{...state,manualReview:new Set([0])},guide).decisions.length,0);
+});
+test('no-change review is a completion, never a fake blocker or a write; incomplete sources/conflicts remain blocked',()=>{
+ const raw=snap([item(0,date)]),guide=createGuidedImport(raw,[]);
+ const state={existing:[],decisions:[],retire:[],plan:{complete:true,can_commit:false,summary:{new:0,updated:0,retired:0,pending:0},conflicts:[]}};
+ assert.equal(guidedNoChanges(state,guide),true);
+ assert.equal(guidedSaveSummaryHtml(raw,state,guide,{text:key=>key}),'');
+ for(const opts of [{stale:true},{context:{sourcesReady:false}},{offline:true},{planningReady:false},{error:'error'},{conflicts:[{fingerprint:'pending'}]}]){
+  assert.equal(guidedNoChanges(state,guide,opts),false);
+  assert.match(guidedSaveSummaryHtml(raw,state,guide,{text:key=>key,...opts}),/guideSaveBlocked/);
+ }
+ assert.equal(guidedNoChanges({...state,pendingRequest:{}},guide),false);
+ assert.equal(guidedNoChanges(state,{...guide,mode:'replace',days:[]}),false);
 });
