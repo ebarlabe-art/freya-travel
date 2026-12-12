@@ -187,6 +187,13 @@ try{
  assert.match(await page.locator('#itineraryImportNoChangesTitle').innerText(),/ja està al dia/);
  assert.equal(await page.locator('#itineraryImportWrite').isVisible(),false);
  assert.equal(await page.locator('[data-guide-save-summary]').count(),0);
+ // A saved no-op review must never show a pending-confirmation banner on resume.
+ await page.locator('#itineraryImportClose').tap();await page.waitForFunction(()=>itineraryImportState===null);
+ await page.locator('#itineraryImportResume').tap();
+ await page.locator('#itineraryImportNoChanges').waitFor({state:'visible'});
+ assert.equal(await page.locator('#itineraryImportStatus').innerText(),'Revisió completada');
+ assert.doesNotMatch(await page.locator('#itineraryImportStatus').innerText(),/Pendent de confirmar/);
+ assert.equal(await page.evaluate(()=>fixture.importCalls),1,'resume does not read the PDF again');
  await page.locator('#itineraryImportReopenChanges').tap();
  const kept=page.locator('[data-guide-kept]');assert.equal(await kept.evaluate(n=>n.open),false);
  await kept.locator('summary').first().tap();
