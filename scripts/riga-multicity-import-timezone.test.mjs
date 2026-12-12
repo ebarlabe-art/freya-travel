@@ -63,3 +63,13 @@ test('Riga+Tallinn: backend reads trip_stops with scoped JWT+RLS and never acces
  assert.match(endpoint,/transcript,source,resolvePlace:lookup,tripStops/);
  assert.doesNotMatch(endpoint,/SERVICE_ROLE|service_role/);
 });
+
+test('document-wide local-time header used by the Tallinn PDF, even with no verified stop lookup',async()=>{
+ const header='Totes les hores són locals de Tallinn (Europe/Tallinn, UTC+2).';
+ const transcript={complete:true,warnings:[],pages:[{page:1,text:[header,'29/12/2026','16:00 Porta de Viru','17:10 Mercat de Nadal'].join('\n')},{page:2,text:[header,'31/12/2026','10:45 Mirador Kohtuotsa','19:00 Sopar de gala'].join('\n')}]};
+ const input=itineraryPdfTranscriptToProposal(transcript,source);
+ const result=await itineraryPdfEnrichTimeZones(input,{transcript,source,resolvePlace:async()=>null,tripStops:[]});
+ assert.equal(result.candidates.length,4);
+ assert.ok(result.candidates.every(x=>tz(x)==='Europe/Tallinn'));
+ assert.ok(result.candidates.every(x=>x.fields.time_zone.evidence[0].excerpt===header));
+});

@@ -77,11 +77,12 @@ function sameNamedLandmark(left,right){
  const landmark=/\b(?:catedral|cathedral|castell|castle|casa|house|museu|museum|mercat|market|palau|palace|monument|esglesia|church|torre|tower|basilica|sant|saint)\b/;
  if(!landmark.test(a)||!landmark.test(b))return false;
  const stop=new Set(['de','del','dels','la','les','el','els','al','a','i','en','the','of','at','in','and','per','pel','una','un','di','san','sant','saint']);
+ const generic=new Set('mercat market mercado marche mercato nadal navidad christmas noel natale advent advents catedral cathedral castell castle casa house museu museum palau palace monument esglesia church torre tower basilica sant saint central historic historical tradicional traditional'.split(' '));
  const containsDistinctivePrefix=(from,to)=>{
   const tokens=from.split(' '),joined=' '+to+' ';
   for(let n=3;n<=Math.min(7,tokens.length);n++){
    const prefix=tokens.slice(0,n);
-   if(prefix.filter(token=>!stop.has(token)).length<2)continue;
+   if(prefix.filter(token=>!stop.has(token)).length<2||!prefix.some(token=>!stop.has(token)&&!generic.has(token)))continue;
    const phrase=prefix.join(' ');
    if(phrase.length>=12&&joined.includes(' '+phrase+' '))return true;
   }
@@ -101,7 +102,14 @@ const landmarkAliases=[
 ];
 const placeCity=value=>normalizePointName(value).replace(/^bolonya$/,'bologna');
 // Missing city is not guessed from the trip: only an explicit city in the name.
-const placeScope=value=>placeCity(value.city)||(['riga','bologna','bolonya','tallinn'].find(city=>(' '+normalizePointName(value.title)+' ').includes(' '+city+' '))||'').replace(/^bolonya$/,'bologna');
+const placeScope=value=>{
+ const explicit=placeCity(value.city);if(explicit)return explicit;
+ const known=['riga','bologna','bolonya','tallinn'];
+ const addressNote=String(value.notes||'').match(/^([^·\n]{1,250},[^·\n]{1,80})\s*·/u)?.[1]||'';
+ const names=[value.address,value.location_name,addressNote,value.title].map(v=>' '+normalizePointName(v)+' ');
+ const found=known.filter(city=>names.some(v=>v.includes(' '+city+' '))).map(city=>city==='bolonya'?'bologna':city);
+ return new Set(found).size===1?found[0]:'';
+};
 export function itineraryPlaceIdentity(value={}){
  const city=placeScope(value),name=normalizePointName(value.title);
  if(!city||!name)return null;
@@ -133,7 +141,7 @@ function contextualPlaceMatch(a,b){
  if(!placeScope(a)||!placeScope(b)||placeScope(a)!==placeScope(b))return false;
  const left=itineraryLandmarkSet(a),right=itineraryLandmarkSet(b);
  if(left.some(key=>right.includes(key)))return true;
- const stop=new Set('visita visit passeig walking walk tour guiada exterior interior centre centro historic historical old town ciutat city dinar lunch sopar dinner esmorzar breakfast de del dels la les el els al a i en the of at in and per pel una un amb with to basilica catedral cathedral museu museum esglesia church sant saint san di'.split(' '));
+ const stop=new Set('visita visit passeig walking walk tour guiada exterior interior centre centro historic historical old town ciutat city dinar lunch sopar dinner esmorzar breakfast de del dels la les el els al a i en the of at in and per pel una un amb with to basilica catedral cathedral museu museum esglesia church sant saint san di mercat market mercado marche mercato nadal navidad christmas noel natale advent central tradicional traditional'.split(' '));
  const tokens=v=>new Set(normalizePointName(v).split(' ').filter(t=>t.length>2&&!stop.has(t)));
  const x=tokens(a.title),y=tokens(b.title),shared=[...x].filter(t=>y.has(t));
  return shared.length>=2&&shared.length/Math.min(x.size,y.size)>=0.6;

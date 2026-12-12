@@ -68,3 +68,31 @@ test('ambiguous matches show actual old and proposed fields before a choice, not
  assert.match(html,/10:00/);assert.match(html,/11:15/);assert.match(html,/guidePdfMissing/);
  assert.match(html,/guided-difference/);
 });
+
+test('Tallinn addresses and same-day evidence resolve local hours without asking per row',()=>{
+ const raw=snap([
+  item(0,date,{title:'Porta de Viru',notes:'Viru tänav, Tallinn · Entrada medieval',time_zone:''}),
+  item(1,date,{title:'Passeig',time_zone:''}),
+  item(2,next,{title:'Cafè Maiasmokk',address:'Pikk 16, Tallinn',time_zone:''}),
+  item(3,next,{title:'Ferry internacional',time_zone:''})
+ ]);
+ const stops=[{canonical_name:'Riga',time_zone:'Europe/Riga'},{canonical_name:'Tallinn',time_zone:'Europe/Tallinn'}];
+ const groups=guidedZoneGroups(raw,[row('old',date)],stops);
+ assert.deepEqual(groups.filter(x=>x.automatic==='Europe/Tallinn').flatMap(x=>x.items),[0,1,2]);
+ assert.deepEqual(groups.find(x=>!x.automatic).items,[3]);
+});
+test('unknown city stays unresolved rather than inheriting another city, once for the same named city',()=>{
+ const raw=snap([item(0,date,{city:'Tartu',time_zone:''}),item(1,next,{city:'Tartu',time_zone:''})]);
+ const g=guidedZoneGroups(raw,[],[{canonical_name:'Riga',time_zone:'Europe/Riga'}],'Europe/Riga');
+ assert.equal(g.length,1);assert.equal(g[0].automatic,'');assert.deepEqual(g[0].items,[0,1]);
+ assert.deepEqual(g[0].days,[date,next]);
+ const html=guidedImportHtml(raw,{existing:[],decisions:[],retire:[],plan:null},createGuidedImport(raw,[]),{text:key=>key,zones:g});
+ assert.match(html,/guideWhere/);assert.match(html,/value="Tartu"/);assert.doesNotMatch(html,/placeholder="Europe\/Riga"/);
+});
+test('seasonal market names in different places are not duplicate identities, even with missing existing city',async()=>{
+ const {matchingExistingImportItems}=await import('../domain/import-itinerary-review.mjs');
+ const incoming={title:'Mercat de Nadal de Tallinn',local_date:next,start_local_time:'17:10',time_zone:'Europe/Tallinn'};
+ const old=row('riga',date,{title:'Mercat de Nadal de Doma laukums.',timeLabel:'17:00'});
+ assert.deepEqual(matchingExistingImportItems(incoming,[old]),[]);
+ assert.equal(matchingExistingImportItems(incoming,[row('tallinn',date,{title:incoming.title,city:'Tallinn',time_zone:'Europe/Tallinn'})]).length,1);
+});

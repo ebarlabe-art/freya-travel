@@ -450,7 +450,7 @@ function stopNamesInText(value,stops){
 }
 function itemStopContext(item,stops){
  const fields=item?.fields||{};
- const own=[fields.city?.value,fields.location_name?.value,fields.title?.value].filter(Boolean).join(' ');
+ const own=[fields.city?.value,fields.address?.value,fields.location_name?.value,fields.title?.value,String(fields.notes?.value||'').split(' · ')[0]].filter(Boolean).join(' ');
  const direct=stopNamesInText(own,stops);
  if(direct.length===1)return direct[0];
  const dateContext=(fields.local_date?.evidence||[]).map(x=>x.excerpt).join(' ');
@@ -460,9 +460,23 @@ function itemStopContext(item,stops){
 function itemExplicitCity(item){
  const fields=item?.fields||{};
  if(validCity(fields.city?.value))return fields.city.value.trim();
- const location=String(fields.location_name?.value||'');
+ const location=String(fields.address?.value||String(fields.notes?.value||'').match(/^([^·\n]{1,250},[^·\n]{1,80})\s*·/u)?.[1]||fields.location_name?.value||'');
  const last=location.match(/,\s*([\p{L}][\p{L} '’·-]{2,42})\s*$/u)?.[1]?.trim();
  return validCity(last)?last:null;
+}
+// Only a literal document-wide declaration can supply a document-wide zone.
+// A repeated page header is the same declaration; competing zones are not.
+function declaredItineraryZone(transcript){
+ const matches=[];
+ for(const page of transcript?.pages||[])for(const raw of String(page.text||'').split('\n')){
+  const line=raw.trim();
+  if(!/^(?:totes les hores|todas las horas|all (?:times|hours)|toutes les heures|tutti gli orari)\b/i.test(line))continue;
+  const values=[...line.matchAll(/\b([A-Za-z_]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?)\b/g)].map(m=>m[1]);
+  if(values.length!==1)return null;
+  try{new Intl.DateTimeFormat('en-US',{timeZone:values[0]})}catch{return null}
+  matches.push({value:values[0],confidence:'high',evidence:[{kind:'text',excerpt:line.slice(0,500),page:page.page}]});
+ }
+ return new Set(matches.map(m=>m.value)).size===1?matches[0]:null;
 }
 /**
  * @param {any} proposal
@@ -472,7 +486,7 @@ function itemExplicitCity(item){
 export async function itineraryPdfEnrichTimeZones(proposal,{transcript,source,resolvePlace,tripStops=[]}={}){
  if(!proposal||!Array.isArray(proposal.candidates)||typeof resolvePlace!=='function')return proposal;
  const {destination,hints,airportCodes}=itineraryPdfCityHints(transcript,source,proposal);
- const stops=verifiedStopZones(tripStops);
+ const stops=verifiedStopZones(tripStops),declared=declaredItineraryZone(transcript);
  const explicitCities=proposal.candidates.map(item=>itemExplicitCity(item));
  const contexts=proposal.candidates.map(item=>itemStopContext(item,stops));
  const keys=[...new Set([destination,...hints,...explicitCities].filter(Boolean))].slice(0,8);
@@ -512,10 +526,10 @@ export async function itineraryPdfEnrichTimeZones(proposal,{transcript,source,re
   const context=contexts[index];
   const direct=AIRPORT_ZONE[code]||null,named=cityZone(explicit)||cityZone(place)||null;
   const stopZone=context?.zone||null;
-  const conflicting=!!((direct&&named&&direct!==named)||
-   (direct&&stopZone&&direct!==stopZone)||(named&&stopZone&&named!==stopZone));
+  const documentZone=!['flight','local_transport'].includes(item.classification_hint)?declared?.value:null;
+  const conflicting=new Set([direct,named,stopZone,documentZone].filter(Boolean)).size>1;
   // In multi-stop trips no trip-wide timezone fallback is safe.
-  const zone=conflicting?null:direct||named||stopZone||
+  const zone=conflicting?null:direct||named||stopZone||documentZone||
    (!explicit&&!place&&stops.length<=1?fallback:null);
   if(!zone)return {source_order:item.source_order,classification_hint:item.classification_hint,
    fields:item.fields,warnings:item.warnings};
@@ -525,7 +539,7 @@ export async function itineraryPdfEnrichTimeZones(proposal,{transcript,source,re
    (code?' (aeroport '+code+')':'')+'; fitxer '+String(source?.file_name||'').slice(0,200)}];
   // Verified geographic data is high confidence even though it is not a
   // literal field in the PDF. Evidence keeps that distinction transparent.
-  const field={value:zone,confidence:'high',evidence};
+  const field=documentZone===zone?declared:{value:zone,confidence:'high',evidence};
   count++;
   return {source_order:item.source_order,classification_hint:item.classification_hint,
    fields:{...item.fields,time_zone:field},warnings:item.warnings};
