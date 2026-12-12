@@ -92,12 +92,24 @@
     @media(prefers-reduced-motion:reduce){.insights-status.is-loading::before{animation:none}}
     .generic-invite-card #genericInviteCode{max-width:100%;overflow-wrap:anywhere;white-space:normal;letter-spacing:.08em}.tb-cost-panel{grid-column:1/-1;background:#faf7fc;border:1px solid #dfd4ea;border-radius:18px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tb-cost-panel.hidden{display:none}.tb-cost-panel h4,.tb-cost-panel p{grid-column:1/-1;margin:0}.tb-cost-panel p{color:var(--muted);font-size:.86rem;line-height:1.4}.tb-cost-panel .wide{grid-column:1/-1}#budgetView .budget-hero{background:linear-gradient(145deg,#321d45,#5a306c);color:#fff;border-radius:22px;padding:17px 18px;margin:6px 0 12px}
     #budgetView .budget-hero h2{color:#fff;font-size:1.55rem;line-height:1.15;margin:0 0 12px}
-    .budget-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
-    .budget-total{border-radius:14px;background:#ffffff13;padding:10px 12px;min-width:0}
-    .budget-total small,.budget-total dt{color:#f1ddf5;font-size:.81rem}
-    .budget-total strong{display:block;color:white;font-size:1.55rem;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-    .budget-total dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 0;padding-top:7px;border-top:1px solid #ffffff3b}
-    .budget-total dd,.budget-objective dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+    .budget-totals{display:grid;gap:14px}
+    .budget-total{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+    .budget-tile{min-width:0;border-radius:18px;background:#efe7fa;color:#4c3278;overflow-wrap:anywhere}
+    .budget-tile.sky{background:#e5edf8;color:#344e78}
+    .budget-tile.mint{background:#e5f1eb;color:#315f49}
+    .budget-tile.peach{background:#f7ede3;color:#75502d}
+    .budget-tile.rose{background:#ffe5ee;color:#8a2349}
+    .budget-tile summary{cursor:pointer;list-style:none;padding:12px;min-height:112px;box-sizing:border-box}
+    .budget-tile summary::-webkit-details-marker{display:none}
+    .budget-tile summary:focus-visible{outline:3px solid currentColor;outline-offset:-4px;border-radius:18px}
+    .budget-tile summary:before{content:'+';float:right;font-weight:700}
+    .budget-tile[open] summary:before{content:'−'}
+    .budget-tile small,.budget-tile strong{display:block;color:inherit;line-height:1.25;margin-top:6px}
+    .budget-tile small{font-size:.84rem;font-weight:600}
+    .budget-tile strong{font-size:clamp(1rem,4vw,1.3rem);font-variant-numeric:tabular-nums}
+    .budget-tile dl{margin:0 10px 12px;font-size:.81rem}
+    .budget-tile dt{border-top:1px solid #0002;padding-top:6px;margin-top:6px}
+    .budget-tile dd,.budget-objective dd{margin:0;font-weight:700;overflow-wrap:anywhere}
     .budget-objective{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:.87rem}
     .budget-objective div{display:flex;align-items:baseline;gap:6px;max-width:100%}.budget-objective dt{color:#f1ddf5}
     .budget-notices{font-size:.84rem;margin:10px 0 0;padding-inline-start:18px;color:#ffe4b9}.budget-notices:empty{display:none}
@@ -2930,7 +2942,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v127';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v128';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -6909,9 +6921,17 @@ async function loadBudgetView(){
     resetBudgetForm(budget.settings);
     $('budgetEdit').disabled=offlineReadOnlySession||navigator.onLine===false;
     const view=api.budgetPresentation(budget,insightsLanguage);
-    $('budgetTotals').innerHTML=view.currencies.map(row=>`<section class="budget-total" aria-label="${esc(row.currency)}"><small>${esc(copy.projected)}${row.projected==='—'?' · '+esc(row.currency):''}</small><strong>${esc(row.projected)}</strong><dl><div><dt>${esc(copy.confirmed)}</dt><dd>${esc(row.confirmed)}</dd></div><div><dt>${esc(copy.paid)}</dt><dd>${esc(row.paid)}</dd></div></dl></section>`).join('');
-    $('budgetObjective').innerHTML=view.objective.map(([label,amount])=>`<div><dt>${esc(label)}</dt><dd>${esc(amount)}</dd></div>`).join('');
-    $('budgetObjective').classList.toggle('hidden',!view.objective.length);
+    const tileGroups=api.budgetTiles(budget,view,insightsLanguage);
+    $('budgetTotals').innerHTML=tileGroups.map(group=>`
+      <section class="budget-total" aria-label="${esc(group.currency)}">
+        ${group.tiles.map(tile=>`<details class="budget-tile ${tile.tone}">
+          <summary><span aria-hidden="true">${tile.icon}</span><small>${esc(tile.label)}</small><strong>${esc(tile.amount)}</strong></summary>
+          <dl>${tile.lines.map(([label,value])=>`<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+        </details>`).join('')}
+      </section>`).join('');
+    const objective=view.objective.filter(([label])=>label!==copy.maximum||!tileGroups.some(group=>group.currency===budget.settings?.currency));
+    $('budgetObjective').innerHTML=objective.map(([label,amount])=>`<div><dt>${esc(label)}</dt><dd>${esc(amount)}</dd></div>`).join('');
+    $('budgetObjective').classList.toggle('hidden',!objective.length);
     $('budgetNotices').innerHTML=view.notices.map(notice=>`<li>${esc(notice)}</li>`).join('');
     $('budgetCategories').innerHTML=view.categories.map(row=>`<div class="budget-category"><strong>${esc(row.label)}</strong><span>${row.amounts.map(esc).join(' · ')}${row.unknown?`<small class="muted">${esc(copy.priceUnknown)}</small>`:''}</span></div>`).join('');
     $('budgetCategoriesPanel').classList.toggle('hidden',!view.categories.length);

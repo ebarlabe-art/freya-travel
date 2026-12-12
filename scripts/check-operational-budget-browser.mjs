@@ -87,6 +87,11 @@ try{
   },{trip,other,stay,fixtures,userId});
   await page.locator('[data-open="budgetView"]').click();
   await page.waitForFunction(()=>document.querySelector('#budgetTotals').textContent.includes('684'));
+  assert.equal(await page.locator('#budgetTotals summary').count(),4);
+  assert.match(await page.locator('.budget-tile.peach strong').innerText(),/248/);
+  await page.locator('.budget-tile.sky summary').click();
+  assert.match(await page.locator('.budget-tile.sky dl').innerText(),/576/);
+  await page.locator('.budget-tile.sky summary').click();
   assert.match(await page.locator('#budgetObjective').innerText(),/Marge fins a l’objectiu\s+166/);
   assert.match(await page.locator('#budgetCategories').innerText(),/Lloguer de cotxes\s+Import pendent/);
   assert.match(await page.locator('#budgetNotices').innerText(),/provisionals/);
