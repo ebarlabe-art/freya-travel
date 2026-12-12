@@ -175,12 +175,13 @@
 #genericItineraryContent.import-task-active>.generic-itinerary-hero,#genericItineraryContent.import-task-active>#genericItineraryBrowse,#genericItineraryContent.import-task-active>#itineraryImportDraftNotice,#genericItineraryContent.import-task-active>#genericItineraryMoreOptions,#genericItineraryContent.import-task-active>#genericItineraryMessage,#genericItineraryContent.import-task-active>#itinerarySourceStatus,#genericItineraryContent.import-task-active>#genericItineraryLoading,#genericItineraryContent.import-task-active>#manualItineraryFormCard{display:none!important}
 #itineraryImportPanel.guided-review #itineraryImportDayPreview,#itineraryImportPanel.guided-review #itineraryImportFlash,#itineraryImportPanel.guided-review #itineraryConflictFlash,#itineraryImportPanel.guided-review #itineraryImportAlternatives,#itineraryImportPanel.guided-review #itineraryImportReviewResult,#itineraryImportPanel.guided-review #itineraryImportReviewHelp,#itineraryImportPanel.guided-review #itineraryImportAdvanced,#itineraryImportPanel.guided-review #itineraryImportApplyClear,#itineraryImportPanel.guided-review #itineraryImportEdit,#itineraryImportPanel.guided-review #itineraryImportCancel,#itineraryImportPanel.guided-review #itineraryImportPlanDetails{display:none!important}
 #itineraryImportPanel.guided-review.confirming-review #itineraryImportGuided,#itineraryImportPanel.guided-review.confirming-review #itineraryImportActions,#itineraryImportPanel.guided-review.confirming-review #itineraryImportRemaining,#itineraryImportPanel.guided-review.confirming-review #itineraryImportNoChanges{display:none!important}
-.guided-import{display:grid;gap:12px;min-width:0}.guided-import fieldset{margin:0;min-width:0;border:1px solid var(--line);border-radius:16px;padding:12px}.guided-mode legend{font-weight:750}.guided-mode-option{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.guided-mode-option:last-of-type{border-bottom:0}.guided-mode-option span,.guided-row>div{display:grid;gap:3px;min-width:0}.guided-import small{color:var(--muted);font-size:.82rem;line-height:1.35}.guided-import input[type=checkbox],.guided-import input[type=radio]{width:20px;min-width:20px;height:20px;margin:3px 0;accent-color:var(--purple)}.guided-import .guided-check{display:grid;place-items:center;min-height:44px;min-width:44px}.guided-day{display:grid;gap:8px;min-width:0}.guided-day h4{margin:8px 0 0;text-transform:capitalize}.guided-box,.guided-item{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;overflow-wrap:anywhere;background:#fff}.guided-row{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.guided-tag{font-size:.75rem;color:#654ba1;font-weight:700}.guided-place,.guided-before,.guided-note,.guided-item p,.guided-box p{font-size:.86rem;margin:6px 0;line-height:1.4}.guided-protection{font-size:.85rem;color:var(--muted);margin:0}.guided-pending{border-color:#d6ad66;background:#fffaf0}.guided-import details>summary{min-height:44px;align-content:center;cursor:pointer;font-size:.86rem;font-weight:650}.guided-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.guided-fields label{min-width:0}.guided-fields label:first-child,.guided-fields label:last-child{grid-column:1/-1}.guided-fields input,.guided-fields textarea,.guided-item select,.guided-box input[type=text]{min-width:0;width:100%;font-size:16px}.guided-checkline{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0}.guided-footer{display:flex;flex-wrap:wrap;gap:8px}.guided-footer button{flex:1 1 130px;min-height:44px}.guided-import button{min-height:44px}.guided-box summary{font-weight:700}.guided-box label{min-width:0}.guided-fields span{font-size:.8rem;color:var(--muted)}.guided-before{color:var(--muted)}@media(max-width:370px){.guided-fields{grid-template-columns:1fr}}
+.guided-import{display:grid;gap:12px;min-width:0}.guided-import fieldset{margin:0;min-width:0;border:1px solid var(--line);border-radius:16px;padding:12px}.guided-mode legend{font-weight:750}.guided-mode-option{display:grid!important;grid-template-columns:24px minmax(0,1fr);align-items:start;justify-content:start!important;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.guided-mode-option>span{width:100%;text-align:left}.guided-mode-option>input{justify-self:start;flex:none}.guided-mode-option:last-of-type{border-bottom:0}.guided-mode-option span,.guided-row>div{display:grid;gap:3px;min-width:0}.guided-import small{color:var(--muted);font-size:.82rem;line-height:1.35}.guided-import input[type=checkbox],.guided-import input[type=radio]{width:20px;min-width:20px;height:20px;margin:3px 0;accent-color:var(--purple)}.guided-import .guided-check{display:grid;place-items:center;min-height:44px;min-width:44px}.guided-day{display:grid;gap:8px;min-width:0}.guided-day h4{margin:8px 0 0;text-transform:capitalize}.guided-box,.guided-item{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;overflow-wrap:anywhere;background:#fff}.guided-row{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.guided-tag{font-size:.75rem;color:#654ba1;font-weight:700}.guided-place,.guided-before,.guided-note,.guided-item p,.guided-box p{font-size:.86rem;margin:6px 0;line-height:1.4}.guided-protection{font-size:.85rem;color:var(--muted);margin:0}.guided-pending{border-color:#d6ad66;background:#fffaf0}.guided-import details>summary{min-height:44px;align-content:center;cursor:pointer;font-size:.86rem;font-weight:650}.guided-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.guided-fields label{min-width:0}.guided-fields label:first-child,.guided-fields label:last-child{grid-column:1/-1}.guided-fields input,.guided-fields textarea,.guided-item select,.guided-box input[type=text]{min-width:0;width:100%;font-size:16px}.guided-checkline{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0}.guided-footer{display:flex;flex-wrap:wrap;gap:8px}.guided-footer button{flex:1 1 130px;min-height:44px}.guided-import button{min-height:44px}.guided-box summary{font-weight:700}.guided-box label{min-width:0}.guided-fields span{font-size:.8rem;color:var(--muted)}.guided-before{color:var(--muted)}@media(max-width:370px){.guided-fields{grid-template-columns:1fr}}
 .guided-save-summary{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;overflow-wrap:anywhere}.guided-save-summary h4{margin:0 0 6px}.guided-save-summary p{margin:6px 0}.guided-save-summary ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.guided-save-summary li{display:grid;gap:5px;border-top:1px solid var(--line);padding-top:8px}.guided-save-summary li button{justify-self:start;min-height:44px}.guided-comparisons{display:grid;gap:8px;margin-bottom:10px}.guided-comparison{border:1px solid var(--line);border-radius:10px;overflow:hidden}.guided-comparison-head,.guided-comparison-field{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;overflow-wrap:anywhere}.guided-comparison-head{background:#f1edf6;font-size:.82rem}.guided-comparison-field{font-size:.84rem;border-top:1px solid var(--line)}.guided-comparison-field small{grid-column:1/-1}.guided-difference{background:#fff3dc}.guided-comparison p{padding:0 8px}.agenda-cancelled-history{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.agenda-cancelled-history h4{margin:0 0 4px}.agenda-cancelled-history p{font-size:.85rem}
 .itinerary-import-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:12px 0 16px;padding:0}
 .itinerary-import-steps li{flex:1 1 100px;padding:9px 10px;border-radius:12px;background:#f1edf6;color:#6d627c;font-weight:650;font-size:.89rem;text-align:center}
 .itinerary-import-steps li[aria-current="step"]{background:#654ba1;color:#fff}
 .itinerary-import-no-changes{background:#eef6ed;border:1px solid #c9ddc5;border-radius:18px;padding:18px;margin:14px 0}
+#itineraryImportPanel.guided-review.guided-no-changes #itineraryImportActions,#itineraryImportPanel.guided-review.guided-no-changes #itineraryImportRemaining{display:none!important}#itineraryImportPanel.guided-review #itineraryImportSaveStatus:empty{display:none}#itineraryImportPanel.guided-review [data-guide-kept]{display:grid;gap:8px}#itineraryImportPanel.guided-review [data-guide-kept]:not([open]){display:block}#itineraryImportPanel.guided-review [data-guide-kept]>.guided-item{margin-top:8px}
 .itinerary-import-no-changes h4{margin:0 0 8px;color:#274730}
 .itinerary-import-no-changes p{margin:6px 0 14px}
 .itinerary-import-no-changes button{width:100%;min-height:48px}
@@ -2905,7 +2906,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v125';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v126';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -14035,7 +14036,7 @@ function showItineraryImportStep(step){
 }
 function closeItineraryImport(){
  $('genericItineraryContent')?.classList.remove('import-task-active');
- $('itineraryImportPanel').classList.remove('guided-review','confirming-review');
+ $('itineraryImportPanel').classList.remove('guided-review','confirming-review','guided-no-changes');
  $('itineraryImportGuided')?.classList.add('hidden');
  $('itineraryImportGuided')?.replaceChildren();
  $('itineraryImportViewExisting').classList.add('hidden');
@@ -14141,6 +14142,12 @@ const itineraryImportCopy={
  guideStep2:["2 · Revisió","2 · Revisión","2 · Review","2 · Révision","2 · Revisione"],
  guideStep3:["3 · Confirmació","3 · Confirmación","3 · Confirmation","3 · Confirmation","3 · Conferma"],
  guidePlanUnavailable:["La viabilitat no s’ha pogut comprovar del tot. Revisa el programa; no s’han inventat horaris.","No se ha podido comprobar del todo la viabilidad. Revisa el programa; no se han inventado horarios.","Feasibility could not be fully checked. Review the programme; no times have been invented.","La faisabilité n’a pas pu être entièrement vérifiée. Vérifiez le programme ; aucun horaire n’a été inventé.","Non è stato possibile verificare completamente la fattibilità. Controlla il programma; non sono stati inventati orari."],
+ guideAlreadyPresent:["{count} visites ja conservades","{count} visitas ya conservadas","{count} visits already kept","{count} visites déjà conservées","{count} visite già conservate"],
+ guideUpToDate:["El teu itinerari ja està al dia!","¡Tu itinerario ya está al día!","Your itinerary is up to date!","Votre itinéraire est à jour !","Il tuo itinerario è aggiornato!"],
+ guideUpToDateText:["Les visites seleccionades ja consten a l’agenda. No cal incorporar-les de nou.","Las visitas seleccionadas ya constan en la agenda. No hace falta incorporarlas de nuevo.","The selected visits are already in your itinerary. No need to add them again.","Les visites sélectionnées figurent déjà dans l’agenda. Inutile de les ajouter à nouveau.","Le visite selezionate sono già nell’agenda. Non occorre aggiungerle di nuovo."],
+ guideReviewComplete:["Revisió completada","Revisión completada","Review complete","Vérification terminée","Revisione completata"],
+ guideReviewCompleteText:["Amb les decisions actuals no cal desar cap canvi. L’agenda es conserva tal com estava.","Con las decisiones actuales no hay que guardar cambios. La agenda se conserva como estaba.","With the current choices there are no changes to save. Your itinerary stays as it was.","Avec les choix actuels, aucune modification à enregistrer. L’agenda reste inchangé.","Con le scelte attuali non ci sono modifiche da salvare. L’agenda rimane invariata."],
+ guideReviewDetails:["Consulta les activitats i decisions","Consulta las actividades y decisiones","View activities and choices","Consulter les activités et les choix","Consulta le attività e le scelte"],
  guideNoChanges:["No hi ha canvis per desar amb les decisions actuals.","No hay cambios que guardar con las decisiones actuales.","There are no changes to save with the current choices.","Aucune modification à enregistrer avec les choix actuels.","Non ci sono modifiche da salvare con le decisioni attuali."],
  guideResetDone:["Decisions reiniciades. El document es conserva.","Decisiones reiniciadas. El documento se conserva.","Decisions reset. The document is preserved.","Décisions réinitialisées. Le document est conservé.","Decisioni reimpostate. Il documento è conservato."],
  open:['Importa un itinerari','Importar un itinerario','Import an itinerary','Importer un itinéraire','Importa un itinerario'],
@@ -14524,6 +14531,7 @@ function renderGuidedItineraryImport(state){
  host.classList.remove('hidden');
  const disabled=state.busy||state.preparing||pending||state.comparisonStale||state.saveCompleted;
  const diagnosticsOpen=host.querySelector('[data-guide-diagnostics]')?.open;
+ const keptOpen=new Set([...host.querySelectorAll('[data-guide-kept][open]')].map(n=>n.dataset.guideKept));
  const open=new Set([...host.querySelectorAll('details[open]')].map(n=>n.dataset.guideEditor!==undefined?'edit:'+n.dataset.guideEditor:n.dataset.guideChoice!==undefined?'choice:'+n.dataset.guideChoice:''));
  let raw=state.api.summarizeItineraryReview(state.review,r.existing);
  state.guided??=api.createGuidedImport(raw,r.existing,context);
@@ -14545,6 +14553,7 @@ function renderGuidedItineraryImport(state){
  const conflicts=relevantGuidedConflicts(state);
  host.innerHTML=api.guidedImportHtml(raw,r,state.guided,{text:itineraryImportText,language:insightsLanguage,context,zones:state.guidedZones,conflicts,reviewed:state.reviewedConflicts||[],busy:disabled,reservationMatches:matches,error:problem,diagnostics:state.planningApi?.planningHtml(state.planning,{busy:disabled||state.planningBusy})||'',solutions:(state.planning?.solutions||[]).filter(p=>state.guided.mode!=='replace'||state.guided.days.includes(p.edits.local_date)).slice(0,6)});
  if(diagnosticsOpen&&host.querySelector('[data-guide-diagnostics]'))host.querySelector('[data-guide-diagnostics]').open=true;
+ host.querySelectorAll('[data-guide-kept]').forEach(n=>{if(keptOpen.has(n.dataset.guideKept))n.open=true});
  if(state.comparisonStale)host.insertAdjacentHTML('afterbegin','<section class="guided-box"><p>'+esc(itineraryImportText('guideStale'))+'</p><button type="button" data-guide-reload>'+esc(itineraryImportText('guideReload'))+'</button></section>');
  host.querySelectorAll('[data-guide-editor],[data-guide-choice]').forEach(n=>{
   const key=n.dataset.guideEditor!==undefined?'edit:'+n.dataset.guideEditor:'choice:'+n.dataset.guideChoice;
@@ -14556,17 +14565,23 @@ function renderGuidedItineraryImport(state){
  $('itineraryImportWrite').textContent=itineraryImportText(pending?'retrySave':'incorporate');
  $('itineraryImportWrite').disabled=!!state.busy||!!state.preparing||!!state.saveCompleted||connectionUnavailable()||!!offlineReadOnlySession||
   (!pending&&(state.comparisonStale||!state.planningApi||!r.plan?.can_commit||context.sourcesReady===false||conflicts.some(c=>!(state.reviewedConflicts||[]).includes(c.fingerprint))));
- host.insertAdjacentHTML('beforeend',api.guidedSaveSummaryHtml(raw,r,state.guided,{text:itineraryImportText,language:insightsLanguage,context,zones:state.guidedZones,conflicts,reviewed:state.reviewedConflicts||[],busy:!!state.busy,preparing:!!state.preparing,completed:!!state.saveCompleted,offline:connectionUnavailable()||!!offlineReadOnlySession,stale:!!state.comparisonStale,planningReady:!!state.planningApi,canSave:!$('itineraryImportWrite').disabled}));
+ const reviewStatus={text:itineraryImportText,language:insightsLanguage,context,zones:state.guidedZones,conflicts,reviewed:state.reviewedConflicts||[],busy:!!state.busy,preparing:!!state.preparing||!!state.planningBusy,completed:!!state.saveCompleted,offline:connectionUnavailable()||!!offlineReadOnlySession,stale:!!state.comparisonStale,planningReady:!!state.planningApi,error:problem,canSave:!$('itineraryImportWrite').disabled};
+ host.insertAdjacentHTML('afterbegin',api.guidedSaveSummaryHtml(raw,r,state.guided,reviewStatus));
  // A resolved timezone must not leave the previous transient error on screen.
  const zoneStatus=$('itineraryImportSaveStatus');
  const hasZoneIssue=state.guidedZones.length||snapshot.items.some(i=>i.included&&i.review_flags?.some(flag=>['timezone_needs_confirmation','invalid_time_zone'].includes(flag)));
  if(!pending&&!state.busy&&!state.preparing&&!hasZoneIssue&&[api.reconciliationError({message:'RIG_ZONE'}),itineraryImportText('invalid_time_zone'),itineraryImportText('timezone_needs_confirmation'),itineraryImportText('guidePlaceUnknown')].includes(zoneStatus.textContent))zoneStatus.textContent='';
- const unchanged=!pending&&!state.busy&&!state.preparing&&!state.comparisonStale&&!!p&&!p.pending&&!p.new&&!p.updated&&!p.retired;
+ const unchanged=api.guidedNoChanges(r,state.guided,reviewStatus);
+ const selected=snapshot.items.filter(i=>i.included),allKept=selected.length>0&&selected.every(i=>r.decisions.some(d=>d.source_order===i.source_order&&d.action==='keep'));
+ state.guidedNoChanges=unchanged;
+ $('itineraryImportPanel').classList.toggle('guided-no-changes',unchanged);
  $('itineraryImportNoChanges').classList.toggle('hidden',!unchanged);
- $('itineraryImportNoChangesTitle').textContent=itineraryImportText('noChangesTitle');
- $('itineraryImportNoChangesText').textContent=itineraryImportText('guideNoChanges');
- $('itineraryImportReopenChanges').classList.add('hidden');
- $('itineraryImportReviewWork').classList.remove('hidden');
+ $('itineraryImportNoChangesTitle').textContent=itineraryImportText(allKept?'guideUpToDate':'guideReviewComplete');
+ $('itineraryImportNoChangesText').textContent=itineraryImportText(allKept?'guideUpToDateText':'guideReviewCompleteText');
+ $('itineraryImportReopenChanges').classList.toggle('hidden',!unchanged||!!state.showUnchangedReview);
+ $('itineraryImportReopenChanges').textContent=itineraryImportText('guideReviewDetails');
+ $('itineraryImportReviewWork').classList.toggle('hidden',unchanged&&!state.showUnchangedReview);
+ if(unchanged)zoneStatus.textContent='';
  // Pending requests remain immutable, but can be retried or explicitly abandoned.
  if(pending){
   const discard=host.querySelector('[data-guide-discard]');
@@ -14611,6 +14626,7 @@ $('itineraryImportGuided').addEventListener('click',async event=>{
   let target=null;
   if(kind==='row'&&/^\d+$/.test(id)){
    target=host.querySelector('[data-guided-row="'+id+'"]');
+   const parent=target?.closest('[data-guide-kept]');if(parent)parent.open=true;
    const details=target?.querySelector(section==='edit'?'[data-guide-editor]':'[data-guide-choice]');
    if(details)details.open=true;
   }else if(kind==='zone'&&/^\d+$/.test(id))target=host.querySelector('[data-guide-zone-input="'+id+'"]')?.closest('section');
@@ -15064,13 +15080,13 @@ $('itineraryImportResume').onclick=()=>{void openItineraryImport()};
 $('itineraryImportReopenChanges').onclick=()=>{
  const s=itineraryImportState;
  if(!itineraryImportStillCurrent(s)||s.busy||!s.flashApi||!s.reconciliation||s.reconciliation.pendingRequest)return;
- s.flashApi.reopenFlashMatches(s.api.summarizeItineraryReview(s.review,s.reconciliation.existing),s.reconciliation,planningContext(s),s.flash);
+ if(!s.guidedMode)s.flashApi.reopenFlashMatches(s.api.summarizeItineraryReview(s.review,s.reconciliation.existing),s.reconciliation,planningContext(s),s.flash);
  s.showUnchangedReview=true;renderItineraryImportPreview();
 };
 $('itineraryImportDone').onclick=async()=>{
  const s=itineraryImportState,p=s?.reconciliation?.plan?.summary;
  if(!itineraryImportContextIsCurrent(s)||s.busy||s.preparing||s.planningBusy||s.reconciliation?.pendingRequest||
-  !s.unified||!p||p.pending||p.new||p.updated||p.retired)return;
+  !s.unified||!p||p.pending||p.new||p.updated||p.retired||s.guidedMode&&!s.guidedNoChanges)return;
  s.busy=true;
  try{
   const api=await loadTravelBookModule('import-itinerary-draft-ui.mjs');
@@ -15079,7 +15095,7 @@ $('itineraryImportDone').onclick=async()=>{
   if(!itineraryImportContextIsCurrent(s))return;
   closeItineraryImport();
   void refreshImportDraftButton();
-  msg('genericItineraryMessage','✅ El document ja està incorporat: no hi ha canvis pendents de desar.');
+  msg('genericItineraryMessage',s.guidedMode?'✅ '+itineraryImportText('guideReviewCompleteText'):'✅ El document ja està incorporat: no hi ha canvis pendents de desar.');
  }catch(error){
   if(itineraryImportContextIsCurrent(s))$('itineraryImportStatus').textContent='No s’ha pogut tancar la proposta guardada. Torna-ho a provar.';
  }finally{if(itineraryImportContextIsCurrent(s)){s.busy=false;renderItineraryImportPreview()}}
