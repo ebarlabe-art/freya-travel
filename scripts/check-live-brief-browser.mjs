@@ -40,7 +40,7 @@ const block=async name=>{await page.locator('[data-block]').selectOption(name);}
 const submit=async name=>{await page.locator(`form[data-form="${name}"] button[type=submit],form[data-form="${name}"] button:not([type])`).click();await idle()};
 const decision=field=>page.evaluate(f=>Object.values(fixture.rows.at(-1).document.decisions).find(d=>d.field===f),field);
 try{
- await page.goto('http://127.0.0.1:'+server.address().port);await page.getByRole('button',{name:'✨ Dissenya un viatge',exact:true}).click();await page.locator('[data-builder-mode=inspire]').click();await idle();
+ await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#homeTripDoors [data-home-view=designTripView]').click();await page.locator('[data-builder-mode=inspire]').click();await idle();
  assert.equal(await page.locator('[data-block]').inputValue(),'interests');assert.equal(await page.evaluate(()=>fixture.rows.length),1);pass('inspire: empty Brief, interests first, no destination required');
  await page.getByRole('button',{name:'Nadal',exact:true}).click();await idle();assert.ok(await decision('interest.christmas'));await page.getByRole('button',{name:'Nadal',exact:true}).click();await idle();assert.equal(await decision('interest.christmas'),undefined);pass('interest chip toggles on and off with the same tap target');
  await page.getByRole('button',{name:'Mercats de Nadal',exact:true}).click();await idle();await page.getByRole('button',{name:'Mercats de Nadal',exact:true}).click();await page.locator('[data-force="interest.christmas_markets"]').selectOption('hard');await idle();

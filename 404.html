@@ -1001,7 +1001,31 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #homeTripDoors.home-first-trip [data-home-view="upcomingTripsView"],#homeTripDoors.home-first-trip [data-home-view="joinTripView"],#homeTripDoors.home-first-trip [data-home-view="pastTripsView"],#homeTripDoors.home-first-trip .home-standard-design{display:none}
 #homeTripDoors.home-first-trip .home-resume-design{display:inline}
 #homeTripDoors.home-first-trip button{min-height:44px;background:#eee8f4;color:#4f378b;font-size:.95rem;padding:12px 14px}
-@media(min-width:660px){#homeTripsEmpty .home-onboarding-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* V127: shared visual language for the three entry screens; no route changes. */
+#homeTripDoors:not(.home-first-trip),#homeTripsEmpty .home-onboarding-options,#designTripView .builder-entry-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button,#designTripView .builder-entry-options>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;text-align:start;width:100%;min-width:0;min-height:148px;margin:0;padding:14px;border:1px solid var(--tile-border,#ded3ee);border-radius:20px;background:var(--tile-bg,#eee9fa);color:var(--tile-ink,#4c3278);box-shadow:none;white-space:normal;overflow-wrap:anywhere;position:relative}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button{min-height:clamp(148px,44vw,180px);height:auto;aspect-ratio:auto;align-self:stretch}
+#homeTripsEmpty .builder-entry-options>button,#designTripView .builder-entry-options>button{min-height:148px;height:auto}
+#homeTripsEmpty .builder-entry-label,#designTripView .builder-entry-label{flex:0 0 auto}
+#homeTripDoors .home-tile-title,#homeTripDoors .home-tile-copy{max-width:100%;flex:0 0 auto}
+@media(max-width:370px){#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button,#designTripView .builder-entry-options>button{padding:10px;gap:7px}#homeTripDoors .home-tile-icon,#homeTripsEmpty .builder-entry-icon,#designTripView .builder-entry-icon{width:36px;height:36px;font-size:1.35rem}}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view] .home-tile-icon,#homeTripsEmpty .builder-entry-icon,#designTripView .builder-entry-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--tile-icon,#e1d7f4);color:var(--tile-ink,#4c3278);font-size:1.55rem;line-height:1}
+#homeTripDoors .home-tile-title,#homeTripsEmpty .builder-entry-label strong,#designTripView .builder-entry-label strong{display:block;color:inherit;font-size:1.02rem;line-height:1.23;font-weight:720}
+#homeTripDoors .home-tile-copy,#homeTripsEmpty .builder-entry-label span,#designTripView .builder-entry-label span{display:block;color:var(--tile-ink,#4c3278);font-size:.82rem;line-height:1.35;font-weight:400;margin:4px 0 0}
+#homeTripsEmpty .builder-entry-label,#designTripView .builder-entry-label{min-width:0;width:100%;overflow-wrap:anywhere}
+#homeTripsEmpty .builder-entry-arrow,#designTripView .builder-entry-arrow{display:none}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view="designTripView"],#homeTripsEmpty [data-first-trip-action="destination"],#designTripView [data-builder-mode="destination"]{--tile-bg:#e5edf8;--tile-border:#cbd9ed;--tile-icon:#d1def1;--tile-ink:#344e78}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view="joinTripView"],#homeTripsEmpty [data-first-trip-action="join"]{--tile-bg:#e5f1eb;--tile-border:#c9e0d3;--tile-icon:#d1e8db;--tile-ink:#315f49}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view="pastTripsView"],#homeTripsEmpty [data-first-trip-action="manual"],#designTripView [data-home-view="manualTripView"]{--tile-bg:#f7ede3;--tile-border:#e9d8c6;--tile-icon:#efdfce;--tile-ink:#75502d}
+#homeTripDoors>#openOfflineDocManagerHome{grid-column:1/-1;min-height:44px;background:transparent;color:#4f378b;border:1px solid #ded3ee;padding:10px 14px;text-align:center;font-size:.92rem}
+#homeTripDoors.home-first-trip .home-tile-icon,#homeTripDoors.home-first-trip .home-tile-copy{display:none}
+#homeTripDoors.home-first-trip .home-resume-design{display:inline}
+#homeTripDoors>button:focus-visible{outline:2px solid #75429e;outline-offset:3px}
+#designTripView .builder-entry-options>[data-home-view="manualTripView"]{grid-column:1/-1}
+@media(min-width:660px){#homeTripDoors:not(.home-first-trip),#homeTripsEmpty .home-onboarding-options{grid-template-columns:repeat(4,minmax(0,1fr))}#designTripView .builder-entry-options{grid-template-columns:repeat(3,minmax(0,1fr))}#designTripView .builder-entry-options>[data-home-view="manualTripView"]{grid-column:auto}}
+@media(max-width:319px){#homeTripDoors:not(.home-first-trip),#homeTripsEmpty .home-onboarding-options,#designTripView .builder-entry-options{grid-template-columns:minmax(0,1fr)}#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button{aspect-ratio:auto}}
+#homeTripDoors:not(.home-first-trip){grid-auto-rows:auto}
+#homeTripDoors:not(.home-first-trip)>button[data-home-view]{align-self:stretch}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -1059,10 +1083,10 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         </div>
       </section>
       <nav id="homeTripDoors" class="home-doors" aria-label="Els meus viatges">
-        <button type="button" data-home-view="upcomingTripsView">✈️ Propers</button>
-        <button type="button" data-home-view="designTripView"><span class="home-standard-design">✨ Dissenya un viatge</span><span class="home-resume-design" data-trip-text="firstTripResume">Reprèn un projecte de viatge</span></button>
-        <button type="button" data-home-view="joinTripView">👥 Uneix-te a un viatge</button>
-        <button type="button" data-home-view="pastTripsView">📚 Passats</button>
+        <button type="button" data-home-view="upcomingTripsView"><span class="home-tile-icon" aria-hidden="true">✈️</span><span class="home-tile-title" data-trip-text="upcoming">Propers</span><span class="home-tile-copy" data-trip-text="homeUpcomingCopy">Les teves aventures futures</span></button>
+        <button type="button" data-home-view="designTripView"><span class="home-tile-icon" aria-hidden="true">✨</span><span class="home-standard-design home-tile-title" data-trip-text="homeDesign">Dissenya un viatge</span><span class="home-resume-design" data-trip-text="firstTripResume">Reprèn un projecte de viatge</span><span class="home-tile-copy" data-trip-text="homeDesignCopy">La teva pròxima aventura</span></button>
+        <button type="button" data-home-view="joinTripView"><span class="home-tile-icon" aria-hidden="true">👥</span><span class="home-tile-title" data-trip-text="join">Uneix-te a un viatge</span><span class="home-tile-copy" data-trip-text="homeJoinCopy">Viatgem plegats</span></button>
+        <button type="button" data-home-view="pastTripsView"><span class="home-tile-icon" aria-hidden="true">📚</span><span class="home-tile-title" data-trip-text="past">Passats</span><span class="home-tile-copy" data-trip-text="homePastCopy">Els teus records</span></button>
         <button id="openOfflineDocManagerHome" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
       </nav>
     </div>
@@ -2906,7 +2930,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v126';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v127';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -3392,6 +3416,11 @@ const tripDashboardCopy={
   diningError:["No s’ha pogut obrir la cerca. Torna-ho a provar.","No se ha podido abrir la búsqueda. Inténtalo de nuevo.","Could not open the search. Try again.","Impossible d’ouvrir la recherche. Réessayez.","Impossibile aprire la ricerca. Riprova."],
   restaurants:["Restaurants","Restaurantes","Restaurants","Restaurants","Ristoranti"],
   restaurantsCopy:["On menjar a cada zona","Dónde comer en cada zona","Where to eat by area","Où manger par quartier","Dove mangiare in ogni zona"],
+  homeDesign:["Dissenya un viatge","Diseña un viaje","Design a trip","Concevoir un voyage","Progetta un viaggio"],
+  homeUpcomingCopy:["Les teves aventures futures","Tus aventuras futuras","Your future adventures","Vos futures aventures","Le tue avventure future"],
+  homeDesignCopy:["La teva pròxima aventura","Tu próxima aventura","Your next adventure","Votre prochaine aventure","La tua prossima avventura"],
+  homeJoinCopy:["Viatgem plegats","Viajemos juntos","Travel together","Voyageons ensemble","Viaggiamo insieme"],
+  homePastCopy:["Els teus records","Tus recuerdos","Your memories","Vos souvenirs","I tuoi ricordi"],
   firstTripWelcome:["Benvingut a Vola Vola!","¡Te damos la bienvenida a Vola Vola!","Welcome to Vola Vola!","Bienvenue sur Vola Vola !","Ti diamo il benvenuto in Vola Vola!"],
   firstTripIntro:["La teva companya de viatge. Des de la primera idea fins a l’últim record.","Tu compañera de viaje. Desde la primera idea hasta el último recuerdo.","Your travel companion. From the first idea to the last memory.","Votre compagnon de voyage. De la première idée au dernier souvenir.","La tua compagna di viaggio. Dalla prima idea all’ultimo ricordo."],
   firstTripStart:["Com vols començar?","¿Cómo quieres empezar?","How would you like to start?","Comment souhaitez-vous commencer ?","Come vuoi iniziare?"],
@@ -14582,6 +14611,9 @@ function renderGuidedItineraryImport(state){
  $('itineraryImportReopenChanges').textContent=itineraryImportText('guideReviewDetails');
  $('itineraryImportReviewWork').classList.toggle('hidden',unchanged&&!state.showUnchangedReview);
  if(unchanged)zoneStatus.textContent='';
+ const topStatus=$('itineraryImportStatus'),resumePending='Proposta desada · Pendent de confirmar. Comprova els conflictes abans de confirmar.';
+ if(unchanged&&topStatus.textContent===resumePending)topStatus.textContent=itineraryImportText('guideReviewComplete');
+ else if(!unchanged&&topStatus.textContent===itineraryImportText('guideReviewComplete'))topStatus.textContent=resumePending;
  // Pending requests remain immutable, but can be retried or explicitly abandoned.
  if(pending){
   const discard=host.querySelector('[data-guide-discard]');

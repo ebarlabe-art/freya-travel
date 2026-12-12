@@ -1,14 +1,20 @@
 # Vola Vola · Roadmap canònic
 
-- **Versió del document** · 1.6
-- **Data de tall** · 5 de desembre de 2026
+- **Versió del document** · 1.7
+- **Data de tall** · 12 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
-- **Darrer desplegament verificat** · PWA v120, `main` `539f75b`, 09/12/2026. [PR #317](https://github.com/ebarlabe-art/freya-travel/pull/317) · [Pages v120](https://github.com/ebarlabe-art/freya-travel/actions/runs/48338169880)
+- **Darrer desplegament verificat** · PWA v126, `main` `370cf7f`, 12/12/2026. [PR #325](https://github.com/ebarlabe-art/freya-travel/pull/325) · [Pages v126](https://github.com/ebarlabe-art/freya-travel/actions/runs/49010891831)
 - **Estat del document** · CANÒNIC
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
 
 ---
+
+## Actualització operativa · 12/12/2026
+
+- **Accés del participant convidat CLOSED.** L’Eva confirma que en Xesc va poder entrar. Es tanca la incidència física d’accés; les variants de caducitat de sessió tenen cobertura automatitzada, sense atribuir-los una nova prova física.
+- **A2 · Importació PDF CLOSED.** v126 validada físicament a l’iPhone i tancada expressament per la Product Owner. Recuperació de 19 propostes de Tallinn, agenda preservada i finalització sense canvis. Pendent no bloquejant: retirar el missatge superior de confirmació pendent quan la revisió ja és completa, a la pròxima actualització funcional. Abast i límits de l’evidència a l’[inventari](PROJECT-INVENTORY.md). No reobrir sense incidència real.
+- **Onboarding v121 publicat.** #319 fusionada (`07129c3`), funcionalitat present a v126; validació física amb compte sense viatges pendent.
 
 ## Actualització operativa · 05/12/2026
 
@@ -177,7 +183,7 @@ Ha d'arribar a poder detectar/proposar, entre altres:
 
 ### A2. Importació intel·ligent
 
-**Estat vigent v1.6 · P0.** El flux de PDF permet extreure, revisar i confirmar abans de desar. Els vols BCN/BRU i la reimportació idèntica de les sis activitats de Barcelona tenen validació física acotada. Les dates de les taules de Brussel·les es van validar físicament a #269. La PR #214 conserva l’evidència del document anterior de la Vall d’Aran i les respostes capturades del proveïdor. [#214](https://github.com/ebarlabe-art/freya-travel/pull/214) · [#269](https://github.com/ebarlabe-art/freya-travel/pull/269) · [#273](https://github.com/ebarlabe-art/freya-travel/pull/273)
+**Estat vigent v1.7 · CLOSED (12/12/2026).** Vegeu l’actualització operativa i l’inventari. Evidència prèvia: El flux de PDF permet extreure, revisar i confirmar abans de desar. Els vols BCN/BRU i la reimportació idèntica de les sis activitats de Barcelona tenen validació física acotada. Les dates de les taules de Brussel·les es van validar físicament a #269. La PR #214 conserva l’evidència del document anterior de la Vall d’Aran i les respostes capturades del proveïdor. [#214](https://github.com/ebarlabe-art/freya-travel/pull/214) · [#269](https://github.com/ebarlabe-art/freya-travel/pull/269) · [#273](https://github.com/ebarlabe-art/freya-travel/pull/273)
 
 **Vall d’Aran · Validacions físiques del 06/12/2026.** La segona validació a l’iPhone va acreditar les 19 activitats del programa (7/6/6), les dates, les hores amb ≈ i la selecció opcional de les termes de Luchon. La tercera validació, després de publicar #302, confirma les 19 activitats, les dues alternatives meteorològiques visibles i desmarcades i la reducció de 17 a 12 coincidències pendents de revisió. La correcció acotada de la puntuació sense contingut que podia generar una falsa modificació s’ha publicat el 06/12/2026 amb #304 (`e8a440b`), amb CI i Pages superats. Cas de la Vall d’Aran tancat sobre l’evidència física prèvia i les proves automatitzades de regressió, sense nova validació física específica de #304. [PR #302](https://github.com/ebarlabe-art/freya-travel/pull/302) · [PR #304](https://github.com/ebarlabe-art/freya-travel/pull/304) · [Evidència a l’inventari](PROJECT-INVENTORY.md#a2--taules-del-pdf-de-la-vall-daran-06122026)
 
@@ -638,13 +644,13 @@ No forma part del camí crític fins a publicació:
 
 | Prioritat | Bloc | Estat vigent | Dependència o bloqueig per resoldre | Criteri de tancament |
 | --- | --- | --- | --- | --- |
-| **P0 · Tancament funcional** | Arrencada de sessió a la PWA | Incidència física a la v117 el 08/12/2026 en un participant convidat a Sri Lanka i Maldives. Correcció de la #315 publicada a la v118 | Validar a l’iPhone amb un participant convidat | Una sessió existent o caducada té una via de recuperació visible i acotada. Es respecten la invitació, els permisos i l’accés autoritzat a les còpies xifrades |
+| **P0 · Tancament funcional** | Arrencada de sessió a la PWA | CLOSED. Correcció #315 publicada a v118 i accés del participant convidat confirmat per l’Eva el 12/12/2026 | Cap bloqueig d’accés vigent; reobrir només si es reprodueix | Una sessió existent o caducada té una via de recuperació visible i acotada. Es respecten la invitació, els permisos i l’accés autoritzat a les còpies xifrades |
 | **P0 · Tancament funcional** | B3 · Incidència d’obertura offline a Brussel·les | Incidència històrica. Arrencada en mode avió acreditada amb v109 i v113. Correcció de la descàrrega interrompuda publicada | Tornar a distingir document i sessió si es reprodueix al dispositiu | Arrencada sense cobertura i consulta autoritzada amb la PWA preparada. Pantalla i recuperació visibles davant d’una fallada |
-| **P0 · Tancament funcional** | A2 · Importació intel·ligent | Vall d’Aran: CLOSED (06/12/2026). 19 activitats i dues alternatives visibles i desmarcades validades a l’iPhone. Coincidències pendents de 17 a 12. #304 publicada | Cap bloqueig pendent del cas de la Vall d’Aran; mantenir les validacions prèvies i l’abast dels formats acreditats | Camps buits o amb només puntuació tractats com a absents, amb regressió automatitzada superada i sense falses modificacions ni sobreescriptures per aquest motiu |
+| **P0 · Tancament funcional** | A2 · Importació intel·ligent | CLOSED. v126 validada a l’iPhone el 12/12/2026; Vall d’Aran tancada prèviament | Cap bloqueig vigent; missatge de confirmació obsolet pendent cosmètic per a la pròxima actualització | Camps buits o amb només puntuació tractats com a absents, amb regressió automatitzada superada i sense falses modificacions ni sobreescriptures per aquest motiu |
 | **P0 · Tancament funcional** | B3 · Caducitat real offline i reconnexió | CLOSED. Prova física el 07/12/2026 amb v113 | Prova completada amb la sessió i les dades preparades al dispositiu | Caducitat natural observada, reobertura i consulta local en només lectura, bloqueig d’escriptures, renovació i accés autoritzat acreditats |
 | **P0 · Tancament funcional** | Creació i disseny per país, regió o illa | CLOSED. #313 publicada a la v117 i creació amb Sri Lanka validada a l’iPhone | Cap bloqueig pendent del cas acreditat | Creació manual i des del Builder amb destinacions àmplies o mixtes; ubicacions confirmables amb el fus pendent si no és inequívoc; ciutats, esborranys i viatges existents preservats |
 | **P0 · Tancament funcional** | B1/B2 · DURANT | Base operativa i B1.1 acreditada. Falta el recorregut integral en un viatge real | Viatge actiu, iPhone/PWA, dos membres, notificacions i canvi de cobertura | Ara/Següent, rutes, entrades, notificacions, Fet/Desfer i Realtime funcionen en l’ús real. Els canvis de cobertura preserven l’accés i mostren l’estat real |
-| **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Onboarding inicial aprovat, candidata v121; CI 8/8 superada abans de reconciliar la documentació; publicació i validació física pendents | Quatre vies existents directes per al compte sense viatges; Home habitual preservada | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
+| **P1 · Qualitat comercial** | Pantalles, onboarding, coherència visual, accessibilitat i usabilitat | Convergència dels taulers i Travel Book acreditats. Onboarding inicial fusionat (#319), present a v126; validació física pendent | Quatre vies existents directes per al compte sense viatges; Home habitual preservada | Una persona nova pot crear o reprendre un viatge i completar els fluxos principals a l’iPhone. Els controls, textos, errors i retorns són clars i accessibles |
 | **P1 · Qualitat comercial** | B4 · Checklist d’anada i tornada | CLOSED. v111 publicada i validada físicament per la Product Owner | Migració de seguiment inclosa a #306. PWA v111 publicada | Tornada té tasques bàsiques des del primer moment i incorpora les accions pendents d’Anada sense duplicar ni reactivar descarts |
 | **P1 · Qualitat comercial** | TB-06.1 · Pressupost intel·ligent i simplificació visual | PWA v112 publicada. Causa reproduïda amb reserves sense vincle | Prova física autoritzada | Totals previstos, confirmats i pagats quan constin, desglossament, marge i avisos, sense duplicacions; vista iPhone clara i validada |
 | **P1 · Qualitat comercial** | Trajectes compartits i bitllets de transport | #308 fusionada i v113 publicada | Validació física pendent | Un únic trajecte per servei, tots els documents accessibles, conflictes reals visibles i costos conjunts o individuals verificats |
@@ -700,6 +706,8 @@ No es crea un roadmap paral·lel.
 ---
 
 ## Pròxim pas
+
+**Accés amb participant convidat CLOSED.** Següent validació immediata: onboarding d’un compte sense viatges. B1/B2 es manté com a gate P0 en el viatge real.
 
 **B1/B2 · Validar DURANT en un viatge real.** Acreditar el recorregut integral amb l’iPhone, inclosos els canvis de cobertura i la coordinació entre dos membres. La prova física de B3 a la v113 ja acredita la caducitat natural i la reconnexió.
 
