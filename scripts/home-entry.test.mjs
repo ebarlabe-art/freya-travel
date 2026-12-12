@@ -55,6 +55,13 @@ test('four Home doors; drafts stay in Dissenya and undated trips in Propers',()=
  assert.doesNotMatch(design,/Tinc una idea/);
  assert.doesNotMatch(html,/id="constructionView"/);
 });
+test('home tiles localize all new captions without changing the existing navigation contract',()=>{
+ const entry=html.split('id="homeTripDoors"')[1].split('</nav>')[0];
+ assert.equal((entry.match(/class="home-tile-icon"/g)||[]).length,4);
+ for(const key of [...entry.matchAll(/data-trip-text="([^"]+)"/g)].map(m=>m[1])){
+  const copy=html.match(new RegExp('^  '+key+':(\\[.*\\]),$','m'));assert.ok(copy,key);assert.equal(JSON.parse(copy[1]).length,5);
+ }
+});
 test('empty trips hide conditional blocks and show category empty states',()=>{
  const {s,$}=harness();s.renderTripsHome();assert.ok($('homeActive').classList.contains('hidden'));assert.ok($('homeUndated').classList.contains('hidden'));assert.ok($('homeTripsEmpty').classList.contains('hidden'),'An unverified or offline-only list cannot activate onboarding');
  vm.runInContext("homeTripsConfirmedOwner='u'",s);s.renderTripsHome();
