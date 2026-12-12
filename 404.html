@@ -2905,7 +2905,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v124';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v125';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -14106,8 +14106,11 @@ const itineraryImportCopy={
  guideDaysHelp:["Els dies desmarcats quedaran intactes. Revisa les retirades abans de confirmar.","Los días desmarcados quedarán intactos. Revisa las retiradas antes de confirmar.","Unselected days will remain unchanged. Review cancellations before confirming.","Les jours décochés resteront inchangés. Vérifiez les retraits avant de confirmer.","I giorni deselezionati resteranno invariati. Controlla gli annullamenti prima di confermare."],
  guideProtected:["Vols, hotels, reserves, visites protegides i documents es conserven. Res no es desa fins a la confirmació.","Se conservan vuelos, hoteles, reservas, visitas protegidas y documentos. No se guarda nada hasta confirmar.","Flights, hotels, bookings, protected visits and documents are kept. Nothing is saved until confirmation.","Les vols, hôtels, réservations, visites protégées et documents sont conservés. Rien n’est enregistré avant confirmation.","Voli, hotel, prenotazioni, visite protette e documenti vengono conservati. Nulla viene salvato prima della conferma."],
  guideLocalHours:["{count} activitats","{count} actividades","{count} activities","{count} activités","{count} attività"],
- guideZoneHelp:["Confirma l’hora local d’aquest grup només si no la podem deduir del viatge.","Confirma la hora local de este grupo solo si no podemos deducirla del viaje.","Confirm the local time zone for this group only when it cannot be inferred.","Confirmez le fuseau local de ce groupe uniquement s’il ne peut pas être déduit.","Conferma il fuso locale del gruppo solo se non è possibile dedurlo."],
- guideApplyZone:["Aplica al grup","Aplica al grupo","Apply to group","Appliquer au groupe","Applica al gruppo"],
+ guideWhere:["On faràs aquestes visites?","¿Dónde harás estas visitas?","Where will you make these visits?","Où ferez-vous ces visites ?","Dove farai queste visite?"],
+ guideChoosePlace:["Ciutat o destinació","Ciudad o destino","City or destination","Ville ou destination","Città o destinazione"],
+ guidePlaceUnknown:["No hem pogut verificar aquesta destinació. Escriu la ciutat i el país.","No hemos podido verificar ese destino. Escribe la ciudad y el país.","We could not verify this destination. Enter the city and country.","Nous n’avons pas pu vérifier cette destination. Indiquez la ville et le pays.","Non abbiamo potuto verificare questa destinazione. Inserisci città e paese."],
+ guideZoneHelp:["Tria o escriu la destinació. Ajustarem les hores locals automàticament.","Elige o escribe el destino. Ajustaremos las horas locales automáticamente.","Choose or enter the destination. We will apply the local time automatically.","Choisissez ou indiquez la destination. Nous appliquerons automatiquement l’heure locale.","Scegli o inserisci la destinazione. Imposteremo automaticamente l’ora locale."],
+ guideApplyZone:["Confirma la destinació","Confirma el destino","Confirm destination","Confirmer la destination","Conferma la destinazione"],
  guideOut:["Dia sense canvis","Día sin cambios","Day unchanged","Jour inchangé","Giorno invariato"],
  guideNew:["Nova","Nueva","New","Nouvelle","Nuova"],
  guideUpdated:["Actualitza","Actualiza","Update","Mettre à jour","Aggiorna"],
@@ -14554,6 +14557,10 @@ function renderGuidedItineraryImport(state){
  $('itineraryImportWrite').disabled=!!state.busy||!!state.preparing||!!state.saveCompleted||connectionUnavailable()||!!offlineReadOnlySession||
   (!pending&&(state.comparisonStale||!state.planningApi||!r.plan?.can_commit||context.sourcesReady===false||conflicts.some(c=>!(state.reviewedConflicts||[]).includes(c.fingerprint))));
  host.insertAdjacentHTML('beforeend',api.guidedSaveSummaryHtml(raw,r,state.guided,{text:itineraryImportText,language:insightsLanguage,context,zones:state.guidedZones,conflicts,reviewed:state.reviewedConflicts||[],busy:!!state.busy,preparing:!!state.preparing,completed:!!state.saveCompleted,offline:connectionUnavailable()||!!offlineReadOnlySession,stale:!!state.comparisonStale,planningReady:!!state.planningApi,canSave:!$('itineraryImportWrite').disabled}));
+ // A resolved timezone must not leave the previous transient error on screen.
+ const zoneStatus=$('itineraryImportSaveStatus');
+ const hasZoneIssue=state.guidedZones.length||snapshot.items.some(i=>i.included&&i.review_flags?.some(flag=>['timezone_needs_confirmation','invalid_time_zone'].includes(flag)));
+ if(!pending&&!state.busy&&!state.preparing&&!hasZoneIssue&&[api.reconciliationError({message:'RIG_ZONE'}),itineraryImportText('invalid_time_zone'),itineraryImportText('timezone_needs_confirmation'),itineraryImportText('guidePlaceUnknown')].includes(zoneStatus.textContent))zoneStatus.textContent='';
  const unchanged=!pending&&!state.busy&&!state.preparing&&!state.comparisonStale&&!!p&&!p.pending&&!p.new&&!p.updated&&!p.retired;
  $('itineraryImportNoChanges').classList.toggle('hidden',!unchanged);
  $('itineraryImportNoChangesTitle').textContent=itineraryImportText('noChangesTitle');
@@ -14596,7 +14603,7 @@ $('itineraryImportGuided').addEventListener('change',event=>{
   renderItineraryImportPreview();
  }catch(error){$('itineraryImportSaveStatus').textContent=error.message}
 });
-$('itineraryImportGuided').addEventListener('click',event=>{
+$('itineraryImportGuided').addEventListener('click',async event=>{
  const state=itineraryImportState,r=state?.reconciliation,b=event.target.closest('button');
  if(!b||!state?.guidedMode||!r||!itineraryImportContextIsCurrent(state)||state.busy)return;
  if(b.dataset.guideJump!==undefined){
@@ -14626,8 +14633,21 @@ $('itineraryImportGuided').addEventListener('click',event=>{
   }
   if(b.hasAttribute('data-guide-ack'))state.reviewedConflicts=relevantGuidedConflicts(state).map(c=>c.fingerprint);
   else if(b.dataset.guideZone!==undefined){
-   const index=Number(b.dataset.guideZone),group=state.guidedZones[index],zone=$('itineraryImportGuided').querySelector('[data-guide-zone-input="'+index+'"]')?.value?.trim();
+   const index=Number(b.dataset.guideZone),group=state.guidedZones[index],place=$('itineraryImportGuided').querySelector('[data-guide-zone-input="'+index+'"]')?.value?.trim();
+   if(!group||!place)throw Error(itineraryImportText('guidePlaceUnknown'));
+   const known=[...new Set((group.places||[]).filter(p=>importNormalizePlace(p.name)===importNormalizePlace(place)).map(p=>p.zone))];
+   if(known.length>1)throw Error(itineraryImportText('guidePlaceUnknown'));
+   let zone=known[0]||null;
+   if(!zone){
+    state.preparing=true;b.disabled=true;
+    try{zone=await resolveImportedTimeZone(place)}
+    finally{state.preparing=false;b.disabled=false}
+    if(!itineraryImportStillCurrent(state)||state.comparisonStale||state.guidedZones[index]?.key!==group.key||JSON.stringify(state.guidedZones[index]?.items)!==JSON.stringify(group.items))return;
+   }
+   if(!zone)throw Error(itineraryImportText('guidePlaceUnknown'));
    r.api.applyGuidedZone(state.review,state.api,group,zone);
+   state.reviewedConflicts=[];
+   $('itineraryImportSaveStatus').textContent='';
   }else if(b.dataset.guideSkip!==undefined){
    const index=Number(b.dataset.guideSkip),item=state.review.items[index];
    if(!item)return;
