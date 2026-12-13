@@ -2,6 +2,10 @@ import {createCurrencyRateStore, exchangeRate} from './trip-currency.mjs';
 import {budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
 
 const labels = {
+  unpaid:['Pendent de pagar','Pendiente de pago','Payment pending','À payer','Da pagare'],
+  plan:['Posa-hi una data per rebre avisos dins del viatge des de 7 dies abans. No cal indicar qui pagarà.','Indica una fecha para ver avisos en el viaje desde 7 días antes. No hace falta elegir quién pagará.','Set a date for in-trip alerts starting 7 days before payment. No payer needed.','Indiquez une date pour les rappels dans le voyage dès 7 jours avant. Aucun payeur requis.','Imposta una data per gli avvisi nel viaggio da 7 giorni prima. Non serve scegliere chi pagherà.'],
+  joint:['Compte comú','Cuenta común','Joint account','Compte commun','Conto comune'],
+  unassigned:['Indistint','Indistinto','Unassigned','Non attribué','Non assegnato'],
   main:['Moneda principal del viatge','Moneda principal del viaje','Main trip currency','Devise principale du voyage','Valuta principale del viaggio'],
   upcoming:['Propers pagaments','Próximos pagos','Upcoming payments','Prochains paiements','Prossimi pagamenti'],
   overdue:['Vençut','Vencido','Overdue','En retard','Scaduto'],
@@ -46,6 +50,8 @@ export function dueAlert(schedule, copy) {
 export function renderBudgetPayments(root, options) {
   const {budget, language, copy, currencyCopy, today, current, offline, esc, openBooking, record, reload} = options;
   const {db, tripId, userId} = options;
+  const source = p => (p.payment_source || (p.payer_unassigned && p.paid_by)) === 'Compte comú' ? ' · '+copy.joint :
+    (p.payment_source || p.payer_unassigned) ? ' · '+copy.unassigned : '';
   const schedule = budgetSchedule(budget, today);
   const primary = budget.settings?.currency;
   const readOnly = offline() ? 'disabled' : '';
@@ -68,17 +74,17 @@ export function renderBudgetPayments(root, options) {
     const quality = row.confirmed ? copy.confirmed : copy.estimate;
     const review = row.remaining == null || row.unknown_extras > 0;
     const pending = review ? copy.review : copy.balance;
-    const summary = [row.due_date && date(row.due_date),copy[row.status]].filter(Boolean).join(' · ');
-    return `<details class="budget-tile budget-due ${tones[row.status]}" data-booking="${index}">
+    const summary = [row.due_date && date(row.due_date),row.status !== 'completed' && !row.entries.length && row.total !== 0 ? copy.unpaid+' · '+copy.undated : copy[row.status]].filter(Boolean).join(' · ');
+    return `<details class="budget-tile budget-due ${tones[row.status]}" data-booking="${index}" data-source-id="${esc(row.id)}" data-kind="${esc(row.kind)}">
       <summary><small>${summary}</small><strong>${esc(title)}</strong>
-        <span>${quality} · ${copy.balance} ${money(row.remaining,row.currency)}</span></summary>
+        <span>${row.status === 'undated' ? '📅 '+copy.due+' › · ' : ''}${quality} · ${copy.balance} ${money(row.remaining,row.currency)}</span></summary>
       <div class="budget-due-body">
         ${row.booking_date ? '<small>' + copy[row.category] + ' · ' + date(row.booking_date) + '</small>' : ''}
         <dl>${amounts(copy.total + ' · ' + quality,row.total,row.currency,row.totalEquivalent)}
         ${amounts(copy.paid,row.paid,row.currency,row.paidEquivalent,row.paidEstimated)}
         ${amounts(pending,row.remaining,row.currency,row.remainingEquivalent)}</dl>
         ${review ? '<p>' + (row.paid == null && row.entries.length ? copy.mixed : copy.review) + '</p>' : ''}
-        ${row.entries.map(entry => '<small>' + esc(entry.description) + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>').join('')}
+        ${row.entries.map(entry => '<small>' + esc(entry.description) + source(entry) + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>').join('')}
         <form data-deadline><label>${copy.due}<input name="due" type="date" value="${esc(row.due_date || '')}" ${readOnly}></label>
           <button type="submit" class="secondary" ${readOnly}>${copy.save}</button></form>
         <button type="button" data-record ${readOnly}>${copy.pay}</button>
@@ -104,7 +110,7 @@ export function renderBudgetPayments(root, options) {
 
   function paymentCard(payment, index) {
     const linked = payment.booking_id && schedule.find(row => row.id === payment.booking_id && row.kind === payment.booking_kind);
-    return `<article><strong>${esc(payment.description)}</strong>
+    return `<article><strong>${esc(payment.description)}${source(payment)}</strong>
       <small>${[payment.expense_date && date(payment.expense_date),linked && esc(linked.label || copy[linked.category])].filter(Boolean).join(' · ')}</small>
       <p>${money(payment.original,payment.currency)}
         ${primary && primary !== payment.currency && payment.equivalent != null ? (payment.estimated ? ' ≈ ' : ' = ') + money(payment.equivalent,primary) : ''}</p>
@@ -135,7 +141,7 @@ export function renderBudgetPayments(root, options) {
 
   function group(status) {
     const rows = totals.bookings.map((row,index) => row.status === status ? bookingCard(row,index) : '').join('');
-    return rows ? '<details class="budget-group"><summary>'+copy[status]+'</summary>'+rows+'</details>' : '';
+    return rows ? '<details class="budget-group"'+(status==='undated'?' open':'')+'><summary>'+copy[status]+'</summary>'+rows+'</details>' : '';
   }
 
   const dated = totals.bookings.map((row,index) => ['completed','undated'].includes(row.status) ? '' : bookingCard(row,index)).join('');
@@ -143,7 +149,7 @@ export function renderBudgetPayments(root, options) {
   root.innerHTML = summary() + (schedule.length ? `
     <section class="card budget-schedule"><h3>📅 ${copy.upcoming}</h3>
       ${alert ? '<p role="status">'+alert+'</p>' : ''}
-      ${!dated && schedule.some(row => row.status === 'undated') ? '<p>'+copy.noDates+'</p>' : ''}
+      ${schedule.some(row => row.status === 'undated') ? '<p>'+copy.plan+'</p>' : ''}
       ${dated}${group('undated')}${group('completed')}
     </section>` : '') + (totals.payments.length ? `
     <details class="card budget-group" data-payments><summary>🧾 ${copy.records}</summary>
