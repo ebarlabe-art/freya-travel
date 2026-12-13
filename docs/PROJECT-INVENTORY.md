@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**v130 · fix/pending-hotels-v130 · en branca.** v129 publicada (#329, migració aplicada). Accés a pagaments des de l'hotel, reserves sense data visibles i avisos des de 7 dies abans. Indistint compta al pressupost i queda fora dels saldos personals. Proves locals de sintaxi, dates, saldo i repartiment amb dades sintètiques correctes. Pendent validar i autoritzar SQL a supabase/pending/20261213020000_unassigned_expenses_v130.sql abans de fusionar. Després, validar a l’iPhone. Cap canvi de dades.
+
 **v129 · Venciments i divises · 13/12/2026.** Candidata a la branca `feat/budget-payments-v129` de la [PR #329](https://github.com/ebarlabe-art/freya-travel/pull/329). La [v128](https://github.com/ebarlabe-art/freya-travel/pull/328) es va fusionar a `844251d` amb els vuit controls superats, [Pages completat](https://github.com/ebarlabe-art/freya-travel/actions/runs/49039484851) i validació confirmada per la Product Owner. Aquest relleu actualitza les referències anteriors a v126 al roadmap i a v128 pendent de CI.
 
 - Un venciment per al saldo de cada reserva operativa, amb pagaments parcials vinculats a EXP-01. Avisos al tauler i al pressupost per a dates passades, avui i els set dies següents segons el calendari del viatge. Les estimacions es distingeixen dels imports confirmats. El repartiment entre viatgers i les liquidacions queden fora de la suma. Els bitllets inclosos continuen agrupats al trajecte.

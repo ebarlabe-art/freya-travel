@@ -2964,7 +2964,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v129';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v130';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -6935,7 +6935,10 @@ async function checkBudgetDeadlines(){
     if(alert)$('genericBudgetModuleStatus').textContent=alert;
   }catch{ /* The dashboard remains usable when the optional budget read fails. */ }
 }
+let pendingBudgetHotel=null;
 async function loadBudgetView(){
+  const hotel=pendingBudgetHotel;
+  pendingBudgetHotel=null;
   if(!trip||isLondonTrip())return false;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,sequence=++budgetReadSequence;
   const current=()=>visibleAppView()==='budgetView'&&tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId&&sequence===budgetReadSequence;
@@ -7002,6 +7005,16 @@ async function loadBudgetView(){
         current,offline:connectionUnavailable,esc,openBooking:openBudgetBooking,record:openBudgetExpense,
         reload:async()=>{if(await loadBudgetView())msg('budgetMsg',copy.saved)}
       });
+      if(hotel && hotel.tripId===tripId && hotel.userId===userId){
+        const card=Array.from($('budgetPayments').querySelectorAll('[data-kind="accommodation"]')).find(el=>el.dataset.sourceId===hotel.id);
+        if(card){
+          const group=card.closest('.budget-group');
+          if(group)group.open=true;
+          card.open=true;
+          card.querySelector('summary').focus({preventScroll:true});
+          card.scrollIntoView({block:'center'});
+        }else msg('budgetMsg',copy.unavailableBooking,true);
+      }
       if(alert)$('genericBudgetModuleStatus').textContent=alert;
     }
     return true;
@@ -7037,9 +7050,13 @@ function renderAccommodations(){
     const type=ACCOMMODATION_TYPES[row.accommodation_type]||ACCOMMODATION_TYPES.other,status=ACCOMMODATION_STATUSES[row.reservation_status]||row.reservation_status;
     const locationLines=accommodationLocationLines(row),checkIn=formatAccommodationDate(row.check_in_at,row.time_zone),checkOut=formatAccommodationDate(row.check_out_at,row.time_zone),mapUrl=accommodationMapUrl(row),phone=safePhone(row.phone),website=safeWebsiteUrl(row.website_url),voucherDocumentId=accommodationVoucherDocumentId(row.id),voucher=accommodationDocumentFor(row.id),hasVoucher=!!voucherDocumentId;
     const facts=[checkIn&&['Check-in',checkIn],checkOut&&['Check-out',checkOut],row.booking_reference&&['Referència',row.booking_reference],row.room_number&&['Habitació',row.room_number],row.booking_provider&&['Reserva',row.booking_provider]].filter(Boolean);
-    return `<article class="accommodation-card" data-accommodation-id="${esc(row.id)}"><div class="accommodation-card-head"><div class="accommodation-identity"><div class="accommodation-icon">${type.icon}</div><div><small class="muted">${esc(type.label)}</small><h3>${esc(row.name)}</h3>${locationLines.length?`<div class="accommodation-place">📍 ${locationLines.map(esc).join('<br>')}</div>`:''}</div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div>${facts.length?`<div class="accommodation-facts">${facts.map(fact=>`<div class="accommodation-fact"><small>${esc(fact[0])}</small><strong>${esc(fact[1])}</strong></div>`).join('')}</div>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}<div class="accommodation-actions">${mapUrl?`<a class="primary-action" href="${esc(mapUrl)}" target="_blank" rel="noopener">Com arribar-hi</a>`:''}${hasVoucher?`<button type="button" data-accommodation-voucher="${esc(row.id)}">${voucher?'Voucher':'Obrir voucher'}</button>`:''}${phone?`<a href="tel:${esc(phone)}">Trucar</a>`:''}${website?`<a href="${esc(website)}" target="_blank" rel="noopener">Web</a>`:''}<button type="button" data-edit-accommodation="${esc(row.id)}">Editar</button><button type="button" class="danger-action" data-delete-accommodation="${esc(row.id)}">Eliminar</button></div></article>`;
+    return `<article class="accommodation-card" data-accommodation-id="${esc(row.id)}"><div class="accommodation-card-head"><div class="accommodation-identity"><div class="accommodation-icon">${type.icon}</div><div><small class="muted">${esc(type.label)}</small><h3>${esc(row.name)}</h3>${locationLines.length?`<div class="accommodation-place">📍 ${locationLines.map(esc).join('<br>')}</div>`:''}</div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div>${facts.length?`<div class="accommodation-facts">${facts.map(fact=>`<div class="accommodation-fact"><small>${esc(fact[0])}</small><strong>${esc(fact[1])}</strong></div>`).join('')}</div>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}<div class="accommodation-actions">${mapUrl?`<a class="primary-action" href="${esc(mapUrl)}" target="_blank" rel="noopener">Com arribar-hi</a>`:''}${hasVoucher?`<button type="button" data-accommodation-voucher="${esc(row.id)}">${voucher?'Voucher':'Obrir voucher'}</button>`:''}${phone?`<a href="tel:${esc(phone)}">Trucar</a>`:''}${website?`<a href="${esc(website)}" target="_blank" rel="noopener">Web</a>`:''}${isLondonTrip()?'':`<button type="button" data-hotel-balance="${esc(row.id)}">📅 ${({ca:"Pagaments i venciment",es:"Pagos y vencimiento",en:"Payments and due date",fr:"Paiements et échéance",it:"Pagamenti e scadenza"})[insightsLanguage]||"Pagaments i venciment"}</button>`}<button type="button" data-edit-accommodation="${esc(row.id)}">Editar</button><button type="button" class="danger-action" data-delete-accommodation="${esc(row.id)}">Eliminar</button></div></article>`;
   }).join('');
   list.querySelectorAll('[data-accommodation-voucher]').forEach(button=>button.onclick=()=>openAccommodationVoucher(button.dataset.accommodationVoucher));
+  list.querySelectorAll('[data-hotel-balance]').forEach(button=>button.onclick=()=>{
+    pendingBudgetHotel={id:button.dataset.hotelBalance,tripId:trip.id,userId:session.user.id};
+    setAppView('budgetView');
+  });
   list.querySelectorAll('[data-edit-accommodation]').forEach(button=>button.onclick=()=>openAccommodationForm(button.dataset.editAccommodation));
   list.querySelectorAll('[data-delete-accommodation]').forEach(button=>button.onclick=()=>deleteAccommodation(button.dataset.deleteAccommodation,button));
 }

@@ -166,7 +166,7 @@ try{
   assert.match(await total.innerText(),/80,00/);
   await payments.locator('[data-consolidated] summary').click();
   assert.match(await payments.innerText(),/ExchangeRate-API/);
-  await payments.locator('.budget-schedule .budget-group>summary').click();
+  assert.ok(await booking.locator('summary').isVisible());
   await booking.locator('summary').click();
   await booking.locator('[name=due]').fill('2027-03-27');
   await booking.locator('[data-deadline] button').click();
@@ -202,6 +202,8 @@ try{
   await page.evaluate(async()=>{offlineReadOnlySession=false;await loadBudgetView()});
   await booking.locator('summary').click();
   await booking.locator('[data-record]').click();
+  await form.locator('[name=payer]').selectOption('unassigned');
+  assert.equal(await form.locator('fieldset').isVisible(),false);
   await form.locator('[name=amount]').fill('25');
   await form.locator('[name=actualRate]').fill('0,88');
   await form.locator('[data-shared-save]').click();
@@ -209,6 +211,10 @@ try{
   await page.goBack();
   await total.waitFor();
   assert.match(await total.innerText(),/87,00/);
+  const unassigned=await page.evaluate(()=>budgetFixture.current.payments[1]);
+  assert.equal(unassigned.payer_unassigned,true);
+  assert.equal(unassigned.payer_user_id,null);
+  assert.equal(unassigned.split_shares,null);
   assert.match(await booking.locator('summary').innerText(),/25,00/);
   assert.equal(await page.evaluate(()=>budgetFixture.current.payments[1].fx_currency),'EUR');
   await page.locator('#budgetEdit').click();
