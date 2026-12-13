@@ -1,5 +1,12 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**v131 · Itinerari · 13/12/2026.** Candidata a la [PR de `feat/itinerary-v131`](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fitinerary-v131), sense fusionar ni desplegar. La v130 ja és a `main` per la #330 (`a56dd60`). L’anotació anterior sobre la branca v130 és històrica.
+
+- L’agenda i la revisió comparteixen la identitat del trajecte. Els bitllets conserven passatgers, documents i accions independents. Si les arribades discrepen, es mantenen els conflictes. Un passatger repetit pot generar un avís de duplicat.
+- L’arribada calculada i l’obertura de recepció comparteixen la clau de check-in. Sense estimació es mostra l’obertura com a informació de la reserva.
+- Els formularis existents editen dia i hora. Eliminar un pla manual actua sobre el pla compartit. Ocultar i retirar elements derivats són preferències locals per compte, viatge i esdeveniment. Es recuperen a Més opcions de l’agenda. No se sincronitzen entre dispositius. Sense migració.
+- 48 proves Node, compilació, paritat de les entrades i escenaris d’agenda en Chromium tàctil a 390 px amb dades sintètiques correctes. Pendent revisar els controls de la PR i validar en mòbil amb l’Eva la distinció entre editar una reserva i retirar-la de l’agenda.
+
 **v130 · fix/pending-hotels-v130 · en branca.** v129 publicada (#329, migració aplicada). Accés a pagaments des de l'hotel, reserves sense data visibles i avisos des de 7 dies abans. Compte comú i Indistint identifiquen l’origen per separat. Cada pagament compta al pressupost i queda fora dels saldos personals. Proves locals de sintaxi, dates, saldo i repartiment amb dades sintètiques correctes. Pendent validar i autoritzar SQL a supabase/pending/20261213020000_unassigned_expenses_v130.sql abans de fusionar. Després, validar a l’iPhone. Cap canvi de dades.
 
 **v129 · Venciments i divises · 13/12/2026.** Candidata a la branca `feat/budget-payments-v129` de la [PR #329](https://github.com/ebarlabe-art/freya-travel/pull/329). La [v128](https://github.com/ebarlabe-art/freya-travel/pull/328) es va fusionar a `844251d` amb els vuit controls superats, [Pages completat](https://github.com/ebarlabe-art/freya-travel/actions/runs/49039484851) i validació confirmada per la Product Owner. Aquest relleu actualitza les referències anteriors a v126 al roadmap i a v128 pendent de CI.

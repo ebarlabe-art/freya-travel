@@ -64,3 +64,11 @@ test('#208 incomplete duration yields verification, not arbitrary rescheduling; 
   const result=combineImportItinerary(snapshot,{existing:[],decisions:[{source_order:0,action:'add'}],retire:[]},context);assert.equal(result.items[0].mutable,false);
  }
 });
+test('v131 missing arrival joins only an unambiguous departure and retains the known interval',()=>{
+ const partial=flight('a','AY1020',{endsAt:null}),known=flight('b');
+ const [group]=canonicalPlanningFlights([partial,known]);
+ assert.deepEqual(group.relatedKeys,['a','b']);
+ assert.equal(group.endsAt,known.endsAt);
+ assert.equal(partial.endsAt,null);
+ assert.equal(canonicalPlanningFlights([partial,known,flight('c','AY1020',{endsAt:'2027-01-02T08:30Z'})]).length,3);
+});
