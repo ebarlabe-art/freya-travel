@@ -63,8 +63,8 @@ export function canonicalPlanningTransports(items){
  });
 }
 
-export function canonicalPlanningJourneys(items){
- return canonicalPlanningTransports(canonicalPlanningFlights(items));
+export function canonicalPlanningJourneys(items,{requireArrival=true}={}){
+ return canonicalPlanningTransports(canonicalPlanningFlights(items,{requireArrival}));
 }
 
 const labels = ['add','group','addExisting','newJourney','import','tickets','passengers','ticket','seat','reference',

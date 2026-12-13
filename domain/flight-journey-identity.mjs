@@ -124,11 +124,14 @@ export async function planFlightDocumentImport(rows,existing,links,documentId){
 // Scheduling projection only: never merge tickets or expose passenger/document data.
 // A missing arrival may share a departure only when known arrivals agree.
 // Preserve conflicting schedules and never infer identity from passenger names.
-export function canonicalPlanningFlights(items=[]){
+export function canonicalPlanningFlights(items=[],{requireArrival=false}={}){
  const raw=items.map(x=>({trip_id:x.tripId,...x.flightIdentity,departure_at:x.startsAt}));
  const resolved=resolveIncompleteFlightJourneys(raw),arrivals=new Map();
  const departures=items.map((item,i)=>{
   const r=resolved[i],start=instant(item.startsAt),end=instant(item.endsAt);
+  // Presentation can group tickets with a missing arrival. Conflict checks
+  // must retain that departure as an independent point in time.
+  if(requireArrival&&end===null)return null;
   if(item.sourceType!=='flight'||!r.trip_id||start===null||(item.endsAt&&(end===null||end<=start)))return null;
   const journey=flightJourneyKey({date:item.localDate||new Date(start).toISOString().slice(0,10),flightNumber:r.flight_number,origin:r.departure_airport_code,destination:r.arrival_airport_code});
   if(!journey)return null;

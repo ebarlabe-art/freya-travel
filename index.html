@@ -9822,7 +9822,12 @@ async function deleteManualItineraryItem(id,button){
   if(!trip||!session||isLondonTrip())return;const row=manualItineraryRows.find(item=>item.id===id);if(!row||!confirm(agendaCopy().confirmDelete+' '+row.title))return;const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,wasEditing=$('manualItineraryForm').dataset.editId===id;button.disabled=true;msg('genericItineraryMessage','Eliminant element…');try{const {error}=await db.from('trip_itinerary_items').delete().eq('trip_id',tripId).eq('id',id);if(!itineraryRequestIsCurrent(tripId,generation,userId)||isLondonTrip())return;if(error)throw error;if(wasEditing){clearManualItineraryDraft(tripId,userId);resetManualItineraryFormUi()}await loadManualItineraryItems(true);if(!itineraryRequestIsCurrent(tripId,generation,userId))return;msg('genericItineraryMessage','Element eliminat.')}catch(error){if(itineraryRequestIsCurrent(tripId,generation,userId)&&!isLondonTrip()){button.disabled=false;msg('genericItineraryMessage',error?.message||'No s’ha pogut eliminar l’element.',true)}}
 }
 function subscribeManualItineraryItems(){
-  if(!trip||!session||isLondonTrip())return;if(manualItineraryChannel)db.removeChannel(manualItineraryChannel);const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,reconcile=()=>{if(itineraryRequestIsCurrent(tripId,generation,userId)&&!isLondonTrip()){const geo=itineraryPointScope;if(geo?.running&&geo.scope===itineraryAutoPlaceScope()){geo.refreshManual=true;return}loadManualItineraryItems(true)}};manualItineraryChannel=db.channel('manual-itinerary-'+tripId).on('postgres_changes',{event:'*',schema:'public',table:'trip_itinerary_items',filter:`trip_id=eq.${tripId}`},reconcile).subscribe(status=>{if(status==='SUBSCRIBED')reconcile()});
+  if(!trip||!session||isLondonTrip())return;if(manualItineraryChannel)db.removeChannel(manualItineraryChannel);const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,reconcile=()=>{if(itineraryRequestIsCurrent(tripId,generation,userId)&&!isLondonTrip()){const geo=itineraryPointScope;if(geo?.running&&geo.scope===itineraryAutoPlaceScope()){geo.refreshManual=true;return}loadManualItineraryItems(true)}};manualItineraryChannel=db.channel('manual-itinerary-'+tripId).on('postgres_changes',{event:'*',schema:'public',table:'trip_itinerary_items',filter:`trip_id=eq.${tripId}`},reconcile)
+    .on('postgres_changes',{event:'*',schema:'public',table:'trip_itinerary_visibility',filter:'trip_id=eq.'+tripId},()=>{
+      if(itineraryRequestIsCurrent(tripId,generation,userId))void refreshAgendaVisibility();
+    }).subscribe(status=>{
+      if(status==='SUBSCRIBED'&&itineraryRequestIsCurrent(tripId,generation,userId)){reconcile();void refreshAgendaVisibility()}
+    });
 }
 
 // TRIP_PROGRESS_START — shared generic Home / Itinerary controls.
@@ -10516,7 +10521,7 @@ function itineraryStatusLabel(status){return {planning:'En planificació',planne
 function itinerarySourceLabel(type,id=''){if(type==='activity'&&isLocalTransportActivity(activityRows.find(row=>row.id===id)))return 'Obrir transport';return {flight:'Obrir vol',accommodation:'Obrir allotjament',activity:'Obrir activitat',manual:'Editar planning'}[type]||'Obrir font'}
 // Read-only grouping; actions always retain each original ticket's identity.
 function groupedAgendaFlights(items){
- const groups=transportJourneyApi?transportJourneyApi.canonicalPlanningJourneys(items):flightIdentityApi?.canonicalPlanningFlights(items);
+ const groups=transportJourneyApi?transportJourneyApi.canonicalPlanningJourneys(items,{requireArrival:false}):flightIdentityApi?.canonicalPlanningFlights(items);
  if(!groups)return items;
  const byKey=new Map(items.map(item=>[item.key,item]));
  return groups.map(group=>group.relatedKeys?.length>1?{...group,tickets:group.relatedKeys.map(key=>byKey.get(key))}:byKey.get(group.key));
@@ -10543,7 +10548,7 @@ function renderAgendaJourney(item,unscheduled=false){
    people.push(JSON.stringify([row.booking_reference,row.passengers.trim().toLowerCase()]));
   return people.some(id=>{if(seen.has(id))return true;seen.add(id);return false});
  });
- return `<article class="generic-itinerary-entry" data-flight-journey="${esc(item.key)}"><div class="generic-itinerary-time">${esc(item.timeLabel)}</div><div class="generic-itinerary-card"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">✈️</div><div class="generic-itinerary-copy"><small>${esc(agendaCopy().tickets)} · ${item.tickets.length}</small>${duplicate?`<p class="itinerary-conflict-badge">⚠ ${esc(agendaCopy().duplicate)}</p>`:''}<strong>${esc(item.title)}</strong><p>${esc(item.subtitle||'')}</p>${item.details.map(d=>`<p>${esc(d)}</p>`).join('')}</div></div><details data-journey-tickets><summary>${esc(item.tickets.map(t=>t.ticketLabel).filter(Boolean).join(" / ")||agendaCopy().tickets)} (${item.tickets.length})</summary>${item.tickets.map((ticket,i)=>`<section><h4>${esc(ticket.ticketLabel||agendaCopy().linked+' '+(i+1))}</h4>${renderItineraryItem({...ticket,ticketLabel:null})}</section>`).join('')}</details><details class="generic-itinerary-card-options"><summary>${esc(agendaCopy().device)}</summary><div class="generic-itinerary-actions">${agendaVisibilityButtons(item)}</div></details></div></article>`;
+ return `<article class="generic-itinerary-entry" data-flight-journey="${esc(item.key)}"><div class="generic-itinerary-time">${esc(item.timeLabel)}</div><div class="generic-itinerary-card"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">✈️</div><div class="generic-itinerary-copy"><small>${esc(agendaCopy().tickets)} · ${item.tickets.length}</small>${duplicate?`<p class="itinerary-conflict-badge">⚠ ${esc(agendaCopy().duplicate)}</p>`:''}<strong>${esc(item.title)}</strong><p>${esc(item.subtitle||'')}</p>${item.details.map(d=>`<p>${esc(d)}</p>`).join('')}</div></div><details data-journey-tickets><summary>${esc(item.tickets.map(t=>t.ticketLabel).filter(Boolean).join(" / ")||agendaCopy().tickets)} (${item.tickets.length})</summary>${item.tickets.map((ticket,i)=>`<section><h4>${esc(ticket.ticketLabel||agendaCopy().linked+' '+(i+1))}</h4>${renderItineraryItem({...ticket,ticketLabel:null})}</section>`).join('')}</details><details class="generic-itinerary-card-options"><summary>${esc(agendaCopy().visibility)}</summary><div class="generic-itinerary-actions">${agendaVisibilityButtons(item)}</div></details></div></article>`;
 }
 let agendaFlightIdentityLoading=false;
 function renderItineraryItem(item,unscheduled=false,extra=""){
@@ -10553,7 +10558,7 @@ function renderItineraryItem(item,unscheduled=false,extra=""){
   const manageSeparately=item.sourceType==='manual'||(item.sourceType==='activity'&&!item.transportTicket&&!isLocalTransportActivity(tripHomeSourceRow(item)));
   const copy=agendaCopy(),manual=item.sourceType==='manual';
   const sourceAction=`<button type="button" class="source-action" data-itinerary-source="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}">${esc(manual?copy.edit:copy.linked+' · '+copy.edit)}</button>`;
-  const deleteAction=item.sourceType==='manual'?`<button type="button" data-delete-manual-itinerary="${esc(item.sourceId)}">${esc(copy.remove)}</button>`:'';
+  const deleteAction=item.sourceType==='manual'?`<button type="button" data-delete-manual-itinerary="${esc(item.sourceId)}">${esc(copy.deleteManual)}</button>`:'';
   const optionLabel=({ca:'Més opcions',es:'Más opciones',en:'More options',fr:'Plus d’options',it:'Altre opzioni'})[insightsLanguage]||'Més opcions';
   const management=`<details class="generic-itinerary-card-options" ${manageSeparately?'data-itinerary-card-options':'data-agenda-options'}><summary>${esc(optionLabel)}</summary><div class="generic-itinerary-actions">${manageSeparately?sourceAction:''}${deleteAction}${agendaVisibilityButtons(item)}</div></details>`;
   return `<article class="generic-itinerary-entry" data-itinerary-key="${esc(item.key)}"><div class="generic-itinerary-time ${item.timingKind==='approximate'?'approximate':''}">${unscheduled?'':esc(item.timeLabel)}</div><div class="generic-itinerary-card ${item.isCancelled?'cancelled':''} ${item.isCompleted?'trip-progress-done':''}"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">${item.icon}</div><div class="generic-itinerary-copy"><small>${esc(manual?copy.manual:item.eyebrow)}</small><strong>${esc(item.title)}</strong>${tripProgressStatusHtml(item)}${(item.tags||[]).map(tag=>`<span class="generic-itinerary-tag">${esc(tag)}</span>`).join('')}${details.map(detail=>`<p>${esc(detail)}</p>`).join('')}${itineraryPointHtml(item)}</div></div><div class="generic-itinerary-actions">${culturalGuideButton(item)}${tripProgressButton(item)}${item.documents.map(document=>`<button type="button" data-itinerary-document="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}" data-itinerary-document-role="${esc(document.role)}" ${document.documentId?`data-itinerary-document-id="${esc(document.documentId)}"`:''}>${esc(document.label)}</button>`).join('')}${mapUrl&&(!itineraryPointRow(item)||!verifiedActivityMapUrl(itineraryPointRow(item)))?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Maps</a>`:''}${manageSeparately?'':sourceAction}${itineraryPointRow(item)?`<button type="button" data-activity-points="${esc(item.key)}">📍 Edita els punts</button>`:''}${item.sourceType==='manual'&&!itineraryPointRow(item)&&!item.mapUrl?`<button type="button" data-itinerary-find-place="${esc(item.sourceId)}">📍 Cerca ubicació</button>`:''}${item.overnightCorrectionDate?`<button type="button" data-confirm-overnight-date="${esc(item.sourceId)}" data-overnight-target="${esc(item.overnightCorrectionDate)}">✓ Confirma la data del ${esc(item.overnightCorrectionDate.slice(-2))}, a les ${esc(item.timeLabel)}</button>`:''}</div>${management}${extra}</div></article>`;
@@ -10628,12 +10633,14 @@ function agendaCopy(){
   manual:text("Manual", "Manual", "Manual", "Manuelle", "Manuale"),
   linked:text("Reserva", "Reserva", "Booking", "Réservation", "Prenotazione"),
   edit:text("Edita · dia i hora", "Editar · día y hora", "Edit · date and time", "Modifier · jour et heure", "Modifica · giorno e ora"),
-  hideLabel:text("Oculta", "Ocultar", "Hide", "Masquer", "Nascondi"),
-  remove:text("Elimina de l’itinerari", "Eliminar del itinerario", "Remove from itinerary", "Retirer de l’itinéraire", "Rimuovi dall’itinerario"),
-  restore:text("Recupera", "Recuperar", "Restore", "Restaurer", "Ripristina"),
-  hidden:text("Ocultes", "Ocultas", "Hidden", "Masquées", "Nascoste"),
-  removed:text("Retirades", "Retiradas", "Removed", "Retirées", "Rimosse"),
-  device:text("Visibilitat en aquest dispositiu", "Visibilidad en este dispositivo", "Visibility on this device", "Visibilité sur cet appareil", "Visibilità su questo dispositivo"),
+  hideLabel:text("Oculta només per a mi","Ocultar solo para mí","Hide for me","Masquer pour moi","Nascondi per me"),
+  remove:text("Retira de l’itinerari de tothom","Retirar del itinerario de todos","Remove from everyone’s itinerary","Retirer de l’itinéraire de tous","Rimuovi dall’itinerario di tutti"),
+  deleteManual:text("Elimina definitivament el pla manual","Eliminar definitivamente el plan manual","Permanently delete manual plan","Supprimer définitivement le plan manuel","Elimina definitivamente il piano manuale"),
+  restore:text("Recupera","Recuperar","Restore","Restaurer","Ripristina"),
+  hidden:text("Ocultes per a mi","Ocultas para mí","Hidden for me","Masquées pour moi","Nascoste per me"),
+  removed:text("Retirades per a tothom","Retiradas para todos","Removed for everyone","Retirées pour tous","Rimosse per tutti"),
+  visibility:text("Visibilitat","Visibilidad","Visibility","Visibilité","Visibilità"),
+  syncError:text("No s’ha pogut sincronitzar la visibilitat","No se pudo sincronizar la visibilidad","Could not sync visibility","Synchronisation de la visibilité impossible","Sincronizzazione della visibilità non riuscita"),
   error:text("No s’ha pogut desar", "No se pudo guardar", "Could not save", "Enregistrement impossible", "Salvataggio non riuscito"),
   opening:text("Check-in a partir de", "Check-in a partir de", "Check-in from", "Check-in à partir de", "Check-in dalle"),
   arrival:text("Arribada estimada", "Llegada estimada", "Estimated arrival", "Arrivée estimée", "Arrivo stimato"),
@@ -10644,25 +10651,53 @@ function agendaCopy(){
   late:text("Arribada prevista després del límit de sortida", "Llegada prevista después del límite de salida", "Expected arrival after check-out", "Arrivée prévue après le départ", "Arrivo previsto dopo il check-out"),
  };
 }
-function agendaVisibilityKey(){return 'freya-agenda-visibility-v1:'+session.user.id+':'+trip.id}
+let agendaVisibilityRead=0,agendaVisibilitySnapshot=null;
+function agendaVisibilityKey(){return 'freya-agenda-visibility-v2:'+session.user.id+':'+trip.id}
 function agendaVisibility(){
- try{return new Map(JSON.parse(localStorage.getItem(agendaVisibilityKey())||'[]'))}catch{return new Map()}
+ const key=agendaVisibilityKey();
+ if(agendaVisibilitySnapshot?.key===key)return agendaVisibilitySnapshot.values;
+ try{return new Map(JSON.parse(localStorage.getItem(key)||'[]'))}catch{return new Map()}
 }
-function changeAgendaVisibility(keys,state){
- const copy=agendaCopy(),values=agendaVisibility();
- if(state==='removed'&&!confirm(copy.remove+'? · '+copy.device))return;
- for(const key of keys){
-  if(!itineraryProjection.some(item=>item.tripId===trip.id&&item.key===key))return;
-  if(state)values.set(key,state);else values.delete(key);
+// Supabase is authoritative. Cache only the effective flags for offline reads.
+async function refreshAgendaVisibility(){
+ if(!trip||!session||isLondonTrip()||connectionUnavailable())return;
+ const scope=[trip.id,tripLoadGeneration,session.user.id],sequence=++agendaVisibilityRead;
+ const current=()=>sequence===agendaVisibilityRead&&itineraryRequestIsCurrent(...scope);
+ try{
+  const {data,error}=await db.from('trip_itinerary_visibility').select('event_key,audience').eq('trip_id',trip.id).eq('active',true);
+  if(!current())return;
+  if(error||!Array.isArray(data))throw error;
+  const values=new Map(),key=agendaVisibilityKey();
+  for(const row of data){
+   if(row.audience==='shared')values.set(row.event_key,'removed');
+   else if(row.audience===scope[2]&&!values.has(row.event_key))values.set(row.event_key,'hidden');
+  }
+  const previous=agendaVisibility();
+  agendaVisibilitySnapshot={key,values};
+  try{localStorage.setItem(key,JSON.stringify([...values]))}catch{}
+  if(visibleAppView()==='itineraryView'&&(previous.size!==values.size||[...values].some(([k,v])=>previous.get(k)!==v)))renderGenericItinerary();
+ }catch{
+  if(current()&&visibleAppView()==='itineraryView')msg('genericItineraryMessage',agendaCopy().syncError,true);
  }
- try{localStorage.setItem(agendaVisibilityKey(),JSON.stringify([...values]))}
- catch{msg('genericItineraryMessage',copy.error,true);return}
- renderGenericItinerary();
+}
+async function changeAgendaVisibility(keys,state,restore,button){
+ const copy=agendaCopy(),scope=[trip.id,tripLoadGeneration,session.user.id];
+ if(!['hidden','removed'].includes(state)||!keys.length||keys.some(key=>!itineraryProjection.some(item=>item.tripId===trip.id&&item.key===key)))return;
+ if(state==='removed'&&!restore&&!confirm(copy.remove+'?'))return;
+ button.disabled=true;
+ try{
+  const rows=keys.map(event_key=>({trip_id:scope[0],event_key,audience:state==='removed'?'shared':scope[2],active:!restore}));
+  const {error}=await db.from('trip_itinerary_visibility').upsert(rows,{onConflict:'trip_id,audience,event_key'});
+  if(error)throw error;
+  if(itineraryRequestIsCurrent(...scope))await refreshAgendaVisibility();
+ }catch{
+  if(itineraryRequestIsCurrent(...scope))msg('genericItineraryMessage',copy.error,true);
+ }finally{button.disabled=false}
 }
 function agendaVisibilityButtons(item){
  const copy=agendaCopy(),keys=esc(JSON.stringify(item.relatedKeys||[item.key]));
- return '<small>'+esc(copy.device)+'</small><button type="button" data-agenda-keys="'+keys+'" data-state="hidden">'+esc(copy.hideLabel)+'</button>'+
- (item.sourceType==='manual'?'':'<button type="button" data-agenda-keys="'+keys+'" data-state="removed">'+esc(copy.remove)+'</button>');
+ return '<button type="button" data-agenda-keys="'+keys+'" data-state="hidden">'+esc(copy.hideLabel)+'</button>'+
+ '<button type="button" data-agenda-keys="'+keys+'" data-state="removed">'+esc(copy.remove)+'</button>';
 }
 function renderAgendaVisibility(items,values){
  const host=$('agendaVisibility'),copy=agendaCopy();
@@ -10670,13 +10705,13 @@ function renderAgendaVisibility(items,values){
   const rows=items.filter(item=>values.get(item.key)===state);
   if(!rows.length)return '';
   return '<details class="generic-itinerary-card-options"><summary>'+esc(copy[state])+' ('+rows.length+')</summary><div class="generic-itinerary-actions">'+rows.map(item=>
-   '<button type="button" data-agenda-keys="'+esc(JSON.stringify([item.key]))+'">'+esc([copy.restore,item.localDate,item.title,item.ticketLabel].filter(Boolean).join(' · '))+'</button>').join('')+'</div></details>';
+   '<button type="button" data-restore data-state="'+state+'" data-agenda-keys="'+esc(JSON.stringify([item.key]))+'">'+esc([copy.restore,item.localDate,item.title,item.ticketLabel].filter(Boolean).join(' · '))+'</button>').join('')+'</div></details>';
  }).join('');
 }
 function bindItineraryActions(container){
   const scope=[trip.id,tripLoadGeneration,session.user.id];
   container.querySelectorAll('[data-agenda-keys]').forEach(button=>button.onclick=()=>{
-    if(itineraryRequestIsCurrent(...scope))changeAgendaVisibility(JSON.parse(button.dataset.agendaKeys),button.dataset.state);
+    if(itineraryRequestIsCurrent(...scope))void changeAgendaVisibility(JSON.parse(button.dataset.agendaKeys),button.dataset.state,button.hasAttribute('data-restore'),button);
   });
   bindCulturalGuideButtons(container);
   container.querySelectorAll('[data-activity-points]').forEach(button=>button.onclick=()=>{void openActivityPointEditor(button)});
@@ -11068,6 +11103,7 @@ async function loadGenericItinerary(force=false){
   const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,sequence=++itineraryLoadSequence;if(!userId)return;
   itineraryLoadBatch=sequence;
   $('genericItineraryLoading').classList.remove('hidden');msg('genericItineraryMessage','');
+  void refreshAgendaVisibility();
   rebuildGenericItinerary(tripId,generation,userId);
   try{
     await ensureTripAgenda(force);
@@ -11200,6 +11236,7 @@ async function disconnectTripRealtime(){
   await Promise.allSettled(active.map(item=>db.removeChannel(item)));
 }
 function clearGenericItineraryState(){
+  agendaVisibilitySnapshot=null;agendaVisibilityRead++;
   agendaCancelledScope=null;
   stopCatalanNarration();resetCulturalGuide();
   closeActivityPointEditor();
