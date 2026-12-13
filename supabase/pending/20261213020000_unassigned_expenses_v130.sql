@@ -2,7 +2,7 @@
 begin;
 alter table public.travel_expenses add column payer_unassigned boolean not null default false,
   add constraint unassigned_without_split check (not payer_unassigned or
-    (payer_user_id is null and split_shares is null and paid_by = 'Indistint'));
+    (payer_user_id is null and split_shares is null and paid_by is not null and paid_by in ('Indistint','Compte comú')));
 alter table public.travel_expenses drop constraint travel_expense_effective_rate,
   add constraint travel_expense_effective_rate CHECK ((((fx_currency IS NULL) AND (fx_rate IS NULL) AND (fx_date IS NULL)) OR ((payer_unassigned OR payer_user_id IS NOT NULL) AND (currency IS NOT NULL) AND (fx_currency IS NOT NULL) AND (fx_currency ~ '^[A-Z]{3}$'::text) AND (fx_currency <> currency) AND (fx_rate IS NOT NULL) AND (fx_rate > (0)::numeric) AND (fx_rate < ('10000000000'::bigint)::numeric) AND (fx_date IS NOT NULL) AND ((fx_date >= '0001-01-01'::date) AND (fx_date <= '9999-12-31'::date)))));
 
@@ -144,7 +144,7 @@ begin
       from bookings b left join prices p on p.source_kind = b.kind and p.source_id = b.id
     ), expenses as (
       select b.id as booking_id, b.kind as booking_kind, b.currency as booking_currency,
-        e.id, e.description, e.expense_date, e.amount, e.currency,
+        e.id, e.description, case when e.payer_unassigned then e.paid_by end as payment_source, e.expense_date, e.amount, e.currency,
         e.fx_rate, e.fx_currency, e.fx_date, e.split_revision,
         ((e.payer_user_id is not null or e.payer_unassigned) and e.created_by = auth.uid()) as editable,
         coalesce(b.category, case lower(e.category)

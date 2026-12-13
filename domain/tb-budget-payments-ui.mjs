@@ -4,6 +4,8 @@ import {budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePayment
 const labels = {
   unpaid:['Pendent de pagar','Pendiente de pago','Payment pending','À payer','Da pagare'],
   plan:['Posa-hi una data per rebre avisos dins del viatge des de 7 dies abans. No cal indicar qui pagarà.','Indica una fecha para ver avisos en el viaje desde 7 días antes. No hace falta elegir quién pagará.','Set a date for in-trip alerts starting 7 days before payment. No payer needed.','Indiquez une date pour les rappels dans le voyage dès 7 jours avant. Aucun payeur requis.','Imposta una data per gli avvisi nel viaggio da 7 giorni prima. Non serve scegliere chi pagherà.'],
+  joint:['Compte comú','Cuenta común','Joint account','Compte commun','Conto comune'],
+  unassigned:['Indistint','Indistinto','Unassigned','Non attribué','Non assegnato'],
   main:['Moneda principal del viatge','Moneda principal del viaje','Main trip currency','Devise principale du voyage','Valuta principale del viaggio'],
   upcoming:['Propers pagaments','Próximos pagos','Upcoming payments','Prochains paiements','Prossimi pagamenti'],
   overdue:['Vençut','Vencido','Overdue','En retard','Scaduto'],
@@ -48,6 +50,8 @@ export function dueAlert(schedule, copy) {
 export function renderBudgetPayments(root, options) {
   const {budget, language, copy, currencyCopy, today, current, offline, esc, openBooking, record, reload} = options;
   const {db, tripId, userId} = options;
+  const source = p => (p.payment_source || (p.payer_unassigned && p.paid_by)) === 'Compte comú' ? ' · '+copy.joint :
+    (p.payment_source || p.payer_unassigned) ? ' · '+copy.unassigned : '';
   const schedule = budgetSchedule(budget, today);
   const primary = budget.settings?.currency;
   const readOnly = offline() ? 'disabled' : '';
@@ -80,7 +84,7 @@ export function renderBudgetPayments(root, options) {
         ${amounts(copy.paid,row.paid,row.currency,row.paidEquivalent,row.paidEstimated)}
         ${amounts(pending,row.remaining,row.currency,row.remainingEquivalent)}</dl>
         ${review ? '<p>' + (row.paid == null && row.entries.length ? copy.mixed : copy.review) + '</p>' : ''}
-        ${row.entries.map(entry => '<small>' + esc(entry.description) + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>').join('')}
+        ${row.entries.map(entry => '<small>' + esc(entry.description) + source(entry) + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>').join('')}
         <form data-deadline><label>${copy.due}<input name="due" type="date" value="${esc(row.due_date || '')}" ${readOnly}></label>
           <button type="submit" class="secondary" ${readOnly}>${copy.save}</button></form>
         <button type="button" data-record ${readOnly}>${copy.pay}</button>
@@ -106,7 +110,7 @@ export function renderBudgetPayments(root, options) {
 
   function paymentCard(payment, index) {
     const linked = payment.booking_id && schedule.find(row => row.id === payment.booking_id && row.kind === payment.booking_kind);
-    return `<article><strong>${esc(payment.description)}</strong>
+    return `<article><strong>${esc(payment.description)}${source(payment)}</strong>
       <small>${[payment.expense_date && date(payment.expense_date),linked && esc(linked.label || copy[linked.category])].filter(Boolean).join(' · ')}</small>
       <p>${money(payment.original,payment.currency)}
         ${primary && primary !== payment.currency && payment.equivalent != null ? (payment.estimated ? ' ≈ ' : ' = ') + money(payment.equivalent,primary) : ''}</p>

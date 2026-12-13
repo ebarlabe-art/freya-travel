@@ -204,6 +204,8 @@ try{
   await booking.locator('[data-record]').click();
   await form.locator('[name=payer]').selectOption('unassigned');
   assert.equal(await form.locator('fieldset').isVisible(),false);
+  await form.locator('[name=payer]').selectOption('joint');
+  assert.equal(await form.locator('fieldset').isVisible(),false);
   await form.locator('[name=amount]').fill('25');
   await form.locator('[name=actualRate]').fill('0,88');
   await form.locator('[data-shared-save]').click();
@@ -212,6 +214,7 @@ try{
   await total.waitFor();
   assert.match(await total.innerText(),/87,00/);
   const unassigned=await page.evaluate(()=>budgetFixture.current.payments[1]);
+  assert.equal(unassigned.paid_by,'Compte comú');
   assert.equal(unassigned.payer_unassigned,true);
   assert.equal(unassigned.payer_user_id,null);
   assert.equal(unassigned.split_shares,null);
