@@ -122,17 +122,37 @@ export async function planFlightDocumentImport(rows,existing,links,documentId){
 }
 
 // Scheduling projection only: never merge tickets or expose passenger/document data.
-// Require a resolved route, departure AND arrival instants; differing schedules
-// remain separate commitments even if the flight number/date happens to match.
-export function canonicalPlanningFlights(items=[]){
+// A missing arrival may share a departure only when known arrivals agree.
+// Preserve conflicting schedules and never infer identity from passenger names.
+export function canonicalPlanningFlights(items=[],{requireArrival=false}={}){
  const raw=items.map(x=>({trip_id:x.tripId,...x.flightIdentity,departure_at:x.startsAt}));
- const resolved=resolveIncompleteFlightJourneys(raw),groups=new Map(),result=[];
- items.forEach((item,i)=>{
+ const resolved=resolveIncompleteFlightJourneys(raw),arrivals=new Map();
+ const departures=items.map((item,i)=>{
   const r=resolved[i],start=instant(item.startsAt),end=instant(item.endsAt);
-  const journey=item.sourceType==='flight'&&start!==null&&end!==null&&end>start&&r.trip_id&&flightJourneyKey({date:new Date(start).toISOString().slice(0,10),flightNumber:r.flight_number,origin:r.departure_airport_code,destination:r.arrival_airport_code});
-  const key=journey?[r.trip_id,journey,start,end].join('|'):null;
-  if(key&&groups.has(key))groups.get(key).relatedKeys.push(item.key);
-  else {const copy={...item,relatedKeys:[item.key]};result.push(copy);if(key)groups.set(key,copy)}
+  // Presentation can group tickets with a missing arrival. Conflict checks
+  // must retain that departure as an independent point in time.
+  if(requireArrival&&end===null)return null;
+  if(item.sourceType!=='flight'||!r.trip_id||start===null||(item.endsAt&&(end===null||end<=start)))return null;
+  const journey=flightJourneyKey({date:item.localDate||new Date(start).toISOString().slice(0,10),flightNumber:r.flight_number,origin:r.departure_airport_code,destination:r.arrival_airport_code});
+  if(!journey)return null;
+  const key=[r.trip_id,journey,start].join('|');
+  if(!arrivals.has(key))arrivals.set(key,new Set());
+  if(end!==null)arrivals.get(key).add(end);
+  return key;
+ });
+ const groups=new Map(),result=[];
+ items.forEach((item,i)=>{
+  const departure=departures[i],end=instant(item.endsAt);
+  const key=!departure?null:arrivals.get(departure).size<=1?departure:end===null?null:departure+'|'+end;
+  if(key&&groups.has(key)){
+   const group=groups.get(key);
+   group.relatedKeys.push(item.key);
+   if(!group.endsAt&&item.endsAt)Object.assign(group,item,{relatedKeys:group.relatedKeys});
+  }else{
+   const copy={...item,relatedKeys:[item.key]};
+   result.push(copy);
+   if(key)groups.set(key,copy);
+  }
  });
  return result;
 }

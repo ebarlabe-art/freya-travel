@@ -87,6 +87,106 @@ try{
  assert.equal(await page.evaluate(()=>new Set(fixture.opened.slice(0,4).map(x=>x[2])).size),4);
  await page.evaluate(()=>renderGenericItinerary());assert.equal(await page.locator('[data-journey-tickets]').evaluate(n=>n.open),true);
  assert.equal(await page.evaluate(()=>JSON.stringify(flightRows)===fixture.flights&&JSON.stringify(flightDocumentLinks)===fixture.documents&&fixture.writes.length===0),true);
+ // v131: one scheduling commitment, independent ticket links, stable hotel identity.
+ assert.equal(await page.evaluate(()=>tripReviewSuggestions(itineraryProjection).some(s=>s.kind==='overlap')),false);
+ await page.evaluate(async()=>{
+  const from=db.from;
+  fixture.flags=[];
+  db.from=table=>{
+   if(table!=='trip_itinerary_visibility')return from(table);
+   const filters={};
+   const q={select:()=>q,eq:(k,v)=>{filters[k]=v;return q},
+    then:resolve=>resolve({data:fixture.flags.filter(row=>Object.entries(filters).every(([k,v])=>row[k]===v)&&[session.user.id,'shared'].includes(row.audience))}),
+    upsert:async rows=>{
+     for(const row of rows){
+      const old=fixture.flags.find(r=>r.audience===row.audience&&r.event_key===row.event_key&&r.trip_id===row.trip_id);
+      if(old)Object.assign(old,row);else fixture.flags.push(row);
+     }
+     return {error:null};
+    }};
+   return q;
+  };
+  const original=flightRows;
+  flightRows=original.map(row=>({...row,booking_reference:'SYNTH',passengers:'Test'}));
+  rebuildGenericItinerary();
+  fixture.duplicate=document.querySelector('[data-flight-journey]').innerText;
+  flightRows=original;
+  accommodationRows=[{id:'33100000-0000-4000-8000-000000000001',trip_id:trip.id,name:'Hotel Riga',time_zone:'Europe/Riga',check_in_at:'2026-12-26T17:00Z',reservation_status:'confirmed'}];
+  fixture.hotel=JSON.stringify(accommodationRows);
+  await ensureAccommodationArrivalEstimates();
+  rebuildGenericItinerary();
+ });
+ assert.match(await page.evaluate(()=>fixture.duplicate),/Possible bitllet duplicat/);
+ assert.doesNotMatch(await page.locator('[data-flight-journey]').innerText(),/Possible bitllet duplicat/);
+ const hotel=page.locator('[data-itinerary-key="accommodation:33100000-0000-4000-8000-000000000001:check_in"]');
+ assert.equal(await page.locator('.generic-itinerary-timeline > article').count(),2);
+ assert.match(await hotel.innerText(),/19:00/);
+ assert.match(await hotel.innerText(),/23:40/);
+ await page.evaluate(()=>renderAgendaConflicts());
+ assert.equal(await page.locator('[data-conflict-open]').count(),0);
+ await hotel.locator('summary').first().tap();
+ await hotel.locator('[data-state="hidden"]').tap();
+ assert.equal(await hotel.count(),0);
+ assert.equal(await page.evaluate(()=>fixture.flags[0].audience===session.user.id&&fixture.flags[0].active),true);
+ await page.evaluate(async()=>{
+  localStorage.removeItem(agendaVisibilityKey());agendaVisibilitySnapshot=null;
+  rebuildGenericItinerary();await refreshAgendaVisibility();
+ });
+ assert.equal(await hotel.count(),0,'personal choice restored on a fresh device');
+ await page.locator('#genericItineraryMoreOptions > summary').tap();
+ await page.locator('#agendaVisibility summary').tap();
+ await page.locator('#agendaVisibility button').tap();
+ await hotel.locator('summary').first().tap();
+ page.once('dialog',dialog=>dialog.accept());
+ await hotel.locator('[data-state="removed"]').tap();
+ await hotel.waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>fixture.flags.some(row=>row.audience==='shared'&&row.active)),true);
+ await page.evaluate(()=>{accommodationArrivalEstimates.clear();rebuildGenericItinerary()});
+ assert.equal(await hotel.count(),0);
+ await page.evaluate(async()=>{await ensureAccommodationArrivalEstimates();rebuildGenericItinerary()});
+ assert.equal(await hotel.count(),0);
+ assert.equal(await page.evaluate(()=>JSON.stringify(accommodationRows)===fixture.hotel&&JSON.stringify(flightRows)===fixture.flights&&JSON.stringify(flightDocumentLinks)===fixture.documents&&!fixture.writes.length),true);
+ await page.locator('#agendaVisibility summary').tap();
+ await page.locator('#agendaVisibility button').tap();
+ await hotel.waitFor({state:'visible'});
+ assert.equal(await hotel.count(),1);
+ assert.equal(await page.evaluate(()=>fixture.flags.some(row=>row.active)),false);
+ await page.evaluate(()=>{
+  accommodationRows=[];accommodationArrivalEstimates.clear();
+  manualItineraryRows=[{...fixture.existing[0],title:'Visita',starts_at:'2026-12-26T08:00Z',ends_at:null,status:'planned'}];
+  fixture.originalFrom=db.from;fixture.loader=loadManualItineraryItems;
+  loadManualItineraryItems=async()=>rebuildGenericItinerary();
+  db.from=table=>{
+   if(table!=='trip_itinerary_items')throw Error('Unexpected write '+table);
+   const filters={};
+   const q={eq:(k,v)=>{filters[k]=v;return q},select:()=>q,update:patch=>{q.patch=patch;return q},delete:()=>{q.remove=true;return q},
+    then:resolve=>resolve(q.maybeSingle()),maybeSingle:()=>{
+     const row=manualItineraryRows[0];
+     if(filters.trip_id!==trip.id||filters.id!==row.id)throw Error('Wrong activity');
+     if(q.remove)manualItineraryRows=[];
+     else if(filters.updated_at===row.updated_at)Object.assign(row,q.patch);
+     return {data:row,error:null};
+    }};
+   return q;
+  };
+  rebuildGenericItinerary();
+ });
+ const manual=page.locator('#genericItineraryDays [data-itinerary-key^="manual:"]');
+ await manual.locator('[data-itinerary-card-options] summary').tap();
+ await manual.locator('[data-itinerary-source]').tap();
+ await page.locator('#manualItineraryStartAt').fill('2026-12-27T13:15');
+ await page.locator('#saveManualItinerary').tap();
+ await page.locator('[data-generic-itinerary-day="2026-12-27"]').tap();
+ assert.match(await manual.innerText(),/13:15/);
+ await manual.locator('[data-itinerary-card-options] summary').tap();
+ page.once('dialog',dialog=>dialog.accept());
+ await manual.locator('[data-delete-manual-itinerary]').tap();
+ assert.equal(await manual.count(),0);
+ await page.evaluate(()=>{
+  db.from=fixture.originalFrom;loadManualItineraryItems=fixture.loader;
+  genericItinerarySelectedDay='2026-12-26';rebuildGenericItinerary();
+ });
+ console.log('PASS v131: flight review, hotel arrival, hide, restore, remove, rebuild, manual edit and delete.');
  // A real conflict stays visible even while passenger details are collapsed.
  await page.evaluate(()=>{itineraryProjection.push({...itineraryProjection[0],key:'activity:overlap',sourceType:'activity',sourceId:'21000000-0000-4000-8000-000000000099',title:'Compromís sintètic incompatible',documents:[],flightIdentity:undefined});renderGenericItinerary()});
  await page.locator('[data-flight-journey] [data-journey-conflict]').waitFor({state:'visible'});
@@ -143,7 +243,9 @@ try{
  });
  assert.equal(await page.locator('[data-itinerary-key="manual:live"]').isVisible(),true);
  assert.equal(await page.locator('[data-itinerary-key="manual:old"]').count(),0);
- await page.locator('#genericItineraryMoreOptions > summary').tap();
+ const moreOptions=page.locator('#genericItineraryMoreOptions');
+ if(!await moreOptions.evaluate(n=>n.open))await moreOptions.locator(':scope > summary').tap();
+ assert.equal(await page.locator('#agendaToggleCancelled').isVisible(),true);
  await page.locator('#agendaToggleCancelled').tap();
  assert.equal(await page.locator('[data-agenda-cancelled-history] [data-itinerary-key="manual:old"]').isVisible(),true);
  assert.deepEqual(await page.evaluate(()=>fixture.routeKeys),['manual:live']);
