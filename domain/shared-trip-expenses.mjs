@@ -1,3 +1,4 @@
+import {manualRate} from './tb-budget-payments.mjs';
 import {budgetCopy} from './tb-budget-view.mjs';
 
 // Shared expenses for generic trips. No automatic FX or bank transfer.
@@ -101,7 +102,7 @@ export function formatSharedMoney(cents, currency) {
   return new Intl.NumberFormat('ca-ES', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
 }
 
-export function mountSharedExpenses({root, db, tripId, userId, current, language = 'ca', copy = budgetCopy(language), fromBudget = false}) {
+export function mountSharedExpenses({root, db, tripId, userId, current, language = 'ca', copy = budgetCopy(language), fromBudget = false, selected = null, primary = null}) {
   let alive = true;
   let busy = false;
   let rows = [];
@@ -244,6 +245,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       '<label>' + copy.description + '<input name="description" maxlength="200" required></label>' +
       '<div class="shared-expense-inline"><label>' + copy.amount + '<input name="amount" type="number" inputmode="decimal" min="0.01" max="999999999.99" step="0.01" required></label><label>' + copy.currency + '<input name="currency" maxlength="3" pattern="[A-Za-z]{3}" value="' + escapeHtml(currency) + '" required></label></div>' +
       bookingSelect() +
+      (primary ? '<label data-actual-rate hidden>' + copy.optionalRate + '<span></span><input name="actualRate" inputmode="decimal"></label>' : '') +
       '<div class="shared-expense-inline"><label>' + copy.payer + '<select name="payer" required>' + memberOptions(userId) + '</select></label><label>' + copy.date + '<input name="date" type="date" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '"></label></div>' +
       '<label data-expense-category>' + copy.category + '<select name="category">' + Object.entries(expenseCategories).map(([value,label]) => '<option value="' + value + '">' + copy[label] + '</option>').join('') + '</select></label>' +
       '<fieldset' + (fromBudget && members.length===1 ? ' class="hidden"' : '') + '><legend>' + copy.split + '</legend><label><input type="radio" name="mode" value="equal" checked> ' + copy.equal + '</label> <label><input type="radio" name="mode" value="custom"> ' + copy.custom + '</label><div data-shared-participants></div></fieldset>' +
@@ -276,6 +278,32 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     }
     root.querySelectorAll('[data-edit-booking]').forEach(form => form.onsubmit = saveBookingEdit);
     const newExpenseForm = root.querySelector('[data-shared-expense]');
+    if (selected) {
+      const key = selected.kind + '|' + selected.id;
+      if (!selectedBooking(key)) {
+        newExpenseForm.querySelector('[data-shared-save]').disabled = true;
+        status(copy.unavailableBooking,true);
+      } else {
+        newExpenseForm.elements.booking.value = key;
+        newExpenseForm.elements.description.value = (selected.label || copy[selected.category]).slice(0,200);
+        newExpenseForm.elements.currency.value = selected.currency || '';
+        newExpenseForm.querySelector('[data-expense-category]').classList.add('hidden');
+      }
+      selected = null;
+    }
+    if (primary) {
+      const rateField = newExpenseForm.querySelector('[data-actual-rate]');
+      const updatePair = () => {
+        const iso = newExpenseForm.elements.currency.value.trim().toUpperCase();
+        const available = isoCurrency(iso) && iso !== primary;
+        rateField.classList.toggle('hidden',!available);
+        rateField.hidden = !available;
+        rateField.querySelector('span').textContent = '1 ' + iso + ' → ' + primary;
+        newExpenseForm.elements.actualRate.value = '';
+      };
+      newExpenseForm.elements.currency.addEventListener('input',updatePair);
+      updatePair();
+    }
     newExpenseForm.addEventListener('input',()=>updateSplitPreview(newExpenseForm));
     newExpenseForm.addEventListener('change',()=>{
       newExpenseForm.querySelector('[data-expense-category]').classList.toggle('hidden',!!newExpenseForm.elements.booking?.value);
@@ -401,6 +429,12 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       if (!description || description.length > 200 || !isoCurrency(iso) || !members.some(m => m.user_id === payer)) throw Error('Revisa el concepte, la moneda i qui ha pagat.');
       shares = mode === 'equal' ? equalShares(cents,included) : customShares(cents,included.map(user_id => ({user_id,amount:root.querySelector('[data-split-amount="' + user_id + '"]').value})));
     } catch (error) { status(copy.invalidExpense,true); return; }
+    const rate = form.elements.actualRate?.value.trim();
+    const date = form.elements.date.value || null;
+    if (rate && (!manualRate(rate) || iso === primary || !date)) {
+      status(copy.effective + ' · ' + copy.invalidExpense,true);
+      return;
+    }
     if(members.length===1 && !globalThis.confirm(copy.solo)) return;
     currency = iso;
     const booking = expenseBooking(form);
@@ -410,12 +444,14 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     form.dataset.pendingId = operationId;
     void action(async () => {
       await requireCurrentMembers();
-      const payload = {id:operationId,trip_id:tripId,description,amount:(cents/100).toFixed(2),currency:iso,paid_by:name(payer),payer_user_id:payer,split_shares:shares,category,expense_date:form.elements.date.value||null,created_by:userId};
+      const payload = {id:operationId,trip_id:tripId,description,amount:(cents/100).toFixed(2),currency:iso,paid_by:name(payer),payer_user_id:payer,split_shares:shares,category,expense_date:date,created_by:userId};
       if (booking.budget_booking_id) Object.assign(payload,booking);
+      if (rate) Object.assign(payload,{fx_rate:manualRate(rate),fx_currency:primary,fx_date:date});
       const {error} = await db.from('travel_expenses').insert(payload);
       if (error?.code === '23505') {
-        const found = await db.from('travel_expenses').select('id,description,amount,currency,payer_user_id,split_shares' + (linksAvailable?',budget_booking_kind,budget_booking_id':'')).eq('trip_id',tripId).eq('id',operationId).maybeSingle();
-        if (!found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && bookingValue(found.data) === bookingValue(booking) && amountToCents(String(found.data.amount)) === cents && Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents)) return;
+        const found = await db.from('travel_expenses').select('id,description,amount,currency,payer_user_id,split_shares' + (linksAvailable?',budget_booking_kind,budget_booking_id':'') + (rate?',fx_currency,fx_rate,fx_date':'')).eq('trip_id',tripId).eq('id',operationId).maybeSingle();
+        const sameRate = !rate || (found.data?.fx_currency === primary && Number(found.data.fx_rate) === payload.fx_rate && found.data.fx_date === date);
+        if (sameRate && !found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && bookingValue(found.data) === bookingValue(booking) && amountToCents(String(found.data.amount)) === cents && Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents)) return;
       }
       if (error) throw error;
     }, copy.expenseSaved);

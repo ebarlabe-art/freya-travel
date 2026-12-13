@@ -13,6 +13,7 @@ function fixture({found=true}={}){
   loadTravelBookModule:async()=>({hasImportDraft:async()=>found}),
   openItineraryImport:async()=>{calls.push('resume');c.itineraryImportState={}},
   readOfflineTripSnapshot:()=>null,tripDashboardId:()=> 'genericDashboardView',
+  checkBudgetDeadlines:async()=>{},
   visibleAppView:()=>c.view,setAppView:v=>{c.view=v},tripRequestIsCurrent:()=>true,
   db:{from:()=>({select(){return this},eq(){return this},order:async()=>({data:[],error:null})})}
  });
@@ -23,7 +24,10 @@ function fixture({found=true}={}){
 }
 test('#202 opening a trip automatically resumes its saved proposal; ordinary renders do not reopen it',async()=>{
  const {c,calls,button,notice}=fixture();
+ let checking=false;
+ c.checkBudgetDeadlines=()=>{checking=true;return new Promise(()=>{})};
  await c.selectTrip('synthetic-trip',{open:true});
+ assert.equal(checking,true,'The deadline lookup starts without blocking draft recovery');
  assert.equal(c.view,'itineraryView');assert.deepEqual(calls,['resume']);
  assert.equal(button.classList.hidden,true,'unfinished PDF hides generic import');
  assert.equal(notice.classList.hidden,false,'unfinished PDF shows contextual resume');
