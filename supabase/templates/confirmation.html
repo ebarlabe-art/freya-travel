@@ -1,0 +1,42 @@
+{{ $lang := "ca" }}
+{{ $heading := "Benvingut a bord!" }}
+{{ $body := "Confirma el correu per començar a preparar el viatge. Després, torna a Vola Vola." }}
+{{ $action := "Confirma el correu" }}
+{{ $note := "Si l’enllaç ha caducat, demana un nou correu de confirmació a l’app. Si no has creat cap compte, ignora aquest missatge." }}
+{{ if eq .Data.language "es" }}
+{{ $lang = "es" }}
+{{ $heading = "¡Te damos la bienvenida!" }}
+{{ $body = "Confirma tu correo para preparar el viaje. Después vuelve a Vola Vola." }}
+{{ $action = "Confirmar correo" }}
+{{ $note = "Si el enlace ha caducado, solicita otro correo de confirmación en la app. Si no has creado una cuenta, ignora este mensaje." }}
+{{ end }}
+{{ if eq .Data.language "en" }}
+{{ $lang = "en" }}
+{{ $heading = "Welcome aboard!" }}
+{{ $body = "Confirm your email to start planning your trip. Then return to Vola Vola." }}
+{{ $action = "Confirm email" }}
+{{ $note = "If the link has expired, request a new confirmation email in the app. If you did not create an account, ignore this email." }}
+{{ end }}
+{{ if eq .Data.language "fr" }}
+{{ $lang = "fr" }}
+{{ $heading = "Bienvenue à bord !" }}
+{{ $body = "Confirmez votre adresse e-mail pour préparer votre voyage. Revenez ensuite sur Vola Vola." }}
+{{ $action = "Confirmer mon e-mail" }}
+{{ $note = "Si le lien a expiré, demandez un nouvel e-mail de confirmation dans l’application. Si vous n’avez pas créé de compte, ignorez ce message." }}
+{{ end }}
+{{ if eq .Data.language "it" }}
+{{ $lang = "it" }}
+{{ $heading = "Benvenuti a bordo!" }}
+{{ $body = "Conferma la tua email per organizzare il viaggio. Poi torna su Vola Vola." }}
+{{ $action = "Conferma email" }}
+{{ $note = "Se il link è scaduto, richiedi una nuova conferma nell’app. Se non hai creato un account, ignora questo messaggio." }}
+{{ end }}
+<div lang="{{ $lang }}" style="background:#f5f2fb;padding:20px 10px;font:16px/1.5 Arial,sans-serif;color:#302447">
+  <div style="max-width:480px;margin:auto;background:white;border-radius:22px;padding:24px">
+    <strong style="color:#59408a;font-size:20px">✈️ Vola Vola</strong>
+    <h1 style="font-size:24px;line-height:1.25">{{ $heading }}</h1>
+    <p>{{ $body }}</p>
+    <p style="margin:24px 0"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#59408a;color:#fff;text-decoration:none;padding:14px 20px;font-weight:bold;border-radius:16px">{{ $action }}</a></p>
+    <p style="background:#e5f6ef;padding:14px;border-radius:14px;font-size:15px">{{ $note }}</p>
+  </div>
+</div>
