@@ -1,12 +1,17 @@
--- Proposal only. Requires v133. No policy, trigger or table changes.
+-- Requires v133. Tighten the existing restrictive DELETE policy for modern expenses.
 -- EXP-01 forbids amount updates. Perform the creator's existing delete and
 -- insert in a single transaction. Any failed validation restores the old row.
 begin;
+-- Preserve legacy unallocated expenses; protect neutral and joint payments.
+alter policy "shared expense author can delete" on public.travel_expenses
+using (created_by = (select auth.uid()) or
+       (payer_user_id is null and not payer_unassigned and budget_parts is null));
+
 create function public.correct_trip_payment_v1(
   p_trip_id uuid, p_id uuid, p_revision integer, p_cents bigint, p_parts jsonb
 ) returns uuid language plpgsql security invoker set search_path='' as $$
 declare
-  expense record;
+  expense public.travel_expenses%rowtype;
   inserted uuid;
   item jsonb;
   shares jsonb := '[]';
