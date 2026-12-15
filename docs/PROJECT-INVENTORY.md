@@ -1,5 +1,11 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**v133.1 · Correccions des del pressupost.** [Branca i PR de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afix%2Fbudget-corrections-v133-1) `fix/budget-corrections-v133-1` des de `main` després de la fusió de #333 (`3d2a172`). PWA v133.1, pendent de publicació.
+
+- Preu, moneda i import desconegut reutilitzen els costos de component. L’autor pot anul·lar un moviment amb confirmació i control de revisió. El pressupost es rellegeix i els saldos provenen del mateix registre EXP-01.
+- [Proposta SQL pendent](../supabase/pending/20261216010000_correct_trip_payment_v133_1.sql) només per modificar l’import pagat i les parts per servei en una transacció. Les quotes dels viatgers es recalculen proporcionalment. No s’ha aplicat. Abans de publicar, validar amb autorització RLS, revisions concurrents, repartiments, restauració en cas d’error i persistència a Supabase.
+- 43 proves locals, compilació, paritat i Chromium mòbil amb adaptador sintètic. Ever Green Mount conserva reserva, document i venciment amb 139 EUR previstos, 0 pagats i 139 pendents després de recarregar. Cap canvi a dades reals.
+
 **v133 · Compres i pagaments · 15/12/2026.** [PR #333](https://github.com/ebarlabe-art/freya-travel/pull/333) oberta a `feat/budget-purchases-v133`. Integra `main` (`cd056b3`) amb la v132 i manté la PWA v133. Freya validarà Supabase abans de publicar.
 
 - Agrupació visual per localitzador i companyia o per selecció manual. Els venciments es mantenen per servei. Una despesa EXP-01 conserva el repartiment en cèntims per servei independentment dels viatgers i del grup actual.

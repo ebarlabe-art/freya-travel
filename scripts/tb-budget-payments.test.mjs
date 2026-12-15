@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingParts,equalShares,summarizeSharedExpenses} from '../domain/shared-trip-expenses.mjs';
+import {correctPayment,bookingParts,equalShares,summarizeSharedExpenses} from '../domain/shared-trip-expenses.mjs';
 import {suggestedBudgetCurrency} from '../domain/tb-budget-view.mjs';
 import {budgetPurchases,budgetSchedule, budgetEquivalents, manualRate} from '../domain/tb-budget-payments.mjs';
 import {dueAlert, paymentCopy} from '../domain/tb-budget-payments-ui.mjs';
@@ -140,4 +140,36 @@ test('unknown is not free, and configured currency wins over the converter prefe
  assert.equal(suggestedBudgetCurrency({currency:'USD'},'eva','ca-ES',storage),'USD');
  assert.equal(suggestedBudgetCurrency(null,'eva','ca-ES',storage),'GBP');
  assert.equal(suggestedBudgetCurrency(null,'guest','ca-ES',storage),'EUR');
+});
+
+test('corrections require creator permissions and revision, and cannot erase a second partial payment',async()=>{
+ const users=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
+ const first={...payment,amount:99,editable:true,split_revision:2,payer_user_id:users[0],split_shares:equalShares(9900,users)};
+ const second={...payment,id:'p2',payer_user_id:users[0],split_shares:equalShares(4000,users)};
+ const ledger=[first,second];
+ const filters={};
+ const db={from(table){
+   assert.equal(table,'travel_expenses');
+   return {delete(){return this},eq(k,v){filters[k]=v;return this},select(){
+     if(filters.split_revision!==2)return {data:[]};
+     assert.deepEqual(filters,{trip_id:'trip',id:'p',created_by:users[0],split_revision:2});
+     return {data:ledger.splice(0,1)};
+   }};
+ }};
+ assert.equal(await correctPayment(db,'trip',users[1],{...first,editable:false},null),false);
+ assert.deepEqual(filters,{});
+ assert.equal(await correctPayment(db,'trip',users[0],{...first,split_revision:1},null),false);
+ assert.equal(ledger.length,2);
+ assert.equal(await correctPayment(db,'trip',users[0],first,null),true);
+ assert.deepEqual(ledger,[second]);
+ const result=totals(budget([{...stay,confirmed:139}],ledger));
+ assert.equal(result.paid,4000);
+ assert.equal(result.remaining,9900);
+ assert.equal(summarizeSharedExpenses(ledger,[],users)[0].balances.get(users[1]),-2000);
+});
+
+test('budget correction actions and confirmations in all five languages',()=>{
+ const copies=['ca','es','en','fr','it'].map(paymentCopy);
+ for(const key of ['editPrice','correct','unknownPrice','confirmVoid','voidPayment','proportional','unavailableEdit'])
+   assert.equal(new Set(copies.map(c=>c[key])).size,5,key);
 });

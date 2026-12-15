@@ -593,8 +593,17 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
   function remove(value) {
     const [kind,id] = value.split('|');
     const record = (kind === 'expense' ? rows : settlements).find(r => r.id === id);
-    if (!record || record.created_by !== userId || !globalThis.confirm('Eliminar aquest moviment?')) return;
+    if (!record || record.created_by !== userId) return;
+    const services=Object.keys(record.budget_parts || {}).map(key=>{
+      const booking=selectedBooking(key);
+      return booking?bookingLabel(booking):copy.unavailableBooking+' · '+key;
+    });
+    if (!globalThis.confirm([copy.confirmVoid || 'Eliminar aquest moviment?',...services].join('\n'))) return;
     void action(async () => {
+      if (kind==='expense' && Number.isInteger(record.split_revision)) {
+        if (!await voidExpense(db,tripId,userId,record)) throw Error(copy.conflict);
+        return;
+      }
       const table = kind === 'expense' ? 'travel_expenses' : 'trip_expense_settlements';
       const {error} = await db.from(table).delete().eq('trip_id',tripId).eq('id',id).eq('created_by',userId);
       if (error) throw error;
@@ -614,4 +623,24 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
 
   void load();
   return {dispose() { alive = false; request++; root.replaceChildren(); }};
+}
+
+async function voidExpense(db,tripId,userId,payment) {
+  const {data,error}=await db.from('travel_expenses').delete()
+    .eq('trip_id',tripId).eq('id',payment.id).eq('created_by',userId)
+    .eq('split_revision',payment.split_revision).select('id');
+  if (error) throw error;
+  return data?.length===1 && data[0].id===payment.id;
+}
+
+// One ledger movement, even when opened from a single leg of a joint purchase.
+export async function correctPayment(db,tripId,userId,payment,change) {
+  if (!payment.editable || !userId || !Number.isInteger(payment.split_revision)) return false;
+  if (change===null) return voidExpense(db,tripId,userId,payment);
+  const {data,error}=await db.rpc('correct_trip_payment_v1',{
+    p_trip_id:tripId,p_id:payment.id,p_revision:payment.split_revision,
+    p_cents:change.cents,p_parts:change.parts
+  });
+  if (error) throw error;
+  return data===payment.id;
 }
