@@ -1,3 +1,4 @@
+import {requireVerifiedDocument} from '../_shared/document-privacy.mjs';
 import {readImportRequest,decodeTransientFile} from './transient.mjs';
 import {itineraryPdfTextInstructions,itineraryPdfTextSchema,itineraryPdfTranscriptToProposal,itineraryPdfNeedsDateRecovery,itineraryPdfPreferRetry,itineraryPdfEnrichTimeZones} from './transcript.mjs';
 
@@ -87,6 +88,7 @@ function validateFileBytes(bytes:Uint8Array,doc:{mime_type:string}){
  return bytes;
 }
 async function transcribePrivateFile(doc:{file_path:string;file_name:string;mime_type:string;id:string;trip_id:string},bytes:Uint8Array,retryIncomplete=false){
+ requireVerifiedDocument();
  if(!OPENAI_API_KEY||!MODEL)throw errorCode('import_not_configured');
  const file='data:'+doc.mime_type+';base64,'+toBase64(bytes);
  const isPdf=doc.mime_type==='application/pdf';
@@ -149,6 +151,7 @@ Deno.serve(async request=>{
   }else{
    // Existing document path remains backward compatible and RLS-scoped.
    doc=await privateDocument(auth,input.trip_id,input.document_id);
+   requireVerifiedDocument();
    bytes=await pdfBytes(auth,doc);
   }
   const source={
@@ -203,7 +206,7 @@ Deno.serve(async request=>{
  }catch(err){
   const code=err instanceof Error&&'code' in err?String(err.code):'provider_error';
   const codes:Record<string,number>={
-   reader_update_required:409,invalid_request:400,document_unavailable:404,unsupported_file_type:415,invalid_file_type:415,
+   private_document:403,reader_update_required:409,invalid_request:400,document_unavailable:404,unsupported_file_type:415,invalid_file_type:415,
    invalid_file_size:413,provider_rate_limited:429,provider_refusal:422,
    transcription_incomplete:422,invalid_transcript:422,transcript_too_long:422,
    no_itinerary_candidates:422,itinerary_import_too_many_items:422,

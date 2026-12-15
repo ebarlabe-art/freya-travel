@@ -49,6 +49,7 @@ const runtimeDomain=[
   'shared-trip-expenses.mjs',
   'trip-participants.mjs',
   'trip-insights.mjs',
+  'personal-account.mjs',
   'trip-currency.mjs',
   'trip-currency-ui.mjs',
   'trip-journal.mjs',

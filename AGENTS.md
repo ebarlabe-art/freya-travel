@@ -366,3 +366,11 @@ Abans de començar qualsevol tasca de Freya Travel:
 6. Si el canvi encara és a una PR, diferencia clarament documentació en branca de documentació fusionada a main. No afirmis que un canvi està publicat sense evidència.
 7. En el resum final indica sempre: què està fet, què falta, on ha quedat desat i com reprendre'l al següent xat.
 No s'ha d'utilitzar FREYA PROVES com a destí de desplegament o prova: acord de producte vigent. Cap tasca de documentació autoritza canvis en dades reals.
+
+## 22. Privacitat obligatòria de la cartera personal
+
+- La documentació personal és privada i independent dels viatges compartits. Ser membre o propietari d’un viatge no dona accés a la cartera de cap altra persona.
+- Qualsevol compartició futura exigeix autorització individual, expressa i revocable del titular. Per defecte no hi ha compartició.
+- Està absolutament prohibit enviar documentació identificativa o sanitària, imatges, números o dades extretes a models o proveïdors d’IA, inclosos els circuits generals d’importació. Cap consentiment, preferència ni configuració pot desactivar aquesta prohibició.
+- No incloguis dades sensibles en telemetria, registres tècnics, analítiques, informes d’errors ni memòries cau ordinàries.
+- Mantén desactivats la captura i l’emmagatzematge de documents sensibles fins que el contracte de seguretat estigui aprovat i verificat.

@@ -1,12 +1,12 @@
 import {usualCurrencyForLocale} from './trip-currency.mjs';
 
-export function suggestedBudgetCurrency(settings,userId,locale,getStorage) {
+export function suggestedBudgetCurrency(settings,userId,locale,getStorage,accountCurrency) {
   if (settings?.currency) return settings.currency;
   try {
     const saved = getStorage().getItem('freya-currency-usual-v1:'+userId);
     if (/^[A-Z]{3}$/.test(saved||'')) return saved;
   } catch {}
-  return usualCurrencyForLocale(locale);
+  return /^[A-Z]{3}$/.test(accountCurrency||'')?accountCurrency:usualCurrencyForLocale(locale);
 }
 
 const labels = [

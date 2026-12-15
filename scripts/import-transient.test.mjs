@@ -8,7 +8,7 @@ test('#194 transient input is bounded, validates encoding and keeps contents out
  const tooLarge=new ReadableStream({start(c){c.enqueue(new Uint8Array(MAX_TRANSIENT_REQUEST+1));c.close()}});
  await assert.rejects(readImportRequest(new Request('https://local',{method:'POST',body:tooLarge,duplex:'half'})),/invalid_file_size/);
 });
-test('#194 actual Edge accepts ephemeral PDF only after JWT/RLS read; no storage or DB writes',async()=>{
+test('#194 offline transcription replay with simulated file clearance still enforces JWT/RLS and no writes',async()=>{
  const savedFetch=globalThis.fetch,savedDeno=globalThis.Deno;let handler;const calls=[];
  globalThis.Deno={env:{get:key=>({SUPABASE_URL:'https://synthetic.supabase.co',SUPABASE_ANON_KEY:'synthetic-anon',OPENAI_API_KEY:'synthetic-key',A2_IMPORT_MODEL:'synthetic-model'})[key]},serve:fn=>{handler=fn}};
  let allowed=true,providerTranscript={complete:true,warnings:[],pages:[{page:1,text:'27/12/2030\n10:00 Visita al museu sintètic'}]};
@@ -22,6 +22,9 @@ test('#194 actual Edge accepts ephemeral PDF only after JWT/RLS read; no storage
  };
  try{
   let source=await readFile(new URL('../supabase/functions/import-itinerary/index.ts',import.meta.url),'utf8');
+  // Only this isolated replay injects a fixture verifier. The shipped guard
+  // is exercised with both actual handlers in personal-account.test.mjs.
+  source=source.replace("'../_shared/document-privacy.mjs'","'data:text/javascript,export function requireVerifiedDocument(){}'");
   for(const name of ['transcript.mjs','transient.mjs'])source=source.replace("'./"+name+"'",JSON.stringify(new URL('../supabase/functions/import-itinerary/'+name,import.meta.url).href));
   await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
   const request=(body,auth=true)=>new Request('https://local',{method:'POST',headers:{'Content-Type':'application/json',...(auth?{authorization:'Bearer synthetic-user'}:{})},body:JSON.stringify(body)});
