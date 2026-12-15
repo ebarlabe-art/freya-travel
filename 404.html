@@ -1079,16 +1079,21 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #memoryMapPlaces .memory-name {font-weight:bold;text-decoration:underline}
 #memoryMapPlaces article:focus {outline:3px solid #6750a4}
 </style>
+<style>
+#auth input,#auth button,#authContinue{min-height:44px;font-size:16px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#authWait:not(:empty){display:block;margin-top:10px;text-align:center}
+</style>
 </head>
 <body>
 <main class="shell">
   <div id="connectivityBanner" class="connectivity-banner hidden" role="status" aria-live="polite"></div>
   <section id="loading" class="card">Carregant Freya Travel…</section>
 
+  <aside id="authLinkNotice" class="card hidden"><p id="authLinkStatus" role="status"></p><button id="authContinue" type="button"></button></aside>
   <section id="auth" class="hidden">
-    <div class="hero"><div class="logo">✈️</div><h1>Freya Travel</h1><p>El vostre viatge, compartit de veritat.</p></div>
-    <div id="loginCard" class="card"><h2>Entrar o crear un compte</h2><form id="authForm" class="stack"><input id="email" type="email" placeholder="Correu electrònic" required><input id="password" type="password" placeholder="Contrasenya (mínim 6 caràcters)" minlength="6" required><button type="submit">Iniciar sessió</button><button id="signup" type="button" class="secondary">Crear compte</button><button id="resendConfirmation" type="button" class="ghost">Reenviar correu de confirmació</button><button id="forgotPassword" type="button" class="ghost">He oblidat la contrasenya</button></form><p id="authMsg" class="message hidden"></p></div>
-    <div id="passwordRecoveryCard" class="card hidden"><h2>Canvia la contrasenya</h2><form id="passwordRecoveryForm" class="stack"><input id="newPassword" type="password" placeholder="Nova contrasenya (mínim 6 caràcters)" minlength="6" autocomplete="new-password" required><input id="confirmNewPassword" type="password" placeholder="Repeteix la contrasenya" minlength="6" autocomplete="new-password" required><button id="updatePassword" type="submit">Actualitza la contrasenya</button><button id="requestAnotherRecovery" type="button" class="secondary">Sol·licita un altre enllaç</button></form><p id="passwordRecoveryMsg" class="message hidden"></p></div>
+    <div class="hero"><div class="logo">✈️</div><h1>Vola Vola</h1></div>
+    <div id="loginCard" class="card"><h2>Entrar o crear un compte</h2><form id="authForm" class="stack"><input id="email" autocomplete="username" autocapitalize="none" type="email" placeholder="Correu electrònic" required><input id="password" autocomplete="current-password" type="password" placeholder="Contrasenya (mínim 6 caràcters)" minlength="6" required><button id="login" type="submit">Iniciar sessió</button><button id="signup" type="button" class="secondary">Crear compte</button><button id="resendConfirmation" type="button" class="ghost">Reenviar correu de confirmació</button><button id="forgotPassword" type="button" class="ghost">He oblidat la contrasenya</button></form><small id="authWait"></small><p role="status" id="authMsg" class="message hidden"></p></div>
+    <div id="passwordRecoveryCard" class="card hidden"><h2>Canvia la contrasenya</h2><form id="passwordRecoveryForm" class="stack"><input id="newPassword" type="password" placeholder="Nova contrasenya (mínim 6 caràcters)" minlength="6" autocomplete="new-password" required><input id="confirmNewPassword" type="password" placeholder="Repeteix la contrasenya" minlength="6" autocomplete="new-password" required><button id="updatePassword" type="submit">Actualitza la contrasenya</button><button id="requestAnotherRecovery" type="button" class="secondary">Sol·licita un altre enllaç</button></form><p role="status" id="passwordRecoveryMsg" class="message hidden"></p></div>
   </section>
 
   <section id="noTrip" class="hidden">
@@ -3639,11 +3644,11 @@ const PUSH_SUBSCRIPTION_STATE_KEY='freya-push-subscription-state';
 const PUSH_MIGRATION_PENDING_KEY='freya-push-vapid-migration-pending';
 const PASSWORD_RECOVERY_REDIRECT='https://ebarlabe-art.github.io/freya-travel/?view=password-recovery';
 const initialAuthRouteParams=new URLSearchParams(window.location.search);
-let passwordRecoveryMode=initialAuthRouteParams.get('view')==='password-recovery';
+let passwordRecoveryMode=initialAuthRouteParams.get('view')==='password-recovery'||new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';
 const openingAuthCallback=passwordRecoveryMode||[initialAuthRouteParams,new URLSearchParams(window.location.hash.slice(1))]
-  .some(params=>['code','access_token','token_hash','error','error_code','error_description'].some(key=>params.has(key)));
+  .some(params=>params.get('type')==='signup'||['code','access_token','token_hash','error','error_code','error_description'].some(key=>params.has(key)));
 let startupSignInRequired=initialAuthRouteParams.get('freya_auth_recovery')==='1'&&!openingAuthCallback;
-let passwordRecoverySessionValid=false,passwordRecoverySubmitting=false,authInitializationResolved=false;
+let recoveryUserId=null,passwordRecoverySessionValid=false,passwordRecoverySubmitting=false,authInitializationResolved=false;
 let authEventGeneration=0;
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,startupSignInRequired?{auth:{skipAutoInitialize:true}}:undefined);
 let deferredInstallPrompt=null;
@@ -7363,6 +7368,7 @@ function builderBack(fallback){
   if(history.state?.builderNav?.owner===session?.user?.id&&history.state.builderNav.depth>0)history.back();else navigateBuilder(fallback,false);
 }
 function handleBuilderPopState(event){
+  if(!session?.user?.id)return false;
   if(!['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView','builderView'].includes(visibleAppView()))return false;
   const target=event.state?.builderNav;
   if(target?.owner===session?.user?.id&&target.view==='builderView'&&target.proposal&&builderRow?.id===target.proposal.brief){openBuilderProposals(false,target.proposal.detail,false,target.proposal.generation,target.proposal.mode,target.proposal.before);return true}
@@ -11246,10 +11252,12 @@ function renderPasswordRecovery(){
   clearGenericItineraryState();
   clearAccommodationMessage();
   hide('loading');hide('noTrip');hide('tripView');show('auth');hide('loginCard');show('passwordRecoveryCard');
-  $('newPassword').disabled=!passwordRecoverySessionValid;$('confirmNewPassword').disabled=!passwordRecoverySessionValid;$('updatePassword').disabled=!passwordRecoverySessionValid||passwordRecoverySubmitting;
-  if(passwordRecoverySessionValid)msg('passwordRecoveryMsg','Introdueix i confirma la nova contrasenya.');
-  else if(authInitializationResolved)msg('passwordRecoveryMsg','L’enllaç de recuperació ha caducat o no és vàlid. Sol·licita’n un altre.',true);
-  else msg('passwordRecoveryMsg','Validant l’enllaç de recuperació…');
+  const locked=!passwordRecoverySessionValid||passwordRecoverySubmitting;
+  for(const id of ['newPassword','confirmNewPassword','updatePassword'])$(id).disabled=locked;
+  $('requestAnotherRecovery').disabled=passwordRecoverySubmitting||!authInitializationResolved;
+  $('requestAnotherRecovery').textContent=authText(session&&!passwordRecoverySessionValid?'back':'requestAnotherRecovery');
+  const status=passwordRecoverySubmitting?'busy':passwordRecoverySessionValid?'ready':authInitializationResolved?'invalidReset':'checking';
+  msg('passwordRecoveryMsg',authText(status),status==='invalidReset');
   window.freyaBoot?.ready();
 }
 async function disconnectTripRealtime(){
@@ -11420,6 +11428,7 @@ async function restoreHomeRoute(){
   if(nav?.owner===session?.user?.id&&['tripsHomeView','upcomingTripsView','pastTripsView','constructionView','joinTripView','designTripView','manualTripView'].includes(nav.view))navigateBuilder(nav.view==='constructionView'?'designTripView':nav.view,false);
 }
 function handleHomeTripPopState(event){
+  if(!session?.user?.id)return false;
   if(handleCulturalGuideHistory(event))return true;
   if(handleActivityPlanningHistory(event))return true;
   const view=visibleAppView(),nav=event.state?.builderNav,detail=event.state?.homeTripDetail;
@@ -16046,61 +16055,164 @@ $('expenseForm').onsubmit=async e=>{
   if(!tripRequestIsCurrent(tripId,generation))return;$('expenseForm').reset();$('expenseDate').value=trip.start_date||'';msg('expenseMsg','Despesa afegida al registre compartit.');loadExpenses();
 };
 
-$('authForm').onsubmit=async e=>{
-  e.preventDefault();msg('authMsg','');
-  if(navigator.onLine===false){msg('authMsg','Per iniciar sessió cal connexió a Internet. Si havies tancat la sessió, les dades privades locals ja no estan disponibles.',true);return}
-  try{
-    const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-    if(error)msg('authMsg',offlineAuthNetworkError(error)?'No es pot connectar. Comprova Internet i torna-ho a provar.':error.message,true);
-  }catch(error){msg('authMsg',offlineAuthNetworkError(error)?'No es pot connectar. Comprova Internet i torna-ho a provar.':error?.message||'No s’ha pogut iniciar sessió.',true)}
+// Auth messages are local copy only. Never render provider messages or URL values.
+const authCopy={
+ title:['Entrar o crear un compte','Entrar o crear una cuenta','Sign in or create an account','Connexion ou inscription','Accedi o crea un account'],
+ email:['Correu electrònic','Correo electrónico','Email address','Adresse e-mail','Indirizzo email'],
+ password:['Contrasenya (mínim 6 caràcters)','Contraseña (mínimo 6 caracteres)','Password (at least 6 characters)','Mot de passe (6 caractères min.)','Password (minimo 6 caratteri)'],
+ login:['Iniciar sessió','Iniciar sesión','Sign in','Se connecter','Accedi'],
+ signup:['Crear compte','Crear cuenta','Create account','Créer un compte','Crea account'],
+ resendConfirmation:['Reenviar correu de confirmació','Reenviar correo de confirmación','Resend confirmation email','Renvoyer le mail de confirmation','Reinvia email di conferma'],
+ forgotPassword:['He oblidat la contrasenya','He olvidado la contraseña','Forgot password','Mot de passe oublié','Password dimenticata'],
+ change:['Canvia la contrasenya','Cambia la contraseña','Change password','Changer le mot de passe','Cambia password'],
+ newPassword:['Nova contrasenya (mínim 6 caràcters)','Nueva contraseña (mínimo 6 caracteres)','New password (at least 6 characters)','Nouveau mot de passe (6 caractères min.)','Nuova password (minimo 6 caratteri)'],
+ confirmNewPassword:['Repeteix la contrasenya','Repite la contraseña','Repeat password','Répétez le mot de passe','Ripeti la password'],
+ updatePassword:['Actualitza la contrasenya','Actualizar contraseña','Update password','Mettre à jour le mot de passe','Aggiorna password'],
+ requestAnotherRecovery:['Torna a l’inici de sessió','Volver al inicio de sesión','Back to sign in','Retour à la connexion','Torna al login'],
+ back:['Continua a Vola Vola','Continúa en Vola Vola','Continue to Vola Vola','Continuer vers Vola Vola','Continua su Vola Vola'],
+ confirmed:['Correu confirmat. Ja ets dins!','Correo confirmado. ¡Ya estás dentro!','Email confirmed. You’re signed in!','E-mail confirmé. Connexion réussie !','Email confermata. Accesso effettuato!'],
+ pending:['Confirma el correu per entrar. Revisa el correu brossa o demana un nou enllaç.','Confirma el correo para entrar. Revisa el spam o pide otro enlace.','Confirm your email to sign in. Check spam or request a new link.','Confirmez votre e-mail. Vérifiez les indésirables ou demandez un nouveau lien.','Conferma la tua email. Controlla lo spam o richiedi un nuovo link.'],
+ sent:['Si cal confirmar el compte, rebràs un correu. Obre l’últim enllaç i torna aquí per entrar. Revisa també el correu brossa.','Si falta confirmar la cuenta, recibirás un correo. Abre el último enlace y vuelve aquí para entrar. Revisa el spam.','If confirmation is needed, check your inbox and spam. Open the latest link, then return here to sign in.','Si une confirmation est nécessaire, vérifiez vos e-mails et les indésirables. Ouvrez le dernier lien puis revenez ici pour vous connecter.','Se serve la conferma, controlla la posta e lo spam. Apri l’ultimo link e torna qui per accedere.'],
+ resetSent:['Si tens compte, rebràs un enllaç per canviar la contrasenya. Revisa el correu brossa i utilitza l’últim correu.','Si tienes cuenta, recibirás un enlace para cambiar la contraseña. Revisa el spam y usa el último correo.','If you have an account, you’ll receive a reset link. Check spam and use the latest email.','Si vous avez un compte, vous recevrez un lien de réinitialisation. Vérifiez les indésirables et utilisez le dernier e-mail.','Se hai un account, riceverai un link per cambiare password. Controlla lo spam e usa l’ultima email.'],
+ invalid:['Enllaç caducat, invàlid o ja utilitzat. Prova d’entrar. Si cal, demana un nou correu de confirmació.','Enlace caducado, inválido o ya usado. Intenta entrar o solicita otra confirmación.','This link expired, is invalid or was already used. Try signing in or resend the confirmation email.','Lien expiré, invalide ou déjà utilisé. Essayez de vous connecter ou renvoyez la confirmation.','Link scaduto, non valido o già usato. Prova ad accedere o richiedi una nuova conferma.'],
+ invalidReset:['Enllaç caducat, invàlid o ja utilitzat. Torna a l’inici i tria «He oblidat la contrasenya» per demanar-ne un altre.','Enlace caducado, inválido o ya usado. Vuelve y elige «He olvidado la contraseña» para pedir otro.','Link expired, invalid or already used. Go back and choose “Forgot password” to request another.','Lien expiré, invalide ou déjà utilisé. Revenez et choisissez « Mot de passe oublié » pour en demander un autre.','Link scaduto, non valido o già usato. Torna indietro e scegli “Password dimenticata” per richiederne un altro.'],
+ limited:['Massa sol·licituds. Revisa l’últim correu i el correu brossa. Si no arriba, espera uns minuts abans de tornar-ho a provar.','Demasiadas solicitudes. Revisa el último correo y el spam. Si no llega, espera unos minutos antes de reintentar.','Too many requests. Check your latest email and spam. If nothing arrives, wait a few minutes before trying again.','Trop de demandes. Vérifiez le dernier e-mail et les indésirables. Si rien n’arrive, réessayez dans quelques minutes.','Troppe richieste. Controlla l’ultima email e lo spam. Se non arriva, attendi qualche minuto prima di riprovare.'],
+ wait:['Nou enviament disponible en','Nuevo envío disponible en','You can send again in','Nouvel envoi possible dans','Nuovo invio disponibile tra'],
+ busy:['Sol·licitud en curs…','Solicitud en curso…','Request in progress…','Demande en cours…','Richiesta in corso…'],
+ network:['Per iniciar sessió cal connexió a Internet. Comprova-la i torna-ho a provar.','Comprueba tu conexión a Internet y vuelve a intentarlo.','Check your internet connection and try again.','Vérifiez votre connexion Internet et réessayez.','Verifica la connessione e riprova.'],
+ failed:['No s’ha pogut completar la sol·licitud. Comprova les dades i torna-ho a provar més tard.','No se pudo completar la solicitud. Comprueba los datos y vuelve a intentarlo más tarde.','Request failed. Check your details and try again later.','Échec de la demande. Vérifiez vos données et réessayez plus tard.','Richiesta non riuscita. Controlla i dati e riprova più tardi.'],
+ credentials:['Revisa el correu i la contrasenya.','Revisa el correo y la contraseña.','Check your email and password.','Vérifiez votre e-mail et votre mot de passe.','Controlla email e password.'],
+ mismatch:['Les contrasenyes no coincideixen.','Las contraseñas no coinciden.','Passwords do not match.','Les mots de passe diffèrent.','Le password non coincidono.'],
+ stronger:['Tria una contrasenya nova i més segura.','Elige una contraseña nueva y más segura.','Choose a different, stronger password.','Choisissez un nouveau mot de passe plus sûr.','Scegli una nuova password più sicura.'],
+ checking:['Validant l’enllaç…','Validando el enlace…','Checking link…','Vérification du lien…','Verifica del link…'],
+ ready:['Introdueix i confirma la nova contrasenya.','Introduce y confirma la nueva contraseña.','Enter and confirm your new password.','Saisissez et confirmez le nouveau mot de passe.','Inserisci e conferma la nuova password.'],
+ updated:['Contrasenya actualitzada. Ja pots iniciar sessió.','Contraseña actualizada. Ya puedes entrar.','Password updated. You can sign in now.','Mot de passe mis à jour. Vous pouvez vous connecter.','Password aggiornata. Ora puoi accedere.']
 };
-$('signup').onclick=async()=>{
-  msg('authMsg','');
-  const emailInput=$('email'),passwordInput=$('password'),button=$('signup');
-  if(!emailInput.checkValidity()){emailInput.reportValidity();return}
-  if(!passwordInput.checkValidity()){passwordInput.reportValidity();return}
-  if(navigator.onLine===false){msg('authMsg','Per crear un compte cal connexió a Internet.',true);return}
-  button.disabled=true;
-  try{
-    const {data,error}=await db.auth.signUp({email:emailInput.value.trim(),password:passwordInput.value,options:{emailRedirectTo:'https://ebarlabe-art.github.io/freya-travel/'}});
-    if(error)msg('authMsg',error.message,true);
-    else msg('authMsg',data.session?'Compte creat i sessió iniciada.':'Revisa el correu (també el correu brossa) i obre l’enllaç de confirmació. Després podràs iniciar sessió.');
-  }catch(error){msg('authMsg',error?.message||'No s’ha pogut crear el compte.',true)}
-  finally{button.disabled=false}
-};
-$('resendConfirmation').onclick=async()=>{
-  msg('authMsg','');
-  const emailInput=$('email'),button=$('resendConfirmation');
-  if(!emailInput.checkValidity()){emailInput.reportValidity();return}
-  button.disabled=true;
-  try{
-    const {error}=await db.auth.resend({type:'signup',email:emailInput.value.trim(),options:{emailRedirectTo:'https://ebarlabe-art.github.io/freya-travel/'}});
-    msg('authMsg',error?error.message:'Si el compte està pendent de confirmació, rebràs un correu nou. Revisa també el correu brossa.',!!error);
-  }catch(error){msg('authMsg',error?.message||'No s’ha pogut reenviar el correu.',true)}
-  finally{button.disabled=false}
-};
-$('forgotPassword').onclick=async()=>{
-  const email=$('email');msg('authMsg','');if(!email.checkValidity()){email.reportValidity();return}
-  $('forgotPassword').disabled=true;
-  try{await db.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:PASSWORD_RECOVERY_REDIRECT})}catch(_){ }
-  $('forgotPassword').disabled=false;msg('authMsg','Si existeix un compte amb aquest correu, rebràs un enllaç de recuperació.');
-};
+function authText(key){return authCopy[key][['ca','es','en','fr','it'].indexOf(insightsLanguage)]||authCopy[key][0]}
+$('auth').lang=insightsLanguage;
+$('loginCard').querySelector('h2').textContent=authText('title');
+$('passwordRecoveryCard').querySelector('h2').textContent=authText('change');
+for(const id of ['email','password','newPassword','confirmNewPassword']){
+ $(id).placeholder=authText(id);$(id).setAttribute('aria-label',authText(id));
+}
+for(const id of ['login','signup','resendConfirmation','forgotPassword','updatePassword','requestAnotherRecovery'])$(id).textContent=authText(id);
+function authFailure(error){
+ if(error?.status===429||['over_email_send_rate_limit','over_request_rate_limit'].includes(error?.code)||/rate limit|after \d+ seconds/i.test(error?.message||''))return 'limited';
+ if(offlineAuthNetworkError(error))return 'network';
+ return ({email_not_confirmed:'pending',invalid_credentials:'credentials',weak_password:'stronger',same_password:'stronger',otp_expired:'invalid',user_already_exists:'sent',email_exists:'sent'})[error?.code]||'failed';
+}
+const authWaitKey='freya-auth-send-until-v1';
+let authBusy=false,authUntil=0,authTimer;
+function refreshAuthButtons(){
+ clearTimeout(authTimer);
+ try{authUntil=Math.max(authUntil,Number(localStorage.getItem(authWaitKey))||0)}catch{}
+ const seconds=Math.max(0,Math.ceil((authUntil-Date.now())/1000));
+ $('login').disabled=authBusy;
+ for(const id of ['signup','resendConfirmation','forgotPassword'])$(id).disabled=authBusy||seconds>0;
+ $('authWait').textContent=seconds?authText('wait')+' '+seconds+' s':'';
+ if(seconds)authTimer=setTimeout(refreshAuthButtons,1000);
+ return seconds;
+}
+function pauseAuthMail(){
+ authUntil=Date.now()+60000;
+ try{localStorage.setItem(authWaitKey,String(authUntil))}catch{}
+}
+window.addEventListener('storage',e=>{if(e.key===authWaitKey)refreshAuthButtons()});
+refreshAuthButtons();
+const confirmationRedirect='https://ebarlabe-art.github.io/freya-travel/';
+async function submitAuth(action){
+ const mail=action!=='login';
+ if(authBusy||(mail&&refreshAuthButtons()))return;
+ if(!$('email').reportValidity()||((!mail||action==='signup')&&!$('password').reportValidity()))return;
+ if(navigator.onLine===false){msg('authMsg',authText('network'),true);return}
+ const email=$('email').value.trim(),password=$('password').value;
+ hide('authLinkNotice');authBusy=true;refreshAuthButtons();msg('authMsg',authText('busy'));
+ const send=async lock=>{
+  if(!lock||refreshAuthButtons()){msg('authMsg',authText('limited'),true);return}
+  const options={emailRedirectTo:confirmationRedirect};
+  const {error}=action==='signup'?await db.auth.signUp({email,password,options:{...options,data:{language:insightsLanguage}}}):
+    action==='resendConfirmation'?await db.auth.resend({type:'signup',email,options}):
+    await db.auth.resetPasswordForEmail(email,{redirectTo:PASSWORD_RECOVERY_REDIRECT});
+  if(error)throw error;
+  pauseAuthMail();
+  msg('authMsg',authText(action==='forgotPassword'?'resetSent':'sent'));
+ };
+ try{
+  if(mail){
+   if(navigator.locks)await navigator.locks.request(authWaitKey,{ifAvailable:true},send);
+   else await send(true);
+  }else{
+   const {error}=await db.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   msg('authMsg','');
+  }
+ }catch(error){
+  const reason=authFailure(error);
+  if(mail&&(reason==='limited'||reason==='sent'))pauseAuthMail();
+  msg('authMsg',authText(reason),reason!=='sent');
+ }finally{authBusy=false;refreshAuthButtons()}
+}
+$('authForm').onsubmit=e=>{e.preventDefault();return submitAuth('login')};
+for(const id of ['signup','resendConfirmation','forgotPassword'])$(id).onclick=()=>submitAuth(id);
+
+// Supabase processes the original callback. A stored session alone never proves confirmation.
+async function finishEmailLink(){
+ const hash=new URLSearchParams(location.hash.slice(1));
+ const supplied=hash.get('access_token');
+ const invalid=[hash,initialAuthRouteParams].some(p=>['error','error_code','error_description'].some(k=>p.has(k)));
+ let confirmed=false;
+ try{
+  const {error}=await db.auth.initialize();
+  if(!invalid&&!error&&supplied&&['signup','email'].includes(hash.get('type'))){
+   const {data}=await db.auth.getSession();
+   confirmed=data.session?.access_token===supplied&&!!data.session.user.email_confirmed_at;
+  }
+ }catch{}finally{
+  const clean=new URL(location.href);
+  for(const key of ['error','error_code','error_description','access_token','refresh_token','expires_in','expires_at','token_type','type','code','token_hash'])clean.searchParams.delete(key);
+  clean.hash='';
+  history.replaceState(history.state,'',clean);
+ }
+ if(passwordRecoveryMode||hash.get('type')==='recovery')return;
+ if(openingAuthCallback){
+  msg('authLinkStatus',authText(confirmed?'confirmed':'invalid'),!confirmed);
+  $('authContinue').textContent=authText('back');
+  $('authContinue').onclick=()=>{hide('authLinkNotice');if(!session)$('email').focus()};
+  show('authLinkNotice');
+ }
+}
+if(openingAuthCallback)void finishEmailLink();
+
+async function exitPasswordRecovery(updated){
+ const recoverySession=passwordRecoverySessionValid;
+ passwordRecoveryMode=false;passwordRecoverySessionValid=false;passwordRecoverySubmitting=false;
+ history.replaceState(history.state,'',location.pathname);
+ $('passwordRecoveryForm').reset();
+ if(session&&!recoverySession){await renderSession(session);return}
+ if(recoverySession)await db.auth.signOut({scope:'local'});
+ await renderSession(null);
+ msg('authMsg',updated?authText('updated'):'');
+ $('email').focus();
+}
 $('passwordRecoveryForm').onsubmit=async e=>{
-  e.preventDefault();if(!passwordRecoverySessionValid||!session){msg('passwordRecoveryMsg','L’enllaç de recuperació ha caducat o no és vàlid. Sol·licita’n un altre.',true);return}
-  const newPassword=$('newPassword').value,confirmation=$('confirmNewPassword').value;
-  if(newPassword!==confirmation){msg('passwordRecoveryMsg','Les contrasenyes no coincideixen.',true);return}
-  passwordRecoverySubmitting=true;renderPasswordRecovery();msg('passwordRecoveryMsg','Actualitzant la contrasenya…');
-  const {error}=await db.auth.updateUser({password:newPassword});
-  if(error){passwordRecoverySubmitting=false;renderPasswordRecovery();msg('passwordRecoveryMsg',error.message,true);return}
-  passwordRecoveryMode=false;passwordRecoverySessionValid=false;passwordRecoverySubmitting=false;
-  history.replaceState(null,'',window.location.pathname);await db.auth.signOut();
-  $('passwordRecoveryForm').reset();hide('passwordRecoveryCard');show('loginCard');show('auth');msg('authMsg','Contrasenya actualitzada. Ja pots iniciar sessió.');
+ e.preventDefault();
+ if(passwordRecoverySubmitting)return;
+ if(!passwordRecoverySessionValid||!session){msg('passwordRecoveryMsg',authText('invalidReset'),true);return}
+ const password=$('newPassword').value;
+ if(password!==$('confirmNewPassword').value){msg('passwordRecoveryMsg',authText('mismatch'),true);return}
+ passwordRecoverySubmitting=true;renderPasswordRecovery();
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+ }catch(error){
+  if(error?.status===401||['session_not_found','session_expired','otp_expired','bad_jwt'].includes(error?.code))passwordRecoverySessionValid=false;
+  passwordRecoverySubmitting=false;renderPasswordRecovery();
+  if(passwordRecoverySessionValid)msg('passwordRecoveryMsg',authText(authFailure(error)),true);
+  return;
+ }
+ await exitPasswordRecovery(true);
 };
-$('requestAnotherRecovery').onclick=async()=>{
-  passwordRecoveryMode=false;passwordRecoverySessionValid=false;passwordRecoverySubmitting=false;history.replaceState(null,'',window.location.pathname);
-  if(session)await db.auth.signOut();else renderSession(null);
-  $('passwordRecoveryForm').reset();hide('passwordRecoveryCard');show('loginCard');show('auth');msg('authMsg','');$('email').focus();
-};
+$('requestAnotherRecovery').onclick=()=>{if(!passwordRecoverySubmitting)void exitPasswordRecovery(false)};
 $('purgeOfflineDocuments').onclick=purgeOfflineDocumentCopies;
 $('openOfflineDocManagerHome').onclick=openOfflineDocManager;
 $('openOfflineDocManagerTrip').onclick=openOfflineDocManager;
@@ -16967,9 +17079,9 @@ function handleAuthStateChange(event,next,generation){
     offlineReadOnlySession=false;
   }
   if(event==='PASSWORD_RECOVERY'){
-    session=next;passwordRecoverySessionValid=!!next;renderPasswordRecovery();return;
+    session=next;recoveryUserId=next?.user?.id;passwordRecoverySessionValid=!!recoveryUserId;renderPasswordRecovery();return;
   }
-  if(passwordRecoveryMode){session=next;if(!next)passwordRecoverySessionValid=false;renderPasswordRecovery();return}
+  if(passwordRecoveryMode){session=next;if(!next||next.user.id!==recoveryUserId)passwordRecoverySessionValid=false;renderPasswordRecovery();return}
   // SDK auth events alone cannot unlock a locally restored account.
   // A verified online getUser() response is required to leave read-only mode.
   if(offlineReadOnlySession){

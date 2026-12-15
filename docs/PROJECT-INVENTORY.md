@@ -1,20 +1,25 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-**v133 · Compres i pagaments · 15/12/2026.** [Branca i PR de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fbudget-purchases-v133) `feat/budget-purchases-v133`, des de `main` (v131 publicada, #331, `39b6c6d`). La v132 (#332) continua en paral·lel. Cal coordinar les versions de la PWA abans de fusionar.
+**v133 · Compres i pagaments · 15/12/2026.** [PR #333](https://github.com/ebarlabe-art/freya-travel/pull/333) oberta a `feat/budget-purchases-v133`. Integra `main` (`cd056b3`) amb la v132 i manté la PWA v133. Freya validarà Supabase abans de publicar.
 
 - Agrupació visual per localitzador i companyia o per selecció manual. Els venciments es mantenen per servei. Una despesa EXP-01 conserva el repartiment en cèntims per servei independentment dels viatgers i del grup actual.
 - Les noves operacions requereixen revisar i autoritzar [la proposta SQL](../supabase/pending/20261215010000_budget_purchases_v133.sql), pendent d’aplicació. Sense el nou contracte es conserva la lectura anterior. No hi ha reagrupació destructiva ni reescriptura de pagaments històrics.
 - 27 proves de domini, compilació i flux mòbil sintètic correctes. Quatre bitllets de 25 EUR, una despesa de 90 EUR, 10 EUR pendents. Separar i reagrupar conserva una sola despesa. SQL analitzat sintàcticament. Pendent validar permisos, persistència i totals de l’RPC amb dades sintètiques en un entorn autoritzat.
 - Sense fusió, desplegament ni activacions comercials. Contractacions, dominis i subscripcions reservats a prepublicació després de verificar la marca i constituir la societat.
 
-**v131 · Itinerari · 13/12/2026.** Candidata a la [PR #331](https://github.com/ebarlabe-art/freya-travel/pull/331) (`feat/itinerary-v131`), sense fusionar ni desplegar. La v130 ja és a `main` per la #330 (`a56dd60`). L’anotació anterior sobre la branca v130 és històrica.
+**v132 · Accés a la beta externa · 14/12/2026.** [PR #332](https://github.com/ebarlabe-art/freya-travel/pull/332) fusionada a `main`.
+
+- El client actual de Supabase conserva la confirmació obligatòria. Registre, confirmació, reenviament i recuperació en cinc idiomes. Missatges per enllaços invàlids o consumits i límits d’enviament, exclusió de peticions simultànies i pausa local de 60 segons sense desar el correu. El retorn d’un enllaç invàlid respecta la sessió prèvia.
+- [Plantilles i proposta SMTP](auth-beta-v132.md) per revisar amb l’Eva. Sense canvis al projecte Supabase, contractació ni migracions. Cal confirmar preus, domini, remitent i autorització abans d’activar res.
+- 102 proves Node, compilació, paritat i comprovació Chromium mòbil amb SDK real i HTTP simulat correctes. Reenviament a 320 px en cinc idiomes i renderització de les dues plantilles amb Go, inclòs l’idioma per defecte. Pendent validar el lliurament a bústies de prova i el retorn a la PWA instal·lada.
+
+**v131 · Itinerari · 13/12/2026.** [PR #331](https://github.com/ebarlabe-art/freya-travel/pull/331) fusionada a `main` amb 8/8 controls i [publicada a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/49134072356) al commit `39b6c6d`.
 
 - L’agenda i la revisió comparteixen la identitat del trajecte. Els bitllets conserven passatgers, documents i accions independents. Si les arribades discrepen, es mantenen els conflictes. Un passatger repetit pot generar un avís de duplicat.
 - L’arribada calculada i l’obertura de recepció comparteixen la clau de check-in. Sense estimació es mostra l’obertura com a informació de la reserva.
 - L’agrupació visual admet una arribada absent quan no hi ha ambigüitat. El motor de conflictes conserva la sortida sense arribada com a punt horari independent. El control de cancel·lacions comprova si el menú ja és obert.
 - Els formularis existents editen dia i hora. Ocultar és personal. Retirar és compartit entre membres i reversible a Més opcions de l’agenda. Recuperar una retirada respecta les ocultacions personals. L’eliminació definitiva del pla manual continua separada.
-- [Proposta SQL v131](../supabase/pending/20261213030000_itinerary_visibility_v131.sql) pendent de revisió i autorització de l’Eva abans de publicar. Taula independent amb RLS i Realtime. La memòria local només conserva una còpia per a lectura sense connexió. Les preferències provisionals de la primera revisió no es converteixen en retirades compartides.
-- Correcció de la #331 verificada localment amb 37 proves Node, compilació, paritat, Chromium tàctil (reconciliació completa) i anàlisi sintàctica SQL. Permisos i dispositius simulats. Pendent validar els controls remots i, després de l’autorització de la migració, la sincronització i les polítiques amb dos comptes de prova.
+- L’Eva confirma que ha aplicat l’[SQL v131](../supabase/pending/20261213030000_itinerary_visibility_v131.sql) i validat RLS amb dades sintètiques. No repetir la migració. Pendent comprovar manualment Realtime amb dues sessions autenticades de prova. L’entorn de Codex va bloquejar la connexió directa.
 
 **v130 · fix/pending-hotels-v130 · en branca.** v129 publicada (#329, migració aplicada). Accés a pagaments des de l'hotel, reserves sense data visibles i avisos des de 7 dies abans. Compte comú i Indistint identifiquen l’origen per separat. Cada pagament compta al pressupost i queda fora dels saldos personals. Proves locals de sintaxi, dates, saldo i repartiment amb dades sintètiques correctes. Pendent validar i autoritzar SQL a supabase/pending/20261213020000_unassigned_expenses_v130.sql abans de fusionar. Després, validar a l’iPhone. Cap canvi de dades.
 

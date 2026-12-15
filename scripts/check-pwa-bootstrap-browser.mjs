@@ -76,8 +76,8 @@ async function waitForAsyncCondition(page,predicate,arg,{timeout=12000}={}){
  assert.fail('Timed out waiting for the resolved service-worker condition');
 }
 let writes=0;
-async function context({sw=false,persisted=false,tablet=false,guest=null}={}){
- const ctx=await browser.newContext({viewport:tablet?{width:1024,height:768}:{width:390,height:844},hasTouch:true,isMobile:!tablet,serviceWorkers:sw?'allow':'block'});
+async function context({sw=false,persisted=false,tablet=false,guest=null,authCalls=null}={}){
+ const ctx=await browser.newContext({...(authCalls?{locale:'en-US'}:{}),viewport:tablet?{width:1024,height:768}:{width:390,height:844},hasTouch:true,isMobile:!tablet,serviceWorkers:sw?'allow':'block'});
  await ctx.addInitScript(({persisted,uid})=>{
   sessionStorage.boots=String(Number(sessionStorage.boots||0)+1);
   Object.defineProperty(navigator,'standalone',{get:()=>true});
@@ -90,8 +90,27 @@ async function context({sw=false,persisted=false,tablet=false,guest=null}={}){
  await ctx.route('**/*',async route=>{
   const request=route.request(),u=new URL(request.url());if(u.origin===new URL(url).origin)return route.continue();
   if(u.hostname==='otueskpksylzvkhldoft.supabase.co'){
-   const headers={'access-control-allow-origin':new URL(url).origin,'access-control-allow-credentials':'true','access-control-allow-headers':request.headers()['access-control-request-headers']||'authorization,apikey,x-client-info,content-type','access-control-allow-methods':'GET,POST,HEAD,OPTIONS'};
+   const headers={'access-control-allow-origin':new URL(url).origin,'access-control-allow-credentials':'true','access-control-allow-headers':request.headers()['access-control-request-headers']||'authorization,apikey,x-client-info,content-type','access-control-allow-methods':'GET,POST,HEAD,OPTIONS,PUT'};
    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(authCalls&&u.pathname.startsWith('/auth/v1/')){
+    const name=u.pathname.split('/').pop();
+    if(name==='health')return route.fulfill({headers,json:{}});
+    if(request.method()!=='GET')authCalls.push(name);
+    if(name==='signup'){
+     assert.equal(request.postDataJSON().data.language,'en');
+     return route.fulfill({headers,json:{id:uid,email:'beta@example.invalid',identities:[]}});
+    }
+    if(name==='recover'){
+     assert.equal(u.searchParams.get('redirect_to'),'https://ebarlabe-art.github.io/freya-travel/?view=password-recovery');
+     return route.fulfill({status:429,headers,json:{code:'over_email_send_rate_limit',message:'rate limited'}});
+    }
+    if(name==='user')return route.fulfill({headers,json:{id:uid,email:'beta@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z'}});
+    if(name==='logout'){
+     assert.equal(u.searchParams.get('scope'),'local');
+     return route.fulfill({headers,status:204});
+    }
+    throw Error('Unexpected auth request '+name);
+   }
    if(guest&&request.method()==='POST'&&u.pathname==='/auth/v1/token'){
     const grant=u.searchParams.get('grant_type');
     if(grant==='refresh_token'){
@@ -130,6 +149,55 @@ async function context({sw=false,persisted=false,tablet=false,guest=null}={}){
  await ctx.routeWebSocket('**/*',s=>s.close());return ctx;
 }
 try{
+ // v132: the bundled SDK handles callbacks, with only synthetic Auth HTTP responses.
+ {
+  const calls=[],ctx=await context({authCalls:calls}),page=await ctx.newPage();
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.setViewportSize({width:320,height:680});
+  await page.goto(url+'#error=access_denied&error_code=otp_expired&error_description=PRIVATE');
+  await page.locator('#authLinkNotice').waitFor();
+  assert.match(await page.locator('#authLinkStatus').innerText(),/already used/);
+  assert.ok(!page.url().includes('PRIVATE'));
+  await page.locator('#authContinue').tap();
+  await page.locator('#email').fill('beta@example.invalid');
+  await page.locator('#password').fill('synthetic-password');
+  await page.evaluate(()=>{document.querySelector('#signup').click();document.querySelector('#resendConfirmation').click();document.querySelector('#forgotPassword').click()});
+  await page.waitForFunction(()=>document.querySelector('#authWait').textContent.length>0);
+  assert.deepEqual(calls,['signup']);
+  assert.equal(await page.locator('#login').isEnabled(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.reload();await page.locator('#loginCard').waitFor();
+  assert.equal(await page.locator('#resendConfirmation').isDisabled(),true);
+  await page.evaluate(()=>{localStorage.removeItem(authWaitKey);authUntil=0;refreshAuthButtons()});
+  await page.locator('#email').fill('beta@example.invalid');
+  await page.locator('#forgotPassword').tap();
+  await page.waitForFunction(()=>document.querySelector('#authMsg').textContent.includes('Too many requests'));
+  assert.equal(await page.locator('#signup').isDisabled(),true);
+  assert.deepEqual(calls,['signup','recover']);
+  const fresh=guestSession(3600,'fixture-refresh');
+  const hash='#'+new URLSearchParams({access_token:fresh.access_token,refresh_token:fresh.refresh_token,expires_in:3600,token_type:'bearer'});
+  await page.goto(url+'?test=confirm'+hash+'&type=signup');
+  await page.locator('#authLinkNotice').waitFor();
+  assert.match(await page.locator('#authLinkStatus').innerText(),/Email confirmed/);
+  assert.ok(!page.url().includes('access_token'));
+  await page.locator('#authContinue').tap();
+  await page.goto(url+'?view=password-recovery#error=access_denied&error_code=otp_expired');
+  await page.locator('#passwordRecoveryCard').waitFor();
+  assert.equal(await page.locator('#updatePassword').isDisabled(),true);
+  await page.locator('#requestAnotherRecovery').tap();
+  await page.waitForFunction(()=>!passwordRecoveryMode&&!!session?.user);
+  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).user.id,sessionKey),uid);
+  await page.goto(url+'?view=password-recovery&test=valid'+hash+'&type=recovery');
+  await page.waitForFunction(()=>passwordRecoverySessionValid);
+  await page.locator('#newPassword').fill('new-password-123');
+  await page.locator('#confirmNewPassword').fill('new-password-123');
+  await page.locator('#updatePassword').tap();
+  await page.locator('#loginCard').waitFor();
+  assert.deepEqual(calls,['signup','recover','user','logout']);
+  assert.deepEqual(errors,[]);
+  await ctx.close();
+  console.log('PASS '+engine+' v132 callback errors, cooldown, confirmation, preserved session and password recovery');
+ }
  for(const kind of ['sdk','init','syntax','session']){
   fault=kind;const ctx=await context(),page=await ctx.newPage();page.setDefaultTimeout(20000);
   await page.goto(url);await page.locator('#retryFreyaBoot').waitFor();
