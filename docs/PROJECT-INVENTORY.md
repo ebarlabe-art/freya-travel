@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**16/12/2026 · [PR #335](https://github.com/ebarlabe-art/freya-travel/pull/335) · `feat/account-v134`.** [Estudi d’importació local](IMPORT-LOCAL-v134.md) sobre `b3483f9`. El bloqueig actual impedeix publicar. Extracció simple viable en la prova de laboratori, cobertura insuficient a Aran. 105 proves de regressió correctes. Les polítiques històriques permeten accés per viatge sense excepció Personal. Cal decidir entre resum compartit amb dades verificades i origen local sense fitxer compartit, i revisar la protecció de files i objectes. Sense canvis al contracte, cartera, permisos o dades.
+
 **v133.1 tancada i confirmada per la Product Owner.** [PR #334](https://github.com/ebarlabe-art/freya-travel/pull/334) fusionada a `main` (`f19dc7b`) i [Pages completat](https://github.com/ebarlabe-art/freya-travel/actions/runs/49641739134). Substitueix les anotacions anteriors sobre comprovacions pendents.
 
 **v134 · El meu compte.** [Branca i PR de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Faccount-v134) `feat/account-v134`. Proposta independent, sense fusió ni publicació.
