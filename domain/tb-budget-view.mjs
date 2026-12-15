@@ -1,3 +1,14 @@
+import {usualCurrencyForLocale} from './trip-currency.mjs';
+
+export function suggestedBudgetCurrency(settings,userId,locale,getStorage) {
+  if (settings?.currency) return settings.currency;
+  try {
+    const saved = getStorage().getItem('freya-currency-usual-v1:'+userId);
+    if (/^[A-Z]{3}$/.test(saved||'')) return saved;
+  } catch {}
+  return usualCurrencyForLocale(locale);
+}
+
 const labels = [
   'title','back','projected','confirmed','paid','target','maximum','margin','over','atTarget',
   'categories','add','edit','save','cancel','currency','empty','unpriced','foreign','mixed',
@@ -107,6 +118,8 @@ const remainingLabels = {
 export function budgetTiles(budget, view, language) {
   const copy = budgetCopy(language);
   const {settings, mixed_payment_currency:mixed} = budget;
+  const partial = Object.keys(budget.unknown_categories || {}).length || mixed;
+  const prefix = partial ? ({ca:'Parcial',es:'Parcial',en:'Partial',fr:'Partiel',it:'Parziale'}[language] || 'Parcial')+' · ' : '';
   const remaining = remainingLabels[language] || remainingLabels.ca;
   const money = (value, currency) => new Intl.NumberFormat(language, {
     style:'currency', currency, currencyDisplay:'code',
@@ -128,11 +141,11 @@ export function budgetTiles(budget, view, language) {
         amount:limit == null?'—':money(limit,row.currency),
         lines:over ? [[copy.overMaximum,money(raw.projected-limit,row.currency)],...target] :
           settings?.currency === row.currency && target.length ? target : [[copy.currency,row.currency]]},
-      {tone:'sky', icon:'🧳', label:copy.projected, amount:row.projected,
+      {tone:'sky', icon:'🧳', label:prefix+copy.projected, amount:row.projected,
         lines:[[copy.confirmed,row.confirmed],...breakdown('projected')]},
       {tone:'mint', icon:'✓', label:copy.paid, amount:row.paid,
         lines:breakdown('paid').length ? breakdown('paid') : [[copy.paid,row.paid]]},
-      {tone:'peach', icon:'🧾', label:remaining, amount:balance,
+      {tone:'peach', icon:'🧾', label:prefix+remaining, amount:balance,
         lines:mixed ? [[copy.mixed,'']] : [[copy.projected,row.projected],['− '+copy.paid,row.paid]]},
     ]};
   });

@@ -81,7 +81,15 @@ try{
               booking_currency:'USD',editable:true,split_revision:0
             });
           }
-          const data={trip_budget_bookings:[stay],
+          if(action==='upsert'&&table==='trip_budget_purchases'){
+            for(const change of payload){
+              const row=budgetFixture.current.bookings.find(item=>item.id===change.booking_id&&item.kind===change.kind);
+              if(!row||trip.id!==change.trip_id)throw Error('Incorrect purchase');
+              Object.assign(row,{manual_purchase:true,purchase_id:change.purchase_id});
+            }
+            return resolve({error:null});
+          }
+          const data={trip_budget_bookings:budgetFixture.current.bookings||[stay],
             trip_accommodations:[{id:stay.id,name:stay.label,trip_id:trip.id,time_zone:trip.time_zone,
               accommodation_type:'hotel',reservation_status:'confirmed',check_in_at:'2027-03-26T14:00:00Z'}],trip_members:[{user_id:userId,trip_id:trip.id}],
             trip_expense_member_labels:[{user_id:userId,trip_id:trip.id,display_name:'Viatgera'}],
@@ -91,7 +99,7 @@ try{
         return (...args)=>{
           if(key==='eq')filters.set(args[0],args[1]);
           if(key==='match')for(const [field,value] of Object.entries(args[0]))filters.set(field,value);
-          if(key==='insert'||key==='update'){action=key;[payload]=args}
+          if(key==='insert'||key==='update'||key==='upsert'){action=key;[payload]=args}
           return query;
         };
       }});
@@ -226,6 +234,52 @@ try{
   await page.waitForFunction(()=>document.querySelector('#budgetMsg').textContent==='Pressupost desat.');
   assert.equal(await page.evaluate(()=>budgetFixture.current.settings.currency),'USD');
   assert.equal(await page.evaluate(()=>budgetFixture.current.payments[0].fx_rate),0.9);
+  // Four individual tickets, one expense. Undoing and rebuilding the group is display-only.
+  await page.evaluate(async trip=>{
+    budgetFixture.expenses=[];
+    budgetFixture.current={
+      purchase_support:true,settings:{currency:'EUR'},payments:[],categories:[],unknown_categories:{},
+      currencies:[{currency:'EUR',projected:100,confirmed:100,paid:0}],
+      bookings:['A','B','A','B'].map((passengers,i)=>({
+        id:'13300000-0000-4000-8000-00000000000'+i,kind:'flight',category:'flight',trip_id:trip.id,
+        passengers,reference:'ABC123',airline:'Synthetic',label:i<2?'BCN → CMB':'CMB → MLE',
+        projected:25,confirmed:25,currency:'EUR',documents:['doc'+i],due_date:'2027-03-27'
+      }))
+    };
+    await loadBudgetView();
+  },trip);
+  const purchase=payments.locator('[data-purchase]');
+  await purchase.locator(':scope > summary').tap();
+  assert.equal(await purchase.locator('[data-booking]').count(),4);
+  assert.equal(await purchase.locator('[data-budget-doc]').count(),4);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await purchase.locator('[data-joint]').tap();
+  await form.waitFor();
+  assert.equal(await form.locator('[name=amount]').inputValue(),'100.00');
+  await form.locator('[name=payer]').selectOption('unassigned');
+  await form.locator('[name=amount]').fill('90');
+  await form.locator('[data-shared-save]').tap();
+  assert.equal(await page.evaluate(()=>budgetFixture.expenses.length),0);
+  await form.locator('[data-divide]').tap();
+  await form.locator('[data-shared-save]').tap();
+  await page.waitForFunction(()=>document.querySelector('[data-shared-status]')?.textContent==='Despesa desada.');
+  await page.goBack();
+  await purchase.waitFor();
+  assert.match(await purchase.locator(':scope > summary').innerText(),/10,00/);
+  const expense=await page.evaluate(()=>budgetFixture.expenses[0]);
+  assert.equal(expense.paid_by,'Indistint');
+  assert.equal(expense.split_shares,null);
+  assert.deepEqual(Object.values(expense.budget_parts),[2250,2250,2250,2250]);
+  for(const action of ['separate','group']){
+    const manage=payments.locator('details:has(> form[data-purchases])');
+    await manage.locator(':scope > summary').tap();
+    for(const input of await manage.locator('input').all())await input.check();
+    await manage.locator('[name='+action+']').tap();
+    await page.waitForFunction(action=>document.querySelectorAll('[data-purchase]').length===(action==='group'?1:0),action);
+    assert.deepEqual(await page.evaluate(()=>budgetFixture.expenses),[expense]);
+    assert.match(await page.locator('#budgetTotals .mint strong').innerText(),/90,00/);
+  }
+  console.log('PASS v133 joint payment, partial balance, undo and regroup');
   await page.locator('#budgetBack').click();
   await page.locator('#genericDashboardView').waitFor();
   await page.evaluate(id=>selectTrip(id,{open:true}),other.id);

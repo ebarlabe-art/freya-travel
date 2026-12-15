@@ -102,7 +102,15 @@ export function formatSharedMoney(cents, currency) {
   return new Intl.NumberFormat('ca-ES', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
 }
 
-export function mountSharedExpenses({root, db, tripId, userId, current, language = 'ca', copy = budgetCopy(language), fromBudget = false, selected = null, primary = null}) {
+// Independent of split_shares: these cents allocate the same payment to services.
+export function bookingParts(keys, amounts, total) {
+  if (keys.length<2 || keys.length!==amounts.length || new Set(keys).size!==keys.length) return null;
+  const values = amounts.map(value=>/^0(?:[.,]00?)?$/.test(value) ? 0 : amountToCents(value));
+  if (values.reduce((sum,value)=>sum+value,0)!==total) return null;
+  return Object.fromEntries(keys.map((key,i)=>[key,values[i]]));
+}
+
+export function mountSharedExpenses({root, db, tripId, userId, current, language = 'ca', copy = budgetCopy(language), fromBudget = false, selected = null, purchase = null, primary = null}) {
   let alive = true;
   let busy = false;
   let rows = [];
@@ -249,7 +257,10 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       '<form data-shared-expense class="shared-expense-form">' +
       '<label>' + copy.description + '<input name="description" maxlength="200" required></label>' +
       '<div class="shared-expense-inline"><label>' + copy.amount + '<input name="amount" type="number" inputmode="decimal" min="0.01" max="999999999.99" step="0.01" required></label><label>' + copy.currency + '<input name="currency" maxlength="3" pattern="[A-Za-z]{3}" value="' + escapeHtml(currency) + '" required></label></div>' +
-      bookingSelect() +
+      (purchase ? '<section data-allocation><strong>'+copy.allocation+'</strong>'+
+        purchase.map(row=>'<label>'+escapeHtml([row.label||copy[row.category],row.passengers,row.booking_date].filter(Boolean).join(' · '))+
+         '<input data-service-amount type="number" step="0.01" min="0" inputmode="decimal" required></label>').join('')+
+        '<button type="button" class="secondary" data-divide>'+copy.divide+'</button></section>' : bookingSelect()) +
       (primary ? '<label data-actual-rate hidden>' + copy.optionalRate + '<span></span><input name="actualRate" inputmode="decimal"></label>' : '') +
       '<div class="shared-expense-inline"><label>' + copy.payer + '<select name="payer" required>' + memberOptions(userId) + '<option value="joint">' + jointLabel + '</option><option value="unassigned">' + neutralLabel + '</option>' + '</select></label><label>' + copy.date + '<input name="date" type="date" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '"></label></div>' +
       '<label data-expense-category>' + copy.category + '<select name="category">' + Object.entries(expenseCategories).map(([value,label]) => '<option value="' + value + '">' + copy[label] + '</option>').join('') + '</select></label>' +
@@ -270,7 +281,8 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
           (r.created_by === userId ? '<button type="button" class="secondary" data-shared-remove="' + escapeHtml(r.kind + '|' + r.id) + '">Elimina</button>' : '') + '</div>' +
           (isExpense ? '<p class="muted">Repartiment: ' + escapeHtml(parts) + '</p>' : '') +
           (bookingValue(r) ? '<p class="muted">' + escapeHtml(copy.booking + ' · ' + (selectedBooking(bookingValue(r)) ? bookingLabel(selectedBooking(bookingValue(r))) : copy.unavailableBooking)) + '</p>' : '') +
-          (canEdit && linksAvailable && (bookings.length || bookingValue(r)) ?
+          (r.budget_parts ? '<p class="muted">'+escapeHtml(copy.booking)+' · '+Object.keys(r.budget_parts).map(key=>escapeHtml(selectedBooking(key)?bookingLabel(selectedBooking(key)):copy.unavailableBooking)).join(' / ')+'</p>' : '') +
+          (canEdit && !r.budget_parts && linksAvailable && (bookings.length || bookingValue(r)) ?
             '<details><summary>' + copy.editBooking + '</summary><form class="shared-expense-form" data-edit-booking="' + escapeHtml(r.id) + '">' + bookingSelect(bookingValue(r)) + '<button type="submit">' + copy.save + '</button></form></details>' : '') +
           (oldSplit ? '<p class="muted">Una persona s’ha incorporat després d’aquesta despesa. Revisa si cal incloure-la.</p>' : '') +
           (isExpense && editingExpenseId === r.id ? editSplitMarkup(r) : '') +
@@ -290,6 +302,34 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       fields.classList.toggle('hidden',neutral || (fromBudget && members.length===1));
       updateSplitPreview(newExpenseForm);
     });
+    if (purchase) {
+      newExpenseForm.querySelector('[data-expense-category]').classList.add('hidden');
+      const fields=[...newExpenseForm.querySelectorAll('[data-service-amount]')];
+      const codes=new Set(purchase.map(row=>row.currency).filter(Boolean));
+      const iso=codes.size===1?[...codes][0]:primary||'';
+      newExpenseForm.elements.currency.value=iso;
+      newExpenseForm.elements.description.value=(copy.jointPay+' · '+purchase.map(row=>row.label||copy[row.category]).join(' / ')).slice(0,200);
+      if (purchase.some(row=>!selectedBooking(row.key))) {
+        newExpenseForm.querySelector('[data-shared-save]').disabled=true;
+        status(copy.unavailableBooking,true);
+      }
+      if (iso && purchase.every(row=>row.currency===iso && row.remaining!=null)) {
+        const total=purchase.reduce((sum,row)=>sum+row.remaining,0);
+        if (total) {
+          newExpenseForm.elements.amount.value=(total/100).toFixed(2);
+          fields.forEach((field,i)=>field.value=(purchase[i].remaining/100).toFixed(2));
+        }
+      }
+      newExpenseForm.elements.currency.addEventListener('input',()=>{
+        newExpenseForm.elements.amount.value='';
+        fields.forEach(field=>field.value='');
+      });
+      newExpenseForm.querySelector('[data-divide]').onclick=()=>{
+        if (!newExpenseForm.elements.amount.reportValidity()) return;
+        const total=amountToCents(newExpenseForm.elements.amount.value);
+        fields.forEach((field,i)=>field.value=((Math.floor(total/fields.length)+(i<total%fields.length?1:0))/100).toFixed(2));
+      };
+    }
     if (selected) {
       const key = selected.kind + '|' + selected.id;
       if (!selectedBooking(key)) {
@@ -318,7 +358,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     }
     newExpenseForm.addEventListener('input',()=>updateSplitPreview(newExpenseForm));
     newExpenseForm.addEventListener('change',()=>{
-      newExpenseForm.querySelector('[data-expense-category]').classList.toggle('hidden',!!newExpenseForm.elements.booking?.value);
+      newExpenseForm.querySelector('[data-expense-category]').classList.toggle('hidden',!!purchase||!!newExpenseForm.elements.booking?.value);
       updateSplitPreview(newExpenseForm);
     });
     updateSplitPreview(newExpenseForm);
@@ -372,12 +412,13 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     const queries = await Promise.all([
       db.from('trip_members').select('user_id,created_at').eq('trip_id',tripId).order('created_at'),
       db.from('trip_expense_member_labels').select('user_id,display_name').eq('trip_id',tripId),
-      loadExpenses(expenseFields + ',budget_booking_kind,budget_booking_id'),
+      loadExpenses(expenseFields + ',budget_booking_kind,budget_booking_id,budget_parts'),
       db.from('trip_expense_settlements').select('id,trip_id,payer_user_id,receiver_user_id,amount,currency,created_by,created_at').eq('trip_id',tripId).order('created_at',{ascending:false}),
       db.from('trip_budget_bookings').select('id,kind,category,label,booking_date').eq('trip_id',tripId).order('booking_date').order('category').order('label').order('id')
     ]);
     if (!active() || serial !== request) return;
     const booked = queries.pop();
+    if (['42703','PGRST204'].includes(queries[2].error?.code)) queries[2] = await loadExpenses(expenseFields+',budget_booking_kind,budget_booking_id');
     const hasBudgetColumns = !queries[2].error;
     if (['42703','PGRST204'].includes(queries[2].error?.code)) queries[2] = await loadExpenses(expenseFields);
     if (!active() || serial !== request) return;
@@ -451,7 +492,13 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     if(!neutral && members.length===1 && !globalThis.confirm(copy.solo)) return;
     currency = iso;
     const booking = expenseBooking(form);
-    const linkedCategory = selectedBooking(bookingValue(booking))?.category;
+    let parts;
+    if (purchase) {
+      const values=[...form.querySelectorAll('[data-service-amount]')].map(field=>field.value);
+      try { parts=bookingParts(purchase.map(row=>row.key),values,cents); } catch { parts=null; }
+      if (!parts) {status(copy.mismatch,true);return;}
+    }
+    const linkedCategory = purchase ? purchase[0].category : selectedBooking(bookingValue(booking))?.category;
     const category = Object.keys(expenseCategories).find(key=>expenseCategories[key]===linkedCategory) || form.elements.category.value;
     const operationId = form.dataset.pendingId || crypto.randomUUID();
     form.dataset.pendingId = operationId;
@@ -459,14 +506,18 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       await requireCurrentMembers();
       const payload = {id:operationId,trip_id:tripId,description,amount:(cents/100).toFixed(2),currency:iso,paid_by:neutral ? (form.elements.payer.value==='joint' ? 'Compte comú' : 'Indistint') : name(payer),...(neutral ? {payer_unassigned:true} : {}),payer_user_id:payer,split_shares:shares,category,expense_date:date,created_by:userId};
       if (booking.budget_booking_id) Object.assign(payload,booking);
+      if (parts) payload.budget_parts=parts;
       if (rate) Object.assign(payload,{fx_rate:manualRate(rate),fx_currency:primary,fx_date:date});
       const {error} = await db.from('travel_expenses').insert(payload);
       if (error?.code === '23505') {
-        const found = await db.from('travel_expenses').select('id,description,amount,currency,paid_by,payer_user_id,payer_unassigned,split_shares' + (linksAvailable?',budget_booking_kind,budget_booking_id':'') + (rate?',fx_currency,fx_rate,fx_date':'')).eq('trip_id',tripId).eq('id',operationId).maybeSingle();
+        const found = await db.from('travel_expenses').select('id,description,amount,currency,paid_by,payer_user_id,payer_unassigned,split_shares' + (linksAvailable?',budget_booking_kind,budget_booking_id':'') + (rate?',fx_currency,fx_rate,fx_date':'')+(parts?',budget_parts':'')).eq('trip_id',tripId).eq('id',operationId).maybeSingle();
         const sameRate = !rate || (found.data?.fx_currency === primary && Number(found.data.fx_rate) === payload.fx_rate && found.data.fx_date === date);
-        if (sameRate && !found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && bookingValue(found.data) === bookingValue(booking) && amountToCents(String(found.data.amount)) === cents && (neutral ? found.data.payer_unassigned===true && found.data.paid_by===payload.paid_by && found.data.split_shares==null : Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents))) return;
+        const stored=found.data?.budget_parts;
+        const sameParts=!parts || (stored && Object.keys(stored).length===purchase.length && purchase.every(row=>stored[row.key]===parts[row.key]));
+        if (sameParts && sameRate && !found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && bookingValue(found.data) === bookingValue(booking) && amountToCents(String(found.data.amount)) === cents && (neutral ? found.data.payer_unassigned===true && found.data.paid_by===payload.paid_by && found.data.split_shares==null : Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents))) { purchase=null; return; }
       }
       if (error) throw error;
+      purchase=null;
     }, copy.expenseSaved);
   }
 

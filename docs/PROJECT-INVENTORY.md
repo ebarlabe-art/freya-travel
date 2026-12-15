@@ -1,10 +1,17 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-**v132 · Accés a la beta externa · 14/12/2026.** Candidata a la [PR de `feat/auth-beta-v132`](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fauth-beta-v132), sense fusionar ni desplegar. Base `main` després de la #331.
+**v133 · Compres i pagaments · 15/12/2026.** [PR #333](https://github.com/ebarlabe-art/freya-travel/pull/333) oberta a `feat/budget-purchases-v133`. Integra `main` (`cd056b3`) amb la v132 i manté la PWA v133. Freya validarà Supabase abans de publicar.
+
+- Agrupació visual per localitzador i companyia o per selecció manual. Els venciments es mantenen per servei. Una despesa EXP-01 conserva el repartiment en cèntims per servei independentment dels viatgers i del grup actual.
+- Les noves operacions requereixen revisar i autoritzar [la proposta SQL](../supabase/pending/20261215010000_budget_purchases_v133.sql), pendent d’aplicació. Sense el nou contracte es conserva la lectura anterior. No hi ha reagrupació destructiva ni reescriptura de pagaments històrics.
+- 27 proves de domini, compilació i flux mòbil sintètic correctes. Quatre bitllets de 25 EUR, una despesa de 90 EUR, 10 EUR pendents. Separar i reagrupar conserva una sola despesa. SQL analitzat sintàcticament. Pendent validar permisos, persistència i totals de l’RPC amb dades sintètiques en un entorn autoritzat.
+- Sense fusió, desplegament ni activacions comercials. Contractacions, dominis i subscripcions reservats a prepublicació després de verificar la marca i constituir la societat.
+
+**v132 · Accés a la beta externa · 14/12/2026.** [PR #332](https://github.com/ebarlabe-art/freya-travel/pull/332) fusionada a `main`.
 
 - El client actual de Supabase conserva la confirmació obligatòria. Registre, confirmació, reenviament i recuperació en cinc idiomes. Missatges per enllaços invàlids o consumits i límits d’enviament, exclusió de peticions simultànies i pausa local de 60 segons sense desar el correu. El retorn d’un enllaç invàlid respecta la sessió prèvia.
 - [Plantilles i proposta SMTP](auth-beta-v132.md) per revisar amb l’Eva. Sense canvis al projecte Supabase, contractació ni migracions. Cal confirmar preus, domini, remitent i autorització abans d’activar res.
-- 102 proves Node, compilació, paritat i comprovació Chromium mòbil amb SDK real i HTTP simulat correctes. Reenviament a 320 px en cinc idiomes i renderització de les dues plantilles amb Go, inclòs l’idioma per defecte. Pendent validar els controls de la PR i després el lliurament a bústies de prova i el retorn a la PWA instal·lada.
+- 102 proves Node, compilació, paritat i comprovació Chromium mòbil amb SDK real i HTTP simulat correctes. Reenviament a 320 px en cinc idiomes i renderització de les dues plantilles amb Go, inclòs l’idioma per defecte. Pendent validar el lliurament a bústies de prova i el retorn a la PWA instal·lada.
 
 **v131 · Itinerari · 13/12/2026.** [PR #331](https://github.com/ebarlabe-art/freya-travel/pull/331) fusionada a `main` amb 8/8 controls i [publicada a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/49134072356) al commit `39b6c6d`.
 
