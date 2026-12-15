@@ -1,5 +1,12 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**v133 · Compres i pagaments · 15/12/2026.** [Branca i PR de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fbudget-purchases-v133) `feat/budget-purchases-v133`, des de `main` (v131 publicada, #331, `39b6c6d`). La v132 (#332) continua en paral·lel. Cal coordinar les versions de la PWA abans de fusionar.
+
+- Agrupació visual per localitzador i companyia o per selecció manual. Els venciments es mantenen per servei. Una despesa EXP-01 conserva el repartiment en cèntims per servei independentment dels viatgers i del grup actual.
+- Les noves operacions requereixen revisar i autoritzar [la proposta SQL](../supabase/pending/20261215010000_budget_purchases_v133.sql), pendent d’aplicació. Sense el nou contracte es conserva la lectura anterior. No hi ha reagrupació destructiva ni reescriptura de pagaments històrics.
+- 27 proves de domini, compilació i flux mòbil sintètic correctes. Quatre bitllets de 25 EUR, una despesa de 90 EUR, 10 EUR pendents. Separar i reagrupar conserva una sola despesa. SQL analitzat sintàcticament. Pendent validar permisos, persistència i totals de l’RPC amb dades sintètiques en un entorn autoritzat.
+- Sense fusió, desplegament ni activacions comercials. Contractacions, dominis i subscripcions reservats a prepublicació després de verificar la marca i constituir la societat.
+
 **v131 · Itinerari · 13/12/2026.** Candidata a la [PR #331](https://github.com/ebarlabe-art/freya-travel/pull/331) (`feat/itinerary-v131`), sense fusionar ni desplegar. La v130 ja és a `main` per la #330 (`a56dd60`). L’anotació anterior sobre la branca v130 és històrica.
 
 - L’agenda i la revisió comparteixen la identitat del trajecte. Els bitllets conserven passatgers, documents i accions independents. Si les arribades discrepen, es mantenen els conflictes. Un passatger repetit pot generar un avís de duplicat.

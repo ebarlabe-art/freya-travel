@@ -31,11 +31,41 @@ function appliedRate(payment, currency) {
   return rate > 0 && rate < 1e10 ? rate : null;
 }
 
+// The schedule is sorted by due date. A purchase keeps the first actionable date.
+export function budgetPurchases(schedule) {
+  const groups = new Map();
+  for (const row of schedule) {
+    const ref = row.reference?.trim().toUpperCase();
+    const usable = row.kind==='flight' && ref && !/^(?:N\/?A|NONE|UNKNOWN|PENDENT|PENDING|0+|[-—]+)$/.test(ref);
+    const auto = usable && !row.manual_purchase;
+    const key = row.purchase_id ? 'manual:'+row.purchase_id : auto
+      ? JSON.stringify([row.airline?.trim().toUpperCase() || '',ref]) : row.key;
+    if (!groups.has(key)) groups.set(key,{reference:auto ? ref : null, rows:[]});
+    groups.get(key).rows.push(row);
+  }
+  return [...groups.values()];
+}
+
+// Sum rounded cumulative conversions so the parts add up to exactly the ledger amount.
+function shareIn(payment, rate) {
+  if (payment.offset == null) return convert(cents(payment.amount),rate);
+  const end = convert(payment.offset + payment.part,rate), start = convert(payment.offset,rate);
+  return end == null || start == null ? null : end - start;
+}
+
+function paymentParts(payment) {
+  if (!payment.budget_parts) return payment.booking_id ? [[payment.booking_kind+'|'+payment.booking_id,payment]] : [];
+  let offset = 0;
+  return Object.entries(payment.budget_parts).sort(([a],[b])=>a.localeCompare(b)).map(([key,part])=>{
+    const entry = {...payment,part,offset,amount:part/100};
+    offset += part;
+    return [key,entry];
+  }).filter(([,entry])=>entry.part>0);
+}
+
 export function budgetSchedule({bookings, payments}, today) {
   const linked = new Map();
-  for (const payment of payments) {
-    if (!payment.booking_id) continue;
-    const key = payment.booking_kind + '|' + payment.booking_id;
+  for (const [key,payment] of payments.flatMap(paymentParts)) {
     if (!linked.has(key)) linked.set(key, []);
     linked.get(key).push(payment);
   }
@@ -43,8 +73,8 @@ export function budgetSchedule({bookings, payments}, today) {
     const key = booking.kind + '|' + booking.id;
     const entries = linked.get(key) || [];
     const total = cents(booking.confirmed ?? booking.projected);
-    const paid = booking.currency ? sum(entries.map(payment =>
-      convert(cents(payment.amount), appliedRate(payment, booking.currency)))) : null;
+    const currency = booking.currency || (total == null && new Set(entries.map(entry=>entry.currency)).size===1 ? entries[0].currency : null);
+    const paid = currency ? sum(entries.map(payment => shareIn(payment,appliedRate(payment,currency)))) : null;
     const remaining = total == null || paid == null ? null : Math.max(0, total - paid);
     const confirmed = booking.confirmed != null;
     const complete = confirmed && remaining === 0 && !booking.unknown_extras;
@@ -54,7 +84,7 @@ export function budgetSchedule({bookings, payments}, today) {
       const days = (Date.parse(booking.due_date) - Date.parse(today)) / 86400000;
       status = days < 0 ? 'overdue' : days <= 7 ? 'imminent' : 'future';
     }
-    return {...booking, key, total, paid, remaining, confirmed, status, entries};
+    return {...booking, currency, key, total, paid, remaining, confirmed, status, entries};
   }).sort((a,b) => Number(a.status === 'completed') - Number(b.status === 'completed') ||
     (a.due_date || '9999-12-31').localeCompare(b.due_date || '9999-12-31'));
 }
@@ -70,7 +100,8 @@ export function budgetEquivalents(budget, schedule, snapshot) {
   });
   const byId = new Map(payments.map(payment => [payment.id, payment]));
   const bookings = schedule.map(row => {
-    const paid = sum(row.entries.map(entry => byId.get(entry.id).equivalent));
+    const paid = sum(row.entries.map(entry => entry.part == null ? byId.get(entry.id).equivalent :
+      shareIn(entry, appliedRate(entry,primary) ?? exchangeRate(snapshot,entry.currency,primary))));
     const remaining = row.remaining === 0 ? 0 : quote(row.remaining, row.currency);
     const totalEquivalent = row.paid > row.total ? quote(row.total, row.currency) : sum([paid, remaining]);
     const paidEstimated = row.entries.some(entry => byId.get(entry.id).estimated);
@@ -83,7 +114,9 @@ export function budgetEquivalents(budget, schedule, snapshot) {
   const incomplete = Object.keys(budget.unknown_categories).length > 0 ||
     bookings.some(row => row.unknown_extras || row.total == null);
   const projected = incomplete || !(payments.length || bookings.length) ? null : sum([paid, remaining]);
-  return {primary, payments, bookings, paid, remaining:incomplete ? null : remaining, projected};
+  const known = [...payments.map(row=>row.equivalent),...bookings.map(row=>row.remainingEquivalent)].filter(value=>value!=null);
+  const subtotal = known.length ? sum(known) : null;
+  return {primary, payments, bookings, paid, subtotal, remaining:incomplete ? null : remaining, projected};
 }
 
 export async function saveDeadline(db, tripId, booking, dueDate) {

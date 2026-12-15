@@ -148,6 +148,12 @@
     #budgetPayments .budget-due-body>button{width:100%;margin:4px 0 0}
     #budgetPayments h3{margin:0 0 12px}
     @media(max-width:370px){#budgetPayments form{grid-template-columns:minmax(0,1fr)}}
+    #budgetPayments form[data-purchases]{grid-template-columns:1fr}
+    #budgetPayments form[data-purchases] label{display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
+    #budgetPayments form[data-purchases] input{width:20px;flex-shrink:0}
+    #budgetPayments .budget-purchase{border-radius:16px;background:#f4efff;padding:0 10px;overflow-wrap:anywhere}
+    #budgetPayments .budget-purchase small{display:block;font-weight:500}
+    #sharedExpensesRoot [data-allocation]{display:grid;min-width:0;gap:8px;overflow-wrap:anywhere}
     #budgetSettingsPanel h3{margin:0 0 8px}
     #sharedExpensesRoot.budget-expense-entry>section:not([data-expense-card]){display:none}
     #sharedExpensesRoot>[data-shared-status]:empty{padding:0;margin:0;border:0}
@@ -2965,7 +2971,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v131';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v133';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -6914,7 +6920,7 @@ function setBudgetEditing(active,focus=false){
 function resetBudgetForm(settings){
   $('budgetTarget').value=settings?.target_amount??'';
   $('budgetMaximum').value=settings?.maximum_amount??'';
-  setCurrencyValue('budgetCurrency',settings?.currency||'',true);
+  setCurrencyValue('budgetCurrency',settings?.currency||budgetSettings?.suggestedCurrency||'');
 }
 function budgetToday(){
   return tripHomeLocalDate(Date.now(),trip.time_zone)||tripHomeLocalDate(Date.now(),Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -6971,7 +6977,8 @@ async function loadBudgetView(){
       Object.assign(copy,ui.paymentCopy(insightsLanguage));
       document.querySelector('#budgetSettingsForm [data-budget-text="currency"]').textContent=copy.main;
     }
-    budgetSettings={tripId,generation,userId,settings:budget.settings,copy,budget};
+    budgetSettings={tripId,generation,userId,settings:budget.settings,copy,budget,
+      suggestedCurrency:api.suggestedBudgetCurrency(budget.settings,userId,navigator.language,()=>localStorage)};
     const currencies=$('budgetCurrency');
     const currencyNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([insightsLanguage],{type:'currency'}):null;
     for(const option of currencies.options)option.textContent=option.value?(currencyNames?`${option.value} · ${currencyNames.of(option.value)}`:option.value):copy.selectCurrency;
@@ -7004,13 +7011,18 @@ async function loadBudgetView(){
       const alert=ui.renderBudgetPayments($('budgetPayments'),{
         budget,db,tripId,userId,copy,currencyCopy,language:insightsLanguage,today:budgetToday(),
         current,offline:connectionUnavailable,esc,openBooking:openBudgetBooking,record:openBudgetExpense,
+        openDocument:async id=>{
+          const docs=documentRows.some(doc=>doc.id===id)?documentRows:await loadDocuments(true);
+          if(!current())return;
+          if(!docs?.some(doc=>doc.id===id)){msg('budgetMsg',copy.unavailableBooking,true);return}
+          await openDocument(id,docs,'budgetMsg');
+        },
         reload:async()=>{if(await loadBudgetView())msg('budgetMsg',copy.saved)}
       });
       if(hotel && hotel.tripId===tripId && hotel.userId===userId){
         const card=Array.from($('budgetPayments').querySelectorAll('[data-kind="accommodation"]')).find(el=>el.dataset.sourceId===hotel.id);
         if(card){
-          const group=card.closest('.budget-group');
-          if(group)group.open=true;
+          for(let parent=card.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
           card.open=true;
           card.querySelector('summary').focus({preventScroll:true});
           card.scrollIntoView({block:'center'});
@@ -7991,9 +8003,9 @@ function openBudgetBooking(booking,push=true){
   setAppView(child);
   if(booking.kind==='activity'&&activityRows.some(row=>row.id===booking.id))openPendingItinerarySource('activity');
 }
-function openBudgetExpense(booking=null){
+function openBudgetExpense(booking=null,purchase=null){
   if(!setOperationalReturnRoute('sharedExpensesView','budgetView'))return;
-  history.pushState({...history.state,budgetExpense:{tripId:trip.id,userId:session.user.id,booking:booking?.key}},'');
+  history.pushState({...history.state,budgetExpense:{tripId:trip.id,userId:session.user.id,booking:booking?.key,services:purchase?.map(row=>row.key)}},'');
   setAppView('sharedExpensesView');
 }
 $('budgetAddExpense').onclick=()=>openBudgetExpense();
@@ -8036,7 +8048,7 @@ function loadSharedExpenseScreen(){
   const root=$('sharedExpensesRoot');
   root.classList.toggle('budget-expense-entry',fromBudget);
   root.textContent='';
-  void Promise.all([loadTravelBookModule('shared-trip-expenses.mjs'),loadTravelBookModule('tb-budget-view.mjs')]).then(([api,budgetApi])=>{
+  void Promise.all([loadTravelBookModule('shared-trip-expenses.mjs'),loadTravelBookModule('tb-budget-view.mjs')]).then(async ([api,budgetApi])=>{
     if(!current())return;
     const context=fromBudget&&budgetSettings?.tripId===tripId&&budgetSettings.userId===userId&&budgetSettings.generation===generation?budgetSettings:null;
     const copy=context?.copy||budgetApi.budgetCopy(insightsLanguage);
@@ -8045,8 +8057,17 @@ function loadSharedExpenseScreen(){
     sharedExpensesController?.dispose();
     const detail=history.state?.budgetExpense;
     const selected=currentBudgetExpenseHistory(detail)?context?.budget.bookings?.find(row=>row.kind+'|'+row.id===detail.booking):null;
+    let purchase=null;
+    if(fromBudget&&currentBudgetExpenseHistory(detail)&&Array.isArray(detail.services)){
+      const model=await loadTravelBookModule('tb-budget-payments.mjs');
+      if(!current())return;
+      if(!context?.budget.purchase_support){root.textContent=copy.unavailableBooking;return}
+      const rows=model.budgetSchedule(context.budget,budgetToday());
+      purchase=detail.services.map(key=>rows.find(row=>row.key===key));
+      if(purchase.length<2||purchase.some(row=>!row)){root.textContent=copy.unavailableBooking;return}
+    }
     sharedExpensesController=api.mountSharedExpenses({
-      root,db,tripId,userId,copy,language:insightsLanguage,fromBudget,selected,
+      root,db,tripId,userId,copy,language:insightsLanguage,fromBudget,selected,purchase,
       primary:context?.budget.payments?context.settings?.currency:null,
       current:()=>current()&&!connectionUnavailable()
     });

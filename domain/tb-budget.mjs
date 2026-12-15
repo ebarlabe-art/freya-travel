@@ -85,3 +85,13 @@ export async function saveBudgetSettings(client,{tripId,expectedRevision=0,targe
   if(error)throw error;
   return data;
 }
+
+// A purchase only changes presentation. Expenses retain their original service keys.
+export async function savePurchase(db, tripId, bookings, separate = false) {
+  if (bookings.length < (separate ? 1 : 2)) return false;
+  const purchase_id = separate ? null : crypto.randomUUID();
+  const rows = bookings.map(({kind,id}) => ({trip_id:tripId,kind,booking_id:id,purchase_id}));
+  const {error} = await db.from('trip_budget_purchases').upsert(rows,{onConflict:'trip_id,kind,booking_id'});
+  if (error) throw error;
+  return true;
+}

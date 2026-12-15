@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {budgetSchedule, budgetEquivalents, manualRate} from '../domain/tb-budget-payments.mjs';
+import {bookingParts,equalShares,summarizeSharedExpenses} from '../domain/shared-trip-expenses.mjs';
+import {suggestedBudgetCurrency} from '../domain/tb-budget-view.mjs';
+import {budgetPurchases,budgetSchedule, budgetEquivalents, manualRate} from '../domain/tb-budget-payments.mjs';
 import {dueAlert, paymentCopy} from '../domain/tb-budget-payments-ui.mjs';
 
 const today = '2027-03-26';
@@ -82,4 +84,60 @@ test('manual rates support a decimal comma, invalid rates are rejected and all f
   const copies = ['ca','es','en','fr','it'].map(paymentCopy);
   assert.equal(new Set(copies.map(copy=>copy.upcoming)).size,5);
   for (const copy of copies) assert.ok(Object.values(copy).every(Boolean));
+});
+
+// One joint ledger entry is independent of both a visual group and an EXP-01 split.
+test('Sri Lanka and Maldives: four tickets, two passengers and one purchase survive separation',()=>{
+ const tickets=['A','B','A','B'].map((passengers,i)=>({...stay,kind:'flight',category:'flight',id:String(i),
+   airline:'Synthetic',reference:i?'ABC123':' abc123 ',passengers,documents:['doc'+i],
+   label:i<2?'BCN → CMB':'CMB → MLE',confirmed:25,projected:25}));
+ const keys=tickets.map(row=>'flight|'+row.id);
+ const parts=bookingParts(keys,['25','25','25','25'],10000);
+ assert.equal(bookingParts(keys,['25','25','25','26'],10000),null);
+ assert.equal(bookingParts([keys[0],keys[0]],['50','50'],10000),null);
+ const users=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
+ const entry={id:'one',amount:100,currency:'EUR',budget_parts:parts,payer_user_id:users[0],split_shares:equalShares(10000,users)};
+ const data=budget(tickets,[entry]),before=structuredClone(data);
+ const result=totals(data);
+ assert.equal(budgetPurchases(result.bookings).length,1);
+ assert.deepEqual(result.bookings.map(b=>b.paid),[2500,2500,2500,2500]);
+ assert.equal(result.payments.length,1);
+ assert.equal(result.projected,10000);
+ assert.equal(result.remaining,0);
+ assert.equal(result.paid,10000);
+ assert.equal(dueAlert(result.bookings,paymentCopy('ca')),'');
+ assert.equal(summarizeSharedExpenses([entry],[],users)[0].expenseCents,10000);
+ const detached=totals(budget(tickets.map(row=>({...row,manual_purchase:true})),data.payments));
+ assert.equal(budgetPurchases(detached.bookings).length,4);
+ assert.equal(detached.paid,10000);
+ assert.equal(detached.projected,10000);
+ assert.deepEqual(data,before);
+});
+
+test('same airline alone is insufficient, manual grouping keeps per-service dates, FX and partial balances',()=>{
+ const rows=[{...stay,id:'a',kind:'flight',airline:'S',currency:'USD',confirmed:10},
+   {...stay,id:'b',kind:'flight',airline:'S',currency:'USD',confirmed:10,due_date:'2027-04-04'}];
+ const data=budget(rows,[{id:'p',currency:'USD',amount:10.01,payment_source:'Indistint',fx_currency:'EUR',fx_rate:0.9,fx_date:today,
+   budget_parts:{'flight|a':501,'flight|b':500}}]);
+ assert.equal(budgetPurchases(budgetSchedule(data,today)).length,2);
+ data.bookings=rows.map(row=>({...row,manual_purchase:true,purchase_id:'one'}));
+ const result=totals(data);
+ assert.equal(result.paid,901);
+ assert.equal(result.bookings.reduce((n,r)=>n+r.paidEquivalent,0),901);
+ assert.deepEqual(result.bookings.map(row=>row.remaining),[499,500]);
+ assert.deepEqual(budgetPurchases(result.bookings)[0].rows.map(row=>row.status),['imminent','future']);
+ assert.match(dueAlert(result.bookings,paymentCopy('en')),/1$/);
+});
+
+test('unknown is not free, and configured currency wins over the converter preference',()=>{
+ const rows=[{...stay,id:'free',confirmed:0},{...stay,id:'unknown',confirmed:null,projected:null},stay];
+ const result=totals(budget(rows,[payment]));
+ assert.equal(result.projected,null);
+ assert.equal(result.subtotal,12000);
+ assert.equal(result.bookings.find(r=>r.id==='free').remaining,0);
+ assert.equal(result.bookings.find(r=>r.id==='unknown').remaining,null);
+ const storage=()=>({getItem:key=>key.endsWith(':eva')?'GBP':null});
+ assert.equal(suggestedBudgetCurrency({currency:'USD'},'eva','ca-ES',storage),'USD');
+ assert.equal(suggestedBudgetCurrency(null,'eva','ca-ES',storage),'GBP');
+ assert.equal(suggestedBudgetCurrency(null,'guest','ca-ES',storage),'EUR');
 });
