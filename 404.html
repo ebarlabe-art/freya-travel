@@ -141,6 +141,9 @@
     #budgetPayments article{padding:12px 0;border-top:1px solid var(--line)}
     #budgetPayments article small{display:block}
     #budgetPayments form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:10px 0}
+    #budgetPayments form[data-correction]{grid-template-columns:minmax(0,1fr)}
+    #budgetPayments form[data-correction] input[type=checkbox]{width:auto;justify-self:start}
+    #budgetPayments [data-correct],#budgetPayments [data-price]{min-height:44px;margin:6px 0}
     #budgetPayments form label{display:grid;gap:4px;font-size:.9rem;min-width:0}
     #budgetPayments form :is(input,select,button){min-width:0;max-width:100%;margin:0;font-size:1rem}
     #budgetPayments form input{width:100%;box-sizing:border-box}
@@ -2976,7 +2979,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 <dialog id="culturalGuideDialog" aria-labelledby="culturalGuideHeading" class="cultural-guide-dialog"><div id="culturalGuideRoot"></div></dialog>
 <script>
 // Runs before SDK/application parsing. No session, URL, token or error payload is logged.
-const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v133';
+const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v133.1';
 (function(){
   var stage='sdk',finished=false,timer,workerFailure=false,sessionRecovery=false;
   var messages={sdk:'No s’ha pogut carregar el component d’accés de Freya.',app:'No s’ha pogut iniciar aquesta versió de Freya.',session:'La comprovació de la sessió no ha acabat.',trips:'La càrrega del viatge no ha acabat.',worker:'No s’ha pogut actualitzar la còpia de Freya en aquest dispositiu.'};
@@ -7015,6 +7018,7 @@ async function loadBudgetView(){
       }
       const alert=ui.renderBudgetPayments($('budgetPayments'),{
         budget,db,tripId,userId,copy,currencyCopy,language:insightsLanguage,today:budgetToday(),
+        currencyOptions:currencies.innerHTML,suggestedCurrency:budgetSettings.suggestedCurrency,
         current,offline:connectionUnavailable,esc,openBooking:openBudgetBooking,record:openBudgetExpense,
         openDocument:async id=>{
           const docs=documentRows.some(doc=>doc.id===id)?documentRows:await loadDocuments(true);

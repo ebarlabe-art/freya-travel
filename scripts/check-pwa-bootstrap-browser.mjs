@@ -10,10 +10,10 @@ const pw=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PL
 const dist=resolve('dist'),legacy=await readFile(new URL('./fixtures/pwa-sw-v20.js',import.meta.url),'utf8');
 // The v52–v57 fixtures use the same policy with distinct cache names.
 const currentWorker=await readFile(new URL('../sw.js',import.meta.url),'utf8');
-const workerCache=/^(const CACHE='freya-travel-release-6444-v)\d+(';)/m;
+const workerCache=/^(const CACHE='freya-travel-release-6444-v)\d+(?:\.\d+)?(';)/m;
 assert.match(currentWorker,workerCache,'Missing cache declaration for the versioned worker fixtures');
-const expectedWorker='freya-travel-release-6444-v133';
-const expectedRelease='pwa-session-recovery-v133';
+const expectedWorker='freya-travel-release-6444-v133.1';
+const expectedRelease='pwa-session-recovery-v133.1';
 const previousWorker=version=>currentWorker.replace(workerCache,(_,prefix,suffix)=>prefix+version+suffix);
 let fault='',oldWorker=null;
 const serve=async(req,res)=>{
@@ -247,7 +247,7 @@ try{
   await retry.waitFor();await probe;
   assert.ok(guest.refreshRequests>=1);
   assert.ok(guest.healthProbes>=1,'The startup deadline independently probes the healthy auth server');
-  assert.match(await page.locator('#loading').innerText(),/pwa-session-recovery-v133 · session/);
+  assert.match(await page.locator('#loading').innerText(),/pwa-session-recovery-v133\.1 · session/);
   assert.match(await retry.innerText(),/Inicia sessió de nou/);
   await retry.click();await page.locator('#loginCard').waitFor({state:'visible'});
   assert.equal(new URL(page.url()).searchParams.get('freya_auth_recovery'),'1');

@@ -95,3 +95,29 @@ export async function savePurchase(db, tripId, bookings, separate = false) {
   if (error) throw error;
   return true;
 }
+
+// Capture the cost revision before editing. Creating a standalone link waits until Save.
+export async function readBookingPrice(client,tripId,row) {
+  const source={tripId,sourceKind:row.kind,sourceId:row.id};
+  const link=await findBudgetComponent(client,source);
+  const componentId=link?.componentId;
+  const cost=await loadComponentCost(client,{tripId,componentId});
+  return {source,componentId,cost};
+}
+
+export async function editBookingPrice(client,{source,componentId,cost},amount,currency) {
+  if (!componentId) componentId=(await ensureStandaloneBudgetComponent(client,source)).component_id;
+  if (!componentId) throw Error('Missing component');
+  // Keep the original estimate alongside a confirmed cost only in the same currency.
+  const estimated=cost?.confirmed_amount==null && cost?.expected_amount!=null;
+  const retain=amount!=null && !estimated && cost?.currency===currency;
+  return saveComponentCost(client,{
+    tripId:source.tripId,componentId,expectedRevision:cost?.revision??0,
+    expectedAmount:estimated?amount:retain?cost.expected_amount:null,
+    expectedQuality:estimated && amount!=null?'estimated':retain?cost.expected_quality:'unknown',
+    verifiedAt:retain?cost.verified_at:null,confirmedAmount:estimated?null:amount,
+    currency:amount==null?null:currency,scope:cost?.scope,
+    evidenceDocumentId:cost?.evidence_document_id,unknownRequiredCosts:cost?.unknown_required_costs,
+    excludedCosts:cost?.excluded_costs
+  });
+}

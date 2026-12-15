@@ -1,8 +1,16 @@
-import {savePurchase} from './tb-budget.mjs';
+import {amountToCents, bookingParts, correctPayment} from './shared-trip-expenses.mjs';
+import {savePurchase, readBookingPrice, editBookingPrice} from './tb-budget.mjs';
 import {createCurrencyRateStore, exchangeRate} from './trip-currency.mjs';
 import {budgetPurchases, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
 
 const labels = {
+  editPrice:['Edita l’import','Editar importe','Edit amount','Modifier le montant','Modifica importo'],
+  unknownPrice:['Import desconegut','Importe desconocido','Unknown amount','Montant inconnu','Importo sconosciuto'],
+  correct:['Corregeix el pagament','Corregir el pago','Correct payment','Corriger le paiement','Correggi pagamento'],
+  voidPayment:['Anul·la el pagament','Anular el pago','Void payment','Annuler le paiement','Annulla pagamento'],
+  confirmVoid:['Vols anul·lar aquest pagament sencer? Es conserven les reserves.','¿Anular todo este pago? Se conservan las reservas.','Void this entire payment? Bookings will be kept.','Annuler ce paiement en entier ? Les réservations seront conservées.','Annullare l’intero pagamento? Le prenotazioni saranno mantenute.'],
+  proportional:['Les quotes dels viatgers es recalcularan proporcionalment.','Las cuotas de los viajeros se recalcularán proporcionalmente.','Traveller shares will be recalculated proportionally.','Les parts des voyageurs seront recalculées au prorata.','Le quote dei viaggiatori saranno ricalcolate in proporzione.'],
+  unavailableEdit:['El canvi d’import del pagament encara no està disponible.','El cambio del importe del pago aún no está disponible.','Changing payment amounts is not yet available.','La modification du montant payé est encore indisponible.','La modifica del pagamento non è ancora disponibile.'],
   purchase:['Compra','Compra','Purchase','Achat','Acquisto'],
   manage:['Agrupa o separa reserves','Agrupa o separa reservas','Group or separate bookings','Regrouper ou séparer les réservations','Raggruppa o separa prenotazioni'],
   group:['Agrupa la selecció','Agrupar selección','Group selection','Regrouper la sélection','Raggruppa selezione'],
@@ -82,6 +90,27 @@ export function renderBudgetPayments(root, options) {
     return '<div><dt>' + label + '</dt><dd>' + money(original,currency) + extra + '</dd></div>';
   }
 
+  const paymentIndex = new Map(totals.payments.map((payment,i)=>[payment.id,i]));
+  function correctionButton(payment) {
+    return payment.editable ? `<button type="button" class="secondary" data-correct="${paymentIndex.get(payment.id)}" aria-expanded="false" ${readOnly}>${copy.correct}</button>` : '';
+  }
+  function affected(payment) {
+    return Object.entries(payment.budget_parts || {}).map(([key,cents])=>{
+      const row=schedule.find(item=>item.key===key);
+      return {label:row?[title(row),row.booking_date && date(row.booking_date)].filter(Boolean).join(' · '):copy.unavailableBooking+' · '+key,cents};
+    });
+  }
+  const decimal = cents => (cents/100).toFixed(2);
+  function paymentEditor(payment) {
+    return `<p>${esc(payment.description)} · ${money(payment.original,payment.currency)}</p>
+      <label>${copy.amount} (${esc(payment.currency)})<input name="amount" inputmode="decimal" required value="${decimal(payment.original)}"></label>
+      ${payment.budget_parts?'<strong>'+copy.allocation+'</strong>':''}
+      ${affected(payment).map(part=>`<label>${esc(part.label)}<input name="part" inputmode="decimal" required value="${decimal(part.cents)}"></label>`).join('')}
+      ${payment.payment_source?'':'<small>'+copy.proportional+'</small>'}
+      <button type="submit">${copy.save}</button>
+      <button type="submit" class="secondary" name="voidPayment" formnovalidate>${copy.voidPayment}</button>`;
+  }
+
   function bookingCard(row, index) {
     const title = [row.label || copy[row.category],row.passengers].filter(Boolean).join(' · ');
     const quality = row.confirmed ? copy.confirmed : copy.estimate;
@@ -97,8 +126,9 @@ export function renderBudgetPayments(root, options) {
         ${amounts(copy.paid,row.paid,row.currency,row.paidEquivalent,row.paidEstimated)}
         ${amounts(pending,row.remaining,row.currency,row.remainingEquivalent)}</dl>
         ${review ? '<p>' + (row.paid == null && row.entries.length ? copy.mixed : copy.review) + '</p>' : ''}
-        ${row.entries.map(entry => '<small>' + esc(entry.description) + source(entry) + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>').join('')}
+        ${row.entries.map(entry => '<small>' + esc(entry.description) + source(entry) + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>' + correctionButton(entry)).join('')}
         ${(row.documents||[]).map((id,i)=>'<button type="button" class="ghost" data-budget-doc="'+esc(id)+'">📎 '+copy.document+' '+(i+1)+'</button>').join('')}
+        <button type="button" class="secondary" data-price aria-expanded="false" ${readOnly}>${copy.editPrice}</button>
         <form data-deadline><label>${copy.due}<input name="due" type="date" value="${esc(row.due_date || '')}" ${readOnly}></label>
           <button type="submit" class="secondary" ${readOnly}>${copy.save}</button></form>
         <button type="button" data-record ${readOnly}>${copy.pay}</button>
@@ -134,7 +164,7 @@ export function renderBudgetPayments(root, options) {
       <p>${money(payment.original,payment.currency)}
         ${primary && primary !== payment.currency && payment.equivalent != null ? (payment.estimated ? ' ≈ ' : ' = ') + money(payment.equivalent,primary) : ''}</p>
       ${payment.fx_rate ? '<small>'+copy.manual+' · '+date(payment.fx_date)+' · 1 '+esc(payment.currency)+' = '+rateText(payment.fx_rate)+' '+esc(payment.fx_currency)+'</small>' : ''}
-      ${rateForm(payment,index)}</article>`;
+      ${correctionButton(payment)}${rateForm(payment,index)}</article>`;
   }
 
   function summary() {
@@ -201,6 +231,46 @@ export function renderBudgetPayments(root, options) {
       ${totals.payments.map(paymentCard).join('')}
     </details>` : '');
 
+  const prices = new WeakMap();
+  for (const button of root.querySelectorAll('[data-price],[data-correct]')) {
+    button.onclick=async()=>{
+      if (!current() || offline() || root.getAttribute('aria-busy')==='true') return;
+      if (button.getAttribute('aria-expanded')==='true') {
+        button.nextElementSibling.remove();
+        button.setAttribute('aria-expanded','false');
+        return;
+      }
+      const form=document.createElement('form');
+      form.dataset.correction='';
+      button.after(form);
+      button.setAttribute('aria-expanded','true');
+      if (button.hasAttribute('data-correct')) {
+        form.dataset.payment=button.dataset.correct;
+        form.innerHTML=paymentEditor(totals.payments[button.dataset.correct]);
+      } else {
+        const row=schedule[button.closest('[data-booking]').dataset.booking];
+        form.textContent=copy.loading;
+        try {
+          const snapshot=await readBookingPrice(db,tripId,row);
+          if (!current() || !form.isConnected) return;
+          prices.set(form,snapshot);
+          const cost=snapshot.cost;
+          const amount=cost ? cost.confirmed_amount ?? cost.expected_amount : row.total==null?null:decimal(row.total);
+          form.innerHTML=`<label>${copy.amount}<input name="amount" required inputmode="decimal" value="${esc(amount??'')}"></label>
+            <label>${copy.currency}<select name="currency" required></select></label>
+            <label><input type="checkbox" name="unknown" ${amount==null?'checked':''}> ${copy.unknownPrice}</label>
+            <button type="submit">${copy.save}</button>`;
+          const fields=form.elements;
+          fields.currency.innerHTML=options.currencyOptions;
+          fields.currency.value=cost?.currency||row.currency||primary||options.suggestedCurrency;
+          fields.unknown.onchange=()=>{fields.amount.disabled=fields.currency.disabled=fields.unknown.checked;};
+          fields.unknown.onchange();
+        } catch { form.textContent=copy.loadError; return; }
+      }
+      form.insertAdjacentHTML('beforeend','<button type="button" class="ghost">'+copy.cancel+'</button>');
+      form.lastElementChild.onclick=()=>{button.click();button.focus();};
+    };
+  }
   for (const button of root.querySelectorAll('[data-joint]')) {
     button.onclick=()=>{if(current()&&!offline())record(null,purchases[button.dataset.joint].rows)};
   }
@@ -228,7 +298,35 @@ export function renderBudgetPayments(root, options) {
     root.setAttribute('aria-busy','true');
     try {
       let saved;
-      if (form.hasAttribute('data-purchases')) {
+      if (prices.has(form)) {
+        const {unknown,amount,currency}=form.elements;
+        let price=null;
+        if (!unknown.checked) {
+          try { price=/^0(?:[.,]00?)?$/.test(amount.value.trim())?0:amountToCents(amount.value)/100; }
+          catch { message.textContent=copy.review; return; }
+        }
+        saved=await editBookingPrice(db,prices.get(form),price,currency.value);
+      } else if (form.hasAttribute('data-payment')) {
+        const payment=totals.payments[form.dataset.payment];
+        const services=affected(payment);
+        let change=null;
+        if (event.submitter?.name==='voidPayment') {
+          const lines=[copy.confirmVoid,payment.description+' · '+money(payment.original,payment.currency),
+            ...services.map(part=>part.label+' · '+money(part.cents,payment.currency))];
+          if (!globalThis.confirm(lines.join('\n'))) return;
+        } else {
+          let cents,parts=null;
+          try { cents=amountToCents(form.elements.amount.value); }
+          catch { message.textContent=copy.review; return; }
+          if (services.length) {
+            const values=[...form.querySelectorAll('[name=part]')].map(input=>input.value.trim());
+            try { parts=bookingParts(Object.keys(payment.budget_parts),values,cents); } catch { parts=null; }
+            if (!parts) { message.textContent=copy.mismatch; return; }
+          }
+          change={cents,parts};
+        }
+        saved=await correctPayment(db,tripId,userId,payment,change);
+      } else if (form.hasAttribute('data-purchases')) {
         const rows = [...form.querySelectorAll(':checked')].map(input=>schedule[input.value]);
         const separate = event.submitter?.name==='separate';
         if (rows.length < (separate?1:2)) { message.textContent=copy.manage+' · '+(separate?'1+':'2+'); return; }
@@ -252,7 +350,7 @@ export function renderBudgetPayments(root, options) {
       if (saved) await reload();
       else message.textContent = copy.changed;
     } catch (error) {
-      message.textContent = error.code === '23505' ? copy.changed : copy.saveError;
+      message.textContent = error.code==='PGRST202' ? copy.unavailableEdit : ['23505','40001'].includes(error.code) ? copy.changed : copy.saveError;
     } finally { root.removeAttribute('aria-busy'); }
   };
   return alert;

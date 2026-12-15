@@ -68,6 +68,11 @@ export function budgetCopy(language) {
 export async function loadOperationalBudget(db, tripId) {
   const {data, error} = await db.rpc('get_trip_budget_v2', {p_trip_id:tripId});
   if (error) throw error;
+  // SUM is NULL when the last movement in this currency has been voided.
+  if (Array.isArray(data?.payments)) {
+    const paidCurrencies=new Set(data.payments.map(p=>p.currency));
+    for (const row of data.currencies) if (!paidCurrencies.has(row.currency)) row.paid ??= 0;
+  }
   return data;
 }
 

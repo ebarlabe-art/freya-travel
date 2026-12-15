@@ -38,17 +38,38 @@ try{
   await ctx.routeWebSocket('**/*',socket=>socket.close());
   const page=await ctx.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  page.on('dialog',dialog=>dialog.accept());
+  let accept=true,lastPrompt='';
+  page.on('dialog',dialog=>{lastPrompt=dialog.message();return accept?dialog.accept():dialog.dismiss()});
   page.setDefaultTimeout(10000);
   await page.clock.setFixedTime(new Date('2027-03-26T12:00:00Z'));
   await page.goto(url);
   await page.locator('#loginCard').waitFor();
-  await page.evaluate(async({trip,other,stay,fixtures,userId})=>{
+  const installFixture=async({trip,other,stay,fixtures,userId})=>{
     window.budgetFixture={writes:[],expenses:[],current:fixtures};
     db.rpc=async(name,args)=>{
       if(name==='get_my_trips')return {data:[trip,other],error:null};
-      if(name==='get_trip_budget_v2')return {data:args.p_trip_id===trip.id?budgetFixture.current:
+      if(name==='get_trip_budget_v2')return {data:args.p_trip_id===trip.id?structuredClone(budgetFixture.current):
         {currencies:[],categories:[],unknown_categories:{},mixed_payment_currency:false,settings:null},error:null};
+      if(name==='ensure_trip_standalone_component_v1'){
+        if(args.p_source_id!==stay.id || args.p_trip_id!==trip.id)throw Error('Incorrect price source');
+        return {data:{component_id:'stay'}};
+      }
+      if(name==='set_trip_component_cost_v1'){
+        if(args.p_component_id!=='stay'||args.p_expected_revision!==0)throw Error('Incorrect cost revision');
+        const state=budgetFixture.current;
+        const amount=args.p_confirmed_amount,currency=args.p_currency;
+        Object.assign(state.bookings[0],{currency,confirmed:amount,projected:amount});
+        state.currencies=[{currency,confirmed:amount,projected:amount,paid:null}];
+        return {data:{revision:1}};
+      }
+      if(name==='correct_trip_payment_v1'){
+        const row=budgetFixture.current.payments.find(p=>p.id===args.p_id);
+        if(!row||args.p_trip_id!==trip.id||args.p_revision!==row.split_revision)throw Error('Stale correction');
+        const delta=args.p_cents/100-Number(row.amount);
+        Object.assign(row,{amount:args.p_cents/100,budget_parts:args.p_parts,split_revision:row.split_revision+1});
+        budgetFixture.current.currencies[0].paid+=delta;
+        return {data:row.id,error:null};
+      }
       if(name==='set_trip_budget_settings_v1'){
         budgetFixture.writes.push({name,args});
         budgetFixture.current.settings={target_amount:args.p_target_amount,maximum_amount:args.p_maximum_amount,currency:args.p_currency,revision:args.p_expected_revision+1};
@@ -65,6 +86,15 @@ try{
             if(!row||payload.trip_id!==trip.id)throw Error('Incorrect booking');
             Object.assign(row,{due_date:payload.due_date,revision:1});
             return resolve({data:[{revision:1}],error:null});
+          }
+          if(action==='delete'&&table==='travel_expenses'){
+            const state=budgetFixture.current;
+            const row=state.payments.find(p=>p.id===filters.get('id'));
+            if(!row||row.created_by!==userId||filters.get('created_by')!==userId||filters.get('trip_id')!==trip.id||
+               row.split_revision!==filters.get('split_revision'))throw Error('Unauthorized deletion');
+            state.payments=state.payments.filter(p=>p!==row);
+            state.currencies[0].paid=state.payments.length?state.currencies[0].paid-row.amount:null;
+            return resolve({data:[{id:row.id}],error:null});
           }
           if(action==='update'&&table==='travel_expenses'){
             const row=budgetFixture.current.payments.find(item=>item.id===filters.get('id'));
@@ -99,7 +129,7 @@ try{
         return (...args)=>{
           if(key==='eq')filters.set(args[0],args[1]);
           if(key==='match')for(const [field,value] of Object.entries(args[0]))filters.set(field,value);
-          if(key==='insert'||key==='update'||key==='upsert'){action=key;[payload]=args}
+          if(key==='delete'||key==='insert'||key==='update'||key==='upsert'){action=key;[payload]=args}
           return query;
         };
       }});
@@ -112,7 +142,8 @@ try{
     db.removeChannel=async()=>{};
     await renderSession({access_token:'fixture-token',user:{id:userId,email:'budget@example.invalid'}});
     await selectTrip(trip.id,{open:true});
-  },{trip,other,stay,fixtures,userId});
+  };
+  await page.evaluate(installFixture,{trip,other,stay,fixtures,userId});
   await page.locator('[data-open="budgetView"]').click();
   await page.waitForFunction(()=>document.querySelector('#budgetTotals').textContent.includes('684'));
   assert.equal(await page.locator('#budgetTotals summary').count(),4);
@@ -280,6 +311,72 @@ try{
     assert.match(await page.locator('#budgetTotals .mint strong').innerText(),/90,00/);
   }
   console.log('PASS v133 joint payment, partial balance, undo and regroup');
+  await payments.locator('[data-payments]>summary').tap();
+  await payments.locator('article [data-correct]').tap();
+  const editor=payments.locator('[data-payment]');
+  assert.equal(await editor.locator('[name=part]').count(),4);
+  await editor.locator('[name=amount]').fill('80');
+  await editor.locator('[type=submit]').first().tap();
+  await editor.locator('[role=alert]').waitFor();
+  assert.equal(await page.evaluate(()=>budgetFixture.current.payments[0].amount),'90.00');
+  for(const field of await editor.locator('[name=part]').all())await field.fill('20');
+  await editor.locator('[type=submit]').first().tap();
+  await page.waitForFunction(()=>document.querySelector('[data-purchase]>summary')?.innerText.includes('20,00'));
+  assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),1);
+  assert.match(await page.locator('#budgetTotals .mint strong').innerText(),/80,00/);
+
+  const hotel={...stay,label:'Ever Green Mount (synthetic)',documents:['doc-139'],due_date:'2027-03-27',
+    projected:139,confirmed:139,currency:'EUR',revision:4};
+  await page.evaluate(async({hotel,userId})=>{
+    budgetFixture.current={
+      settings:{currency:'EUR'},categories:[],unknown_categories:{},bookings:[hotel],
+      currencies:[{currency:'EUR',projected:139,confirmed:139,paid:139}],
+      payments:[{id:'payment139',booking_kind:hotel.kind,booking_id:hotel.id,editable:true,created_by:userId,
+        currency:'EUR',amount:139,description:'Hotel',split_revision:2}]
+    };
+    await loadBudgetView();
+  },{hotel,userId});
+  await payments.locator('details:has(> [data-booking].mint)>summary').tap();
+  await booking.locator('summary').tap();
+  await booking.locator('[data-price]').tap();
+  await booking.locator('[name=amount]').waitFor();
+  assert.equal(await booking.locator('[name=amount]').inputValue(),'139.00');
+  await booking.locator('[name=unknown]').check();
+  assert.ok(await booking.locator('[name=amount]').isDisabled());
+  await booking.locator('[data-price]').tap();
+  await booking.locator('[data-correct]').tap();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  accept=false;
+  await editor.locator('[name=voidPayment]').tap();
+  assert.match(lastPrompt,/139,00/);
+  assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),1);
+  accept=true;
+  await editor.locator('[name=voidPayment]').tap();
+  const checkPending=async()=>{
+    await payments.locator('[data-booking].peach').waitFor();
+    assert.match(await payments.innerText(),/Venciments per revisar · 1/);
+    for(const [tone,value] of [['sky','139,00'],['mint','0,00'],['peach','139,00']])
+      assert.equal((await page.locator('#budgetTotals .'+tone+' strong').innerText()).split(/\s/)[0],value);
+    assert.deepEqual(await page.evaluate(()=>budgetFixture.current.bookings),[hotel]);
+    assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),0);
+  };
+  await checkPending();
+  const persisted=await page.evaluate(()=>budgetFixture.current);
+  await page.evaluate(()=>{clearOfflineSessionGrant();history.replaceState(null,'',location.pathname)});
+  await page.reload();
+  await page.locator('#loginCard').waitFor();
+  await page.evaluate(installFixture,{trip,other,stay,fixtures:persisted,userId});
+  await page.locator('[data-open="budgetView"]').click();
+  await checkPending();
+  console.log('PASS v133.1 corrected joint payment and 139/0/139 after page reload');
+  await booking.locator('summary').tap();
+  await booking.locator('[data-price]').tap();
+  await booking.locator('[name=amount]').fill('121,50');
+  await booking.locator('[name=currency]').selectOption('USD');
+  await booking.locator('[data-correction] [type=submit]').tap();
+  await page.waitForFunction(()=>document.querySelector('#budgetTotals .peach strong')?.innerText.includes('121,50'));
+  assert.match(await booking.locator('summary').innerText(),/121,50\s*USD/);
+  assert.deepEqual(await page.evaluate(()=>budgetFixture.current.bookings[0]),{...hotel,confirmed:121.5,projected:121.5,currency:'USD'});
   await page.locator('#budgetBack').click();
   await page.locator('#genericDashboardView').waitFor();
   await page.evaluate(id=>selectTrip(id,{open:true}),other.id);

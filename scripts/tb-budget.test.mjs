@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  linesToItems,
+  linesToItems,editBookingPrice,
   saveComponentCost,
   confirmComponentWithCost,
   loadBudget,
@@ -104,4 +104,31 @@ test('findTbComponent maps each operational source to the correct component link
     assert.equal(await findTbComponent(client,{tripId:'t',sourceKind:kind,sourceId:'s'}),'c-'+kind);
     assert.deepEqual(seen.filter(x=>x[0]==='eq'),[['eq','trip_id','t'],['eq',column,'s']]);
   }
+});
+
+test('budget price changes keep the cost revision, evidence, scope and exclusions, distinguishing unknown and zero',async()=>{
+  const cost={revision:3,currency:'EUR',confirmed_amount:139,expected_amount:130,expected_quality:'estimated',
+    scope:{nights:2},excluded_costs:['tax'],unknown_required_costs:['fee'],evidence_document_id:'doc'};
+  const snapshot={source:{tripId:'trip'},componentId:'stay',cost};
+  const client=rpcClient((name,args)=>{
+    assert.equal(name,'set_trip_component_cost_v1');
+    assert.equal(args.p_expected_revision,3);
+    assert.deepEqual(args.p_scope,cost.scope);
+    assert.equal(args.p_evidence_document_id,'doc');
+    assert.deepEqual(args.p_unknown_required_costs,['fee']);
+    assert.deepEqual(args.p_excluded_costs,['tax']);
+    return {data:args};
+  });
+  const free=await editBookingPrice(client,snapshot,0,'EUR');
+  assert.equal(free.p_confirmed_amount,0);
+  assert.equal(free.p_expected_amount,130);
+  const foreign=await editBookingPrice(client,snapshot,155.55,'USD');
+  assert.equal(foreign.p_currency,'USD');
+  assert.equal(foreign.p_expected_amount,null);
+  assert.equal(foreign.p_confirmed_amount,155.55);
+  const unknown=await editBookingPrice(client,snapshot,null,'EUR');
+  assert.deepEqual([unknown.p_currency,unknown.p_confirmed_amount,unknown.p_expected_amount],[null,null,null]);
+  const estimate=await editBookingPrice(client,{...snapshot,cost:{...cost,confirmed_amount:null}},135,'GBP');
+  assert.equal(estimate.p_expected_amount,135);
+  assert.equal(estimate.p_confirmed_amount,null);
 });
