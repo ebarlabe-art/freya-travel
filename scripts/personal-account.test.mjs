@@ -79,3 +79,24 @@ test('Personal quarantine covers metadata and objects independently of uploader'
  assert.match(sql,/select distinct file_path from public.travel_documents/);
  assert.doesNotMatch(sql,/created_by|auth\.uid|delete from|update public|update storage/i);
 });
+
+test('Personal protects historical paths including orphans without closing parking or flight photos',async()=>{
+ const sql=await readFile(new URL('../supabase/pending/20261217020000_personal_v134.sql',import.meta.url),'utf8');
+ assert.match(sql,/from storage.objects o[\s\S]+not exists \(select from public.travel_documents d where d.file_path=o.name\)/);
+ assert.match(sql,/not exists \(select from public.travel_parking p where p.photo_path=o.name/);
+ assert.match(sql,/boarding_pass\|baggage_tag/);
+ assert.match(sql,/on public.travel_documents as restrictive[\s\S]*using \(document_guard.allowed\(file_path\) and document_guard.ordinary[\s\S]*with check \(document_guard.allowed\(file_path\) and document_guard.ordinary/);
+ assert.match(sql,/lock table storage.objects in share mode/);
+ assert.doesNotMatch(sql,/account_portraits/);
+});
+
+test('portrait proposal scopes both row versions to the JWT subject and separates trip privileges',async()=>{
+ const sql=await readFile(new URL('../supabase/pending/20261217010000_account_photo_v134.sql',import.meta.url),'utf8');
+ assert.match(sql,/owner_id uuid primary key references auth.users\(id\) on delete cascade/);
+ assert.match(sql,/enable row level security;/);
+ assert.match(sql,/force row level security;/);
+ assert.match(sql,/revoke all on public.account_portraits from public, anon, authenticated, service_role;/);
+ assert.match(sql,/grant select,insert,update,delete on public.account_portraits to authenticated;/);
+ assert.match(sql,/for all to authenticated\s+using \(owner_id=\(select auth.uid\(\)\)\) with check \(owner_id=\(select auth.uid\(\)\)\)/);
+ assert.doesNotMatch(sql,/trip_id|is_trip_member|storage.objects|travel_documents|created_by|user_metadata/);
+});

@@ -1,14 +1,14 @@
 # Vola Vola · Roadmap canònic
 
 - **Versió del document** · 1.8
-- **Data de tall** · 15 de desembre de 2026
+- **Data de tall** · 16 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
 - **Darrer desplegament verificat** · PWA v133.1, [Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/49641739134), `main` `f19dc7b`.
 - **Estat del document** · CANÒNIC
 
 **v133.1 tancada i confirmada per la Product Owner.** [PR #334](https://github.com/ebarlabe-art/freya-travel/pull/334) fusionada a `main` (`f19dc7b`) i [Pages completat](https://github.com/ebarlabe-art/freya-travel/actions/runs/49641739134). Substitueix les anotacions anteriors sobre comprovacions pendents.
 
-**v134 · El meu compte.** [Branca i PR de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Faccount-v134) `feat/account-v134`. Proposta independent, sense fusió ni publicació. Perfil independent dels viatges, preferències, accés i vista prèvia privada. Pendent validar la foto amb RLS i provar la quarantena de Personal a RLS i Storage. [Importació local A](IMPORT-LOCAL-v134.md) a la PR #335 amb PDF.js, OCR i resums operatius. Aran recupera 17/17 a Chromium. Pendent validació en mòbil físic. La [cartera personal](PERSONAL-WALLET-v134.md) requereix aprovació de xifratge i recuperació, proves d’aïllament i revisió dels documents històrics abans de captar informació. Privacitat, exportació, baixa i suport continuen al pla de prepublicació.
+**v134 · El meu compte.** [Branca i PR de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Faccount-v134) `feat/account-v134`. Proposta independent, sense fusió ni publicació. Perfil independent dels viatges, preferències, accés i vista prèvia privada. [Tancament de seguretat i protocol de publicació](PUBLICACIO-v134.md). SQL de Personal i foto revisats, pendents d’autorització i proves efectives. [Importació local A](IMPORT-LOCAL-v134.md) a la PR #335 amb PDF.js, OCR i resums operatius. Aran 17/17 a Chromium i WebKit. Importació i 8/8 acceptats per la Product Owner a `5fcc1d1`. Pendent validació en mòbil físic. La [cartera personal](PERSONAL-WALLET-v134.md) requereix aprovació de xifratge i recuperació, proves d’aïllament i revisió dels documents històrics abans de captar informació. Privacitat, exportació, baixa i suport continuen al pla de prepublicació.
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
 
