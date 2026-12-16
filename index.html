@@ -14356,9 +14356,14 @@ async function processReservationImportDocument(document){
     state.proposal=proposal;renderReservationImportProposal(proposal);
     if(document.localFile){
      $('reservationImportStatus').textContent+=' '+localImportNotice();
+     $('reservationImportApply').textContent=['Comparteix el resum i omple el formulari','Comparte el resumen y rellena el formulario','Share summary and fill form','Partager le résumé et remplir le formulaire','Condividi il riepilogo e compila il modulo'][dashboardLanguageIndex];
      const preview=await loadTravelBookModule('local-document.mjs');
      if(state!==reservationImportState||state.document!==document)return;
-     const update=()=>{if($('shareLocalReceipt')){const box=$('shareLocalReceipt');box.disabled=!selectedReservationImportFields().flight_number;if(box.disabled)box.checked=false} $('reservationSummaryPreview').textContent=preview.summaryLines(target,selectedReservationImportFields()).join(' · ')};
+     const update=()=>{
+      const box=$('shareLocalReceipt'),selected=selectedReservationImportFields();
+      if(box){box.disabled=!selected.flight_number;if(box.disabled)box.checked=false}
+      $('reservationSummaryPreview').textContent=preview.summaryLines(target,selected).join(' · ');
+     };
      $('reservationImportFields').insertAdjacentHTML('beforeend','<output id="reservationSummaryPreview"></output>');
      $('reservationImportFields').onchange=update;update();
     }

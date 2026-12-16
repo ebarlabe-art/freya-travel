@@ -52,6 +52,21 @@ try{
   if(await api.readLocal(mixed,source,'flight').then(()=>true,()=>false))throw Error('mixed PDF accepted');
   return {items:items.map(i=>[i.original.local_date,i.original.start_local_time||'',i.included,i.original.title]),flight:flight.fields.flight_number.value};
  },Array.from(await readFile('scripts/fixtures/aran/original.pdf')));
+ const receipt=await page.evaluate(async()=>{
+  const before={session,trip};
+  try{
+   session={user:{id:crypto.randomUUID()}};trip={id:crypto.randomUUID()};
+   reservationImportState={target:'flight'};
+   const file=new File(['Flight: BT684\nRoute: BCN-RIX\nDate: 2027-01-03'],'flight.txt',{type:'text/plain'});
+   await processReservationImportFile(file);
+   const box=document.getElementById('shareLocalReceipt');
+   const preview=document.getElementById('reservationSummaryPreview')?.textContent;
+   const optedIn=box?.checked;
+   document.querySelector('[data-import-field="flight_number"]')?.click();
+   return [preview,optedIn,box?.disabled];
+  }finally{closeReservationImport();session=before.session;trip=before.trip}
+ });
+ assert.deepEqual(receipt,['flight BT684 BCN-RIX',false,true]);
  page.off('request',track);
  assert.deepEqual(outgoing,[]);
  assert.equal(result.flight,'BT684');

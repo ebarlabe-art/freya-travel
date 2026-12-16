@@ -30,7 +30,13 @@ test('#198 final write checks conflicts before and after confirmation, before up
  const html=readFileSync('index.html','utf8'),flow=html.slice(html.indexOf('async function writeItineraryReconciliation'),html.indexOf("$('itineraryImportExcludeExisting').onclick"));
  assert.equal((flow.match(/guardImportConflicts\(state\)/g)||[]).length,2);
  assert.ok(flow.indexOf('guardImportConflicts(state)')<flow.indexOf('requestItineraryImportConfirmation'));
- assert.ok(flow.lastIndexOf('guardImportConflicts(state)')<flow.indexOf('uploadTripDocument'));
+ const finalGuard=flow.lastIndexOf('guardImportConflicts(state)');
+ assert.ok(finalGuard>flow.indexOf('if(!await confirmation)'));
+ assert.ok(finalGuard<flow.indexOf("saveOperationalDocument(state.documentId,'itinerary',p.rows"));
+ assert.doesNotMatch(flow,/uploadTripDocument|\.upload\(/);
+ const save=html.slice(html.indexOf('async function saveOperationalDocument('),html.indexOf('async function processReservationImportDocument('));
+ assert.match(save,/return uploadTripDocument\(file,/);
+ assert.ok(save.indexOf('pdf.operationalSummary(lines)')>=0&&save.indexOf('pdf.operationalSummary(lines)')<save.indexOf('uploadTripDocument('));
  assert.match(flow,/NO resolts/);
 });
 
