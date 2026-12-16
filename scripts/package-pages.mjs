@@ -33,6 +33,7 @@ const runtimeDomain=[
   'travel-builder.mjs',
   'trip-brief.mjs',
   'import-proposal.mjs',
+  'local-document.mjs','import-text-extractor.mjs','import-itinerary-text-extractor.mjs',
   'import-itinerary-proposal.mjs',
   'import-itinerary-review.mjs',
   'import-itinerary-write.mjs',

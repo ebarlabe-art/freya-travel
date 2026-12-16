@@ -32,6 +32,36 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);
  await page.locator('#loginCard').waitFor();
+ const outgoing=[];
+ const track=request=>{if(!request.url().startsWith(url)||request.method()!=='GET')outgoing.push(request.method())};
+ page.on('request',track);
+ const result=await page.evaluate(async bytes=>{
+  const api=await loadTravelBookModule('local-document.mjs');
+  const source={kind:'document',document_id:crypto.randomUUID()};
+  const file=new File([new Uint8Array(bytes)],'original.pdf',{type:'application/pdf'});
+  const proposal=await api.readLocal(file,source);
+  const review=await loadTravelBookModule('import-itinerary-review.mjs');
+  const {items}=review.createItineraryReview(proposal,{tripId:'trip',userId:'owner',documentId:source.document_id});
+  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=170;
+  const c=canvas.getContext('2d');c.fillStyle='white';c.fillRect(0,0,900,170);
+  c.fillStyle='black';c.font='52px Arial';c.fillText('Flight: BT684',45,90);
+  const png=await new Promise(resolve=>canvas.toBlob(resolve));
+  const flight=await api.readLocal(png,source,'flight');
+  const pdf=await loadTravelBookModule('travel-book-pdf.mjs');
+  const mixed=pdf.operationalSummary(['Flight: BT684','Passport: TEST']);
+  if(await api.readLocal(mixed,source,'flight').then(()=>true,()=>false))throw Error('mixed PDF accepted');
+  return {items:items.map(i=>[i.original.local_date,i.original.start_local_time||'',i.included,i.original.title]),flight:flight.fields.flight_number.value};
+ },Array.from(await readFile('scripts/fixtures/aran/original.pdf')));
+ page.off('request',track);
+ assert.deepEqual(outgoing,[]);
+ assert.equal(result.flight,'BT684');
+ assert.deepEqual(result.items.map(([d,t,included])=>[d.slice(-2),t,included]),[
+  ...Array(3).fill(['06','',true]),...['09:00','10:00','13:30','15:00','17:00'].map(t=>['07',t,true]),
+  ...['09:15','10:00','12:00','13:30','15:30'].map(t=>['08',t,true]),
+  ['09','',false],['09','',false],['08','',false],['07','',false]
+ ]);
+ ['Barcelona','Arribada','Sopar','Sortida','Carlac','Les','Canejan','Retorn','Sortida','Varicauba','Ecomusèu','Dinar','Vielha','passejada','tranquil','Salardú','Toran'].forEach((word,i)=>assert.ok(result.items[i][3].includes(word),word));
+ console.log('PASS '+engine+' local PDF 17/17 and PNG OCR');
  await page.evaluate(async()=>{
   const journey={id:'13703000-0000-4000-8000-000000000002',name:'Shared',time_zone:'Europe/Riga',start_date:'2030-01-01',end_date:'2030-01-05',owner_id:'b'};
   const people={a:{id:'a',email:'a@example.invalid',user_metadata:{}},b:{id:'b',email:'b@example.invalid',user_metadata:{language:'fr'}}};

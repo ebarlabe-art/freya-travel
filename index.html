@@ -2540,7 +2540,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       </div>
     </div>
 
-    <input id="reservationImportFile" type="file" class="hidden" accept="application/pdf,image/png,image/jpeg,image/webp">
+    <input id="reservationImportFile" type="file" class="hidden" accept="text/plain,application/pdf,image/png,image/jpeg,image/webp">
     <div id="reservationImportOverlay" class="import-reservation-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reservationImportTitle">
       <section class="import-reservation-panel">
         <div class="import-reservation-head"><div><small>✨ Freya llegeix la reserva</small><h2 id="reservationImportTitle">Importa reserva</h2></div><button id="reservationImportClose" type="button" class="ghost" aria-label="Tanca">✕</button></div>
@@ -2861,7 +2861,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
               <small id="itineraryImportFormats">Formats admesos: PDF, JPG, PNG i WebP. Les fotos HEIC de l'iPhone es convertiran a JPG si el dispositiu ho permet.</small>
             </div>
             <p id="itineraryImportSelectedName" class="muted">Encara no has triat cap document.</p>
-            <label id="itineraryImportConsentWrap" class="itinerary-import-consent hidden"><input id="itineraryImportConsent" type="checkbox"><span id="itineraryImportConsentText">La lectura de fitxers amb el servei d’IA d’OpenAI està desactivada per privacitat.</span></label>
+            <label id="itineraryImportConsentWrap" class="itinerary-import-consent hidden"><input id="itineraryImportConsent" type="checkbox"><span id="itineraryImportConsentText">Lectura local. No s’envia res al servei d’IA d’OpenAI.</span></label>
             <button id="itineraryImportAnalyze" type="button" disabled>Analitza el document</button>
           </div>
           <p id="itineraryImportStatus" class="message" role="status" aria-live="polite">Tria un document per començar.</p>
@@ -3675,7 +3675,10 @@ let recoveryUserId=null,passwordRecoverySessionValid=false,passwordRecoverySubmi
 let authEventGeneration=0;
 // A filename, MIME type or consent cannot prove an attachment is safe.
 function privateDocumentNotice(){
- return ['Lectura automàtica de fitxers desactivada per privacitat. Introdueix les dades manualment.','Lectura automática de archivos desactivada por privacidad. Introduce los datos manualmente.','Automatic file reading is disabled for privacy. Enter details manually.','Lecture automatique désactivée pour protéger vos données. Saisissez les informations manuellement.','Lettura automatica disattivata per la privacy. Inserisci i dati manualmente.'][dashboardLanguageIndex];
+ return ['Fitxer privat o lectura incerta. Introdueix les dades manualment.','Archivo privado o lectura incierta. Introduce los datos manualmente.','Private or unreadable file. Enter details manually.','Fichier privé ou incertain. Saisissez les données manuellement.','File privato o incerto. Inserisci i dati manualmente.'][dashboardLanguageIndex];
+}
+function localImportNotice(){
+ return ['Lectura al dispositiu, sense IA externa. En confirmar, compartiràs el resum amb els membres del viatge. No incloguis dades personals.','Lectura en el dispositivo sin IA externa. Al confirmar compartirás el resumen con el viaje. No incluyas datos personales.','On-device reading without external AI. Confirm to share the summary with trip members. Exclude personal data.','Lecture locale sans IA externe. La confirmation partage le résumé avec le groupe. Excluez les données personnelles.','Lettura locale senza IA esterna. La conferma condivide il riepilogo con il gruppo. Escludi i dati personali.'][dashboardLanguageIndex];
 }
 function accountSafeFetch(input,options){
  const path=new URL(typeof input==='string'?input:input.url||input.href,location.href).pathname;
@@ -11331,6 +11334,7 @@ function clearTripScopedState(){
   closeDocumentViewer();
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
+  closeReservationImport();
   budgetSettings=null;
   $('budgetPayments').replaceChildren();
   $('budgetPayments').onsubmit=null;
@@ -14088,10 +14092,12 @@ async function showReservationImport(target,status){
   if(reservationImportState.target!==target)return;
   renderReservationImportSources();
   const docs=reservationImportDocuments();
-  $('reservationImportStatus').textContent=status||(!docs.length&&insightsLanguage==='ca'?'No hi ha cap PDF o imatge compatible a Documents. ':'')+privateDocumentNotice();
-  $('reservationImportUploadNew').disabled=true;
+  $('reservationImportStatus').textContent=status||(!docs.length&&insightsLanguage==='ca'?'No hi ha cap PDF o imatge compatible a Documents. ':'')+localImportNotice();
+  $('reservationImportUploadNew').textContent=['Tria un fitxer local','Elige un archivo local','Choose a local file','Choisir un fichier local','Scegli un file locale'][dashboardLanguageIndex];
+  $('reservationImportUploadNew').disabled=false;
 }
 function renderReservationImportProposal(proposal){
+  $('reservationImportFields').onchange=null;
   const entries=Object.entries(proposal.fields||{});
   $('reservationImportStatus').textContent='He trobat '+entries.length+' '+(entries.length===1?'camp':'camps')+'. Revisa’ls abans d’omplir el formulari.';
   $('reservationImportFields').innerHTML=entries.map(([name,field])=>{
@@ -14187,12 +14193,23 @@ async function createImportedFlightSegments(proposal,document,selectedFields){
   return data||[];
 }
 async function applyReservationImport(){
-  const {target,document,proposal}=reservationImportState;if(!target||!document||!proposal||!trip)return;
+  const state=reservationImportState,{target,document,proposal}=state;if(!target||!document||!proposal||!trip)return;
   const fields=selectedReservationImportFields(),v=name=>importValue(fields,name);
   let dateOnlySkipped=false;
   const dateValue=name=>{const raw=v(name),out=importDateTime(raw);if(raw&&!out)dateOnlySkipped=true;return out};
   $('reservationImportApply').disabled=true;$('reservationImportStatus').textContent='Omplint el formulari…';reservationApplyFeedback(target==='flight'&&proposal.flight_segments?.length>1?'Desant els vols…':'Omplint el formulari…');
   try{
+    const current=()=>state===reservationImportState&&state.document===document&&state.tripId===trip?.id&&state.userId===session?.user?.id;
+    if(!current())return;
+    if(document.localFile){
+      const category=reservationImportCategories[target]||'Altres';
+      const original=fields.flight_number&&document.receipt&&$('shareLocalReceipt')?.checked?new File([document.localFile],'flight.txt',{type:'text/plain'}):null;
+      const saved=await saveOperationalDocument(document.id,target,fields,category,current);
+      if(original)await saveOperationalDocument(document.id,target,fields,category,current,original);
+      if(!current())return;
+      Object.assign(document,saved);delete document.localFile;delete document.receipt;
+      proposal.source.document_id=saved.id;
+    }
     renderDocuments(documentRows);
     if(target==='flight'&&proposal.flight_segments?.length>1){
       const created=await createImportedFlightSegments(proposal,document,fields);
@@ -14290,12 +14307,44 @@ async function applyReservationImport(){
   }catch(error){const message=error?.message||'No s’ha pogut omplir el formulari.';$('reservationImportStatus').textContent=message;reservationApplyFeedback(message,true)}
   finally{$('reservationImportApply').disabled=false}
 }
+async function localDocumentReader(name,{body},doc){
+ try{
+  if((name==='import-reservation')!==!!body.target_type||!shareableTripDocument(doc)||body.trip_id!==trip?.id||!session?.user)throw Error();
+  let file=body.file;
+  if(!file){
+   if(!doc.file_path?.startsWith(body.trip_id+'/'))throw Error();
+   const {data,error}=await db.storage.from(DOC_BUCKET).download(doc.file_path);
+   if(error||!data)throw Error();
+   file=data;
+  }
+  const api=await loadTravelBookModule('local-document.mjs');
+  const source={kind:'document',document_id:body.document_id,mime_type:file.type==='text/plain'?undefined:file.type};
+  const proposal=await api.readLocal(file,source,body.target_type);
+  return {data:{proposal}};
+ }catch{return {data:{error:'private_document'}}}
+}
+async function saveOperationalDocument(id,kind,values,category,current,original=null){
+ const api=await loadTravelBookModule('local-document.mjs');
+ const pdf=await loadTravelBookModule('travel-book-pdf.mjs');
+ const lines=api.summaryLines(kind,values);
+ const file=original||pdf.operationalSummary(lines);
+ if(original&&!await api.receipt(original))throw Error(privateDocumentNotice());
+ const stableId=await api.scopedId(id,kind,original||JSON.stringify(lines));
+ if(!current())throw Error(privateDocumentNotice());
+ const existing=documentRows.find(row=>row.id===stableId);
+ if(existing){
+  if(existing.file_name!==file.name||!existing.file_path?.startsWith(trip.id+'/')||!shareableTripDocument(existing))throw Error(privateDocumentNotice());
+  return existing;
+ }
+ return uploadTripDocument(file,original?'Vola Vola · Flight':'Vola Vola · Resum / Summary',category,stableId);
+}
 async function processReservationImportDocument(document){
   const target=reservationImportState.target;if(!target||!trip||!session||!document)return;
   if(!shareableTripDocument(document)){$('reservationImportStatus').textContent=privateDocumentNotice();return}
-  reservationImportState.document=document;$('reservationImportSource').classList.add('hidden');$('reservationImportStatus').textContent='Llegint la reserva…';
+  const state=reservationImportState;state.document=document;state.userId=session.user.id;state.tripId=trip.id;$('reservationImportSource').classList.add('hidden');$('reservationImportStatus').textContent='Llegint la reserva…';
   try{
-    const {data,error}=await db.functions.invoke('import-reservation',{body:{trip_id:trip.id,document_id:document.id,target_type:target,...(target==='local_transport'?{transport_ticket_fields:true}:{})}});
+    const {data,error}=await localDocumentReader('import-reservation',{body:{trip_id:trip.id,document_id:document.id,file:document.localFile,target_type:target,...(target==='local_transport'?{transport_ticket_fields:true}:{})}},document);
+    if(state!==reservationImportState||state.document!==document||state.tripId!==trip?.id||state.userId!==session?.user?.id)return;
     let functionErrorCode=data?.error||null;
     if(error&&!functionErrorCode&&error.context&&typeof error.context.json==='function'){
       try{const body=await error.context.clone().json();functionErrorCode=body?.error||null}catch(_){}
@@ -14303,17 +14352,37 @@ async function processReservationImportDocument(document){
     if(error||functionErrorCode)throw new Error(({private_document:privateDocumentNotice(),unsupported_file_type:'Format no compatible.',document_unavailable:'No s’ha pogut llegir el document privat.',trip_unavailable:'No s’ha pogut validar el viatge.',invalid_file_size:'El document no té una mida compatible.',provider_rate_limited:'Freya està rebent moltes peticions. Torna-ho a provar en uns minuts.',provider_refusal:'No he pogut interpretar aquest document.',no_import_fields:'He llegit el document, però no hi he trobat dades prou clares.',invalid_model_output:'La lectura ha retornat dades amb un format inesperat.',provider_invalid_response:'La lectura intel·ligent ha retornat una resposta no vàlida.',provider_error:'El servei de lectura intel·ligent no ha pogut processar el document.',import_not_configured:'La lectura intel·ligent encara no està configurada.'})[functionErrorCode]||error?.message||'No s’ha pogut interpretar la reserva.');
     const api=await loadImportProposalApi(),proposal=api.normalizeImportProposal(data.proposal);
     if(proposal.target_type!==target||proposal.source.document_id!==document.id)throw new Error('La proposta retornada no correspon a aquesta reserva.');
-    reservationImportState.proposal=proposal;renderReservationImportProposal(proposal);
+    if(state!==reservationImportState||state.document!==document||state.tripId!==trip?.id||state.userId!==session?.user?.id)return;
+    state.proposal=proposal;renderReservationImportProposal(proposal);
+    if(document.localFile){
+     $('reservationImportStatus').textContent+=' '+localImportNotice();
+     const preview=await loadTravelBookModule('local-document.mjs');
+     if(state!==reservationImportState||state.document!==document)return;
+     const update=()=>{if($('shareLocalReceipt')){const box=$('shareLocalReceipt');box.disabled=!selectedReservationImportFields().flight_number;if(box.disabled)box.checked=false} $('reservationSummaryPreview').textContent=preview.summaryLines(target,selectedReservationImportFields()).join(' · ')};
+     $('reservationImportFields').insertAdjacentHTML('beforeend','<output id="reservationSummaryPreview"></output>');
+     $('reservationImportFields').onchange=update;update();
+    }
+    if(document.receipt){
+     const label=['Comparteix també el comprovant original amb tots els membres del viatge','Comparte también el original con todos los miembros del viaje','Also share the original receipt with all trip members','Partager aussi le justificatif original avec tous les membres','Condividi anche la ricevuta originale con tutti i membri'][dashboardLanguageIndex];
+     $('reservationImportFields').insertAdjacentHTML('beforeend','<label><input id="shareLocalReceipt" type="checkbox"> '+esc(label)+'<pre>'+esc(document.receipt)+'</pre></label>');
+    }
   }catch(error){$('reservationImportStatus').textContent=error?.message||'No s’ha pogut importar la reserva.';$('reservationImportSource').classList.remove('hidden')}
 }
 async function processReservationImportFile(file){
   if(!file||!shareableTripDocument(file)||$('reservationImportUploadNew').disabled){$('reservationImportStatus').textContent=privateDocumentNotice();return}
   const target=reservationImportState.target;if(!target||!trip||!session)return;
-  if(!['application/pdf','image/png','image/jpeg','image/webp'].includes(file.type)){showReservationImport(target,'Aquest format no és compatible. Puja un PDF, PNG, JPG o WebP.');return}
+  if(!['text/plain','application/pdf','image/png','image/jpeg','image/webp'].includes(file.type)){showReservationImport(target,'Aquest format no és compatible. Puja un PDF, PNG, JPG o WebP.');return}
   if(file.size>15*1024*1024){showReservationImport(target,'El fitxer supera el límit de 15 MB.');return}
-  $('reservationImportStatus').textContent='Pujant el document al viatge…';$('reservationImportSource').classList.add('hidden');
+  const state=reservationImportState,userId=session.user.id,tripId=trip.id;
+  $('reservationImportStatus').textContent=itineraryImportText('reading');$('reservationImportSource').classList.add('hidden');
   try{
-    const document=await uploadTripDocument(file,file.name.replace(/\.[^.]+$/,'')||'Reserva',reservationImportCategories[target]||'Altres');
+    const api=await loadTravelBookModule('local-document.mjs');
+    const document={id:await api.scopedId(tripId,target,file),localFile:file,receipt:await api.receipt(file)};
+    if(document.receipt){
+     const [,from,to]=document.receipt.match(/Route: ([A-Z]{3})-([A-Z]{3})/);
+     if(!Object.hasOwn(IMPORT_AIRPORT_ZONES,from)||!Object.hasOwn(IMPORT_AIRPORT_ZONES,to))document.receipt=null;
+    }
+    if(state!==reservationImportState||userId!==session?.user?.id||tripId!==trip?.id)return;
     await processReservationImportDocument(document);
   }catch(error){$('reservationImportStatus').textContent=error?.message||'No s’ha pogut importar la reserva.';$('reservationImportSource').classList.remove('hidden')}
 }
@@ -14353,7 +14422,7 @@ function itineraryImportStillCurrent(state){
 function itineraryReconciliationRecoveryKey(state){return 'freya-rig03b-pending:'+state.userId+':'+state.tripId}
 function persistItineraryReconciliation(state){
  const r=state.reconciliation;
- sessionStorage.setItem(itineraryReconciliationRecoveryKey(state),JSON.stringify({documentId:state.documentId,review:state.review,existing:r.existing,decisions:r.decisions,retire:r.retire,pendingRequest:r.pendingRequest,guidedMode:!!state.guidedMode,guided:state.guided||null}));
+ sessionStorage.setItem(itineraryReconciliationRecoveryKey(state),JSON.stringify({documentId:state.documentId,review:{...state.review,items:state.review.items.map(item=>({...item,evidence:{}}))},existing:r.existing,decisions:r.decisions,retire:r.retire,pendingRequest:r.pendingRequest,guidedMode:!!state.guidedMode,guided:state.guided||null}));
 }
 async function recoverItineraryReconciliation(state){
  const raw=sessionStorage.getItem(itineraryReconciliationRecoveryKey(state));if(!raw)return false;
@@ -14540,7 +14609,7 @@ const itineraryImportCopy={
  searchDocument:['Tria un document o una foto…','Elige un documento o una foto…','Choose a document or photo…','Choisissez un document ou une photo…','Scegli un documento o una foto…'],
  existingLabel:['Documents i fotos del viatge','Documentos y fotos del viaje','Trip documents and photos','Documents et photos du voyage','Documenti e foto del viaggio'],
  formats:['PDF o foto de fins a 10 MB.','PDF o foto de hasta 10 MB.','PDF or photo up to 10 MB.','PDF ou photo de 10 Mo maximum.','PDF o foto fino a 10 MB.'],
- consent:['Entenc que la lectura automàtica està desactivada i que no s’enviarà el document.','Entiendo que la lectura automática está desactivada y que no se enviará el documento.','I understand automatic reading is disabled and the file will not be sent.','Je comprends que la lecture automatique est désactivée et que le fichier ne sera pas envoyé.','Comprendo che la lettura automatica è disattivata e il file non verrà inviato.'],
+ consent:['Autoritzo la lectura local sense IA externa. Només he seleccionat un itinerari sense dades privades.','Autorizo la lectura local sin IA externa de un itinerario sin datos privados.','Read this itinerary locally without external AI. It contains no private data.','Lire cet itinéraire sans données privées localement, sans IA externe.','Leggi localmente questo itinerario senza dati privati e senza IA esterna.'],
  choose:['Tria un fitxer per començar.','Elige un archivo para empezar.','Choose a file to get started.','Choisissez un fichier pour commencer.','Scegli un file per iniziare.'],
  selected:['Fitxer seleccionat: {name}','Archivo seleccionado: {name}','Selected file: {name}','Fichier sélectionné : {name}','File selezionato: {name}'],
  analyze:['Analitza el document','Analizar el documento','Analyse the document','Analyser le document','Analizza il documento'],
@@ -14652,7 +14721,7 @@ async function openItineraryImport(fromSavedPdf=false,pickFile=false){
  $('itineraryImportSource').classList.remove('hidden');
  $('itineraryImportPreview').classList.add('hidden');
  $('itineraryImportSaveProposalWrap').classList.add('hidden');
- $('itineraryImportStatus').textContent=privateDocumentNotice();
+ $('itineraryImportStatus').textContent=localImportNotice();
  $('itineraryImportExisting').innerHTML='<option value="">'+esc(itineraryImportText('searchDocument'))+'</option>';
  showItineraryImportSourceMenu(false);
  updateItineraryImportConsent();
@@ -14668,7 +14737,7 @@ async function openItineraryImport(fromSavedPdf=false,pickFile=false){
   if(!itineraryImportStillCurrent(state))return;
   // loadDocuments omet els fitxers de categoria Foto, que cal recuperar per separat.
   const {data:photos,error:photoError}=await db.from('travel_documents')
-   .select('id,title,file_name,mime_type,category,created_at')
+   .select('id,title,file_name,file_path,mime_type,category,created_at')
    .eq('trip_id',state.tripId).eq('category','Foto').order('created_at',{ascending:false});
   if(!itineraryImportStillCurrent(state))return;
   if(photoError)throw photoError;
@@ -14677,7 +14746,7 @@ async function openItineraryImport(fromSavedPdf=false,pickFile=false){
    .map(row=>[row.id,row])).values()];
   if(fromSavedPdf){
    $('itineraryImportExistingWrap').classList.remove('hidden');
-   $('itineraryImportStatus').textContent=privateDocumentNotice();
+   $('itineraryImportStatus').textContent=localImportNotice();
    $('itineraryImportExisting').focus({preventScroll:true});
   }
   $('itineraryImportExisting').innerHTML='<option value="">'+esc(itineraryImportText('searchDocument'))+'</option>'+
@@ -14718,8 +14787,8 @@ async function processItineraryImportDocument(doc){
  $('itineraryImportStatus').textContent=itineraryImportText('reading');
  try{
   const body={trip_id:state.tripId,document_id:doc.id,reader_version:3};
-  if(doc.transient)body.file=doc.transient;
-  const {data,error}=await db.functions.invoke('import-itinerary',{body});
+  if(state.file)body.file=state.file;
+  const {data,error}=await localDocumentReader('import-itinerary',{body},doc);
   if(!itineraryImportContextIsCurrent(state)||state.epoch!==requestEpoch)return;
   if(!itineraryImportStillCurrent(state))throw Error(itineraryImportText('readFailed'));
   let code=data?.error||null;
@@ -15408,16 +15477,17 @@ async function writeItineraryReconciliation(state){
    if(!itineraryImportStillCurrent(state))return;
    const confirmation=requestItineraryImportConfirmation(state,0,0),p=r.api.reconciliationPlan(snapshot,r);
    if(state.unified){$('itineraryImportConfirmYes').textContent=itineraryImportText('confirm');$('itineraryImportConfirmText').textContent=itineraryImportText('confirmation',p.summary)}
-   else $('itineraryImportConfirmText').textContent=`Confirma: ${p.summary.new} noves, ${p.summary.updated} actualitzades, ${p.summary.retired} retirades (cancel·lades, conservades), ${p.summary.preserved} existents sense canvis. El document original es conserva.`;
+   else $('itineraryImportConfirmText').textContent=`Confirma: ${p.summary.new} noves, ${p.summary.updated} actualitzades, ${p.summary.retired} retirades (cancel·lades, conservades), ${p.summary.preserved} existents sense canvis. No s’elimina cap document vinculat.`;
    $('itineraryImportConfirmText').textContent+='\n'+p.rows.filter(row=>['add','update'].includes(row.action)).map(row=>(row.action==='update'?'↻ ':'+ ')+row.title+' · '+row.date+' '+(row.values.start_local_time||'')+(row.values.end_local_time?'–'+row.values.end_local_time:'')).concat(p.retire.map(row=>'− '+row.title)).join('\n');
+   if(state.file||state.localSource)$('itineraryImportConfirmText').textContent+='\n'+localImportNotice();
    $('itineraryImportConfirmText').style.whiteSpace='pre-line';
    if(state.planning){$('itineraryImportConfirmText').textContent+=' Viabilitat: '+state.planning.assessment.label+'.';const conflicts=state.guidedMode?relevantGuidedConflicts(state):state.planningApi.importantConflicts(state.planning);if(conflicts.length)$('itineraryImportConfirmText').textContent+=' ⚠ Mantens '+conflicts.length+' conflictes revisats però NO resolts: '+conflicts.map(c=>c.message).join(' ');}
    if(!await confirmation){$('itineraryImportSaveStatus').textContent='Desament cancel·lat. La revisió continua disponible.';return}
    if(!itineraryImportStillCurrent(state))return;
    if(!guardImportConflicts(state))return;
-   if(state.file&&!state.uploadedDoc){
-    $('itineraryImportSaveStatus').textContent='Confirmació rebuda. Conservant el document original…';
-    state.uploadedDoc=await uploadTripDocument(state.file,state.file.name.replace(/\.[^.]+$/,'')||'Itinerari','Altres');
+   if((state.file||state.localSource)&&!state.uploadedDoc){
+    $('itineraryImportSaveStatus').textContent=localImportNotice();
+    state.uploadedDoc=await saveOperationalDocument(state.documentId,'itinerary',p.rows,'Altres',()=>itineraryImportStillCurrent(state));
     if(!itineraryImportStillCurrent(state))return;
     state.documentId=state.uploadedDoc.id;state.review.scope.documentId=state.documentId;state.review.source.document_id=state.documentId;
     request=await r.api.prepareReconciliationRequest(snapshot,r,{tripId:state.tripId,userId:state.userId,documentId:state.documentId,convertLocalTime:zonedLocalToIso,tripStartDate:trip.start_date,tripEndDate:trip.end_date});
@@ -15610,7 +15680,7 @@ async function itineraryImportSelectedLocalFile(file){
  if(!itineraryImportStillCurrent(state)||!file||state.busy)return;
  if(!shareableTripDocument(file)){state.file=null;$('itineraryImportStatus').textContent=privateDocumentNotice();updateItineraryImportConsent();return}
  const requestEpoch=++itineraryImportEpoch;
- state.epoch=requestEpoch;state.file=null;state.uploadedDoc=null;state.readFailed=false;
+ state.epoch=requestEpoch;state.file=null;state.localSource=false;state.uploadedDoc=null;state.readFailed=false;
  $('itineraryImportConsent').checked=false;
  updateItineraryImportConsent();
  $('itineraryImportStatus').textContent=itineraryImportText('preparing');
@@ -15657,10 +15727,9 @@ async function processItineraryImportSelected(){
  if(file.size>10*1024*1024){$('itineraryImportStatus').textContent=itineraryImportText('tooLarge');return}
  state.busy=true;updateItineraryImportConsent();
  try{
-  const bytes=new Uint8Array(await file.arrayBuffer());
+  const api=await loadTravelBookModule('local-document.mjs');
+  const doc={id:await api.scopedId(state.tripId,'itinerary',file),mime_type:file.type};
   if(!itineraryImportStillCurrent(state))return;
-  let raw='';for(let i=0;i<bytes.length;i+=32768)raw+=String.fromCharCode(...bytes.subarray(i,i+32768));
-  const doc={id:state.documentId||crypto.randomUUID(),mime_type:file.type,transient:{name:file.name,mime_type:file.type,base64:btoa(raw)}};
   state.busy=false;
   await processItineraryImportDocument(doc);
  }catch{if(itineraryImportContextIsCurrent(state)){state.readFailed=true;$('itineraryImportStatus').textContent=itineraryImportText('readFailed')}}
@@ -15804,7 +15873,7 @@ $('itineraryImportCandidates').addEventListener('change',event=>{
 function categoryIcon(category){return ({Entrada:'🎟️',Vol:'✈️',Hotel:'🏨',Cotxe:'🚙',Excursió:'🚌',Museu:'🏛️',restaurant:'🍽️',baggage_tag:'🧳',Personal:'🛂',Altres:'📎'})[category]||'📎'}
 function categoryLabel(category){return category==='restaurant'?'Restaurant':category==='baggage_tag'?'Etiqueta d’equipatge':category||'Document'}
 function safeFileName(name){return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'document'}
-async function uploadTripDocument(file,title,category){
+async function uploadTripDocument(file,title,category,stableId=null){
   if(!shareableTripDocument({title,category,file_name:file?.name}))throw Error(dashboardText('privateDocs'));
   if(!trip||!session)throw new Error('No hi ha cap viatge actiu.');
   if(!file)throw new Error('Selecciona un fitxer.');
@@ -15813,7 +15882,7 @@ async function uploadTripDocument(file,title,category){
   const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${tripId}/${crypto.randomUUID()}-${safeFileName(cleanTitle)}.${ext}`;
   const up=await db.storage.from(DOC_BUCKET).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
   if(up.error)throw up.error;
-  const {data:inserted,error}=await db.from('travel_documents').insert({trip_id:tripId,title:cleanTitle,category,file_name:file.name,file_path:path,mime_type:file.type||null,created_by:userId}).select('id,title,category,file_name,file_path,mime_type,created_at,created_by').single();
+  const {data:inserted,error}=await db.from('travel_documents').insert({...(stableId?{id:stableId}:{}),trip_id:tripId,title:cleanTitle,category,file_name:file.name,file_path:path,mime_type:file.type||null,created_by:userId}).select('id,title,category,file_name,file_path,mime_type,created_at,created_by').single();
   if(error){await db.storage.from(DOC_BUCKET).remove([path]);throw error}
   if(!tripRequestIsCurrent(tripId,generation))throw new Error('El viatge ha canviat mentre es pujava el document.');
   const visible={...inserted,title:cleanTitle,category,file_name:file.name,file_path:path,mime_type:file.type||null,created_by:userId,_pendingAt:Date.now()};

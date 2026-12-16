@@ -172,3 +172,15 @@ export async function albumPdf(sources, prepareSheet, signal, progress) {
  }
  return pdf.output('blob');
 }
+
+export function operationalSummary(lines){
+ const pdf=new jsPDF();
+ pdf.setFontSize(14);
+ pdf.text('Vola Vola | Resum / Summary',15,18);
+ pdf.setFontSize(11);
+ lines.forEach((line,i)=>{
+  if(i&&i%30===0)pdf.addPage();
+  pdf.text(line,15,30+i%30*8);
+ });
+ return new File([pdf.output('blob')],'vola-vola-summary.pdf',{type:'application/pdf'});
+}

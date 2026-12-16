@@ -52,6 +52,7 @@ try{
   db.from=table=>{let patch=null,insert=null,filters=[];const execute=async()=>insert?window.fixtureDocument(insert):patch?window.fixtureUpdate({patch,filters}):{data:(await window.fixtureRead(table)).filter(r=>filters.every(([k,v])=>r[k]===v)),error:null};const q=new Proxy({}, {get:(_,key)=>{if(key==='then')return (yes,no)=>execute().then(yes,no);if(key==='insert'&&table==='travel_documents')return value=>{insert=value;return q};if(key==='single')return execute;if(key==='update')return value=>{patch=value;return q};if(key==='eq'||key==='is')return (k,v)=>{filters.push([k,v]);return q};if(key==='maybeSingle')return async()=>{const r=await execute();return {...r,data:Array.isArray(r.data)?r.data[0]||null:r.data}};if(['insert','upsert','delete'].includes(key))throw Error('Unexpected mutation '+table);return ()=>q}});return q};
   Object.defineProperty(db,'storage',{configurable:true,value:{from:()=>({upload:(path,file)=>window.fixtureUpload({path,size:file.size})})}});
   db.channel=()=>{const c={on:()=>c,subscribe:()=>c,unsubscribe:async()=>{}};return c};db.removeChannel=async()=>{};
+  localDocumentReader=(...args)=>db.functions.invoke(...args); // isolated replay below
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:(name,{body})=>window.fixtureInvoke(name,body)}});
   session={user:{id:userId}};trip={id:tripId,name:'Vall d’Aran · nou sintètic',start_date:'2026-11-07',end_date:'2026-11-07',time_zone:'Europe/Madrid'};
   tripStopRows=(await db.from('trip_stops').select('*').eq('trip_id',trip.id)).data;

@@ -18,3 +18,12 @@ for(const [source,target] of [['dist/leaflet-src.esm.js','leaflet.mjs'],['dist/l
   await copyFile(new URL('node_modules/leaflet/'+source,root),new URL(target,leafletDir));
 }
 await import('./memory-map-land.mjs');
+
+// Same-origin, lazy loading only. No remote OCR worker, wasm, language or PDF code.
+const readers=new URL('public/vendor/local-import/',root);
+await mkdir(readers,{recursive:true});
+for(const path of ['pdfjs-dist/legacy/build/pdf.min.mjs','pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+ 'tesseract.js/dist/tesseract.esm.min.js','tesseract.js/dist/worker.min.js',
+ 'tesseract.js-core/tesseract-core-lstm.wasm.js','@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz']){
+ await copyFile(new URL('node_modules/'+path,root),new URL(path.split('/').pop(),readers));
+}

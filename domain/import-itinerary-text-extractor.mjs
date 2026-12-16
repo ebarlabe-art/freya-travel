@@ -292,15 +292,17 @@ function joinWrappedActivityRows(records){
  }
  return result;
 }
-export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'},{onTableRow}={}){
+export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'},{onTableRow,localLayout=false}={}){
  const pages=normalizePages(rawPages),candidates=[],warnings=new Set();
  const period=itineraryDocumentPeriod(pages),yearHint=period||documentYearHint(pages);
+ const dates=new Map();
+ let alternative=null;
  let approximateClock=null,table=false,previousPage=0;
  let current=null,documentZone=null,pendingDaypart=null,unparsed=0,invalidDate=false;
  for(const {page,text} of pages){
   table=false;
   if(previousPage&&page!==previousPage+1){current=null;approximateClock=null;}
-  previousPage=page;
+  previousPage=page;alternative=null;
   // A field belongs only to the immediately preceding activity on this page.
   let placeTarget=null;
   for(const record of joinWrappedActivityRows(clockRows(text))){
@@ -325,6 +327,30 @@ export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'
     continue;
    }
    placeTarget=null;
+   // Only bind a named alternative to a unique, already evidenced weekday.
+   const plan=localLayout&&line.match(/^(?:pla b|plan b|alternativa|alternative) (?:de |del |for |du |di )?([\p{L}]+)/iu);
+   if(plan){
+    const weekdayIndex=WEEKDAYS.findIndex(words=>words.includes(plan[1].toLowerCase()));
+    const matches=[...dates.values()].filter(d=>new Date(d.date).getUTCDay()===weekdayIndex);
+    alternative={date:matches.length===1?matches[0]:null,line,page};
+    current=null;pendingDaypart=null;
+    if(!line.includes(':'))continue;
+   }
+   if(localLayout&&(plan||alternative&&/^(substitu|replace|remplace|sostitu)/i.test(line)||
+      current&&/^(?:(?:migdia|matí|tarda(?:\/vespre)?|evening|morning|mañana|matin|soir|mattina)\.\s|(?:sopar|dinar|dinner|cena|dîner) (?:a|al|at|en|à) |(?:opció|opción|option|opzione)(?=\s|:).*:)/iu.test(line))){
+    const optional=!!alternative||/^op/i.test(line);
+    const date=alternative?alternative.date:current;
+    const title=line.split(/(?<=\.)\s+(?=[A-ZÀ-Ü])/).slice(0,/^[^.:]{2,14}\. /.test(line)?2:1).join(' ');
+    if(title.length<=200){
+     const c=makeCandidate({title,confidence:'medium'},line,page,date,date?.zone,candidates.length);
+     if(optional)c.fields.optionality=makeField('optional',alternative?.line||line,alternative?.page||page);
+     candidates.push(c);
+     if(candidates.length>200)fail('Massa activitats al document.','itinerary_import_too_many_items');
+    }
+    alternative=null;
+    continue;
+   }
+   alternative=null;
    if(TABLE_HEADER.test(line)){table=!!current;continue;}
    if(isItineraryNotesHeading(line)){current=null;table=false;pendingDaypart=null;continue;}
    if(!current&&!candidates.length&&APPROXIMATE_CLOCK.test(line)){
@@ -362,6 +388,7 @@ export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'
     // the heading also includes the first activity of that day.
     pendingDaypart=null;
     current={context:datePart.context||(datePart.yearEvidence?yearHint:null),date:datePart.date,evidence:datePart.yearEvidence?line+' | Any explícit al document: '+datePart.yearEvidence:line,page,confidence:datePart.confidence||'high',zone:tz&&!tz.invalid?tz:documentZone};
+    if(localLayout)dates.set(current.date,current);
     const tail=datePart.rest.replace(/^(?:[-–—·|]\s*)/,'');
     const inline=readItem(tail,false);
     if(inline){

@@ -14,8 +14,8 @@ export async function pause(s,c){
    reconciliation:{existing:s.reconciliation.existing,decisions:s.reconciliation.decisions,retire:s.reconciliation.retire,
     manualReview:[...(s.reconciliation.manualReview||[])]},
    flash:s.flash||{deferred:[],history:[],targets:{}},
-   fileMeta:s.file?{name:s.file.name,type:s.file.type,size:s.file.size,lastModified:s.file.lastModified}:null
-  },s.file,{current:()=>c.current(s)});
+   localSource:!!(s.file||s.localSource)
+  },null,{current:()=>c.current(s)});
   if(!c.current(s))return;
   c.close();c.button('↩ Reprèn la proposta');c.message('Revisió guardada xifrada durant 24 hores en aquest dispositiu. Cap canvi desat al viatge.');
  }catch(error){if(c.current(s))c.status('No s’ha pogut desar la revisió, que continua oberta: '+(error?.message||'Torna-ho a provar.'))}
@@ -34,7 +34,7 @@ export async function resume(s,c){
  if(!c.current(s))return true;
  const existing=rows.map(c.decorateRow);
  Object.assign(s,{
-  api:reviewApi,saveApi,documentId:d.documentId,review:d.review,file:saved.file,
+  api:reviewApi,saveApi,documentId:d.documentId,review:d.review,file:null,localSource:!!(saved.file||d.localSource),
   reconciliation:{api:reconcileApi,existing,decisions:stale?[]:d.reconciliation.decisions||[],retire:stale?[]:d.reconciliation.retire||[],
    manualReview:new Set(!stale&&Array.isArray(d.reconciliation.manualReview)?d.reconciliation.manualReview:[]),pendingRequest:null,unified:true},
   planningApi,flashApi,flash:stale?{deferred:[],history:[],targets:{}}:d.flash||{deferred:[],history:[],targets:{}},

@@ -1,6 +1,33 @@
-# Importació local · estudi de viabilitat · PR #335
+# Importació local · opció A · PR #335
 
-16/12/2026 · Codi estudiat `b3483f9`. Decisió pendent de la Product Owner. No publicar la v134 amb els lectors bloquejats. No reobrir la pujada a IA. La cartera continua desactivada.
+16/12/2026 · Implementació en branca. No s’ha publicat ni s’han aplicat permisos. La cartera sensible continua desactivada.
+
+## Circuit disponible
+
+- PDF.js reconstrueix files per coordenades. Les fotos i les pàgines amb menys de 12 caràcters útils passen per Tesseract.js local amb el model anglès. Recursos del mateix origen carregats a demanda, aproximadament 1,6 MiB per al PDF i 6,9 MiB addicionals per a l’OCR abans de compressió HTTP. Cap servei contractat ni cost per crida. El consum de CPU, dades i memòria varia segons el dispositiu.
+- Es rebutgen indicis de dades identificatives o mèdiques. La detecció pot fallar. No s’utilitza per permetre compartir cap PDF o imatge original. Les dues funcions remotes d’importació i l’accés pel client continuen bloquejats. Ni el text ni el fitxer són entrades de la IA.
+- Els extractors locals alimenten la revisió existent. Les propostes poden contenir títols i llocs del text local. Cal revisar-los abans de confirmar perquè les activitats acceptades i els camps desats seran visibles al viatge. Els esborranys nous xifrats conserven la revisió sense el fitxer. El comprovant de reintent omet fragments d’evidència.
+- En aplicar una reserva o confirmar l’itinerari es genera un PDF nou amb jsPDF. Inclou el tipus de reserva i, si escau, vol i ruta, o les dates i hores de les files afegides i actualitzades. No reutilitza pàgines ni incorpora text lliure. La identitat es deriva amb SHA-256 del viatge, tipus, bytes d’origen i projecció del resum. Els reintents reutilitzen la fila. Si la vinculació falla, el resum ja pot estar a Documents. Un fitxer ja desat conserva el seu ID i no es torna a pujar.
+- L’original només és elegible per a un comprovant UTF-8 de vol de tres línies exactes, amb data vàlida i ruta coneguda pel catàleg local. Exemple sintètic a continuació. Es mostra íntegrament amb una casella desmarcada per compartir-lo amb tots els membres. La còpia conserva els bytes i rep un nom neutre. Es requereixen permisos de creació de documents i Storage. Validar l’admissió de text/plain abans de publicar. Cap consentiment habilita PDF, fotos, formats mixtos, contingut afegit o enviaments a IA.
+
+    Flight: BT684
+    Route: BCN-RIX
+    Date: 2027-01-03
+
+## Prioritat de seguretat
+
+[SQL de quarantena pendent](../supabase/pending/20261217020000_personal_v134.sql). Una transacció captura les rutes de Personal en una taula privada i aplica polítiques restrictives a les files i al bucket privat. La ruta queda bloquejada encara que una altra fila la referenciï o una baixa en cascada elimini la fitxa. Cap titular assignat. Cap trasllat ni supressió. No habilitar la cartera ni donar per corregits els permisos fins a la verificació efectiva.
+
+Abans d’autoritzar l’aplicació, revisar categories antigues, objectes sense fitxa, rutes no canòniques, còpies, URL signades encara vàlides, memòries cau antigues i accessos amb service_role o funcions privilegiades que poden eludir RLS. En dades sintètiques provar membre, propietari del viatge, autor de la pujada i extern. Denegar lectura, llistat, signatura, canvi de categoria, actualització, substitució, moviment i baixa per a Personal. Comprovar documents normals i fotos com a controls positius. La recuperació requereix acreditar el titular per una via separada.
+
+## Validació i límits
+
+Chromium mòbil a 320 px amb el PDF original d’Aran, 17/17 títols i dates, quatre dies, deu hores literals i quatre opcions excloses per defecte. OCR d’un PNG sintètic, rebuig de PDF mixt i cap petició externa durant la lectura. El replay de Brussel·les cobreix reintent, cancel·lació i un únic desament de 17 activitats. Els replays de revisió mantenen les seves respostes de referència. No demostren paritat del lector per a tots els formats, especialment bitllets múltiples, escanejos girats i taules amb capes de text parcials. Pendent validació en dispositiu físic amb mostres representatives i permisos sintètics. El filtre de text no certifica l’absència de dades sensibles.
+
+---
+
+# Estudi previ · abans de la implementació
+
 
 ## Resultat
 

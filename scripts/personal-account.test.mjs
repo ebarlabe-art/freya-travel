@@ -47,3 +47,35 @@ test('both production handlers refuse personal and opaque documents before any p
   assert.ok(calls.every(path=>['/rest/v1/trips','/rest/v1/travel_documents'].includes(path)));
  }finally{globalThis.fetch=originalFetch;globalThis.Deno=deno}
 });
+
+test('only byte-complete operational receipts pass, identity is scoped and summaries omit free text',async()=>{
+ const api=await import('../domain/local-document.mjs');
+ const raw='Flight: BT684\nRoute: BCN-RIX\nDate: 2027-01-03';
+ const file=(text,type='text/plain')=>new File([text],'ticket.txt',{type});
+ assert.equal(await api.receipt(file(raw)),raw);
+ const source={kind:'document',document_id:'test'};
+ const proposal=await api.readLocal(file(raw),source,'flight');
+ assert.deepEqual(api.summaryLines('flight',proposal.fields),['flight BT684 BCN-RIX']);
+ for(const text of [raw+'\nDNI',raw+'\0',raw+'\nHealth',raw+'\n\n','\ufeff'+raw,raw.replace('01-03','02-31')]){
+  assert.equal(await api.receipt(file(text)),null);
+  await assert.rejects(api.readLocal(file(text),source,'flight'));
+ }
+ for(const type of ['application/pdf','image/png','image/jpeg'])assert.equal(await api.receipt(file(raw,type)),null);
+ const id=await api.scopedId('a','flight',file(raw));
+ assert.equal(await api.scopedId('a','flight',file(raw)),id);
+ assert.notEqual(await api.scopedId('b','flight',file(raw)),id);
+ assert.notEqual(await api.scopedId('a','itinerary',file(raw)),id);
+ const row={action:'add',title:'Private name',date:'2027-01-03',values:{start_local_time:'10:00',end_local_time:'hidden',notes:'private'}};
+ assert.deepEqual(api.summaryLines('itinerary',[row,{...row,action:'skip'}]),['1   2027-01-03   10:00']);
+});
+
+test('Personal quarantine covers metadata and objects independently of uploader',async()=>{
+ const sql=await readFile(new URL('../supabase/pending/20261217020000_personal_v134.sql',import.meta.url),'utf8');
+ for(const table of ['public.travel_documents','storage.objects']){
+  const policy=sql.split('on '+table+' as restrictive for all to public')[1].split(';')[0];
+  assert.match(policy,/using .*document_guard.allowed/);
+  assert.match(policy,/with check .*document_guard.allowed/);
+ }
+ assert.match(sql,/select distinct file_path from public.travel_documents/);
+ assert.doesNotMatch(sql,/created_by|auth\.uid|delete from|update public|update storage/i);
+});
