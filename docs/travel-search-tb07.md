@@ -99,3 +99,12 @@ Les consultes a byFood, AutoReserve i Travelpayouts han retornat HTTP 403. Per a
 
 - byFood. Verificar les categories autoritzades, incloses classes i degustacions. Assignar a cada experiència un `experienceId` públic compartit amb les ofertes equivalents dels altres proveïdors, conservant els codis de producte propis.
 - AutoReserve. Verificar mercats i condicions de reserva i fer coincidir el camp `id` amb el de cada restaurant equivalent de TheFork o OpenTable.
+
+## Partner Engine 10 · Assegurances de viatge
+
+Les consultes públiques des de l’entorn han retornat HTTP 403, incloses Travelpayouts, EUR-Lex i BOE. Cap programa acreditat. Cal registrar per separat la font oficial vigent, el mercat, la data i les aprovacions de cada marca.
+
+- Primera revisió per a Intermundial, IATI, Heymondo i Chapka. Després, Allianz Travel, AXA Assistance, World Nomads, SafetyWing i Europ Assistance.
+- Per a cadascuna, confirmar admissió de Vola Vola com a aplicació, mercats i residències admesos, canal únic, costos, comissions, atribució, avisos i ús de marca. Si hi ha restriccions territorials, mantenir el bloqueig fins a poder garantir-ne el compliment.
+- Validar jurídicament si la derivació remunerada sense assessorament, comparació ni venda constitueix distribució, i quins requisits de registre, informació i privacitat s’apliquen. Revisar l’article 2 de la [Directiva 2016/97](https://eur-lex.europa.eu/eli/dir/2016/97/oj), el [RDL 3/2020](https://www.boe.es/buscar/act.php?id=BOE-A-2020-1651) a Espanya i la normativa de cada mercat. No pressuposem cap exempció.
+- Només amb autorització comercial i jurídica expressa per marca, revisar domini exacte, redireccions i SHA-256 d’un enllaç estàtic informatiu sense identificadors personals, dades mèdiques ni dades del viatge. Cal revisar el codi de servidor i client abans d’admetre el domini. El pilot existent PILOT_<ID> només necessita href i campaign per a aquesta categoria, amb accés beta verificat. Travelpayouts no admet la categoria i les nou identitats queden reservades.

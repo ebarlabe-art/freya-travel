@@ -2,6 +2,7 @@ import type { ResultService, TravelSearchResult } from './types.ts';
 import { dedupeResults } from './results.ts';
 
 // Server only. No live search, redirects or affiliate parameters inferred from a request.
+const insuranceIds = ['intermundial', 'iati', 'heymondo', 'chapka', 'allianztravel', 'axaassistance', 'worldnomads', 'safetywing', 'europassistance'] as const;
 export const partners = [
   { id: 'viator', category: 'activities', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: 'www.viator.com' },
@@ -40,6 +41,9 @@ export const partners = [
     capabilities: [], host: null, linkHashes: [] },
   { id: 'autoreserve', category: 'restaurants', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: null, linkHashes: [] },
+  // Require legal and commercial approval per brand before assigning a host and link hashes.
+  ...insuranceIds.map(id => ({ id, category: 'insurance', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] } as const)),
 ] as const;
 
 export type Program = {

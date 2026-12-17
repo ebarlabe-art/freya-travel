@@ -32,7 +32,7 @@ export type TravelSearchQuery = {
   preferences: TravelSearchPreference[];
 };
 
-export type ResultService = TravelSearchService | 'activities' | 'mobility' | 'esim' | 'restaurants';
+export type ResultService = TravelSearchService | 'activities' | 'mobility' | 'esim' | 'restaurants' | 'insurance';
 
 export type TravelSearchResult<S extends ResultService = TravelSearchService> = {
   id: string;
