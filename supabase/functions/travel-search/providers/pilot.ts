@@ -2,7 +2,9 @@ import { commercialOffers, commercialPartners, travelpayouts } from './partners.
 import type { PartnerPolicy } from './partners.ts';
 
 type Product = {
-  id: string; title: string; city: string; country: string;
+  id: string; title: string; city?: string; country?: string; countries?: string[];
+  verifiedPlan?: { validUntil: string; coverage?: string; duration?: string;
+    data?: string; compatibility?: string; price?: string };
   href: string; campaign: string; approvedDescription?: string;
 };
 
@@ -11,6 +13,14 @@ async function approvedLink(href: string, hashes: readonly string[]) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(href));
   const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
   return hashes.includes(hex);
+}
+
+// Only reviewed, unexpired display facts. Never infer device compatibility.
+function planFacts(plan: Product['verifiedPlan']) {
+  if (!plan || typeof plan.validUntil !== 'string' || !(Date.parse(plan.validUntil) > Date.now())) return {};
+  return Object.fromEntries((['coverage','duration','data','compatibility','price'] as const)
+    .filter(key => typeof plan[key] === 'string' && plan[key]?.trim())
+    .map(key => [key, plan[key]]));
 }
 
 // Server configuration only. No destination, ranking or user ID from the request.
@@ -30,10 +40,14 @@ export async function pilotOffers(
           !config.testers.length || !Array.isArray(config.products)) continue;
       const links = new Map<string, Product>();
       for (const item of config.products) {
-        if (!item || !['id','title','city','country','href','campaign'].every(k =>
-          typeof item[k] === 'string' && item[k].trim()) || !/^[A-Z]{2}$/.test(item.country) ||
-          links.has(item.id)) continue;
-        if ('network' in partner && !await approvedLink(item.href, partner.linkHashes)) continue;
+        if (!item || !['id','title','href','campaign'].every(k =>
+          typeof item[k] === 'string' && item[k].trim()) || links.has(item.id)) continue;
+        if (service === 'esim') {
+          if (!Array.isArray(item.countries) || !item.countries.length ||
+              !item.countries.every((code: unknown) => typeof code === 'string' && /^[A-Z]{2}$/.test(code))) continue;
+        } else if (typeof item.city !== 'string' || !item.city.trim() ||
+                   typeof item.country !== 'string' || !/^[A-Z]{2}$/.test(item.country)) continue;
+        if ('linkHashes' in partner && !await approvedLink(item.href, partner.linkHashes)) continue;
         links.set(item.id, item);
         ranked.push({ provider, service, id: item.id as string, title: item.title as string });
       }
@@ -53,7 +67,9 @@ export async function pilotOffers(
     return commercialOffers(ranked, policy, user.id, programs).map(({provider,id,title,deeplink,service,network,brand}) => {
       const item = policy[provider]!.links.get(id) as Product;
       const description = typeof item.approvedDescription === 'string' ? item.approvedDescription : '';
-      const offer = { provider, id, title, deeplink, description, city: item.city, country: item.country };
+      const offer = service === 'esim'
+        ? { provider, id, title, deeplink, countries: item.countries, facts: planFacts(item.verifiedPlan) }
+        : { provider, id, title, deeplink, description, city: item.city, country: item.country };
       return network ? { ...offer, network, brand, service } : offer;
     });
   } catch { return []; }

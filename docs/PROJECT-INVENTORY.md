@@ -1232,3 +1232,7 @@ La #337 es va publicar des de 6cc41c1 amb travel-search v10. La branca `feat/par
 ## Partner Engine 04 · Travelpayouts
 
 La #338 es va publicar des de a68c8a0 amb travel-search v11. La branca `feat/partner-engine-04` prepara Travelpayouts com a xarxa sense programes aprovats. Reutilitza el pilot, l’autorització per compte, les targetes i l’avís legal en cinc idiomes. Cada marca queda limitada al seu servei i als enllaços revisats. Cap token, migració o activació. Proves locals 27/27, TypeScript del pilot, build i paritat index/404 correctes. Pendents la fusió i la publicació de travel-search i Pages. Abans d’autoritzar programes cal [contrastar les condicions i els enllaços](travel-search-tb07.md#partner-engine-04--travelpayouts) perquè la documentació oficial ha retornat 403.
+
+## Partner Engine 05 · Cotxes i connectivitat
+
+La #339 es va publicar des de f66536b amb travel-search v12. Branca `feat/partner-engine-05` pendent de fusió i publicació a Supabase i Pages. Discover Cars reutilitza les targetes de lloguer. Yesim, Saily i Holafly comparteixen Connectivitat a la preparació del viatge. Filtratge local per països i dades opcionals amb caducitat. Quatre identitats reservades, sense domini autoritzat ni activació directa o via Travelpayouts. Proves locals 15/15, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes i escollir un canal per marca](travel-search-tb07.md#partner-engine-05--verificacions-pendents).

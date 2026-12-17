@@ -69,3 +69,10 @@ La xarxa distribueix marques. Cada marca té un identificador canònic, un serve
 4. Si s’autoritza l’API d’enllaços en el futur, el resultat haurà de passar pel mateix procés d’aprovació de l’URL abans d’entrar al camp `href`. No hi ha token, crides a Travelpayouts ni importació de catàlegs.
 
 Les tres referències oficials han retornat HTTP 403 durant la preparació. Queda pendent contrastar [enllaços](https://support.travelpayouts.com/hc/en-us/articles/360027634052-How-to-create-and-use-affiliate-links), [API d’enllaços](https://support.travelpayouts.com/hc/en-us/articles/25289759198226-API-for-Travelpayouts-partner-links) i [APIs i fonts de dades](https://support.travelpayouts.com/hc/en-us/articles/41495156498578-Which-APIs-and-data-feeds-Travelpayouts-offers-and-how-they-differ).
+
+## Partner Engine 05 · Verificacions pendents
+
+L’accés als llocs de Discover Cars, Yesim, Saily, Holafly i Travelpayouts ha retornat HTTP 403. Per a cada marca falta confirmar l’admissió de Vola Vola, els termes i avisos aplicables, els costos, l’atribució i la disponibilitat del programa directe i a la xarxa. Triar un sol canal per identificador canònic. Si les condicions són equivalents, prioritzar Travelpayouts per reutilitzar-ne la gestió. Cal verificar el domini exacte, les redireccions i el SHA-256 de cada URL oficial completa abans de retirar el bloqueig i obtenir l’autorització de l’Eva.
+
+- Discover Cars (`discovercars`). Verificar la destinació de recollida per ciutat i país i els drets del contingut de cada oferta.
+- Yesim (`yesim`), Saily (`saily`) i Holafly (`holafly`). Confirmar per pla la llista de països ISO de dues lletres (`countries`). Per mostrar dades opcionals cal verificar amb el proveïdor la vigència (`verifiedPlan.validUntil`), cobertura, durada, dades, compatibilitat i preu amb moneda. No inferir la compatibilitat del dispositiu.
