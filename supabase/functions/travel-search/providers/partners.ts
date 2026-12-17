@@ -10,6 +10,15 @@ export const partners = [
   // No FHDN host until the official affiliate URL format has been verified.
   { id: 'fareharbor', category: 'activities', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: null },
+  // Reserve canonical IDs across both channels until the program is reviewed.
+  { id: 'discovercars', category: 'cars', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'yesim', category: 'esim', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'saily', category: 'esim', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'holafly', category: 'esim', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
 ] as const;
 
 export type Program = {
@@ -27,7 +36,7 @@ export function commercialPartners(programs = travelpayouts.approvedPrograms) {
     'skyscanner', 'booking', 'expedia', 'kayak']);
   const indirect = programs.flatMap(({brand, category, host, linkHashes}) => {
     if (!/^[a-z][a-z0-9]{0,47}$/.test(brand) || reserved.has(brand) ||
-        !['activities','flights','hotels','cars','mobility'].includes(category) ||
+        !['activities','flights','hotels','cars','mobility','esim'].includes(category) ||
         !/^[a-z0-9-]+(?:[.][a-z0-9-]+)+$/.test(host)) return [];
     reserved.add(brand);
     return [{ id: `travelpayouts_${brand}` as const, category, host, network: travelpayouts.id,
@@ -61,7 +70,7 @@ export function partnerRegistry(policy: PartnerPolicy = {}, verifiedUserId?: str
     try {
       const config = policy[partner.id];
       const activation = config?.activation ?? partner.activation;
-      const allowed = (activation === 'enabled' && !('network' in partner)) ||
+      const allowed = (activation === 'enabled' && !('linkHashes' in partner)) ||
         (activation === 'beta' && !!verifiedUserId && config?.testers?.has(verifiedUserId) === true);
       return { ...partner, activation,
         capabilities: allowed && config?.links.size ? [partner.mode] : partner.capabilities };

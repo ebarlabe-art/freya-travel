@@ -43,7 +43,7 @@ test('server ordering ignores commissions and isolates malformed partners and li
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function screen(invoke,language=0){
   const root={replaceChildren(){this.innerHTML=''}};
-  const context={URL,session:{user:{id:'A'}},trip:{id:'private'},tripStopRows:[{canonical_name:'Test',country_code:'XX'}],
+  const context={URL,insightsLanguage:['ca','es','en','fr','it'][language],session:{user:{id:'A'}},trip:{id:'private'},tripStopRows:[{canonical_name:'Test',country_code:'XX'}],
     $:()=>root,db:{functions:{invoke}},connectionUnavailable:()=>false,visibleAppView:()=>'activitiesView'};
   const copy=html.slice(html.indexOf('const tripDashboardCopy={'),html.indexOf('  affiliateTerms:'));
   vm.runInNewContext(copy+'};function dashboardText(key){return tripDashboardCopy[key]['+language+']}\n'+
@@ -162,4 +162,67 @@ test('existing sections stay empty by default and reuse localized cards only for
       assert.equal(calls.at(-1),JSON.stringify(category==='activities'?{action:'activity_offers'}:{action:'partner_offers',service:category}));
     }
   }
+});
+
+test('PE05 reserves four identities and blocks both channels even with a configured beta',async()=>{
+  const ids=['discovercars','yesim','saily','holafly'];
+  const registry=commercialPartners(ids.map(brand=>({...program,brand})));
+  assert.deepEqual(registry,commercialPartners());
+  for(const id of ids){
+    const partner=registry.find(p=>p.id===id);
+    assert.equal(partner.activation,'off');
+    assert.equal(partner.host,null);
+    assert.equal(partner.category,id==='discovercars'?'cars':'esim');
+    let invoked=false;
+    const offers=await pilotOffers('Bearer synthetic',()=>settings([sample]),async()=>{invoked=true},partner.category);
+    assert.deepEqual(offers,[]);
+    const ui=screen(async()=>{invoked=true});
+    await ui.context.loadActivityOffers(id==='discovercars'?'carRentalView':'insightsView');
+    assert.equal(invoked,false);
+    assert.equal(ui.root.hidden,true);
+    assert.equal(ui.context.activityOfferCards([{...sample,provider:id,countries:['XX'],deeplink:networkLink}],ui.context.tripStopRows,partner.category),'');
+  }
+});
+
+test('one multi-country eSIM card, verified fields only, no destination sent',async()=>{
+  const programs=[{...program,category:'esim'}];
+  const plan={id:'synthetic',title:'Test',countries:['LK','MV'],href:networkLink,campaign:'test',
+    price:'unverified',verifiedPlan:{validUntil:'2099-01-01T00:00:00Z',coverage:'Test coverage',
+      duration:'7 d',data:'1 GB',compatibility:'<test>',price:'1 EUR',private:'excluded'}};
+  const get=item=>networkCall(programs,'esim','A',[item]);
+  const offers=await get(plan);
+  assert.deepEqual(offers[0].facts,{coverage:'Test coverage',duration:'7 d',data:'1 GB',compatibility:'<test>',price:'1 EUR'});
+  assert.deepEqual((await get({...plan,verifiedPlan:{...plan.verifiedPlan,validUntil:'2000-01-01'}}))[0].facts,{});
+  assert.deepEqual((await get({...plan,verifiedPlan:null}))[0].facts,{});
+  assert.deepEqual(await get({...plan,countries:[]}),[]);
+  assert.deepEqual(await networkCall(programs,'esim','B',[plan]),[]);
+  for(let i=0;i<5;i++){
+    const calls=[];
+    const ui=screen(async(name,{body})=>{calls.push(JSON.stringify(body));return {data:{offers}}},i);
+    ui.context.visibleAppView=()=>'insightsView';
+    vm.runInContext("travelpayoutsBrands.sample={name:'Synthetic',category:'esim',host:'links.example.invalid'}",ui.context);
+    ui.context.tripStopRows=['LK','LK','MV','GB'].map(country_code=>({country_code}));
+    await ui.context.loadActivityOffers('insightsView');
+    assert.deepEqual(calls,['{"action":"partner_offers","service":"esim"}']);
+    assert.equal(ui.root.innerHTML.match(/<article/g)?.length,1);
+    const names=new Intl.DisplayNames([ui.context.insightsLanguage],{type:'region'});
+    assert.ok(ui.root.innerHTML.includes(names.of('LK')+' · '+names.of('MV')));
+    assert.match(ui.root.innerHTML,/&lt;test&gt;/);
+    assert.match(ui.root.innerHTML,/1 EUR/);
+    assert.doesNotMatch(ui.root.innerHTML,/undefined|excluded|unverified/);
+    ui.context.tripStopRows=[{country_code:'GB'}];
+    await ui.context.loadActivityOffers('insightsView');
+    assert.equal(ui.root.hidden,true);
+  }
+});
+
+test('rental offers require matching city and country and leave manual entry intact',()=>{
+  const ui=screen();
+  assert.match(html,/id="carRentalBrowse"[\s\S]*?id="carRentalOffers" hidden[\s\S]*?id="carRentalForm"/);
+  vm.runInContext("directOfferBrands.discovercars.host='links.example.invalid'",ui.context);
+  const card={...sample,provider:'discovercars',deeplink:networkLink};
+  const render=(canonical_name,country_code)=>ui.context.activityOfferCards([card],[{canonical_name,country_code}],'cars');
+  assert.match(render('Test','XX'),/Discover Cars/);
+  assert.equal(render('Other','XX'),'');
+  assert.equal(render('Test','YY'),'');
 });
