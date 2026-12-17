@@ -56,3 +56,14 @@ test('unapproved or broken partner cannot contaminate another partner or ordinar
   assert.deepEqual(commercialOffers([{ ...ranked[1], service: 'flights' },
     { ...ranked[1], id: 'unknown' }, activity('unknown', 99)], settings, 'A'), []);
 });
+
+test('unverified FHDN host blocks even explicit activation and a matching tester', () => {
+  for (const activation of ['beta','enabled']) {
+    const settings = { ...policy(), fareharbor: config('www.fareharbor.com', activation) };
+    const partner = partnerRegistry(settings, 'A').find(p => p.id === 'fareharbor');
+    assert.equal(partner.activation, 'off');
+    assert.deepEqual(partner.capabilities, []);
+    assert.deepEqual(commercialOffers([activity('fareharbor', 999), ...ranked], settings, 'A'),
+      commercialOffers(ranked, policy(), 'A'));
+  }
+});

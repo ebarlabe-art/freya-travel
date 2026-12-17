@@ -3290,11 +3290,11 @@ const tripDashboardCopy={
   providerBooking:["Consulta preus, disponibilitat i reserva al proveïdor","Consulta precios, disponibilidad y reserva con el proveedor","Check prices, availability and book with the provider","Voir les prix, les disponibilités et réserver chez le prestataire","Consulta prezzi e disponibilità e prenota presso il fornitore"],
   affiliateLegal:["Informació legal · Afiliació","Información legal · Afiliación","Legal information · Affiliates","Informations légales · Affiliation","Informazioni legali · Affiliazione"],
   affiliateTerms:[
-    "Vola Vola pot rebre una comissió per reserves mitjançant enllaços d’afiliació de Viator o Civitatis. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
-    "Vola Vola puede recibir una comisión por reservas mediante enlaces de afiliación de Viator o Civitatis. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
-    "Vola Vola may earn a commission on bookings through Viator or Civitatis affiliate links. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
-    "Vola Vola peut percevoir une commission sur les réservations via les liens d’affiliation de Viator ou Civitatis. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
-    "Vola Vola può ricevere una commissione per le prenotazioni tramite link di affiliazione di Viator o Civitatis. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
+    "Vola Vola pot rebre una comissió per reserves mitjançant enllaços d’afiliació de Viator, Civitatis o FareHarbor. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
+    "Vola Vola puede recibir una comisión por reservas mediante enlaces de afiliación de Viator, Civitatis o FareHarbor. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
+    "Vola Vola may earn a commission on bookings through Viator, Civitatis or FareHarbor affiliate links. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
+    "Vola Vola peut percevoir une commission sur les réservations via les liens d’affiliation de Viator, Civitatis ou FareHarbor. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
+    "Vola Vola può ricevere una commissione per le prenotazioni tramite link di affiliazione di Viator, Civitatis o FareHarbor. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
   ],
   manualDestination:["Destinació","Destino","Destination","Destination","Destinazione"],
   manualDestinationExample:["Ex.: Sri Lanka o Toscana","P. ej.: Sri Lanka o Toscana","E.g. Sri Lanka or Tuscany","Ex. : Sri Lanka ou Toscane","Es.: Sri Lanka o Toscana"],
@@ -6242,15 +6242,19 @@ function clearActivityOffers(){
 }
 function activityOfferCards(offers,stops){
   const key=name=>String(name||'').trim().normalize('NFC').toLowerCase();
-  const brands={viator:'Viator',civitatis:'Civitatis'};
+  const brands={
+    viator:{name:'Viator',host:'www.viator.com'},
+    civitatis:{name:'Civitatis',host:'www.civitatis.com'},
+    fareharbor:{name:'FareHarbor',host:null}
+  };
   return offers.map(offer=>{
     try{
       const {provider,city,country,title,description,deeplink}=offer;
-      if(!Object.hasOwn(brands,provider)||!title||!city||!country||
+      if(!Object.hasOwn(brands,provider)||!brands[provider].host||!title||!city||!country||
         !stops.some(s=>s.country_code===country&&key(s.canonical_name)===key(city)))return '';
       const url=new URL(deeplink);
-      if(url.origin!=='https://www.'+provider+'.com'||url.username||url.password||url.hash||url.href!==deeplink)return '';
-      return `<article class="place-guide"><small class="muted">${esc(city)} · ${brands[provider]} · ${esc(dashboardText('affiliateLabel'))}</small>
+      if(url.origin!=='https://'+brands[provider].host||url.username||url.password||url.hash||url.href!==deeplink)return '';
+      return `<article class="place-guide"><small class="muted">${esc(city)} · ${brands[provider].name} · ${esc(dashboardText('affiliateLabel'))}</small>
         <h3>${esc(title)}</h3>${description?'<p>'+esc(description)+'</p>':''}
         <a class="link-btn" style="display:inline-flex;align-items:center;min-height:44px" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer" href="${esc(deeplink)}">${esc(dashboardText('providerBooking'))} ↗</a></article>`;
     }catch{return ''}

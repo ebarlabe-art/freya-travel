@@ -13,7 +13,8 @@ export async function pilotOffers(
   if (!authorization?.startsWith('Bearer ')) return [];
   const policy: PartnerPolicy = {};
   const ranked = [];
-  for (const { id: provider, category: service } of partners) {
+  for (const { id: provider, category: service, host } of partners) {
+    if (!host) continue;
     try {
       const config = JSON.parse(env('PILOT_' + provider.toUpperCase()) || 'null');
       if (config?.activation !== 'beta' || !Array.isArray(config.testers) ||

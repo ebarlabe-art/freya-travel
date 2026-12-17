@@ -7,6 +7,9 @@ export const partners = [
     capabilities: [], host: 'www.viator.com' },
   { id: 'civitatis', category: 'activities', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: 'www.civitatis.com' },
+  // No FHDN host until the official affiliate URL format has been verified.
+  { id: 'fareharbor', category: 'activities', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null },
 ] as const;
 
 type PartnerId = typeof partners[number]['id'];
@@ -28,6 +31,7 @@ export type PartnerPolicy = Partial<Record<PartnerId, {
 
 export function partnerRegistry(policy: PartnerPolicy = {}, verifiedUserId?: string) {
   return partners.map(partner => {
+    if (!partner.host) return partner;
     try {
       const config = policy[partner.id];
       const activation = config?.activation ?? partner.activation;

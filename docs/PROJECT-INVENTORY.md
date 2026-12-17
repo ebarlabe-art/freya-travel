@@ -1224,3 +1224,7 @@ Verificació local de la branca amb 18/18 proves de partners i travel-search, in
 La #336 es va fusionar a 3200415 i es va publicar amb travel-search v9. La branca `feat/partner-engine-02` prepara el pilot sense activar-lo. Activitats i Descobreix Londres mostren targetes contextuals als comptes autoritzats. La política beta es resol a travel-search amb Supabase Auth. La coincidència de destinacions és local i la informació legal és a Els meus viatges. Cap canvi a la #335.
 
 Set proves locals superades amb dades sintètiques, TypeScript del pilot, build i paritat index/404. Sense validació comercial real. Les dues pàgines oficials van retornar 403 des de l’entorn. Abans d’activar cal confirmar condicions, enllaços i cohort amb l’Eva. [Procediment d’activació i retirada](travel-search-tb07.md#partner-engine-02--pilot-selectiu-dactivitats). Pendents d’autorització i publicació la funció travel-search i GitHub Pages.
+
+## Partner Engine 03 · FareHarbor
+
+La #337 es va publicar des de 6cc41c1 amb travel-search v10. La branca `feat/partner-engine-03` afegeix FareHarbor al registre, les targetes i l’avís legal en cinc idiomes. Sense domini verificat, l’activació queda bloquejada al servidor i al client. Els tres partners continuen apagats per defecte. Nou proves locals superades, TypeScript del pilot i paritat index/404 correctes. Pendent de fusió i desplegament a Supabase i Pages. Següent pas [verificar el format oficial FHDN](travel-search-tb07.md#partner-engine-03--fareharbor-distribution-network) abans d’autoritzar cap domini.
