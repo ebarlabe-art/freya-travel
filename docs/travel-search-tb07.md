@@ -76,3 +76,7 @@ L’accés als llocs de Discover Cars, Yesim, Saily, Holafly i Travelpayouts ha 
 
 - Discover Cars (`discovercars`). Verificar la destinació de recollida per ciutat i país i els drets del contingut de cada oferta.
 - Yesim (`yesim`), Saily (`saily`) i Holafly (`holafly`). Confirmar per pla la llista de països ISO de dues lletres (`countries`). Per mostrar dades opcionals cal verificar amb el proveïdor la vigència (`verifiedPlan.validUntil`), cobertura, durada, dades, compatibilitat i preu amb moneda. No inferir la compatibilitat del dispositiu.
+
+## Partner Engine 06 · Verificacions pendents
+
+Les consultes a Expedia, Agoda, Trip.com i Travelpayouts han retornat HTTP 403. Per a cada marca falta verificar l’accés de Vola Vola al programa d’afiliació, els requisits i costos, les condicions d’atribució, els avisos exigibles i la disponibilitat directa o via Travelpayouts. Abans d’autoritzar un únic canal per marca cal confirmar els dominis exactes, redireccions, paràmetres i empremtes dels enllaços oficials i els drets del contingut. Per a Expedia cal acreditar l’afiliació independentment de l’accés B2B.

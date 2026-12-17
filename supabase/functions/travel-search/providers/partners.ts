@@ -19,6 +19,13 @@ export const partners = [
     capabilities: [], host: null, linkHashes: [] },
   { id: 'holafly', category: 'esim', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: null, linkHashes: [] },
+  // Affiliate links use PILOT_EXPEDIA only, independently of the B2B adapter.
+  { id: 'expedia', category: 'hotels', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'agoda', category: 'hotels', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'tripcom', category: 'hotels', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
 ] as const;
 
 export type Program = {
@@ -33,7 +40,7 @@ export const travelpayouts = {
 // Reserve direct adapters even when disabled or not yet available for live search.
 export function commercialPartners(programs = travelpayouts.approvedPrograms) {
   const reserved = new Set<string>([...partners.map(p => p.id), travelpayouts.id,
-    'skyscanner', 'booking', 'expedia', 'kayak']);
+    'skyscanner', 'booking', 'kayak']);
   const indirect = programs.flatMap(({brand, category, host, linkHashes}) => {
     if (!/^[a-z][a-z0-9]{0,47}$/.test(brand) || reserved.has(brand) ||
         !['activities','flights','hotels','cars','mobility','esim'].includes(category) ||
