@@ -338,3 +338,56 @@ test('synthetic pilot matches only approved modes and ordered endpoints locally'
     }finally{Object.assign(partner,original)}
   }
 });
+
+test('PE08 blocks both restaurant brands and network aliases without touching dining',async()=>{
+  const ids=['thefork','opentable'];
+  const registry=commercialPartners(ids.map(brand=>({...program,brand,category:'restaurants'})));
+  assert.deepEqual(registry,commercialPartners());
+  const calls=[];
+  const ui=screen(async()=>calls.push('request'));
+  for(const id of ids){
+    const partner=registry.find(p=>p.id===id);
+    assert.equal(partner.category,'restaurants');
+    assert.equal(partner.activation,'off');
+    assert.equal(partner.host,null);
+    assert.equal(ui.context.activityOfferCards([{...sample,provider:id,deeplink:networkLink}],ui.context.tripStopRows,'restaurants'),'');
+  }
+  assert.deepEqual(await pilotOffers('Bearer synthetic',key=>{calls.push(key);return settings([sample])},async()=>Response.error(),'restaurants'),[]);
+  await ui.context.loadActivityOffers('tripDiningView');
+  assert.equal(ui.root.hidden,true);
+  assert.deepEqual(calls,[]);
+  assert.match(html,/id="diningFavoriteForm"[\s\S]*?<\/form>[\s\S]*?id="diningOffers" hidden/);
+  assert.equal(html.match(/TheFork, OpenTable/g)?.length,5);
+});
+
+test('restaurant cards filter locally, deduplicate venues and preserve independent beta access',async()=>{
+  const brands=commercialPartners().filter(p=>p.category==='restaurants');
+  const originals=brands.map(p=>({...p}));
+  const env={...config,PILOT_THEFORK:settings([sample]),PILOT_OPENTABLE:settings([sample],'B')};
+  const get=id=>pilotOffers('Bearer synthetic',key=>env[key],async()=>Response.json({id}),'restaurants');
+  try{
+    for(const partner of brands)Object.assign(partner,{host:program.host,linkHashes:program.linkHashes});
+    const a=await get('A'),b=await get('B');
+    assert.deepEqual(a.map(o=>o.provider),['thefork']);
+    assert.deepEqual(b.map(o=>o.provider),['opentable']);
+    assert.deepEqual(await get('C'),[]);
+    for(let i=0;i<5;i++){
+      const calls=[];
+      const ui=screen(async(name,{body})=>{calls.push(JSON.stringify(body));return {data:{offers:[...a,...b]}}},i);
+      ui.context.visibleAppView=()=>'tripDiningView';
+      vm.runInContext("directOfferBrands.thefork.host=directOfferBrands.opentable.host='links.example.invalid'",ui.context);
+      await ui.context.loadActivityOffers('tripDiningView');
+      assert.deepEqual(calls,['{"action":"partner_offers","service":"restaurants"}']);
+      assert.equal(ui.root.innerHTML.match(/<article/g)?.length,1);
+      assert.match(ui.root.innerHTML,/TheFork/);
+      assert.match(ui.root.innerHTML,/sponsored noopener noreferrer/);
+      assert.doesNotMatch(ui.root.innerHTML,/undefined|synthetic|private|123/);
+      assert.match(ui.context.activityOfferCards(b,ui.context.tripStopRows,'restaurants'),/OpenTable/);
+      for(const stop of [{canonical_name:'Other',country_code:'XX'},{canonical_name:'Test',country_code:'YY'}]){
+        ui.context.tripStopRows=[stop];
+        await ui.context.loadActivityOffers('tripDiningView');
+        assert.equal(ui.root.hidden,true);
+      }
+    }
+  }finally{brands.forEach((p,i)=>Object.assign(p,originals[i]))}
+});
