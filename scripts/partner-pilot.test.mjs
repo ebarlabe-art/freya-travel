@@ -270,3 +270,71 @@ test('each hotel card matches a local destination and omits unverified commercia
   }
   assert.equal(html.match(/Expedia, Agoda, Trip\.com/g)?.length,5);
 });
+
+test('PE07 keeps one blocked identity per brand and makes no requests',async()=>{
+  const ids=['kayak','ferryhopper','omio'];
+  const registry=commercialPartners(ids.map(brand=>({...program,brand})));
+  assert.deepEqual(registry,commercialPartners());
+  for(const id of ids){
+    const matches=registry.filter(p=>p.id===id);
+    assert.equal(matches.length,1);
+    assert.equal(matches[0].host,null);
+    assert.equal(matches[0].activation,'off');
+    assert.deepEqual(matches[0].linkHashes,[]);
+  }
+  const calls=[];
+  const ui=screen(async()=>calls.push('request'));
+  for(const [view,category] of [['genericFlightsView','flights'],['localTransportView','mobility']]){
+    assert.deepEqual(await pilotOffers('Bearer synthetic',key=>{calls.push(key);return settings([sample])},async()=>Response.error(),category),[]);
+    await ui.context.loadActivityOffers(view);
+    assert.equal(ui.root.hidden,true);
+  }
+  assert.deepEqual(calls,[]);
+  assert.equal(html.match(/KAYAK, Ferryhopper, Omio/g)?.length,5);
+  for(const form of ['flightForm','localTransportForm'])assert.ok(html.includes('id="'+form+'"'));
+});
+
+test('synthetic pilot matches only approved modes and ordered endpoints locally',async()=>{
+  const from={canonical_name:'Start',country_code:'YY'},to={canonical_name:'Test',country_code:'XX'};
+  for(const [id,mode] of [['ferryhopper','ferry'],['omio','train'],['omio','bus'],['kayak',null]]){
+    const partner=commercialPartners().find(p=>p.id===id);
+    const original={...partner};
+    const service=partner.category;
+    const item={...sample,originCity:'Start',originCountry:'YY',transportMode:mode};
+    const invoke=product=>pilotOffers('Bearer synthetic',key=>key==='PILOT_'+id.toUpperCase()?settings([product]):config[key],
+      async()=>Response.json({id:'A'}),service);
+    // Temporary synthetic approval in this test process only.
+    try{
+      Object.assign(partner,{host:program.host,linkHashes:program.linkHashes});
+      if(mode){
+        assert.deepEqual(await invoke({...item,transportMode:'other'}),[]);
+        assert.deepEqual(await invoke({...item,originCity:''}),[]);
+      }
+      const offers=await invoke(item);
+      assert.equal(offers.length,1);
+      const calls=[];
+      const ui=screen(async(name,{body})=>{calls.push(JSON.stringify(body));return {data:{offers}}});
+      const view=mode?'localTransportView':'genericFlightsView';
+      ui.context.visibleAppView=()=>view;
+      ui.context.tripStopRows=[from,to];
+      vm.runInContext(`directOfferBrands.${id}.host='links.example.invalid'`,ui.context);
+      await ui.context.loadActivityOffers(view);
+      assert.deepEqual(calls,[JSON.stringify({action:'partner_offers',service})]);
+      assert.equal(ui.root.hidden,false);
+      assert.ok(ui.root.innerHTML.includes(networkLink.replaceAll('&','&amp;')));
+      assert.doesNotMatch(ui.root.innerHTML,/private|commission|123/);
+      const render=stops=>ui.context.activityOfferCards(offers,stops,service);
+      assert.equal(render([from]),'');
+      assert.equal(render([from,{...to,country_code:'ZZ'}]),'');
+      if(mode){
+        assert.match(ui.root.innerHTML,/Start → Test/);
+        assert.equal(render([to,from]),'');
+        assert.equal(render([from,{canonical_name:'Other',country_code:'YY'},to]),'');
+        assert.equal(render([{...from,country_code:'ZZ'},to]),'');
+      }else{
+        assert.match(render([to]),/KAYAK/);
+        assert.equal(ui.context.activityOfferCards(offers,[to],'hotels'),'');
+      }
+    }finally{Object.assign(partner,original)}
+  }
+});

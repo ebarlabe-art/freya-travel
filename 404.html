@@ -3303,11 +3303,11 @@ const tripDashboardCopy={
   providerBooking:["Consulta preus, disponibilitat i reserva al proveïdor","Consulta precios, disponibilidad y reserva con el proveedor","Check prices, availability and book with the provider","Voir les prix, les disponibilités et réserver chez le prestataire","Consulta prezzi e disponibilità e prenota presso il fornitore"],
   affiliateLegal:["Informació legal · Afiliació","Información legal · Afiliación","Legal information · Affiliates","Informations légales · Affiliation","Informazioni legali · Affiliazione"],
   affiliateTerms:[
-    "Vola Vola pot rebre una comissió per reserves o compres mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
-    "Vola Vola puede recibir una comisión por reservas o compras mediante enlaces de afiliación de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
-    "Vola Vola may earn a commission on bookings or purchases through affiliate links for Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com or brands in the Travelpayouts network. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
-    "Vola Vola peut percevoir une commission sur les réservations ou achats via les liens d’affiliation de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com ou de marques du réseau Travelpayouts. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
-    "Vola Vola può ricevere una commissione per prenotazioni o acquisti tramite link di affiliazione di Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com o marchi della rete Travelpayouts. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
+    "Vola Vola pot rebre una comissió per reserves o compres mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
+    "Vola Vola puede recibir una comisión por reservas o compras mediante enlaces de afiliación de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
+    "Vola Vola may earn a commission on bookings or purchases through affiliate links for Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio or brands in the Travelpayouts network. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
+    "Vola Vola peut percevoir une commission sur les réservations ou achats via les liens d’affiliation de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio ou de marques du réseau Travelpayouts. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
+    "Vola Vola può ricevere una commissione per prenotazioni o acquisti tramite link di affiliazione di Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio o marchi della rete Travelpayouts. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
   ],
   manualDestination:["Destinació","Destino","Destination","Destination","Destinazione"],
   manualDestinationExample:["Ex.: Sri Lanka o Toscana","P. ej.: Sri Lanka o Toscana","E.g. Sri Lanka or Tuscany","Ex. : Sri Lanka ou Toscane","Es.: Sri Lanka o Toscana"],
@@ -6264,7 +6264,10 @@ const directOfferBrands={
   holafly:{name:'Holafly',category:'esim',host:null},
   expedia:{name:'Expedia',category:'hotels',host:null},
   agoda:{name:'Agoda',category:'hotels',host:null},
-  tripcom:{name:'Trip.com',category:'hotels',host:null}
+  tripcom:{name:'Trip.com',category:'hotels',host:null},
+  kayak:{name:'KAYAK',category:'flights',host:null},
+  ferryhopper:{name:'Ferryhopper',category:'mobility',host:null,routeModes:['ferry']},
+  omio:{name:'Omio',category:'mobility',host:null,routeModes:['train','bus']}
 };
 function esimFacts(facts){
   const labels={coverage:'esimCoverage',duration:'esimDuration',data:'esimData',compatibility:'esimCompatibility',price:'esimPrice'};
@@ -6299,7 +6302,15 @@ function activityOfferCards(offers,stops,service='activities'){
         if(!matches.length)return '';
         const names=new Intl.DisplayNames([insightsLanguage],{type:'region'});
         location=matches.map(code=>names.of(code)).join(' · ');
-      }else if(!city||!country||!stops.some(s=>s.country_code===country&&key(s.canonical_name)===key(city)))return '';
+      }else{
+        const matches=(stop,name,code)=>key(name)&&code&&stop?.country_code===code&&key(stop.canonical_name)===key(name);
+        if(brand.routeModes){
+          const {originCity,originCountry,transportMode}=offer;
+          if(!brand.routeModes.includes(transportMode)||!stops.some((stop,i)=>
+            matches(stop,originCity,originCountry)&&matches(stops[i+1],city,country)))return '';
+          location=originCity+' → '+city;
+        }else if(!stops.some(stop=>matches(stop,city,country)))return '';
+      }
       const url=new URL(deeplink);
       if(url.origin!=='https://'+brand.host||url.username||url.password||url.hash||url.href!==deeplink)return '';
       return `<article class="place-guide"><small class="muted">${esc(location)} · ${esc(brand.name)} · ${esc(dashboardText('affiliateLabel'))}</small>

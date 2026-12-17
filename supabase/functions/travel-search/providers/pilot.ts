@@ -3,6 +3,7 @@ import type { PartnerPolicy } from './partners.ts';
 
 type Product = {
   id: string; title: string; city?: string; country?: string; countries?: string[];
+  originCity?: string; originCountry?: string; transportMode?: string;
   verifiedPlan?: { validUntil: string; coverage?: string; duration?: string;
     data?: string; compatibility?: string; price?: string };
   href: string; campaign: string; approvedDescription?: string;
@@ -33,6 +34,7 @@ export async function pilotOffers(
   const ranked = [];
   for (const partner of commercialPartners(programs)) {
     const { id: provider, category: service, host } = partner;
+    const routeModes: readonly string[] | null = 'routeModes' in partner ? partner.routeModes : null;
     if (!host || service !== category) continue;
     try {
       const config = JSON.parse(env('PILOT_' + provider.toUpperCase()) || 'null');
@@ -47,6 +49,9 @@ export async function pilotOffers(
               !item.countries.every((code: unknown) => typeof code === 'string' && /^[A-Z]{2}$/.test(code))) continue;
         } else if (typeof item.city !== 'string' || !item.city.trim() ||
                    typeof item.country !== 'string' || !/^[A-Z]{2}$/.test(item.country)) continue;
+        if (routeModes && (!routeModes.includes(item.transportMode) ||
+            typeof item.originCity !== 'string' || !item.originCity.trim() ||
+            typeof item.originCountry !== 'string' || !/^[A-Z]{2}$/.test(item.originCountry))) continue;
         if ('linkHashes' in partner && !await approvedLink(item.href, partner.linkHashes)) continue;
         links.set(item.id, item);
         ranked.push({ provider, service, id: item.id as string, title: item.title as string });
@@ -70,6 +75,9 @@ export async function pilotOffers(
       const offer = service === 'esim'
         ? { provider, id, title, deeplink, countries: item.countries, facts: planFacts(item.verifiedPlan) }
         : { provider, id, title, deeplink, description, city: item.city, country: item.country };
+      if (provider === 'ferryhopper' || provider === 'omio') {
+        return { ...offer, originCity: item.originCity, originCountry: item.originCountry, transportMode: item.transportMode };
+      }
       return network ? { ...offer, network, brand, service } : offer;
     });
   } catch { return []; }
