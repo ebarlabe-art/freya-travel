@@ -6,7 +6,7 @@ type Product = {
   originCity?: string; originCountry?: string; transportMode?: string;
   verifiedPlan?: { validUntil: string; coverage?: string; duration?: string;
     data?: string; compatibility?: string; price?: string };
-  href: string; campaign: string; approvedDescription?: string;
+  href: string; campaign: string; approvedDescription?: string; experienceId?: string;
 };
 
 // Static links and any future link API output must pass the same review.
@@ -34,6 +34,7 @@ export async function pilotOffers(
   const ranked = [];
   for (const partner of commercialPartners(programs)) {
     const { id: provider, category: service, host } = partner;
+    const requiresExperienceId = provider === 'byfood';
     const routeModes: readonly string[] | null = 'routeModes' in partner ? partner.routeModes : null;
     if (!host || service !== category) continue;
     try {
@@ -44,6 +45,8 @@ export async function pilotOffers(
       for (const item of config.products) {
         if (!item || !['id','title','href','campaign'].every(k =>
           typeof item[k] === 'string' && item[k].trim()) || links.has(item.id)) continue;
+        // Public catalog identity across activity providers, separate from their own product codes.
+        if (requiresExperienceId && (typeof item.experienceId !== 'string' || !item.experienceId.trim())) continue;
         if (service === 'esim') {
           if (!Array.isArray(item.countries) || !item.countries.length ||
               !item.countries.every((code: unknown) => typeof code === 'string' && /^[A-Z]{2}$/.test(code))) continue;
@@ -78,7 +81,9 @@ export async function pilotOffers(
       if (provider === 'ferryhopper' || provider === 'omio') {
         return { ...offer, originCity: item.originCity, originCountry: item.originCountry, transportMode: item.transportMode };
       }
-      return network ? { ...offer, network, brand, service } : offer;
+      const result = network ? { ...offer, network, brand, service } : offer;
+      return service === 'activities' && typeof item.experienceId === 'string' && item.experienceId.trim()
+        ? { ...result, experienceId: item.experienceId.trim() } : result;
     });
   } catch { return []; }
 }

@@ -391,3 +391,52 @@ test('restaurant cards filter locally, deduplicate venues and preserve independe
     }
   }finally{brands.forEach((p,i)=>Object.assign(p,originals[i]))}
 });
+
+test('PE09 blocks both brands and reserves their identities on Travelpayouts',async()=>{
+  const programs=['byfood','autoreserve'].map(brand=>({...program,brand,category:brand==='byfood'?'activities':'restaurants'}));
+  const registry=commercialPartners(programs);
+  assert.deepEqual(registry,commercialPartners());
+  for(const {brand,category} of programs){
+    const partner=registry.find(p=>p.id===brand);
+    assert.equal(partner.category,category);
+    assert.equal(partner.activation,'off');
+    assert.equal(partner.host,null);
+    assert.deepEqual(partner.linkHashes,[]);
+    const offers=await pilotOffers('Bearer synthetic',k=>k==='PILOT_'+brand.toUpperCase()?settings([sample]):undefined,async()=>Response.json({id:'A'}),category);
+    assert.deepEqual(offers,[]);
+    const ui=screen();
+    assert.equal(ui.context.activityOfferCards([{...sample,experienceId:'food',provider:brand,deeplink:networkLink}],ui.context.tripStopRows,category),'');
+  }
+  assert.equal(html.match(/byFood, AutoReserve/g)?.length,5);
+});
+
+test('gastronomy uses independent beta access, local destinations and shared catalog IDs',async()=>{
+  for(const [provider,name,category,view] of [['byfood','byFood','activities','activitiesView'],['autoreserve','AutoReserve','restaurants','tripDiningView']]){
+    const partner=commercialPartners().find(p=>p.id===provider);
+    const original={...partner};
+    const get=(id,item)=>pilotOffers('Bearer synthetic',k=>k==='PILOT_'+provider.toUpperCase()?settings([item]):k==='SUPABASE_URL'?config.SUPABASE_URL:undefined,
+      async()=>Response.json({id}),category);
+    try{
+      Object.assign(partner,{host:program.host,linkHashes:program.linkHashes});
+      const item={...sample,experienceId:'shared'};
+      assert.deepEqual(await get('B',item),[]);
+      if(provider==='byfood')assert.deepEqual(await get('A',sample),[]);
+      const offers=await get('A',item);
+      assert.equal(offers.length,1);
+      const calls=[];
+      const ui=screen(async(_,args)=>{calls.push(JSON.stringify(args.body));return {data:{offers}}});
+      ui.context.visibleAppView=()=>view;
+      vm.runInContext(`directOfferBrands.${provider}.host='links.example.invalid';directOfferBrands.thefork.host='links.example.invalid'`,ui.context);
+      await ui.context.loadActivityOffers(view);
+      assert.deepEqual(calls,[JSON.stringify(provider==='byfood'?{action:'activity_offers'}:{action:'partner_offers',service:'restaurants'})]);
+      assert.ok(ui.root.innerHTML.includes(name));
+      assert.doesNotMatch(ui.root.innerHTML,/private|123|commission/);
+      const other=provider==='byfood'?{...offers[0],id:'different',provider:'viator',deeplink:href}:{...offers[0],provider:'thefork'};
+      const cards=ui.context.activityOfferCards([...offers,other],ui.context.tripStopRows,category);
+      assert.equal(cards.match(/<article/g)?.length,1);
+      ui.context.tripStopRows=[{canonical_name:'Other',country_code:'XX'}];
+      await ui.context.loadActivityOffers(view);
+      assert.equal(ui.root.hidden,true);
+    }finally{Object.assign(partner,original)}
+  }
+});

@@ -92,3 +92,10 @@ Les consultes a KAYAK, Ferryhopper, Omio i Travelpayouts han retornat HTTP 403. 
 ## Partner Engine 08 · Verificacions comercials pendents
 
 Les consultes a TheFork, OpenTable i Travelpayouts han retornat HTTP 403. Per a cada marca i mercat cal confirmar l’elegibilitat de Vola Vola, els requisits d’accés, els costos, l’atribució, els avisos obligatoris i la disponibilitat directa o via Travelpayouts. Abans d’autoritzar un sol canal per marca, falta validar els dominis exactes, les redireccions, els paràmetres i les empremtes dels enllaços oficials, els drets del contingut i la correspondència dels identificadors d’un mateix restaurant entre proveïdors.
+
+## Partner Engine 09 · Verificacions comercials pendents
+
+Les consultes a byFood, AutoReserve i Travelpayouts han retornat HTTP 403. Per a cada marca falta confirmar elegibilitat, mercats, costos, atribució, avisos i drets sobre el contingut. Cal verificar el canal únic per marca, els dominis exactes, redireccions, paràmetres i empremtes de les URL oficials abans de sol·licitar l’activació.
+
+- byFood. Verificar les categories autoritzades, incloses classes i degustacions. Assignar a cada experiència un `experienceId` públic compartit amb les ofertes equivalents dels altres proveïdors, conservant els codis de producte propis.
+- AutoReserve. Verificar mercats i condicions de reserva i fer coincidir el camp `id` amb el de cada restaurant equivalent de TheFork o OpenTable.
