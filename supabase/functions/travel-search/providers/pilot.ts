@@ -1,4 +1,4 @@
-import { commercialOffers, partners } from './partners.ts';
+import { commercialOffers, commercialPartners, travelpayouts } from './partners.ts';
 import type { PartnerPolicy } from './partners.ts';
 
 type Product = {
@@ -6,15 +6,24 @@ type Product = {
   href: string; campaign: string; approvedDescription?: string;
 };
 
+// Static links and any future link API output must pass the same review.
+async function approvedLink(href: string, hashes: readonly string[]) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(href));
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  return hashes.includes(hex);
+}
+
 // Server configuration only. No destination, ranking or user ID from the request.
 export async function pilotOffers(
   authorization: string | null, env: (name: string) => string | undefined, request = fetch,
+  category = 'activities', programs = travelpayouts.approvedPrograms,
 ) {
   if (!authorization?.startsWith('Bearer ')) return [];
   const policy: PartnerPolicy = {};
   const ranked = [];
-  for (const { id: provider, category: service, host } of partners) {
-    if (!host) continue;
+  for (const partner of commercialPartners(programs)) {
+    const { id: provider, category: service, host } = partner;
+    if (!host || service !== category) continue;
     try {
       const config = JSON.parse(env('PILOT_' + provider.toUpperCase()) || 'null');
       if (config?.activation !== 'beta' || !Array.isArray(config.testers) ||
@@ -24,6 +33,7 @@ export async function pilotOffers(
         if (!item || !['id','title','city','country','href','campaign'].every(k =>
           typeof item[k] === 'string' && item[k].trim()) || !/^[A-Z]{2}$/.test(item.country) ||
           links.has(item.id)) continue;
+        if ('network' in partner && !await approvedLink(item.href, partner.linkHashes)) continue;
         links.set(item.id, item);
         ranked.push({ provider, service, id: item.id as string, title: item.title as string });
       }
@@ -40,10 +50,11 @@ export async function pilotOffers(
     const user = await response.json();
     if (typeof user?.id !== 'string' || !user.id || user.is_anonymous) return [];
     ranked.sort((a,b) => a.title.localeCompare(b.title, 'ca') || a.id.localeCompare(b.id));
-    return commercialOffers(ranked, policy, user.id).map(({provider,id,title,deeplink}) => {
+    return commercialOffers(ranked, policy, user.id, programs).map(({provider,id,title,deeplink,service,network,brand}) => {
       const item = policy[provider]!.links.get(id) as Product;
       const description = typeof item.approvedDescription === 'string' ? item.approvedDescription : '';
-      return { provider, id, title, deeplink, description, city: item.city, country: item.country };
+      const offer = { provider, id, title, deeplink, description, city: item.city, country: item.country };
+      return network ? { ...offer, network, brand, service } : offer;
     });
   } catch { return []; }
 }

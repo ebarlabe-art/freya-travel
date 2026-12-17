@@ -1507,6 +1507,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <div id="carRentalLoading" class="accommodation-loading hidden">Carregant lloguers…</div>
         <div id="carRentalEmpty" class="accommodation-empty hidden"><strong>Encara no hi ha cap cotxe de lloguer</strong>Pots afegir una reserva manualment. La cerca amb proveïdors es connectarà en una fase posterior.<br><button id="addFirstCarRental" type="button">Afegir lloguer</button></div>
         <div id="carRentalList" class="accommodation-list"></div>
+        <section id="carRentalOffers" hidden></section>
       </div>
       <section id="carRentalFormCard" class="card accommodation-form-card hidden">
         <h3 id="carRentalFormTitle">Afegir cotxe de lloguer</h3>
@@ -1615,6 +1616,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <div class="accommodation-collection-head"><div><small>Allotjament del viatge</small><h3>Allotjaments afegits</h3></div><span id="accommodationCount" class="accommodation-count"></span></div>
           <div id="accommodationList" class="accommodation-list accommodation-items"></div>
         </section>
+        <section id="accommodationOffers" hidden></section>
       </div>
       <section id="accommodationFormCard" class="card accommodation-form-card hidden">
         <h3 id="accommodationFormTitle">Afegir allotjament</h3>
@@ -1709,6 +1711,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         </div>
 
         <div id="flightList" class="accommodation-list"></div>
+        <section id="flightOffers" hidden></section>
       </div>
 
       <section id="flightFormCard" class="card accommodation-form-card hidden">
@@ -1868,6 +1871,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <div id="localTransportLoading" class="accommodation-loading hidden">Carregant transports…</div>
         <div id="localTransportEmpty" class="accommodation-empty hidden"><strong>Encara no hi ha cap transport afegit</strong>Quan n’afegeixis un, apareixerà aquí dins com un trajecte del viatge.<br><button id="addFirstLocalTransport" type="button">Afegir transport</button></div>
         <div id="localTransportList" class="accommodation-list local-transport-items"></div>
+        <section id="localTransportOffers" hidden></section>
       </div>
       <section id="localTransportFormCard" class="card accommodation-form-card hidden">
         <h3 id="localTransportFormTitle">Afegir transport</h3>
@@ -3286,15 +3290,16 @@ document.getElementById('currencySwap').setAttribute('aria-label',currencyCopy.s
 <script id="freyaDashboardTranslations">
 const tripDashboardCopy={
   affiliateLabel:["Enllaç d’afiliació","Enlace de afiliación","Affiliate link","Lien d’affiliation","Link di affiliazione"],
+  partnerOptions:["Opcions a la destinació","Opciones en destino","Options at your destination","Options à destination","Opzioni a destinazione"],
   nearbyExperiences:["Experiències a la destinació","Experiencias en destino","Local experiences","Expériences sur place","Esperienze a destinazione"],
   providerBooking:["Consulta preus, disponibilitat i reserva al proveïdor","Consulta precios, disponibilidad y reserva con el proveedor","Check prices, availability and book with the provider","Voir les prix, les disponibilités et réserver chez le prestataire","Consulta prezzi e disponibilità e prenota presso il fornitore"],
   affiliateLegal:["Informació legal · Afiliació","Información legal · Afiliación","Legal information · Affiliates","Informations légales · Affiliation","Informazioni legali · Affiliazione"],
   affiliateTerms:[
-    "Vola Vola pot rebre una comissió per reserves mitjançant enllaços d’afiliació de Viator, Civitatis o FareHarbor. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
-    "Vola Vola puede recibir una comisión por reservas mediante enlaces de afiliación de Viator, Civitatis o FareHarbor. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
-    "Vola Vola may earn a commission on bookings through Viator, Civitatis or FareHarbor affiliate links. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
-    "Vola Vola peut percevoir une commission sur les réservations via les liens d’affiliation de Viator, Civitatis ou FareHarbor. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
-    "Vola Vola può ricevere una commissione per le prenotazioni tramite link di affiliazione di Viator, Civitatis o FareHarbor. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
+    "Vola Vola pot rebre una comissió per reserves mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
+    "Vola Vola puede recibir una comisión por reservas mediante enlaces de afiliación de Viator, Civitatis, FareHarbor o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
+    "Vola Vola may earn a commission on bookings through affiliate links for Viator, Civitatis, FareHarbor or brands in the Travelpayouts network. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
+    "Vola Vola peut percevoir une commission sur les réservations via les liens d’affiliation de Viator, Civitatis, FareHarbor ou de marques du réseau Travelpayouts. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
+    "Vola Vola può ricevere una commissione per le prenotazioni tramite link di affiliazione di Viator, Civitatis, FareHarbor o marchi della rete Travelpayouts. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
   ],
   manualDestination:["Destinació","Destino","Destination","Destination","Destinazione"],
   manualDestinationExample:["Ex.: Sri Lanka o Toscana","P. ej.: Sri Lanka o Toscana","E.g. Sri Lanka or Tuscany","Ex. : Sri Lanka ou Toscane","Es.: Sri Lanka o Toscana"],
@@ -6233,14 +6238,21 @@ const londonGuides=[
 ];
 let activeGuideId=null;
 let offerRequest=0;
+const offerViews={
+  activitiesView:['activityOffers','activities'],discoverView:['guideOffers','activities'],
+  genericFlightsView:['flightOffers','flights'],accommodationView:['accommodationOffers','hotels'],
+  localTransportView:['localTransportOffers','mobility'],carRentalView:['carRentalOffers','cars']
+};
+// Public display metadata only. Empty until each program and exact host are approved.
+const travelpayoutsBrands={};
 function clearActivityOffers(){
   offerRequest++;
-  for(const id of ['activityOffers','guideOffers']){
+  for(const [id] of Object.values(offerViews)){
     const root=$(id);
     if(root){root.replaceChildren();root.hidden=true}
   }
 }
-function activityOfferCards(offers,stops){
+function activityOfferCards(offers,stops,service='activities'){
   const key=name=>String(name||'').trim().normalize('NFC').toLowerCase();
   const brands={
     viator:{name:'Viator',host:'www.viator.com'},
@@ -6250,11 +6262,18 @@ function activityOfferCards(offers,stops){
   return offers.map(offer=>{
     try{
       const {provider,city,country,title,description,deeplink}=offer;
-      if(!Object.hasOwn(brands,provider)||!brands[provider].host||!title||!city||!country||
+      const indirect=offer.network==='travelpayouts';
+      if(indirect){
+        if(provider!=='travelpayouts_'+offer.brand||offer.service!==service||
+          Object.hasOwn(brands,offer.brand)||!Object.hasOwn(travelpayoutsBrands,offer.brand)||
+          travelpayoutsBrands[offer.brand].category!==service)return '';
+      }else if(offer.network||service!=='activities'||!Object.hasOwn(brands,provider))return '';
+      const brand=indirect?travelpayoutsBrands[offer.brand]:brands[provider];
+      if(!brand.host||!title||!city||!country||
         !stops.some(s=>s.country_code===country&&key(s.canonical_name)===key(city)))return '';
       const url=new URL(deeplink);
-      if(url.origin!=='https://'+brands[provider].host||url.username||url.password||url.hash||url.href!==deeplink)return '';
-      return `<article class="place-guide"><small class="muted">${esc(city)} · ${brands[provider].name} · ${esc(dashboardText('affiliateLabel'))}</small>
+      if(url.origin!=='https://'+brand.host||url.username||url.password||url.hash||url.href!==deeplink)return '';
+      return `<article class="place-guide"><small class="muted">${esc(city)} · ${esc(brand.name)} · ${esc(dashboardText('affiliateLabel'))}</small>
         <h3>${esc(title)}</h3>${description?'<p>'+esc(description)+'</p>':''}
         <a class="link-btn" style="display:inline-flex;align-items:center;min-height:44px" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer" href="${esc(deeplink)}">${esc(dashboardText('providerBooking'))} ↗</a></article>`;
     }catch{return ''}
@@ -6262,17 +6281,19 @@ function activityOfferCards(offers,stops){
 }
 async function loadActivityOffers(view){
   clearActivityOffers();
-  if(!['activitiesView','discoverView'].includes(view)||!session?.user?.id||!trip||connectionUnavailable())return;
-  const london=view==='discoverView',root=$(london?'guideOffers':'activityOffers');
+  if(!Object.hasOwn(offerViews,view)||!session?.user?.id||!trip||connectionUnavailable())return;
+  const [id,service]=offerViews[view],activities=service==='activities';
+  if(!activities&&!Object.values(travelpayoutsBrands).some(brand=>brand.category===service))return;
+  const london=view==='discoverView',root=$(id);
   const stops=london?[{canonical_name:'London',country_code:'GB'}]:tripStopRows;
   if(!root||!stops.length)return;
   const seq=offerRequest,owner=session.user.id,selected=trip.id;
   try{
-    const {data,error}=await db.functions.invoke('travel-search',{body:{action:'activity_offers'}});
+    const {data,error}=await db.functions.invoke('travel-search',{body:activities?{action:'activity_offers'}:{action:'partner_offers',service}});
     if(error||seq!==offerRequest||session?.user?.id!==owner||trip?.id!==selected||visibleAppView()!==view)return;
-    const cards=activityOfferCards(data?.offers||[],stops);
+    const cards=activityOfferCards(data?.offers||[],stops,service);
     if(!cards)return;
-    root.innerHTML='<h3>'+esc(dashboardText('nearbyExperiences'))+'</h3><div class="guide-grid">'+cards+'</div>';
+    root.innerHTML='<h3>'+esc(dashboardText(activities?'nearbyExperiences':'partnerOptions'))+'</h3><div class="guide-grid">'+cards+'</div>';
     root.hidden=false;
   }catch{ /* Optional offers never block activity planning. */ }
 }

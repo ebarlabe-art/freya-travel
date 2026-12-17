@@ -1,4 +1,4 @@
-import type { TravelSearchResult } from './types.ts';
+import type { ResultService, TravelSearchResult } from './types.ts';
 import { dedupeResults } from './results.ts';
 
 // Server only. No live search, redirects or affiliate parameters inferred from a request.
@@ -12,12 +12,38 @@ export const partners = [
     capabilities: [], host: null },
 ] as const;
 
-type PartnerId = typeof partners[number]['id'];
-type Activity = TravelSearchResult<'activities'>;
+export type Program = {
+  brand: string; category: ResultService; host: string; linkHashes: readonly string[];
+};
+export const travelpayouts = {
+  id: 'travelpayouts', activation: 'off', mode: 'affiliate_link',
+  approvedPrograms: [] as readonly Program[],
+} as const;
+
+// Only reviewed programs in code. Neither request nor environment can add a brand.
+// Reserve direct adapters even when disabled or not yet available for live search.
+export function commercialPartners(programs = travelpayouts.approvedPrograms) {
+  const reserved = new Set<string>([...partners.map(p => p.id), travelpayouts.id,
+    'skyscanner', 'booking', 'expedia', 'kayak']);
+  const indirect = programs.flatMap(({brand, category, host, linkHashes}) => {
+    if (!/^[a-z][a-z0-9]{0,47}$/.test(brand) || reserved.has(brand) ||
+        !['activities','flights','hotels','cars','mobility'].includes(category) ||
+        !/^[a-z0-9-]+(?:[.][a-z0-9-]+)+$/.test(host)) return [];
+    reserved.add(brand);
+    return [{ id: `travelpayouts_${brand}` as const, category, host, network: travelpayouts.id,
+      brand, linkHashes, activation: travelpayouts.activation, mode: travelpayouts.mode, capabilities: [] }];
+  });
+  return [...partners, ...indirect];
+}
+
+type PartnerId = typeof partners[number]['id'] | `travelpayouts_${string}`;
+type OfferResult = TravelSearchResult<ResultService>;
 type AffiliateLink = { href: string; campaign: string };
-export type CommercialOffer = Pick<Activity, 'id' | 'service' | 'title' | 'price'> & {
+export type CommercialOffer = Pick<OfferResult, 'id' | 'service' | 'title' | 'price'> & {
   provider: PartnerId;
   deeplink: string;
+  network?: typeof travelpayouts.id;
+  brand?: string;
   attribution: { partner: PartnerId; campaign: string; offer: string };
 };
 
@@ -29,13 +55,13 @@ export type PartnerPolicy = Partial<Record<PartnerId, {
   links: ReadonlyMap<string, AffiliateLink>;
 }>>;
 
-export function partnerRegistry(policy: PartnerPolicy = {}, verifiedUserId?: string) {
-  return partners.map(partner => {
+export function partnerRegistry(policy: PartnerPolicy = {}, verifiedUserId?: string, programs = travelpayouts.approvedPrograms) {
+  return commercialPartners(programs).map(partner => {
     if (!partner.host) return partner;
     try {
       const config = policy[partner.id];
       const activation = config?.activation ?? partner.activation;
-      const allowed = activation === 'enabled' ||
+      const allowed = (activation === 'enabled' && !('network' in partner)) ||
         (activation === 'beta' && !!verifiedUserId && config?.testers?.has(verifiedUserId) === true);
       return { ...partner, activation,
         capabilities: allowed && config?.links.size ? [partner.mode] : partner.capabilities };
@@ -48,9 +74,10 @@ export function partnerRegistry(policy: PartnerPolicy = {}, verifiedUserId?: str
 // Decorate AFTER recommendation. Keep the original ranking and deduplicate only
 // the commercial projection. No call to a partner can delay ordinary search.
 export function commercialOffers(
-  ranked: readonly Activity[], policy: PartnerPolicy = {}, verifiedUserId?: string,
+  ranked: readonly OfferResult[], policy: PartnerPolicy = {}, verifiedUserId?: string,
+  programs = travelpayouts.approvedPrograms,
 ): CommercialOffer[] {
-  const registry = partnerRegistry(policy, verifiedUserId);
+  const registry = partnerRegistry(policy, verifiedUserId, programs);
   const offers: CommercialOffer[] = [];
   for (const result of ranked) {
     try {
@@ -63,6 +90,7 @@ export function commercialOffers(
       const { id, title, service, price } = result;
       offers.push({
         id, title, service, provider: partner.id, deeplink: link.href,
+        ...('network' in partner && {network: partner.network, brand: partner.brand}),
         ...(price && { price: { amount: price.amount, currency: price.currency } }),
         attribution: { partner: partner.id, campaign: link.campaign, offer: id },
       });
