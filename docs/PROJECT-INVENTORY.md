@@ -1218,3 +1218,9 @@ Cas físic v89: lectura de 13 camps i dos trams correcta, botó d'aplicar sense 
 Viator i Civitatis estan desactivats, sense catàleg ni API. Per al pilot, obtenir enllaços de producte i campanyes aprovats, validar els dominis i les condicions d’afiliació, acordar l’avís de redirecció i autoritzar la cohort. Connectar `commercialOffers` després de l’ordenació a les activitats amb identificadors públics de producte. Resoldre la política i la identitat verificada al servidor, mai des del cos de la petició. Només s’admeten enllaços estàtics revisats, sense dades del viatge o usuari. Obrir-los sense referent. L’atribució identifica partner, campanya i producte. No registra clics, conversions ni comissions.
 
 Verificació local de la branca amb 18/18 proves de partners i travel-search, incloses comissions intercanviades, fallada aïllada i accés selectiu. TypeScript estricte del mòdul, build i paritat index/404 correctes. Sense dependències noves ni migració.
+
+## Partner Engine 02 · Pilot Viator i Civitatis
+
+La #336 es va fusionar a 3200415 i es va publicar amb travel-search v9. La branca `feat/partner-engine-02` prepara el pilot sense activar-lo. Activitats i Descobreix Londres mostren targetes contextuals als comptes autoritzats. La política beta es resol a travel-search amb Supabase Auth. La coincidència de destinacions és local i la informació legal és a Els meus viatges. Cap canvi a la #335.
+
+Set proves locals superades amb dades sintètiques, TypeScript del pilot, build i paritat index/404. Sense validació comercial real. Les dues pàgines oficials van retornar 403 des de l’entorn. Abans d’activar cal confirmar condicions, enllaços i cohort amb l’Eva. [Procediment d’activació i retirada](travel-search-tb07.md#partner-engine-02--pilot-selectiu-dactivitats). Pendents d’autorització i publicació la funció travel-search i GitHub Pages.
