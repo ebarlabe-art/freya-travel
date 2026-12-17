@@ -1213,7 +1213,7 @@ Cas físic v89: lectura de 13 camps i dos trams correcta, botó d'aplicar sense 
 
 ## Partner Engine 01 · Infraestructura comercial comuna
 
-Branca `feat/partner-engine-01` des de main f19dc7b, pendent de fusió i sense desplegament. Independent de #335. A `supabase/functions/travel-search/providers/`, `partners.ts` reutilitza el resultat normalitzat de TB-07 i la deduplicació de `results.ts`. Els adaptadors de vols, hotels i cotxes i els serveis admesos per HTTP es mantenen. Activitats només és un tipus de resultat intern. La cerca ordinària no espera cap consulta comercial.
+[PR #336](https://github.com/ebarlabe-art/freya-travel/pull/336) · Branca `feat/partner-engine-01` des de main f19dc7b, pendent de fusió i sense desplegament. Independent de #335. A `supabase/functions/travel-search/providers/`, `partners.ts` reutilitza el resultat normalitzat de TB-07 i la deduplicació de `results.ts`. Els adaptadors de vols, hotels i cotxes i els serveis admesos per HTTP es mantenen. Activitats només és un tipus de resultat intern. La cerca ordinària no espera cap consulta comercial.
 
 Viator i Civitatis estan desactivats, sense catàleg ni API. Per al pilot, obtenir enllaços de producte i campanyes aprovats, validar els dominis i les condicions d’afiliació, acordar l’avís de redirecció i autoritzar la cohort. Connectar `commercialOffers` després de l’ordenació a les activitats amb identificadors públics de producte. Resoldre la política i la identitat verificada al servidor, mai des del cos de la petició. Només s’admeten enllaços estàtics revisats, sense dades del viatge o usuari. Obrir-los sense referent. L’atribució identifica partner, campanya i producte. No registra clics, conversions ni comissions.
 
