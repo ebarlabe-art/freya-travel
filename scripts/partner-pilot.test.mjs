@@ -226,3 +226,47 @@ test('rental offers require matching city and country and leave manual entry int
   assert.equal(render('Other','XX'),'');
   assert.equal(render('Test','YY'),'');
 });
+
+test('hotel affiliates stay blocked independently of network, beta and Expedia B2B settings',async()=>{
+  const ids=['expedia','agoda','tripcom'];
+  const registry=commercialPartners(ids.map(brand=>({...program,brand,category:'hotels'})));
+  assert.deepEqual(registry,commercialPartners());
+  for(const id of ids){
+    const matches=registry.filter(p=>p.id===id);
+    assert.equal(matches.length,1);
+    const [partner]=matches;
+    assert.equal(partner.category,'hotels');
+    assert.equal(partner.mode,'affiliate_link');
+    assert.equal(partner.activation,'off');
+    assert.equal(partner.host,null);
+    assert.deepEqual(partner.linkHashes,[]);
+  }
+  const reads=[];
+  const offers=await pilotOffers('Bearer synthetic',key=>{reads.push(key);return settings([sample])},async()=>Response.error(),'hotels');
+  assert.deepEqual(offers,[]);
+  assert.deepEqual(reads,[]);
+  const calls=[];
+  const ui=screen(async()=>calls.push('unexpected'));
+  await ui.context.loadActivityOffers('accommodationView');
+  assert.deepEqual(calls,[]);
+  assert.equal(ui.root.hidden,true);
+  assert.match(html,/id="accommodationBrowse"[\s\S]*?id="accommodationOffers" hidden[\s\S]*?id="accommodationForm"/);
+});
+
+test('each hotel card matches a local destination and omits unverified commercial facts',()=>{
+  for(const [provider,name] of Object.entries({expedia:'Expedia',agoda:'Agoda',tripcom:'Trip.com'})){
+    const card={...sample,provider,deeplink:networkLink,price:'unverified',rating:'unverified',availability:'unverified',conditions:'unverified'};
+    const ui=screen();
+    const render=(city,country)=>ui.context.activityOfferCards([card],[{canonical_name:city,country_code:country}],'hotels');
+    assert.equal(render('Test','XX'),'');
+    vm.runInContext(`directOfferBrands.${provider}.host='links.example.invalid'`,ui.context);
+    assert.equal(render('Test','YY'),'');
+    assert.equal(render('Other','XX'),'');
+    const result=render('Test','XX');
+    assert.ok(result.includes(name));
+    assert.ok(result.includes(networkLink.replaceAll('&','&amp;')));
+    assert.doesNotMatch(result,/unverified/);
+    assert.equal(ui.context.activityOfferCards([{...card,provider:'travelpayouts_'+provider,brand:provider,network:'travelpayouts',service:'hotels'}],ui.context.tripStopRows,'hotels'),'');
+  }
+  assert.equal(html.match(/Expedia, Agoda, Trip\.com/g)?.length,5);
+});

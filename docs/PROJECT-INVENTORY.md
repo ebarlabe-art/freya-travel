@@ -1236,3 +1236,7 @@ La #338 es va publicar des de a68c8a0 amb travel-search v11. La branca `feat/par
 ## Partner Engine 05 · Cotxes i connectivitat
 
 La #339 es va publicar des de f66536b amb travel-search v12. Branca `feat/partner-engine-05` pendent de fusió i publicació a Supabase i Pages. Discover Cars reutilitza les targetes de lloguer. Yesim, Saily i Holafly comparteixen Connectivitat a la preparació del viatge. Filtratge local per països i dades opcionals amb caducitat. Quatre identitats reservades, sense domini autoritzat ni activació directa o via Travelpayouts. Proves locals 15/15, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes i escollir un canal per marca](travel-search-tb07.md#partner-engine-05--verificacions-pendents).
+
+## Partner Engine 06 · Afiliació d’allotjaments
+
+La #340 es va publicar des de 1247a98 amb travel-search v13. Branca `feat/partner-engine-06` pendent de fusió i publicació a Supabase i Pages. Expedia, Agoda i Trip.com tenen identitats úniques (`expedia`, `agoda`, `tripcom`) al pilot d’allotjaments, bloquejades també a Travelpayouts. Es reutilitzen el filtre local de ciutat i país, les targetes i l’avís legal en cinc idiomes. L’adaptador B2B d’Expedia i el formulari manual es mantenen intactes. Proves locals 17/17, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes comercials](travel-search-tb07.md#partner-engine-06--verificacions-pendents).
