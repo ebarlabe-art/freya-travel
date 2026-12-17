@@ -192,8 +192,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Invalid JSON body' }, 400);
   }
 
-  if (body?.action === 'activity_offers') {
-    const offers = await pilotOffers(req.headers.get('Authorization'), key => Deno.env.get(key));
+  if (body?.action === 'activity_offers' || body?.action === 'partner_offers') {
+    const category = body.action === 'activity_offers' ? 'activities' : body.service ?? '';
+    const offers = await pilotOffers(req.headers.get('Authorization'), key => Deno.env.get(key), fetch, category);
     return json({ offers });
   }
 

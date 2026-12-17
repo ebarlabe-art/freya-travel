@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { commercialPartners, travelpayouts } from '../supabase/functions/travel-search/providers/partners.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -100,4 +102,64 @@ test('FHDN cannot surface through configuration or injected cards in any languag
     assert.equal(ui.context.activityOfferCards([injected],ui.context.tripStopRows),'');
   }
   assert.equal(html.slice(html.indexOf('  affiliateTerms:['),html.indexOf('  ],',html.indexOf('  affiliateTerms:['))).match(/FareHarbor/g)?.length,5);
+});
+
+const networkLink='https://links.example.invalid/test?a=1&a=%2B&b=x+y';
+const program={brand:'sample',category:'flights',host:'links.example.invalid',
+  linkHashes:[createHash('sha256').update(networkLink).digest('hex')]};
+const sample={...product,href:networkLink};
+function networkCall(programs,service='flights',id='A',items=[sample]){
+  const env={SUPABASE_URL:config.SUPABASE_URL,PILOT_TRAVELPAYOUTS_SAMPLE:settings(items),
+    PILOT_TRAVELPAYOUTS_SECOND:settings([sample],'B')};
+  return pilotOffers('Bearer synthetic',k=>env[k],async url=>{
+    if(url!=='https://test.invalid/auth/v1/user')throw Error('external request');
+    return Response.json({id});
+  },service,programs);
+}
+
+test('network is not a brand, reserves direct providers and ignores unreviewed configuration',async()=>{
+  assert.equal(travelpayouts.activation,'off');
+  assert.deepEqual(await networkCall(undefined),[]);
+  const reserved=['viator','civitatis','fareharbor','skyscanner','booking','expedia','kayak','travelpayouts'];
+  const candidates=reserved.map(brand=>({...program,brand}));
+  assert.deepEqual(commercialPartners(candidates),commercialPartners());
+  assert.equal(commercialPartners([program,program]).length,commercialPartners().length+1);
+});
+
+test('one beta per brand and service, exact URL approval and commission-neutral order',async()=>{
+  const programs=[program,{...program,brand:'second'}];
+  assert.deepEqual(await networkCall(programs,'hotels'),[]);
+  assert.deepEqual(await networkCall(programs,'flights','C'),[]);
+  assert.deepEqual((await networkCall(programs,'flights','B')).map(o=>o.brand),['second']);
+  for(const url of [networkLink+'&extra=1',networkLink.replace('%2B','%2b')]){
+    assert.deepEqual(await networkCall(programs,'flights','A',[{...sample,href:url}]),[]);
+  }
+  const sorted=commission=>networkCall(programs,'flights','A',[
+    {...sample,commission},{...sample,id:'other',title:'A',commission:100-commission}]);
+  const offers=await sorted(0);
+  assert.deepEqual(offers,await sorted(100));
+  assert.deepEqual(offers.map(o=>o.id),['other','test']);
+  assert.ok(offers.every(o=>o.brand==='sample'&&o.network==='travelpayouts'&&o.deeplink===networkLink));
+});
+
+test('existing sections stay empty by default and reuse localized cards only for a reviewed brand',async()=>{
+  for(const [view,category] of Object.entries({genericFlightsView:'flights',accommodationView:'hotels',
+    localTransportView:'mobility',carRentalView:'cars',activitiesView:'activities'})){
+    const offers=await networkCall([{...program,category}],category);
+    for(let i=0;i<5;i++){
+      const calls=[];
+      const ui=screen(async(name,{body})=>{calls.push(JSON.stringify(body));return {data:{offers}}},i);
+      ui.context.visibleAppView=()=>view;
+      await ui.context.loadActivityOffers(view);
+      assert.equal(ui.root.hidden,true);
+      if(category!=='activities')assert.equal(calls.length,0);
+      vm.runInContext(`travelpayoutsBrands.sample={name:'Synthetic',category:'${category}',host:'links.example.invalid'}`,ui.context);
+      await ui.context.loadActivityOffers(view);
+      assert.equal(ui.root.hidden,false);
+      assert.match(ui.root.innerHTML,/Synthetic/);
+      assert.ok(ui.root.innerHTML.includes(networkLink.replaceAll('&','&amp;')));
+      assert.doesNotMatch(ui.root.innerHTML,/undefined|private/);
+      assert.equal(calls.at(-1),JSON.stringify(category==='activities'?{action:'activity_offers'}:{action:'partner_offers',service:category}));
+    }
+  }
 });
