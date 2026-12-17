@@ -1240,3 +1240,7 @@ La #339 es va publicar des de f66536b amb travel-search v12. Branca `feat/partne
 ## Partner Engine 06 · Afiliació d’allotjaments
 
 La #340 es va publicar des de 1247a98 amb travel-search v13. Branca `feat/partner-engine-06` pendent de fusió i publicació a Supabase i Pages. Expedia, Agoda i Trip.com tenen identitats úniques (`expedia`, `agoda`, `tripcom`) al pilot d’allotjaments, bloquejades també a Travelpayouts. Es reutilitzen el filtre local de ciutat i país, les targetes i l’avís legal en cinc idiomes. L’adaptador B2B d’Expedia i el formulari manual es mantenen intactes. Proves locals 17/17, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes comercials](travel-search-tb07.md#partner-engine-06--verificacions-pendents).
+
+## Partner Engine 07 · Vols i transports
+
+La #341 es va publicar des de 762822f amb travel-search v14. Branca `feat/partner-engine-07` pendent de fusió i publicació a Supabase i Pages. KAYAK, Ferryhopper i Omio queden bloquejats als dos canals. Les targetes de vols reutilitzen el filtre de destinació. Les de transport comparen localment el mode i els dos extrems de la ruta aprovada amb parades consecutives en el sentit del viatge. Proves locals 19/19, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes comercials](travel-search-tb07.md#partner-engine-07--verificacions-comercials-pendents).

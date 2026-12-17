@@ -80,3 +80,11 @@ L’accés als llocs de Discover Cars, Yesim, Saily, Holafly i Travelpayouts ha 
 ## Partner Engine 06 · Verificacions pendents
 
 Les consultes a Expedia, Agoda, Trip.com i Travelpayouts han retornat HTTP 403. Per a cada marca falta verificar l’accés de Vola Vola al programa d’afiliació, els requisits i costos, les condicions d’atribució, els avisos exigibles i la disponibilitat directa o via Travelpayouts. Abans d’autoritzar un únic canal per marca cal confirmar els dominis exactes, redireccions, paràmetres i empremtes dels enllaços oficials i els drets del contingut. Per a Expedia cal acreditar l’afiliació independentment de l’accés B2B.
+
+## Partner Engine 07 · Verificacions comercials pendents
+
+Les consultes a KAYAK, Ferryhopper, Omio i Travelpayouts han retornat HTTP 403. Per a cada marca falta confirmar l’admissió de Vola Vola, els requisits i costos, l’atribució, els avisos exigibles i la disponibilitat directa o via Travelpayouts. Abans d’autoritzar un sol canal per marca, cal validar els dominis exactes, redireccions, paràmetres i empremtes dels enllaços oficials.
+
+- KAYAK. Confirmar l’abast del programa d’afiliació per a vols i qualsevol servei addicional per separat.
+- Ferryhopper. Confirmar les rutes de ferri, ports i sentits coberts pels enllaços.
+- Omio. Confirmar les rutes i els modes admesos per a tren, autobús i qualsevol altre transport.

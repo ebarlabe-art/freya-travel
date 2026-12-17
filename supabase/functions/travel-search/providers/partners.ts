@@ -26,6 +26,12 @@ export const partners = [
     capabilities: [], host: null, linkHashes: [] },
   { id: 'tripcom', category: 'hotels', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: null, linkHashes: [] },
+  { id: 'kayak', category: 'flights', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'ferryhopper', category: 'mobility', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [], routeModes: ['ferry'] },
+  { id: 'omio', category: 'mobility', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [], routeModes: ['train','bus'] },
 ] as const;
 
 export type Program = {
@@ -40,7 +46,7 @@ export const travelpayouts = {
 // Reserve direct adapters even when disabled or not yet available for live search.
 export function commercialPartners(programs = travelpayouts.approvedPrograms) {
   const reserved = new Set<string>([...partners.map(p => p.id), travelpayouts.id,
-    'skyscanner', 'booking', 'kayak']);
+    'skyscanner', 'booking']);
   const indirect = programs.flatMap(({brand, category, host, linkHashes}) => {
     if (!/^[a-z][a-z0-9]{0,47}$/.test(brand) || reserved.has(brand) ||
         !['activities','flights','hotels','cars','mobility','esim'].includes(category) ||
