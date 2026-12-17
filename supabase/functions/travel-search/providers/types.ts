@@ -32,10 +32,12 @@ export type TravelSearchQuery = {
   preferences: TravelSearchPreference[];
 };
 
-export type TravelSearchResult = {
+export type ResultService = TravelSearchService | 'activities';
+
+export type TravelSearchResult<S extends ResultService = TravelSearchService> = {
   id: string;
   provider: string;
-  service: TravelSearchService;
+  service: S;
   title: string;
   subtitle?: string;
   price?: {
@@ -46,11 +48,11 @@ export type TravelSearchResult = {
   raw?: unknown;
 };
 
-export type ProviderSearchResponse = {
+export type ProviderSearchResponse<S extends ResultService = TravelSearchService> = {
   provider: string;
-  service: TravelSearchService;
+  service: S;
   configured: boolean;
-  results: TravelSearchResult[];
+  results: TravelSearchResult<S>[];
   error?: string;
   applied_preferences?: TravelSearchPreferenceKey[];
   unapplied_preferences?: TravelSearchPreferenceKey[];
