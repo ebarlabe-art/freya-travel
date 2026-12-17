@@ -83,3 +83,21 @@ test('no empty panels, calls outside planning, or late results after account cha
   await pending;
   assert.equal(ui.root.hidden,true);
 });
+
+test('FHDN cannot surface through configuration or injected cards in any language',async()=>{
+  const blocked={...product,href:'https://www.fareharbor.com/test?x=a%2Bb&x=c+z'};
+  const env={...config,PILOT_FAREHARBOR:settings([blocked])};
+  const offers=await call('A',env);
+  assert.deepEqual(offers,await call('A'));
+  assert.deepEqual(await call('B',env),await call('B'));
+  const injected={...blocked,provider:'fareharbor',deeplink:blocked.href};
+  for(let i=0;i<5;i++){
+    const ui=screen(async()=>({data:{offers:[injected,...offers,...await call('B')]}}),i);
+    await ui.open();
+    assert.doesNotMatch(ui.root.innerHTML,/fareharbor/i);
+    assert.match(ui.root.innerHTML,/Viator/);
+    assert.match(ui.root.innerHTML,/Civitatis/);
+    assert.equal(ui.context.activityOfferCards([injected],ui.context.tripStopRows),'');
+  }
+  assert.equal(html.slice(html.indexOf('  affiliateTerms:['),html.indexOf('  ],',html.indexOf('  affiliateTerms:['))).match(/FareHarbor/g)?.length,5);
+});
