@@ -36,6 +36,10 @@ export const partners = [
     capabilities: [], host: null, linkHashes: [] },
   { id: 'opentable', category: 'restaurants', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: null, linkHashes: [] },
+  { id: 'byfood', category: 'activities', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'autoreserve', category: 'restaurants', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
 ] as const;
 
 export type Program = {

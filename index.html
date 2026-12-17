@@ -3306,11 +3306,11 @@ const tripDashboardCopy={
   providerBooking:["Consulta preus, disponibilitat i reserva al proveïdor","Consulta precios, disponibilidad y reserva con el proveedor","Check prices, availability and book with the provider","Voir les prix, les disponibilités et réserver chez le prestataire","Consulta prezzi e disponibilità e prenota presso il fornitore"],
   affiliateLegal:["Informació legal · Afiliació","Información legal · Afiliación","Legal information · Affiliates","Informations légales · Affiliation","Informazioni legali · Affiliazione"],
   affiliateTerms:[
-    "Vola Vola pot rebre una comissió per reserves o compres mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
-    "Vola Vola puede recibir una comisión por reservas o compras mediante enlaces de afiliación de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
-    "Vola Vola may earn a commission on bookings or purchases through affiliate links for Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable or brands in the Travelpayouts network. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
-    "Vola Vola peut percevoir une commission sur les réservations ou achats via les liens d’affiliation de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable ou de marques du réseau Travelpayouts. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
-    "Vola Vola può ricevere una commissione per prenotazioni o acquisti tramite link di affiliazione di Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable o marchi della rete Travelpayouts. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
+    "Vola Vola pot rebre una comissió per reserves o compres mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable, byFood, AutoReserve o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
+    "Vola Vola puede recibir una comisión por reservas o compras mediante enlaces de afiliación de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable, byFood, AutoReserve o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
+    "Vola Vola may earn a commission on bookings or purchases through affiliate links for Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable, byFood, AutoReserve or brands in the Travelpayouts network. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
+    "Vola Vola peut percevoir une commission sur les réservations ou achats via les liens d’affiliation de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable, byFood, AutoReserve ou de marques du réseau Travelpayouts. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
+    "Vola Vola può ricevere una commissione per prenotazioni o acquisti tramite link di affiliazione di Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable, byFood, AutoReserve o marchi della rete Travelpayouts. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
   ],
   manualDestination:["Destinació","Destino","Destination","Destination","Destinazione"],
   manualDestinationExample:["Ex.: Sri Lanka o Toscana","P. ej.: Sri Lanka o Toscana","E.g. Sri Lanka or Tuscany","Ex. : Sri Lanka ou Toscane","Es.: Sri Lanka o Toscana"],
@@ -6259,6 +6259,8 @@ const offerViews={
 // Public display metadata only. Empty until each program and exact host are approved.
 const travelpayoutsBrands={};
 const directOfferBrands={
+  byfood:{name:'byFood',category:'activities',host:null},
+  autoreserve:{name:'AutoReserve',category:'restaurants',host:null},
   thefork:{name:'TheFork',category:'restaurants',host:null},
   opentable:{name:'OpenTable',category:'restaurants',host:null},
   viator:{name:'Viator',category:'activities',host:'www.viator.com'},
@@ -6288,7 +6290,7 @@ function clearActivityOffers(){
   }
 }
 function activityOfferCards(offers,stops,service='activities'){
-  const dining=service==='restaurants',venues=new Set();
+  const dining=service==='restaurants',seen=new Set();
   const linkLabel=dashboardText(dining?'diningOfferLink':service==='esim'?'esimLink':'providerBooking');
   const key=name=>String(name||'').trim().normalize('NFC').toLowerCase();
   return offers.map(offer=>{
@@ -6321,10 +6323,10 @@ function activityOfferCards(offers,stops,service='activities'){
       }
       const url=new URL(deeplink);
       if(url.origin!=='https://'+brand.host||url.username||url.password||url.hash||url.href!==deeplink)return '';
-      if(dining){
-        // The reviewed catalog uses the same public venue ID across booking channels.
-        if(typeof offer.id!=='string'||!offer.id.trim()||venues.has(offer.id))return '';
-        venues.add(offer.id);
+      const sharedId=dining?offer.id:service==='activities'?offer.experienceId:null;
+      if(dining||provider==='byfood'||sharedId){
+        if(typeof sharedId!=='string'||!sharedId.trim()||seen.has(sharedId.trim()))return '';
+        seen.add(sharedId.trim());
       }
       return `<article class="place-guide"><small class="muted">${esc(location)} · ${esc(brand.name)} · ${esc(dashboardText('affiliateLabel'))}</small>
         <h3>${esc(title)}</h3>${esim?esimFacts(offer.facts):!dining&&description?'<p>'+esc(description)+'</p>':''}

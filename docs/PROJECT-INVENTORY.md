@@ -1248,3 +1248,7 @@ La #341 es va publicar des de 762822f amb travel-search v14. Branca `feat/partne
 ## Partner Engine 08 · Restaurants
 
 La #342 es va publicar des de 1634a70 amb travel-search v15. Branca `feat/partner-engine-08` pendent de fusió i publicació a Supabase i Pages. TheFork i OpenTable queden bloquejats als dos canals. «On mengem?» reutilitza les targetes comercials amb coincidència local de ciutat i país i una targeta per identificador comú de restaurant. Proves locals 27/27, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes de restaurants](travel-search-tb07.md#partner-engine-08--verificacions-comercials-pendents).
+
+## Partner Engine 09 · Gastronomia
+
+La #343 es va publicar des de 8bfdf79 amb travel-search v16. Branca `feat/partner-engine-09` pendent de fusió i publicació a Supabase i Pages. byFood a Activitats i AutoReserve a «On mengem?» queden bloquejats als dos canals. El filtre local agrupa les ofertes equivalents amb identificadors comuns de catàleg. Proves locals 29/29, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes gastronòmics](travel-search-tb07.md#partner-engine-09--verificacions-comercials-pendents).
