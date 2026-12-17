@@ -1,3 +1,4 @@
+import { pilotOffers } from './providers/pilot.ts';
 import { dedupeResults } from './providers/results.ts';
 import { searchBooking } from './providers/booking.ts';
 import { searchExpedia } from './providers/expedia.ts';
@@ -189,6 +190,11 @@ Deno.serve(async (req: Request) => {
     body = await req.json();
   } catch {
     return json({ error: 'Invalid JSON body' }, 400);
+  }
+
+  if (body?.action === 'activity_offers') {
+    const offers = await pilotOffers(req.headers.get('Authorization'), key => Deno.env.get(key));
+    return json({ offers });
   }
 
   const origin = String(body?.origin || '').trim();

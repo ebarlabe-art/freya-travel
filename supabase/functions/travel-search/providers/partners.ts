@@ -55,10 +55,10 @@ export function commercialOffers(
       const link = policy[partner.id]?.links.get(result.id);
       if (!link || !link.campaign.trim()) continue;
       const url = new URL(link.href);
-      if (url.origin !== 'https://' + partner.host || url.username || url.password || url.hash) continue;
+      if (url.href !== link.href || url.origin !== 'https://' + partner.host || url.username || url.password || url.hash) continue;
       const { id, title, service, price } = result;
       offers.push({
-        id, title, service, provider: partner.id, deeplink: url.href,
+        id, title, service, provider: partner.id, deeplink: link.href,
         ...(price && { price: { amount: price.amount, currency: price.currency } }),
         attribution: { partner: partner.id, campaign: link.campaign, offer: id },
       });

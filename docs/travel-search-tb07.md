@@ -42,3 +42,11 @@ ranking as user intent.
 No hotel/car live adapter, no flexible-date indicative search, no ranking/winner,
 no automatic price-to-budget write, no confirmation, no booking action, and no
 frontend/PWA integration in TB-07.
+
+## Partner Engine 02 · Pilot selectiu d’activitats
+
+1. Abans d’activar, validar amb l’Eva els acords, els avisos exigibles, els drets del contingut i els enllaços generats a [Viator](https://partnerresources.viator.com/travel-content/links/create-links/) i [Civitatis](https://www.civitatis.com/en/affiliates). Revisar cada destinació i redirecció. Només s’accepten URL HTTPS canòniques de www.viator.com o www.civitatis.com sense credencials ni fragments. Si el format oficial o l’avís obligatori difereix, deixar el partner apagat i revisar el contracte. No editar paràmetres ni incorporar identificadors personals.
+2. Amb autorització de publicació, desplegar primer la funció existent travel-search amb JWT i després GitHub Pages. Sense configuració, l’acció activity_offers retorna una llista buida. No cal migració.
+3. Preparar fora del repositori un JSON per partner. Els camps són `activation` (inicialment `off`), `testers` (llista d’UUID de comptes autoritzats) i `products` (llista curta). Cada producte requereix `id` públic únic del proveïdor, `title`, `city` (nom canònic de la parada, London per a la guia de Londres), `country` (ISO de dues lletres en majúscules), `campaign` i `href` oficial íntegre. Només afegir `approvedDescription` amb permís explícit. No desar preus, inventari ni dades de viatges.
+4. Amb autorització expressa d’activació, desar el JSON amb `activation` igual a `beta` a Edge Functions → Secrets del projecte existent, a `PILOT_VIATOR` o `PILOT_CIVITATIS` per separat. No hi ha mode públic. Comprovar amb un compte inclòs i un d’exclòs. Per retirar l’accés, treure l’UUID o posar `off` i tornar a obrir Activitats. Els enllaços externs ja lliurats no es poden revocar des de Vola Vola.
+5. Cada compte verificat rep el petit catàleg públic dels partners autoritzats. La coincidència de ciutat i país es fa al dispositiu. L’ordre alfabètic només afecta les propostes externes. La reserva i la consulta de preus i disponibilitat es fan al proveïdor en obrir l’enllaç. No hi ha rastreig de clics.

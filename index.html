@@ -1136,6 +1136,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <button type="button" data-home-view="pastTripsView"><span class="home-tile-icon" aria-hidden="true">📚</span><span class="home-tile-title" data-trip-text="past">Passats</span><span class="home-tile-copy" data-trip-text="homePastCopy">Els teus records</span></button>
         <button id="openOfflineDocManagerHome" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
       </nav>
+      <details class="muted"><summary data-trip-text="affiliateLegal"></summary><p data-trip-text="affiliateTerms"></p></details>
     </div>
     <div id="upcomingTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>✈️ Propers</h1><p class="muted">Tots els teus viatges futurs, tant si ja estan organitzats com si els continues preparant.</p><div id="upcomingTripsList" class="trip-list"></div><section id="homeUndated" class="hidden"><h2>Dates pendents</h2><div id="undatedTripsList" class="trip-list"></div></section></div>
     <div id="pastTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>📚 Passats</h1><div id="pastTripsList" class="trip-list"></div></div>
@@ -1959,6 +1960,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
           <div class="activity-collection-head"><div><small>El teu viatge</small><h3>Activitats del viatge</h3></div><span id="activityCount" class="activity-count"></span></div>
           <div id="activityList" class="accommodation-list activity-items"></div>
         </section>
+        <section id="activityOffers" hidden></section>
       </div>
       <section id="activityFormCard" class="card accommodation-form-card hidden">
         <h3 id="activityFormTitle">Afegir activitat</h3>
@@ -2077,6 +2079,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <div id="audioStatus" class="audio-status">Preparada per començar.</div>
       </div>
       <div id="guideGrid" class="guide-grid"></div>
+      <section id="guideOffers" hidden></section>
     </div>
 
     <div id="checklistView" class="hidden">
@@ -3282,6 +3285,17 @@ document.getElementById('currencySwap').setAttribute('aria-label',currencyCopy.s
 </script>
 <script id="freyaDashboardTranslations">
 const tripDashboardCopy={
+  affiliateLabel:["Enllaç d’afiliació","Enlace de afiliación","Affiliate link","Lien d’affiliation","Link di affiliazione"],
+  nearbyExperiences:["Experiències a la destinació","Experiencias en destino","Local experiences","Expériences sur place","Esperienze a destinazione"],
+  providerBooking:["Consulta preus, disponibilitat i reserva al proveïdor","Consulta precios, disponibilidad y reserva con el proveedor","Check prices, availability and book with the provider","Voir les prix, les disponibilités et réserver chez le prestataire","Consulta prezzi e disponibilità e prenota presso il fornitore"],
+  affiliateLegal:["Informació legal · Afiliació","Información legal · Afiliación","Legal information · Affiliates","Informations légales · Affiliation","Informazioni legali · Affiliazione"],
+  affiliateTerms:[
+    "Vola Vola pot rebre una comissió per reserves mitjançant enllaços d’afiliació de Viator o Civitatis. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
+    "Vola Vola puede recibir una comisión por reservas mediante enlaces de afiliación de Viator o Civitatis. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
+    "Vola Vola may earn a commission on bookings through Viator or Civitatis affiliate links. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
+    "Vola Vola peut percevoir une commission sur les réservations via les liens d’affiliation de Viator ou Civitatis. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
+    "Vola Vola può ricevere una commissione per le prenotazioni tramite link di affiliazione di Viator o Civitatis. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
+  ],
   manualDestination:["Destinació","Destino","Destination","Destination","Destinazione"],
   manualDestinationExample:["Ex.: Sri Lanka o Toscana","P. ej.: Sri Lanka o Toscana","E.g. Sri Lanka or Tuscany","Ex. : Sri Lanka ou Toscane","Es.: Sri Lanka o Toscana"],
   manualAddDestination:["＋ Afegir destinació","＋ Añadir destino","＋ Add destination","＋ Ajouter une destination","＋ Aggiungi destinazione"],
@@ -6218,6 +6232,46 @@ const londonGuides=[
  {id:'london-eye',icon:'🎡',name:'London Eye',zone:'South Bank',history:'La gran roda d’observació es va inaugurar al canvi de mil·lenni i es va convertir ràpidament en una icona moderna de Londres. Les càpsules avancen molt lentament i ofereixen una vista progressiva de Westminster i del Tàmesi.',highlight:'A les 19.30 h, mireu especialment cap al Parlament i seguiu el curs del riu.',maps:'https://www.google.com/maps/search/?api=1&query=London+Eye'}
 ];
 let activeGuideId=null;
+let offerRequest=0;
+function clearActivityOffers(){
+  offerRequest++;
+  for(const id of ['activityOffers','guideOffers']){
+    const root=$(id);
+    if(root){root.replaceChildren();root.hidden=true}
+  }
+}
+function activityOfferCards(offers,stops){
+  const key=name=>String(name||'').trim().normalize('NFC').toLowerCase();
+  const brands={viator:'Viator',civitatis:'Civitatis'};
+  return offers.map(offer=>{
+    try{
+      const {provider,city,country,title,description,deeplink}=offer;
+      if(!Object.hasOwn(brands,provider)||!title||!city||!country||
+        !stops.some(s=>s.country_code===country&&key(s.canonical_name)===key(city)))return '';
+      const url=new URL(deeplink);
+      if(url.origin!=='https://www.'+provider+'.com'||url.username||url.password||url.hash||url.href!==deeplink)return '';
+      return `<article class="place-guide"><small class="muted">${esc(city)} · ${brands[provider]} · ${esc(dashboardText('affiliateLabel'))}</small>
+        <h3>${esc(title)}</h3>${description?'<p>'+esc(description)+'</p>':''}
+        <a class="link-btn" style="display:inline-flex;align-items:center;min-height:44px" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer" href="${esc(deeplink)}">${esc(dashboardText('providerBooking'))} ↗</a></article>`;
+    }catch{return ''}
+  }).join('');
+}
+async function loadActivityOffers(view){
+  clearActivityOffers();
+  if(!['activitiesView','discoverView'].includes(view)||!session?.user?.id||!trip||connectionUnavailable())return;
+  const london=view==='discoverView',root=$(london?'guideOffers':'activityOffers');
+  const stops=london?[{canonical_name:'London',country_code:'GB'}]:tripStopRows;
+  if(!root||!stops.length)return;
+  const seq=offerRequest,owner=session.user.id,selected=trip.id;
+  try{
+    const {data,error}=await db.functions.invoke('travel-search',{body:{action:'activity_offers'}});
+    if(error||seq!==offerRequest||session?.user?.id!==owner||trip?.id!==selected||visibleAppView()!==view)return;
+    const cards=activityOfferCards(data?.offers||[],stops);
+    if(!cards)return;
+    root.innerHTML='<h3>'+esc(dashboardText('nearbyExperiences'))+'</h3><div class="guide-grid">'+cards+'</div>';
+    root.hidden=false;
+  }catch{ /* Optional offers never block activity planning. */ }
+}
 function renderLondonGuides(){
  const q=($('guideSearch')?.value||'').toLocaleLowerCase('ca'),zone=$('guideZone')?.value||'';
  const rows=londonGuides.filter(g=>(!zone||g.zone===zone)&&(!q||`${g.name} ${g.zone} ${g.history}`.toLocaleLowerCase('ca').includes(q)));
@@ -8223,6 +8277,7 @@ function setAppView(id){
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
   if(id==='tripDiningView'){renderTripDining();$('tripDiningTitle').focus({preventScroll:true})}
   if(id==='documentsView')updateDocumentsBack();if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
+  void loadActivityOffers(id);
   if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='memoryMapView')void loadMemoryMapView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
 }
 const FLIGHT_CHECK_KEY='freya-flight-checks-v1';
@@ -11291,6 +11346,7 @@ function clearTripScopedState(){
   closeDocumentViewer();
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
+  clearActivityOffers();
   budgetSettings=null;
   $('budgetPayments').replaceChildren();
   $('budgetPayments').onsubmit=null;
