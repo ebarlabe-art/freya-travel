@@ -32,6 +32,10 @@ export const partners = [
     capabilities: [], host: null, linkHashes: [], routeModes: ['ferry'] },
   { id: 'omio', category: 'mobility', mode: 'affiliate_link', activation: 'off',
     capabilities: [], host: null, linkHashes: [], routeModes: ['train','bus'] },
+  { id: 'thefork', category: 'restaurants', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
+  { id: 'opentable', category: 'restaurants', mode: 'affiliate_link', activation: 'off',
+    capabilities: [], host: null, linkHashes: [] },
 ] as const;
 
 export type Program = {
@@ -49,7 +53,7 @@ export function commercialPartners(programs = travelpayouts.approvedPrograms) {
     'skyscanner', 'booking']);
   const indirect = programs.flatMap(({brand, category, host, linkHashes}) => {
     if (!/^[a-z][a-z0-9]{0,47}$/.test(brand) || reserved.has(brand) ||
-        !['activities','flights','hotels','cars','mobility','esim'].includes(category) ||
+        !['activities','flights','hotels','cars','mobility','esim','restaurants'].includes(category) ||
         !/^[a-z0-9-]+(?:[.][a-z0-9-]+)+$/.test(host)) return [];
     reserved.add(brand);
     return [{ id: `travelpayouts_${brand}` as const, category, host, network: travelpayouts.id,

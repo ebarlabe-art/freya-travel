@@ -2279,6 +2279,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
             <p id="diningFavoriteStatus" role="status"></p>
           </div>
         </details>
+        <section id="diningOffers" hidden></section>
       </div>
     </div>
 
@@ -3298,16 +3299,18 @@ const tripDashboardCopy={
   esimData:["Dades","Datos","Data","Données","Dati"],
   esimCompatibility:["Compatibilitat","Compatibilidad","Compatibility","Compatibilité","Compatibilità"],
   esimPrice:["Preu","Precio","Price","Prix","Prezzo"],
+  diningOffersTitle:["Restaurants a la destinació","Restaurantes en destino","Restaurants at your destination","Restaurants à destination","Ristoranti a destinazione"],
+  diningOfferLink:["Veure el restaurant al web del proveïdor","Ver el restaurante en la web del proveedor","View restaurant on the provider’s site","Voir le restaurant sur le site du partenaire","Vedi il ristorante sul sito del partner"],
   partnerOptions:["Opcions a la destinació","Opciones en destino","Options at your destination","Options à destination","Opzioni a destinazione"],
   nearbyExperiences:["Experiències a la destinació","Experiencias en destino","Local experiences","Expériences sur place","Esperienze a destinazione"],
   providerBooking:["Consulta preus, disponibilitat i reserva al proveïdor","Consulta precios, disponibilidad y reserva con el proveedor","Check prices, availability and book with the provider","Voir les prix, les disponibilités et réserver chez le prestataire","Consulta prezzi e disponibilità e prenota presso il fornitore"],
   affiliateLegal:["Informació legal · Afiliació","Información legal · Afiliación","Legal information · Affiliates","Informations légales · Affiliation","Informazioni legali · Affiliazione"],
   affiliateTerms:[
-    "Vola Vola pot rebre una comissió per reserves o compres mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
-    "Vola Vola puede recibir una comisión por reservas o compras mediante enlaces de afiliación de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
-    "Vola Vola may earn a commission on bookings or purchases through affiliate links for Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio or brands in the Travelpayouts network. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
-    "Vola Vola peut percevoir une commission sur les réservations ou achats via les liens d’affiliation de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio ou de marques du réseau Travelpayouts. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
-    "Vola Vola può ricevere una commissione per prenotazioni o acquisti tramite link di affiliazione di Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio o marchi della rete Travelpayouts. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
+    "Vola Vola pot rebre una comissió per reserves o compres mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
+    "Vola Vola puede recibir una comisión por reservas o compras mediante enlaces de afiliación de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
+    "Vola Vola may earn a commission on bookings or purchases through affiliate links for Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable or brands in the Travelpayouts network. This does not affect the order of recommendations. The provider’s terms and privacy policy apply when you open the link.",
+    "Vola Vola peut percevoir une commission sur les réservations ou achats via les liens d’affiliation de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable ou de marques du réseau Travelpayouts. Cela ne change pas l’ordre des recommandations. Les conditions et la politique de confidentialité du prestataire s’appliquent à l’ouverture du lien.",
+    "Vola Vola può ricevere una commissione per prenotazioni o acquisti tramite link di affiliazione di Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable o marchi della rete Travelpayouts. Ciò non influisce sull’ordine dei suggerimenti. Aprendo il link si applicano le condizioni e la politica sulla privacy del fornitore."
   ],
   manualDestination:["Destinació","Destino","Destination","Destination","Destinazione"],
   manualDestinationExample:["Ex.: Sri Lanka o Toscana","P. ej.: Sri Lanka o Toscana","E.g. Sri Lanka or Tuscany","Ex. : Sri Lanka ou Toscane","Es.: Sri Lanka o Toscana"],
@@ -6247,6 +6250,7 @@ const londonGuides=[
 let activeGuideId=null;
 let offerRequest=0;
 const offerViews={
+  tripDiningView:['diningOffers','restaurants'],
   insightsView:['connectivityOffers','esim'],
   activitiesView:['activityOffers','activities'],discoverView:['guideOffers','activities'],
   genericFlightsView:['flightOffers','flights'],accommodationView:['accommodationOffers','hotels'],
@@ -6255,6 +6259,8 @@ const offerViews={
 // Public display metadata only. Empty until each program and exact host are approved.
 const travelpayoutsBrands={};
 const directOfferBrands={
+  thefork:{name:'TheFork',category:'restaurants',host:null},
+  opentable:{name:'OpenTable',category:'restaurants',host:null},
   viator:{name:'Viator',category:'activities',host:'www.viator.com'},
   civitatis:{name:'Civitatis',category:'activities',host:'www.civitatis.com'},
   fareharbor:{name:'FareHarbor',category:'activities',host:null},
@@ -6282,6 +6288,8 @@ function clearActivityOffers(){
   }
 }
 function activityOfferCards(offers,stops,service='activities'){
+  const dining=service==='restaurants',venues=new Set();
+  const linkLabel=dashboardText(dining?'diningOfferLink':service==='esim'?'esimLink':'providerBooking');
   const key=name=>String(name||'').trim().normalize('NFC').toLowerCase();
   return offers.map(offer=>{
     try{
@@ -6313,9 +6321,14 @@ function activityOfferCards(offers,stops,service='activities'){
       }
       const url=new URL(deeplink);
       if(url.origin!=='https://'+brand.host||url.username||url.password||url.hash||url.href!==deeplink)return '';
+      if(dining){
+        // The reviewed catalog uses the same public venue ID across booking channels.
+        if(typeof offer.id!=='string'||!offer.id.trim()||venues.has(offer.id))return '';
+        venues.add(offer.id);
+      }
       return `<article class="place-guide"><small class="muted">${esc(location)} · ${esc(brand.name)} · ${esc(dashboardText('affiliateLabel'))}</small>
-        <h3>${esc(title)}</h3>${esim?esimFacts(offer.facts):description?'<p>'+esc(description)+'</p>':''}
-        <a class="link-btn" style="display:inline-flex;align-items:center;min-height:44px" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer" href="${esc(deeplink)}">${esc(dashboardText(esim?'esimLink':'providerBooking'))} ↗</a></article>`;
+        <h3>${esc(title)}</h3>${esim?esimFacts(offer.facts):!dining&&description?'<p>'+esc(description)+'</p>':''}
+        <a class="link-btn" style="display:inline-flex;align-items:center;min-height:44px" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer" href="${esc(deeplink)}">${esc(linkLabel)} ↗</a></article>`;
     }catch{return ''}
   }).join('');
 }
@@ -6333,7 +6346,8 @@ async function loadActivityOffers(view){
     if(error||seq!==offerRequest||session?.user?.id!==owner||trip?.id!==selected||visibleAppView()!==view)return;
     const cards=activityOfferCards(data?.offers||[],stops,service);
     if(!cards)return;
-    root.innerHTML='<h3>'+esc(dashboardText(activities?'nearbyExperiences':service==='esim'?'esimTitle':'partnerOptions'))+'</h3><div class="guide-grid">'+cards+'</div>';
+    const heading=activities?'nearbyExperiences':service==='esim'?'esimTitle':service==='restaurants'?'diningOffersTitle':'partnerOptions';
+    root.innerHTML='<h3>'+esc(dashboardText(heading))+'</h3><div class="guide-grid">'+cards+'</div>';
     root.hidden=false;
   }catch{ /* Optional offers never block activity planning. */ }
 }

@@ -1244,3 +1244,7 @@ La #340 es va publicar des de 1247a98 amb travel-search v13. Branca `feat/partne
 ## Partner Engine 07 · Vols i transports
 
 La #341 es va publicar des de 762822f amb travel-search v14. Branca `feat/partner-engine-07` pendent de fusió i publicació a Supabase i Pages. KAYAK, Ferryhopper i Omio queden bloquejats als dos canals. Les targetes de vols reutilitzen el filtre de destinació. Les de transport comparen localment el mode i els dos extrems de la ruta aprovada amb parades consecutives en el sentit del viatge. Proves locals 19/19, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes comercials](travel-search-tb07.md#partner-engine-07--verificacions-comercials-pendents).
+
+## Partner Engine 08 · Restaurants
+
+La #342 es va publicar des de 1634a70 amb travel-search v15. Branca `feat/partner-engine-08` pendent de fusió i publicació a Supabase i Pages. TheFork i OpenTable queden bloquejats als dos canals. «On mengem?» reutilitza les targetes comercials amb coincidència local de ciutat i país i una targeta per identificador comú de restaurant. Proves locals 27/27, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes de restaurants](travel-search-tb07.md#partner-engine-08--verificacions-comercials-pendents).

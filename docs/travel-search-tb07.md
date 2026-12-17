@@ -88,3 +88,7 @@ Les consultes a KAYAK, Ferryhopper, Omio i Travelpayouts han retornat HTTP 403. 
 - KAYAK. Confirmar l’abast del programa d’afiliació per a vols i qualsevol servei addicional per separat.
 - Ferryhopper. Confirmar les rutes de ferri, ports i sentits coberts pels enllaços.
 - Omio. Confirmar les rutes i els modes admesos per a tren, autobús i qualsevol altre transport.
+
+## Partner Engine 08 · Verificacions comercials pendents
+
+Les consultes a TheFork, OpenTable i Travelpayouts han retornat HTTP 403. Per a cada marca i mercat cal confirmar l’elegibilitat de Vola Vola, els requisits d’accés, els costos, l’atribució, els avisos obligatoris i la disponibilitat directa o via Travelpayouts. Abans d’autoritzar un sol canal per marca, falta validar els dominis exactes, les redireccions, els paràmetres i les empremtes dels enllaços oficials, els drets del contingut i la correspondència dels identificadors d’un mateix restaurant entre proveïdors.
