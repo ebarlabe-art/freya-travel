@@ -5,7 +5,7 @@ test('A2.3 exposes direct import in all five operational pieces',()=>{
   for(const type of ['flight','accommodation','activity','local_transport','car_rental']){
     assert.match(html,new RegExp('data-import-reservation="'+type+'"'));
   }
-  assert.match(html,/id="reservationImportFile"[^>]*accept="application\/pdf,image\/png,image\/jpeg,image\/webp"/);
+  assert.match(html,/id="reservationImportFile"[^>]*accept="text\/plain,application\/pdf,image\/png,image\/jpeg,image\/webp"/);
 });
 
 test('A2.3 review gate fills forms but never writes an operational piece itself',()=>{
@@ -26,12 +26,14 @@ test('low-confidence values are opt-in and proposal is revalidated client-side',
   assert.match(html,/proposal\.source\.document_id!==document\.id/);
 });
 
-test('uploaded file becomes a private travel document before read-only extraction',()=>{
+test('local review precedes summary upload and never sends the original',()=>{
   const upload=html.slice(html.indexOf('async function processReservationImportFile('),html.indexOf("document.querySelectorAll('[data-import-reservation]"));
-  assert.match(upload,/const document=await uploadTripDocument\(/);
+  assert.doesNotMatch(upload,/uploadTripDocument|\.upload\(|\.insert\(/);
+  assert.match(upload,/api\.scopedId\(tripId,target,file\)/);
   assert.match(upload,/await processReservationImportDocument\(document\)/);
   const extract=html.slice(html.indexOf('async function processReservationImportDocument('),html.indexOf('async function processReservationImportFile('));
-  assert.match(extract,/db\.functions\.invoke\('import-reservation'/);
+  assert.match(extract,/localDocumentReader\('import-reservation'/);
+  assert.doesNotMatch(extract,/db\.functions\.invoke|uploadTripDocument/);
   assert.match(extract,/document_id:document\.id/);
   assert.doesNotMatch(upload,/db\.functions\.invoke\('import-reservation'/);
 });

@@ -56,6 +56,7 @@ try{
    if(name==='set_trip_component_cost_v1'){fixture.costs.push(args);return {data:{revision:1},error:null}}
    return {data:[],error:null};
   };
+  localDocumentReader=(...args)=>db.functions.invoke(...args); // isolated replay below
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name,options)=>{
    if(name!=='import-reservation')return {data:{},error:null};
    if(options.body.transport_ticket_fields!==true)return {data:{error:'expected_ticket_contract'},error:null};

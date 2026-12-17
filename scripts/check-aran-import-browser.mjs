@@ -20,9 +20,10 @@ try{
   for(const type of ['flight','accommodation','activity','manual']){const m=itinerarySourceMarker(type,trip.id,tripLoadGeneration,session.user.id);itinerarySourceReady[type]=m;itinerarySourceAvailable[type]=m}
   db.rpc=async(name,request)=>{if(name==='read_itinerary_reconciliation')return {data:[],error:null};fixture.writes.push({name,request});throw Error('Write forbidden in preview test')};
   db.from=()=>{const q={select:()=>q,eq:()=>q,neq:()=>q,order:async()=>({data:[],error:null})};return q};
+  localDocumentReader=(...args)=>db.functions.invoke(...args); // isolated replay below
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name,{body})=>{
    if(name!=='import-itinerary')return {data:null,error:{message:'Route unavailable in local test'}};
-   fixture.reads++;fixture.file=body.file?.name;fixture.bytes=body.file?.base64?.length;fixture.fileHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(body.file.base64),c=>c.charCodeAt(0))))).map(x=>x.toString(16).padStart(2,'0')).join('');
+   fixture.reads++;fixture.file=body.file?.name;fixture.bytes=body.file?.size;fixture.fileHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await body.file.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
    return {data:{proposal:{...proposal,source:{...proposal.source,document_id:body.document_id}}},error:null};
   }}});
   loadGenericItinerary=async()=>{};APP_VIEWS.forEach(id=>document.getElementById(id)?.classList.toggle('hidden',id!=='itineraryView'));configureItineraryContent();

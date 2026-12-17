@@ -1,7 +1,7 @@
 import {createCurrencyRateStore,destinationCurrencies,exchangeRate,manualCurrencyCodes,
   parseConverterAmount,usualCurrencyForLocale} from './trip-currency.mjs';
 
-export function mountTripCurrency(root,{copy,language,preferredLocale,existing,common,zoneCurrency,getStorage}){
+export function mountTripCurrency(root,{copy,language,preferredLocale,accountCurrency,existing,common,zoneCurrency,getStorage}){
   const {ownerDocument:doc}=root;
   const get=id=>doc.getElementById(id);
   const home=get('currencyUsual'),local=get('currencyLocal'),amount=get('currencyAmount'),swap=get('currencySwap');
@@ -125,7 +125,7 @@ export function mountTripCurrency(root,{copy,language,preferredLocale,existing,c
       const destinations=destinationCurrencies({trip,stops,zoneCurrency});
       const localCodes=[...new Set(destinations.flatMap(row=>row.codes))];
       const preferenceKey='freya-currency-usual-v1:'+userId;
-      let usual=usualCurrencyForLocale(preferredLocale);
+      let usual=/^[A-Z]{3}$/.test(accountCurrency||'')?accountCurrency:usualCurrencyForLocale(preferredLocale);
       try{
         const saved=getStorage().getItem(preferenceKey);
         if(/^[A-Z]{3}$/.test(saved||''))usual=saved;

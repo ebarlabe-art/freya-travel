@@ -48,11 +48,12 @@ try{
    fixture.rows=request.p_changes.map(change=>({id:change.id,status:'planned',...change.fields}));
    return {data:{operation_id:request.p_operation_id,added:fixture.rows.length,updated:0,retired:0},error:null};
   };
-  db.storage.from=()=>({upload:async()=>{fixture.uploads++;return {data:{},error:null}}});
+  db.storage.from=()=>({upload:async(path,file)=>{fixture.summary=[file.name,file.type,(await file.text()).includes("Synthetic upload")];fixture.uploads++;return {data:{},error:null}}});
   db.from=()=>{const q={select:()=>q,eq:()=>q,neq:()=>q,order:async()=>({data:[],error:null}),
    insert:row=>({select:()=>({single:async()=>({data:{...row,id:'17200000-0000-4000-8000-000000000099'},error:null})})})};
    return q;
   };
+  localDocumentReader=(...args)=>db.functions.invoke(...args); // isolated replay below
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name,{body})=>{
    if(name!=='import-itinerary')return {data:null,error:{message:'Unavailable in replay'}};
    fixture.reads++;
@@ -103,6 +104,7 @@ try{
  await page.waitForFunction(()=>!itineraryImportState.busy);await page.locator('#itineraryImportWrite').tap();await page.locator('#itineraryImportConfirm').waitFor({state:'visible'});await page.locator('#itineraryImportConfirmYes').tap();
  await page.waitForFunction(()=>itineraryImportState===null);
  assert.deepEqual(await page.evaluate(()=>[fixture.uploads,fixture.commits.length,fixture.rows.length]),[1,1,17]);
+ assert.deepEqual(await page.evaluate(()=>fixture.summary),['vola-vola-summary.pdf','application/pdf',false]);
  assert.equal(await page.evaluate(()=>new Set(fixture.commits[0].p_changes.map(change=>change.id)).size),17);
  assert.deepEqual(errors,[]);
  console.log(`PASS ${engine}: file picker, retry, 17 entries across two days, automatic local time, cancellation, and one confirmed write`);
