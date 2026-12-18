@@ -1252,3 +1252,7 @@ La #342 es va publicar des de 1634a70 amb travel-search v15. Branca `feat/partne
 ## Partner Engine 09 · Gastronomia
 
 La #343 es va publicar des de 8bfdf79 amb travel-search v16. Branca `feat/partner-engine-09` pendent de fusió i publicació a Supabase i Pages. byFood a Activitats i AutoReserve a «On mengem?» queden bloquejats als dos canals. El filtre local agrupa les ofertes equivalents amb identificadors comuns de catàleg. Proves locals 29/29, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes gastronòmics](travel-search-tb07.md#partner-engine-09--verificacions-comercials-pendents).
+
+## Partner Engine 10 · Assegurances de viatge
+
+Base main #344 (09f1b59). PR de la branca `feat/partner-engine-10` pendent de fusió i publicació a Pages i travel-search. Nou marques bloquejades, derivació informativa opcional a Preparació, accés beta independent, avís legal en cinc idiomes i cap lectura de pòlisses, documents o telèfons. Es conserven els fluxos manuals. 25/25 proves de partners, TypeScript del pilot, compilació i paritat index/404 superades localment. Següent pas abans de qualsevol activació, acreditar les condicions comercials i jurídiques per marca segons [les verificacions pendents](travel-search-tb07.md#partner-engine-10--assegurances-de-viatge). Fonts bloquejades amb HTTP 403.

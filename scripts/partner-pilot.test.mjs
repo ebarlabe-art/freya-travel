@@ -440,3 +440,49 @@ test('gastronomy uses independent beta access, local destinations and shared cat
     }finally{Object.assign(partner,original)}
   }
 });
+
+test('PE10 reserves nine insurers and stays hidden without approval',async()=>{
+  const ids=['intermundial','iati','heymondo','chapka','allianztravel','axaassistance','worldnomads','safetywing','europassistance'];
+  const registry=commercialPartners(ids.map(brand=>({...program,brand})).concat({...program,category:'insurance'}));
+  assert.deepEqual(registry,commercialPartners());
+  const insurers=registry.filter(p=>p.category==='insurance');
+  assert.deepEqual(insurers.map(p=>p.id),ids);
+  assert.ok(insurers.every(p=>!p.host&&!p.linkHashes.length&&p.activation==='off'));
+  assert.deepEqual(await pilotOffers('Bearer synthetic',()=>settings([sample]),async()=>Response.json({id:'A'}),'insurance'),[]);
+  let calls=0;
+  const ui=screen(async()=>{calls++});
+  ui.context.visibleAppView=()=>'insightsView';
+  await ui.context.loadActivityOffers('insightsView');
+  assert.equal(calls,0);
+  assert.equal(ui.root.hidden,true);
+  for(const id of ids)assert.equal(vm.runInContext('directOfferBrands.'+id+'.host',ui.context),null);
+});
+
+test('insurance referrals are static, selective and informational in five languages',async()=>{
+  const partner=commercialPartners().find(p=>p.id==='iati'),original={...partner};
+  const get=(id,item)=>pilotOffers('Bearer synthetic',k=>k==='PILOT_IATI'?settings([item,item]):undefined,
+    async()=>Response.json({id}),'insurance');
+  try{
+    Object.assign(partner,{host:program.host,linkHashes:program.linkHashes});
+    assert.deepEqual(await get('B',sample),[]);
+    assert.deepEqual(await get('A',{...sample,href:networkLink+'&extra=1'}),[]);
+    const offers=await get('A',sample);
+    assert.deepEqual(offers,[{provider:'iati',id:'iati',deeplink:networkLink}]);
+    for(let i=0;i<5;i++){
+      const calls=[];
+      const ui=screen(async(_,args)=>{calls.push(JSON.stringify(args.body));return {data:{offers:[...offers,{...offers[0],title:'private',description:'private'}]}}},i);
+      ui.context.visibleAppView=()=>'insightsView';
+      ui.context.tripStopRows=[];
+      vm.runInContext("directOfferBrands.iati.host='links.example.invalid'",ui.context);
+      await ui.context.loadActivityOffers('insightsView');
+      assert.deepEqual(calls,['{"action":"partner_offers","service":"insurance"}']);
+      const markup=ui.root.innerHTML;
+      assert.equal(markup.match(/<article/g)?.length,1);
+      assert.match(markup,/IATI/);
+      assert.ok(markup.includes(networkLink.replaceAll('&','&amp;')));
+      for(const key of ['insuranceTitle','insuranceLegal','insuranceLink','affiliateLabel'])assert.ok(markup.includes(ui.context.dashboardText(key)));
+      assert.doesNotMatch(markup,/private|123|undefined/);
+      assert.match(markup,/sponsored noopener noreferrer/);
+    }
+  }finally{Object.assign(partner,original)}
+});

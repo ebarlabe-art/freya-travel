@@ -1136,7 +1136,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
         <button type="button" data-home-view="pastTripsView"><span class="home-tile-icon" aria-hidden="true">📚</span><span class="home-tile-title" data-trip-text="past">Passats</span><span class="home-tile-copy" data-trip-text="homePastCopy">Els teus records</span></button>
         <button id="openOfflineDocManagerHome" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
       </nav>
-      <details class="muted"><summary data-trip-text="affiliateLegal"></summary><p data-trip-text="affiliateTerms"></p></details>
+      <details class="muted"><summary data-trip-text="affiliateLegal"></summary><p data-trip-text="affiliateTerms"></p><p data-trip-text="insuranceLegal"></p></details>
     </div>
     <div id="upcomingTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>✈️ Propers</h1><p class="muted">Tots els teus viatges futurs, tant si ja estan organitzats com si els continues preparant.</p><div id="upcomingTripsList" class="trip-list"></div><section id="homeUndated" class="hidden"><h2>Dates pendents</h2><div id="undatedTripsList" class="trip-list"></div></section></div>
     <div id="pastTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>📚 Passats</h1><div id="pastTripsList" class="trip-list"></div></div>
@@ -1412,6 +1412,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <div id="insightsStatus" class="insights-status" role="status" aria-live="polite" data-insight-text="preparing"></div>
       <div id="insightsContent" aria-live="polite"></div>
       <section id="connectivityOffers" hidden></section>
+      <section id="insuranceOffers" hidden></section>
       <div class="insights-actions"><button id="insightsRefresh" type="button" class="secondary"><span aria-hidden="true">↻</span> <span data-insight-text="refresh"></span></button></div>
       <p class="generic-insights-note" data-insight-text="disclaimer"></p>
     </div>
@@ -3305,6 +3306,15 @@ const tripDashboardCopy={
   nearbyExperiences:["Experiències a la destinació","Experiencias en destino","Local experiences","Expériences sur place","Esperienze a destinazione"],
   providerBooking:["Consulta preus, disponibilitat i reserva al proveïdor","Consulta precios, disponibilidad y reserva con el proveedor","Check prices, availability and book with the provider","Voir les prix, les disponibilités et réserver chez le prestataire","Consulta prezzi e disponibilità e prenota presso il fornitore"],
   affiliateLegal:["Informació legal · Afiliació","Información legal · Afiliación","Legal information · Affiliates","Informations légales · Affiliation","Informazioni legali · Affiliazione"],
+  insuranceTitle:["Assegurances de viatge","Seguros de viaje","Travel insurance","Assurance voyage","Assicurazioni di viaggio"],
+  insuranceLink:["Informació al web del proveïdor","Información en la web del proveedor","Information on the provider’s website","Informations sur le site du prestataire","Informazioni sul sito del fornitore"],
+  insuranceLegal:[
+    "Els enllaços d’assegurances són informatius i poden generar una comissió. Vola Vola no assessora, compara ni ven pòlisses.",
+    "Los enlaces de seguros son informativos y pueden generar una comisión. Vola Vola no asesora, compara ni vende pólizas.",
+    "Insurance links are for information only and may earn us a commission. Vola Vola does not advise on, compare or sell policies.",
+    "Les liens d’assurance sont informatifs et peuvent donner lieu à une commission. Vola Vola ne conseille, ne compare et ne vend aucune police d’assurance.",
+    "I link assicurativi sono informativi e possono generare una commissione. Vola Vola non offre consulenza, non confronta e non vende polizze."
+  ],
   affiliateTerms:[
     "Vola Vola pot rebre una comissió per reserves o compres mitjançant enllaços d’afiliació de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable, byFood, AutoReserve o marques de la xarxa Travelpayouts. Això no afecta l’ordre de les recomanacions. En obrir l’enllaç, s’apliquen les condicions i la política de privacitat del proveïdor.",
     "Vola Vola puede recibir una comisión por reservas o compras mediante enlaces de afiliación de Viator, Civitatis, FareHarbor, Discover Cars, Yesim, Saily, Holafly, Expedia, Agoda, Trip.com, KAYAK, Ferryhopper, Omio, TheFork, OpenTable, byFood, AutoReserve o marcas de la red Travelpayouts. Esto no afecta al orden de las recomendaciones. Al abrir el enlace se aplican las condiciones y la política de privacidad del proveedor.",
@@ -6249,6 +6259,7 @@ const londonGuides=[
 ];
 let activeGuideId=null;
 let offerRequest=0;
+const insuranceSection=['insuranceOffers','insurance'];
 const offerViews={
   tripDiningView:['diningOffers','restaurants'],
   insightsView:['connectivityOffers','esim'],
@@ -6259,6 +6270,15 @@ const offerViews={
 // Public display metadata only. Empty until each program and exact host are approved.
 const travelpayoutsBrands={};
 const directOfferBrands={
+  intermundial:{name:'Intermundial',category:'insurance',host:null},
+  iati:{name:'IATI',category:'insurance',host:null},
+  heymondo:{name:'Heymondo',category:'insurance',host:null},
+  chapka:{name:'Chapka',category:'insurance',host:null},
+  allianztravel:{name:'Allianz Travel',category:'insurance',host:null},
+  axaassistance:{name:'AXA Assistance',category:'insurance',host:null},
+  worldnomads:{name:'World Nomads',category:'insurance',host:null},
+  safetywing:{name:'SafetyWing',category:'insurance',host:null},
+  europassistance:{name:'Europ Assistance',category:'insurance',host:null},
   byfood:{name:'byFood',category:'activities',host:null},
   autoreserve:{name:'AutoReserve',category:'restaurants',host:null},
   thefork:{name:'TheFork',category:'restaurants',host:null},
@@ -6284,26 +6304,26 @@ function esimFacts(facts){
 }
 function clearActivityOffers(){
   offerRequest++;
-  for(const [id] of Object.values(offerViews)){
+  for(const [id] of [...Object.values(offerViews),insuranceSection]){
     const root=$(id);
     if(root){root.replaceChildren();root.hidden=true}
   }
 }
 function activityOfferCards(offers,stops,service='activities'){
-  const dining=service==='restaurants',seen=new Set();
-  const linkLabel=dashboardText(dining?'diningOfferLink':service==='esim'?'esimLink':'providerBooking');
+  const insurance=service==='insurance',dining=service==='restaurants',seen=new Set();
+  const linkLabel=dashboardText(insurance?'insuranceLink':dining?'diningOfferLink':service==='esim'?'esimLink':'providerBooking');
   const key=name=>String(name||'').trim().normalize('NFC').toLowerCase();
   return offers.map(offer=>{
     try{
       const {provider,city,country,title,description,deeplink}=offer;
       const indirect=offer.network==='travelpayouts';
       if(indirect){
-        if(provider!=='travelpayouts_'+offer.brand||offer.service!==service||
+        if(insurance||provider!=='travelpayouts_'+offer.brand||offer.service!==service||
           Object.hasOwn(directOfferBrands,offer.brand)||!Object.hasOwn(travelpayoutsBrands,offer.brand)||
           travelpayoutsBrands[offer.brand].category!==service)return '';
       }else if(offer.network||!Object.hasOwn(directOfferBrands,provider))return '';
       const brand=indirect?travelpayoutsBrands[offer.brand]:directOfferBrands[provider];
-      if(!brand.host||brand.category!==service||!title)return '';
+      if(!brand.host||brand.category!==service||(!insurance&&!title))return '';
       const esim=service==='esim';
       let location=city;
       if(esim){
@@ -6312,7 +6332,7 @@ function activityOfferCards(offers,stops,service='activities'){
         if(!matches.length)return '';
         const names=new Intl.DisplayNames([insightsLanguage],{type:'region'});
         location=matches.map(code=>names.of(code)).join(' · ');
-      }else{
+      }else if(!insurance){
         const matches=(stop,name,code)=>key(name)&&code&&stop?.country_code===code&&key(stop.canonical_name)===key(name);
         if(brand.routeModes){
           const {originCity,originCountry,transportMode}=offer;
@@ -6323,13 +6343,13 @@ function activityOfferCards(offers,stops,service='activities'){
       }
       const url=new URL(deeplink);
       if(url.origin!=='https://'+brand.host||url.username||url.password||url.hash||url.href!==deeplink)return '';
-      const sharedId=dining?offer.id:service==='activities'?offer.experienceId:null;
+      const sharedId=insurance?provider:dining?offer.id:service==='activities'?offer.experienceId:null;
       if(dining||provider==='byfood'||sharedId){
         if(typeof sharedId!=='string'||!sharedId.trim()||seen.has(sharedId.trim()))return '';
         seen.add(sharedId.trim());
       }
-      return `<article class="place-guide"><small class="muted">${esc(location)} · ${esc(brand.name)} · ${esc(dashboardText('affiliateLabel'))}</small>
-        <h3>${esc(title)}</h3>${esim?esimFacts(offer.facts):!dining&&description?'<p>'+esc(description)+'</p>':''}
+      return `<article class="place-guide"><small class="muted">${insurance?'':esc(location)+' · '+esc(brand.name)+' · '}${esc(dashboardText('affiliateLabel'))}</small>
+        <h3>${esc(insurance?brand.name:title)}</h3>${insurance?'':esim?esimFacts(offer.facts):!dining&&description?'<p>'+esc(description)+'</p>':''}
         <a class="link-btn" style="display:inline-flex;align-items:center;min-height:44px" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer" href="${esc(deeplink)}">${esc(linkLabel)} ↗</a></article>`;
     }catch{return ''}
   }).join('');
@@ -6337,19 +6357,25 @@ function activityOfferCards(offers,stops,service='activities'){
 async function loadActivityOffers(view){
   clearActivityOffers();
   if(!Object.hasOwn(offerViews,view)||!session?.user?.id||!trip||connectionUnavailable())return;
-  const [id,service]=offerViews[view],activities=service==='activities';
+  const sections=[offerViews[view]];
+  if(view==='insightsView')sections.push(insuranceSection);
+  await Promise.all(sections.map(([id,service])=>loadOfferSection(view,id,service)));
+}
+async function loadOfferSection(view,id,service){
+  const insurance=service==='insurance',activities=service==='activities';
   if(!activities&&![...Object.values(directOfferBrands),...Object.values(travelpayoutsBrands)].some(brand=>brand.host&&brand.category===service))return;
   const london=view==='discoverView',root=$(id);
-  const stops=london?[{canonical_name:'London',country_code:'GB'}]:tripStopRows;
-  if(!root||!stops.length)return;
+  const stops=insurance?[]:london?[{canonical_name:'London',country_code:'GB'}]:tripStopRows;
+  if(!root||(!insurance&&!stops.length))return;
   const seq=offerRequest,owner=session.user.id,selected=trip.id;
   try{
     const {data,error}=await db.functions.invoke('travel-search',{body:activities?{action:'activity_offers'}:{action:'partner_offers',service}});
     if(error||seq!==offerRequest||session?.user?.id!==owner||trip?.id!==selected||visibleAppView()!==view)return;
     const cards=activityOfferCards(data?.offers||[],stops,service);
     if(!cards)return;
-    const heading=activities?'nearbyExperiences':service==='esim'?'esimTitle':service==='restaurants'?'diningOffersTitle':'partnerOptions';
-    root.innerHTML='<h3>'+esc(dashboardText(heading))+'</h3><div class="guide-grid">'+cards+'</div>';
+    const heading=insurance?'insuranceTitle':activities?'nearbyExperiences':service==='esim'?'esimTitle':service==='restaurants'?'diningOffersTitle':'partnerOptions';
+    const notice=insurance?'<p class="muted">'+esc(dashboardText('insuranceLegal'))+'</p>':'';
+    root.innerHTML='<h3>'+esc(dashboardText(heading))+'</h3>'+notice+'<div class="guide-grid">'+cards+'</div>';
     root.hidden=false;
   }catch{ /* Optional offers never block activity planning. */ }
 }

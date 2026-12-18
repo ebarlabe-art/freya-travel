@@ -34,6 +34,7 @@ export async function pilotOffers(
   const ranked = [];
   for (const partner of commercialPartners(programs)) {
     const { id: provider, category: service, host } = partner;
+    const insurance = service === 'insurance';
     const requiresExperienceId = provider === 'byfood';
     const routeModes: readonly string[] | null = 'routeModes' in partner ? partner.routeModes : null;
     if (!host || service !== category) continue;
@@ -42,7 +43,9 @@ export async function pilotOffers(
       if (config?.activation !== 'beta' || !Array.isArray(config.testers) ||
           !config.testers.length || !Array.isArray(config.products)) continue;
       const links = new Map<string, Product>();
-      for (const item of config.products) {
+      for (const raw of config.products) {
+        // One static referral per insurer. Ignore all catalog, policy and destination fields.
+        const item = insurance ? { id: provider, title: provider, href: raw?.href, campaign: raw?.campaign } : raw;
         if (!item || !['id','title','href','campaign'].every(k =>
           typeof item[k] === 'string' && item[k].trim()) || links.has(item.id)) continue;
         // Public catalog identity across activity providers, separate from their own product codes.
@@ -50,8 +53,8 @@ export async function pilotOffers(
         if (service === 'esim') {
           if (!Array.isArray(item.countries) || !item.countries.length ||
               !item.countries.every((code: unknown) => typeof code === 'string' && /^[A-Z]{2}$/.test(code))) continue;
-        } else if (typeof item.city !== 'string' || !item.city.trim() ||
-                   typeof item.country !== 'string' || !/^[A-Z]{2}$/.test(item.country)) continue;
+        } else if (!insurance && (typeof item.city !== 'string' || !item.city.trim() ||
+                   typeof item.country !== 'string' || !/^[A-Z]{2}$/.test(item.country))) continue;
         if (routeModes && (!routeModes.includes(item.transportMode) ||
             typeof item.originCity !== 'string' || !item.originCity.trim() ||
             typeof item.originCountry !== 'string' || !/^[A-Z]{2}$/.test(item.originCountry))) continue;
@@ -73,6 +76,7 @@ export async function pilotOffers(
     if (typeof user?.id !== 'string' || !user.id || user.is_anonymous) return [];
     ranked.sort((a,b) => a.title.localeCompare(b.title, 'ca') || a.id.localeCompare(b.id));
     return commercialOffers(ranked, policy, user.id, programs).map(({provider,id,title,deeplink,service,network,brand}) => {
+      if (service === 'insurance') return { provider, id, deeplink };
       const item = policy[provider]!.links.get(id) as Product;
       const description = typeof item.approvedDescription === 'string' ? item.approvedDescription : '';
       const offer = service === 'esim'
