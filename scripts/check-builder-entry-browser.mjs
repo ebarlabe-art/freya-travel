@@ -146,6 +146,32 @@ try{
  assert.equal(await home.locator('#homeTripsHero').isVisible(),true);
  assert.equal(await home.locator('[data-home-view=joinTripView]').isVisible(),true);
  for(const width of [320,390]){await page.setViewportSize({width,height:844});await tileLayout(home.locator('#homeTripDoors > [data-home-view]'));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)}
+ await page.evaluate(()=>{
+   trips=[['Riga + Tallinn','2026-12-24','2027-01-03'],['Sri Lanka + Maldives','2027-08-03','2027-08-22'],['Londres','2025-06-11','2025-06-14'],['Vall d’Aran','2024-06-11','2024-06-14']].map(([name,start_date,end_date],i)=>({name,start_date,end_date,id:'demo-'+i,is_owner:true,time_zone:'Europe/Madrid'}));
+   renderTripsHome();window.scrollTo(0,0);
+ });
+ for(const [width,height] of [[320,700],[390,844],[768,1024],[1280,920]]){
+   await page.setViewportSize({width,height});
+   await page.evaluate(()=>Promise.all([...document.querySelectorAll('#tripsHomeView img')].map(img=>img.decode())));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   assert.equal(await home.locator('.me-feature strong').textContent(),'Riga + Tallinn');
+   assert.equal(await home.locator('#meCards button').count(),2);
+   if(captures)await page.screenshot({path:resolve(captures,'me01-'+width+'.png'),animations:'disabled'});
+ }
+ await page.setViewportSize({width:390,height:844});
+ await home.locator('#meNavTrips').click();
+ assert.equal(await home.locator('#meCards button').count(),3);
+ await home.locator('#meAll').click();
+ await home.locator('#meNavProfile').click();
+ assert.equal(await home.locator('#meProfile p').textContent(),'builder@example.invalid');
+ assert.ok(await home.locator('#meOffline').isVisible());
+ await home.locator('#meProfile [data-me-close]').click();
+ await page.evaluate(()=>{trips[1].start_date='2026-12-01';renderTripsHome()});
+ assert.equal(await home.locator('.me-feature strong').textContent(),'Sri Lanka + Maldives');
+ assert.equal(await home.locator('.me-feature small').textContent(),'Viatge en curs');
+ await home.locator('.me-more').click();
+ assert.equal(await home.locator('#meOptionsTitle').textContent(),'Sri Lanka + Maldives');
+ await home.locator('#meOptions [data-me-close]').click();
  await page.evaluate(()=>{trips=[];renderTripsHome()});await welcome.waitFor();
   const entry=page.locator('#designTripView'),options=entry.locator('.builder-entry-options > button');
  await page.locator('#tripsHomeView [data-home-view=designTripView]').click();
