@@ -12129,7 +12129,8 @@ async function renderSession(next){
     $('userEmail1').textContent=next.user.email||'';
     return;
   }
-  if(next?.user?.id!==session?.user?.id){closeItineraryImport();resetEscapeHome()}
+  if(next?.user?.id!==session?.user?.id)closeItineraryImport();
+  if(next?.user?.id!==session?.user?.id)resetEscapeHome();
   const renderGeneration=++sessionRenderGeneration,nextUserId=next?.user?.id||null;
   if(nextUserId!==session?.user?.id){homeTripsConfirmedOwner=null;closeTripJournal();closeOfflineDocManager();resetBuilderUi();clearParkingReservationPreview()}
   if(nextUserId&&lastAuthenticatedUserId&&nextUserId!==lastAuthenticatedUserId){clearNavigationState(lastAuthenticatedUserId);clearDocumentsReturnContext();clearAccommodationVoucherFocus();clearGenericItineraryState()}
