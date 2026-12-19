@@ -38,6 +38,7 @@ function harness({coldStart=false,offlineOnly=false,tripVisible=true}={}){
     closeItineraryImport:mark('closeItineraryImport'),
     closeTripJournal:mark('closeTripJournal'),
     closeOfflineDocManager:mark('closeOfflineDocManager'),
+    resetEscapeHome:mark('resetEscapeHome'),
     resetBuilderUi:mark('resetBuilderUi'),
     clearParkingReservationPreview:mark('clearParkingReservationPreview'),
     clearNavigationState:mark('clearNavigationState'),
@@ -91,6 +92,7 @@ test('account change takes the full isolated reinitialization path',async()=>{
   assert.ok(h.calls.some(call=>call[0]==='clearGenericItineraryState'));
   assert.ok(h.calls.some(call=>call[0]==='closeOfflineDocManager'));
   assert.ok(h.calls.some(call=>call[0]==='refreshTrips'));
+  assert.ok(h.calls.some(call=>call[0]==='resetEscapeHome'));
   assert.equal(h.ctx.session.user.id,'other');
 });
 
@@ -103,6 +105,7 @@ test('offline-only to authenticated transition is not bypassed by the live-scree
 test('explicit logout still clears the current trip and shows authentication',async()=>{
   const h=harness();
   await h.ctx.renderSession(null);
+  assert.ok(h.calls.some(call=>call[0]==='resetEscapeHome'));
   assert.equal(h.ctx.session,null);
   assert.equal(h.ctx.trip,null);
   assert.ok(h.calls.some(call=>call[0]==='clearTripScopedState'));

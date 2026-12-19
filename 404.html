@@ -1086,6 +1086,100 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #auth input,#auth button,#authContinue{min-height:44px;font-size:16px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 #authWait:not(:empty){display:block;margin-top:10px;text-align:center}
 </style>
+<style>
+/* ME-01 · Mediterranean Escape */
+:root{--me-ink:#003d49;--me-sea:#00676e;--me-foam:#cfe9e5;--me-paper:#fcf7f1;--me-coral:#ff7958;--me-serif:Georgia,'Times New Roman',serif;--me-shadow:0 6px 16px #633d2620}
+html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me-paper)}
+.shell:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){padding:0;max-width:1120px}
+#tripView:has(#tripsHomeView:not(.hidden))>.topbar{display:none}
+#tripsHomeView{--edge:clamp(12px,3.3vw,32px);color:var(--me-ink);padding:0 var(--edge) calc(105px + env(safe-area-inset-bottom));font-family:Arial,sans-serif}
+#tripsHomeView [hidden]{display:none!important}
+#tripsHomeView button{font-family:inherit;line-height:1.16;cursor:pointer;min-height:44px;overflow-wrap:anywhere;letter-spacing:normal}
+#tripsHomeView button:focus-visible,#tripsHomeView summary:focus-visible{outline:3px solid #0064ac;outline-offset:3px;box-shadow:0 0 0 3px white}
+#tripsHomeView svg:not(.me-logo svg){width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.me-head{position:relative;margin:0 calc(-1 * var(--edge)) -6%;padding:calc(16px + env(safe-area-inset-top)) 6% 14%;background:var(--me-paper) url('./icons/me/coast.webp') center bottom/100% 100% no-repeat}
+.me-head:after{content:'';position:absolute;inset:auto 0 0;height:12%;background:linear-gradient(transparent,var(--me-paper))}
+.me-logo{display:flex;align-items:center;font:700 clamp(29px,8.5vw,56px)/1 var(--me-serif);letter-spacing:-.05em;color:#005963}
+.me-logo svg{width:1.35em;margin-left:-.23em;margin-right:.08em}
+.me-logo span{display:block;font:700 .215em/1.7 Arial,sans-serif;text-transform:uppercase;letter-spacing:.14em}
+#tripsHomeView .me-avatar{position:absolute;right:4%;top:calc(16px + env(safe-area-inset-top));width:44px;border-radius:50%;background:#c9e8e5eb;color:var(--me-sea);border:0;display:grid;place-items:center;font-size:20px;padding:0}
+.me-avatar span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.me-head h1{position:relative;color:inherit;font:700 clamp(28px,8.1vw,65px)/1.06 var(--me-serif);margin:5% 0 .45em;letter-spacing:-.045em;width:68%;text-wrap:balance}
+.me-head h1:after{content:'';position:absolute;top:104%;left:5%;width:48%;height:.18em;border-top:.078em solid var(--me-coral);border-radius:50%;transform:rotate(-4deg)}
+.me-head p{font-size:clamp(12px,2.85vw,19px);margin:0;line-height:1.3;width:65%;color:#214252;text-shadow:0 0 6px white,0 0 3px white;text-wrap:pretty}
+#homeTripsHero,#meCollection,#homeTripsEmpty{position:relative}
+.me-feature{position:relative;border-radius:clamp(20px,5vw,34px);border:2px solid white;box-shadow:var(--me-shadow);background:#144450;margin-bottom:10px}
+#tripsHomeView .me-feature>button:first-child{display:flex;position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:clamp(166px,40vw,300px);padding:14px 17px 17px;width:100%;text-align:left;background:transparent;color:white;border:0;border-radius:inherit;overflow:hidden;isolation:isolate;text-shadow:0 1px 5px #00222f}
+.me-feature img,.me-feature button:first-child:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.me-feature button:first-child:before{content:'';z-index:-1;background:linear-gradient(0deg,#002633f5,transparent 65%),linear-gradient(55deg,#002633aa,transparent 65%)}
+.me-feature small,.me-dates,.me-small small{display:flex;align-items:center;gap:7px}
+.me-feature small{background:#fffffff5;border-radius:25px;padding:6px 11px;text-shadow:none;color:var(--me-ink);font-weight:bold;font-size:clamp(10px,2.5vw,13px);text-transform:uppercase;margin-bottom:auto;max-width:80%}
+.me-feature strong{font:700 clamp(29px,7.8vw,52px)/1.06 var(--me-serif);margin:25px 0 8px;max-width:84%;letter-spacing:-.03em}
+.me-dates{font-weight:600;font-size:clamp(13px,3vw,17px);max-width:82%}
+.me-go,#tripsHomeView .me-more{position:absolute;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;right:13px;border:2px solid white;padding:0}
+.me-go{bottom:12px;background:var(--me-coral);font:32px/1 Arial;text-shadow:none}
+#tripsHomeView .me-more{top:7px;right:10px;background:radial-gradient(circle,#fff 55%,transparent 57%);border:none;color:#002633;font-size:17px}
+.me-choices,#meCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#tripsHomeView .me-choices button{border:0;border-radius:17px;background:linear-gradient(125deg,#00636d,#08797b);color:white;display:flex;align-items:center;text-align:left;gap:7px;padding:12px 9px;font-size:clamp(15px,3.9vw,22px);min-height:72px;width:100%}
+#tripsHomeView .me-choices button:nth-child(2){background:linear-gradient(125deg,#c1e3df,#e3f3ef);color:var(--me-ink)}
+#tripsHomeView .me-choices button:last-child{grid-column:1/-1;min-height:44px;border:1.6px solid var(--me-coral);color:#bf4126;justify-content:center;text-align:center;padding:6px 32px;background:transparent;position:relative;font-size:1.13rem;border-radius:32px}
+#tripsHomeView .me-choices svg:first-child{width:1.75em;height:1.75em}
+#tripsHomeView .me-choices svg:last-child{margin-left:auto;width:1em}
+.me-choices button:last-child svg:last-child{position:absolute;right:14px}
+.me-choices small{display:block;font-size:.73em;font-weight:400;margin-top:4px}
+.me-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0}
+.me-row h2,#meProfile h2,#meOptions h2{color:inherit;font:700 clamp(21px,5vw,32px)/1.15 var(--me-serif);margin:0;letter-spacing:-.025em}
+#meAll{padding:0 3px;width:auto;background:none;color:var(--me-sea);border:none;font-size:.9rem}
+#tripsHomeView .me-small{padding:0 0 11px;overflow:hidden;box-shadow:var(--me-shadow);border-radius:15px;text-align:left;background:var(--me-paper);border:0;color:#092c3c;display:flex;flex-direction:column}
+.me-small img{width:100%;aspect-ratio:2.55;object-fit:cover}
+.me-small strong{font:700 clamp(15px,3.75vw,23px)/1.15 var(--me-serif);padding:7px 10px 4px;letter-spacing:-.025em}
+.me-small small{color:#35535f;font-weight:400;padding:0 10px;font-size:.82rem;margin-top:auto}
+#tripsHomeView #homeTripDoors{margin:14px 0;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#tripsHomeView #homeTripDoors:not(.home-first-trip)>button[data-home-view]{flex-direction:row;align-items:center;justify-content:center;text-align:center;color:var(--me-ink);background:var(--me-foam);min-height:46px;padding:7px;border-radius:24px;border:0}
+#tripsHomeView #homeTripDoors [data-home-view=joinTripView]{grid-column:1/-1;order:-1;margin-bottom:26px}
+#tripsHomeView #homeTripDoors .home-tile-copy,#tripsHomeView #homeTripDoors button[data-home-view] .home-tile-icon{display:none}
+#tripsHomeView #homeTripDoors button[data-home-view=joinTripView] .home-tile-icon{display:grid;width:26px;height:auto;background:none;color:inherit;font-size:18px}
+#tripsHomeView #homeTripDoors button:not([data-home-view=joinTripView]) .home-tile-title{font-size:.84rem}
+#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(1){background:#e2eeef}
+#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(2){background:#ffe5d9}
+#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(4){background:#efe8d9}
+#tripsHomeView #homeTripDoors>#openOfflineDocManagerHome,#tripsHomeView #homeTripDoors.home-first-trip button,#tripsHomeView #homeTripsEmpty>[data-me-start]{color:var(--me-sea);border:1px solid #b6d6d3;background:#fff9f3}
+#tripsHomeView summary{cursor:pointer;padding:12px 0;color:#315460}
+#tripsHomeView .me-dock{position:fixed;z-index:18;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(7px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fffcf7;box-shadow:0 -4px 24px #533b291c}
+#tripsHomeView .me-dock button{background:transparent;color:#234758;border:0;border-radius:22px;padding:5px 1px;display:flex;flex-direction:column;gap:4px;align-items:center;font-size:clamp(11px,3vw,14px)}
+#tripsHomeView .me-dock svg{width:25px;height:25px}
+#tripsHomeView #meNavHome{background:var(--me-foam);color:var(--me-sea)}
+#tripsHomeView #meNavHome svg{fill:currentColor}
+#tripsHomeView #meNavNew svg{width:48px;height:48px;margin-top:-22px;border-radius:50%;border:2px solid white;background:var(--me-coral);padding:10px;color:white}
+#tripsHomeView dialog{width:min(92%,390px);border:0;background:var(--me-paper);color:var(--me-ink);padding:24px;border-radius:22px;overflow-wrap:anywhere}
+#tripsHomeView dialog::backdrop{background:#00283188}
+#tripsHomeView dialog button{width:100%;background:var(--me-sea);color:white;border:0;margin-top:10px}
+#tripsHomeView .trips-hero{background:var(--me-sea);box-shadow:var(--me-shadow)}
+@media(max-width:350px){
+ #tripsHomeView #homeTripDoors{gap:4px;margin-inline:-9px}
+ #tripsHomeView .me-choices button{padding:9px 6px;gap:4px}
+ .me-choices small{font-size:.76em}
+}
+@media(min-width:740px){
+ .me-head{padding:24px 6% 6%;background-size:100% auto;background-position:50% 58%;margin-bottom:-4%}
+ .me-head h1{margin-top:2%;font-size:clamp(40px,5vw,58px)}
+ #tripsHomeView .me-avatar{top:36px;width:54px;height:54px}
+ #homeTripsHero{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;align-items:stretch}
+ #homeTripsHero:not(:has(.me-feature)) .me-choices{grid-column:1/-1}
+ #meNext:empty{display:none}
+ .me-feature,#tripsHomeView .me-feature>button:first-child{height:100%;margin-bottom:0}
+ #tripsHomeView .me-feature>button:first-child{min-height:240px;padding:20px 24px}
+ .me-small img{aspect-ratio:3.35}
+ #homeActive:has(.trip-card) .me-feature{height:auto}
+ #tripsHomeView .me-choices button{flex-wrap:wrap;justify-content:center;align-content:center;text-align:center;padding:15px}
+ #tripsHomeView .me-choices button:not(:last-child) svg:last-child{display:none}
+ .me-row{margin:14px 0 8px}
+ #meCards:has(> :nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #meCards:not(:has(> :nth-child(3))) img{aspect-ratio:3.65}
+ #tripsHomeView #homeTripDoors{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+</style>
 </head>
 <body>
 <main class="shell">
@@ -1109,18 +1203,30 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 
 
     <div id="tripsHomeView" class="hidden trips-home">
-      <section id="homeTripsHero" class="trips-hero">
-        <div class="trips-kicker">Freya Travel 6.0</div>
-        <h1>Els meus viatges</h1>
-        <p>Cada aventura té el seu espai, sense perdre mai els records de les anteriors.</p>
+      <header class="me-head">
+        <div class="me-logo"><svg aria-hidden="true" viewBox="0 0 76 63"><path fill="#fa7958" d="M17 32C-7 57 16 60 59 33C22 66 -21 67 17 32"/><path fill="#00646a" d="M19 11l9-3 23 5L65 3q12-6 8 4L57 21l-2 23-6 4-5-21-19 10-9-3 12-6 9-9Z"/></svg><div>vola vola<span data-trip-text="meTag"></span></div></div>
+        <button type="button" class="me-avatar" data-me-profile><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-2a8 6 0 0 1 16 0v2Z M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span data-trip-text="meProfile"></span></button>
+        <h1 data-trip-text="meTitle"></h1><p data-trip-text="meIntro"></p>
+      </header>
+      <div id="homeTripsHero">
+        <section id="homeActive" class="hidden"><div id="activeTripsList"></div></section>
+        <div id="meNext"></div>
+        <div class="me-choices">
+          <button type="button" data-me-start="destination"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 13 4 9a8 8 0 1 1 16 0c0 4-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><strong><span data-trip-text="meDestination"></span><small data-trip-text="meDesign"></small></strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+          <button type="button" data-me-start="idea"><svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="white"/><path fill="#ff7855" stroke="none" d="M24 7l-5 12-6-6Z"/><path fill="#005761" stroke="none" d="M8 25l5-12 6 6Z"/></svg><strong><span data-trip-text="meIdea"></span><small data-trip-text="meExplore"></small></strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+          <button type="button" data-me-start="inspire"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3Q13 12 21 13Q13 14 12 23Q11 14 3 13Q11 12 12 3ZM4 2v5M1.5 4.5h5M20 3v5M17.5 5.5h5"/></svg><span data-trip-text="firstTripInspire"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <section id="meCollection" hidden>
+        <div class="me-row"><h2 data-trip-text="myTrips"></h2><button type="button" id="meAll" aria-controls="meCards" aria-expanded="false"></button></div>
+        <div id="meCards"></div>
       </section>
-
-      <section id="homeActive" class="hidden"><h2>En curs</h2><div id="activeTripsList" class="trip-list"></div></section>
       <section id="homeTripsEmpty" class="hidden home-welcome" aria-labelledby="homeWelcomeTitle">
         <div class="trips-hero">
           <h1 id="homeWelcomeTitle" data-trip-text="firstTripWelcome">Benvingut a Vola Vola!</h1>
           <p data-trip-text="firstTripIntro">La teva companya de viatge. Des de la primera idea fins a l’últim record.</p>
         </div>
+        <button type="button" data-me-start="idea" data-trip-text="meIdea"></button>
         <h2 id="homeWelcomeStart" data-trip-text="firstTripStart">Com vols començar?</h2>
         <div class="builder-entry-options home-onboarding-options" aria-labelledby="homeWelcomeStart">
           <button type="button" data-first-trip-action="inspire"><span class="builder-entry-icon" aria-hidden="true">✦</span><span class="builder-entry-label"><strong data-trip-text="firstTripInspire">Inspira’m</strong><span data-trip-text="firstTripInspireCopy">Encara no sé on vull anar.</span></span><span class="builder-entry-arrow" aria-hidden="true">→</span></button>
@@ -1132,10 +1238,13 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
       <nav id="homeTripDoors" class="home-doors" aria-label="Els meus viatges">
         <button type="button" data-home-view="upcomingTripsView"><span class="home-tile-icon" aria-hidden="true">✈️</span><span class="home-tile-title" data-trip-text="upcoming">Propers</span><span class="home-tile-copy" data-trip-text="homeUpcomingCopy">Les teves aventures futures</span></button>
         <button type="button" data-home-view="designTripView"><span class="home-tile-icon" aria-hidden="true">✨</span><span class="home-standard-design home-tile-title" data-trip-text="homeDesign">Dissenya un viatge</span><span class="home-resume-design" data-trip-text="firstTripResume">Reprèn un projecte de viatge</span><span class="home-tile-copy" data-trip-text="homeDesignCopy">La teva pròxima aventura</span></button>
-        <button type="button" data-home-view="joinTripView"><span class="home-tile-icon" aria-hidden="true">👥</span><span class="home-tile-title" data-trip-text="join">Uneix-te a un viatge</span><span class="home-tile-copy" data-trip-text="homeJoinCopy">Viatgem plegats</span></button>
+        <button type="button" data-home-view="joinTripView"><span class="home-tile-icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21v-2a6.5 6 0 0 1 13 0v2Zm10-14a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M15 4a3.5 3.5 0 0 1 0 7m2 2q5 1 5 6v2h-4"/></svg></span><span class="home-tile-title" data-trip-text="join">Uneix-te a un viatge</span><span class="home-tile-copy" data-trip-text="homeJoinCopy">Viatgem plegats</span></button>
         <button type="button" data-home-view="pastTripsView"><span class="home-tile-icon" aria-hidden="true">📚</span><span class="home-tile-title" data-trip-text="past">Passats</span><span class="home-tile-copy" data-trip-text="homePastCopy">Els teus records</span></button>
         <button id="openOfflineDocManagerHome" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
       </nav>
+      <nav class="me-dock"><button type="button" id="meNavHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-8 9 8v11h-6v-8H9v8H3Z"/></svg><span data-trip-text="meHome"></span></button><button type="button" id="meNavTrips"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM9 7V3h6v4M7 8v12m10-12v12"/></svg><span data-trip-text="meTrips"></span></button><button type="button" id="meNavNew"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg><span data-trip-text="meNew"></span></button><button type="button" id="meNavMemories"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2Zm-2 14 6-6 7 7m-2-2 4-4 5 5M17 8a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0"/></svg><span data-trip-text="meMemories"></span></button><button type="button" id="meNavProfile"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-2a8 6 0 0 1 16 0v2Z M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span data-trip-text="meProfile"></span></button></nav>
+      <dialog id="meProfile" aria-labelledby="meProfileTitle"><h2 id="meProfileTitle" data-trip-text="meProfile"></h2><p></p><button id="meOffline" type="button" data-trip-text="offlineManager"></button><button type="button" class="logout" data-trip-text="meLogout"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
+      <dialog id="meOptions" aria-labelledby="meOptionsTitle"><h2 id="meOptionsTitle"></h2><button type="button" id="meOpen" data-trip-text="meOpen"></button><button type="button" id="meBrowse" data-trip-text="myTrips"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
       <details class="muted"><summary data-trip-text="affiliateLegal"></summary><p data-trip-text="affiliateTerms"></p><p data-trip-text="insuranceLegal"></p></details>
     </div>
     <div id="upcomingTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>✈️ Propers</h1><p class="muted">Tots els teus viatges futurs, tant si ja estan organitzats com si els continues preparant.</p><div id="upcomingTripsList" class="trip-list"></div><section id="homeUndated" class="hidden"><h2>Dates pendents</h2><div id="undatedTripsList" class="trip-list"></div></section></div>
@@ -3292,6 +3401,29 @@ document.getElementById('currencySwap').setAttribute('aria-label',currencyCopy.s
 </script>
 <script id="freyaDashboardTranslations">
 const tripDashboardCopy={
+  meTag:["Planifica · Viatja · Recorda", "Planifica · Viaja · Recuerda", "Plan · Travel · Remember", "Planifier · Voyager · Revivre", "Pianifica · Viaggia · Ricorda"],
+  meTitle:["On anem ara?", "¿Adónde vamos ahora?", "Where to next?", "Où allons-nous ?", "Dove andiamo ora?"],
+  meIntro:["Viatges amb ànima, des de la idea fins al record.", "Viajes con alma, desde la idea hasta el recuerdo.", "Trips with soul, from the first idea to the memories.", "Des voyages qui ont une âme, de l’idée au souvenir.", "Viaggi con un’anima, dall’idea al ricordo."],
+  meNext:["El meu proper viatge", "Mi próximo viaje", "My next trip", "Mon prochain voyage", "Il mio prossimo viaggio"],
+  meActive:["Viatge en curs", "Viaje en curso", "Travelling now", "Voyage en cours", "Viaggio in corso"],
+  mePlan:["En preparació", "En preparación", "In planning", "En préparation", "In preparazione"],
+  mePast:["Els nostres records", "Nuestros recuerdos", "Our memories", "Nos souvenirs", "I nostri ricordi"],
+  meDestination:["Ja sé on vull anar", "Ya sé adónde ir", "I know where to go", "Je sais où aller", "So dove andare"],
+  meDesign:["Dissenya el teu viatge", "Diseña tu viaje", "Design your trip", "Créez votre voyage", "Progetta il viaggio"],
+  meIdea:["Tinc una idea", "Tengo una idea", "I have an idea", "J’ai une idée", "Ho un’idea"],
+  meExplore:["Explora possibilitats", "Explora posibilidades", "Explore options", "Explorer les options", "Esplora possibilità"],
+  meAll:["Veure tots", "Ver todos", "See all", "Tout voir", "Vedi tutti"],
+  meLess:["Veure menys", "Ver menos", "Show less", "Voir moins", "Vedi meno"],
+  meHome:["Inici", "Inicio", "Home", "Accueil", "Home"],
+  meTrips:["Viatges", "Viajes", "Trips", "Voyages", "Viaggi"],
+  meNew:["Nou", "Nuevo", "New", "Nouveau", "Nuovo"],
+  meMemories:["Records", "Recuerdos", "Memories", "Souvenirs", "Ricordi"],
+  meProfile:["Perfil", "Perfil", "Profile", "Profil", "Profilo"],
+  meLogout:["Tanca la sessió", "Cerrar sesión", "Sign out", "Déconnexion", "Esci"],
+  meClose:["Tanca", "Cerrar", "Close", "Fermer", "Chiudi"],
+  meShared:["Compartit", "Compartido", "Shared", "Partagé", "Condiviso"],
+  meMenu:["Opcions del viatge", "Opciones del viaje", "Trip options", "Options du voyage", "Opzioni di viaggio"],
+  meOpen:["Obre el viatge", "Abrir el viaje", "Open trip", "Ouvrir le voyage", "Apri il viaggio"],
   affiliateLabel:["Enllaç d’afiliació","Enlace de afiliación","Affiliate link","Lien d’affiliation","Link di affiliazione"],
   esimTitle:["Connectivitat · eSIM","Conectividad · eSIM","Connectivity · eSIM","Connectivité · eSIM","Connettività · eSIM"],
   esimLink:["Consulta els plans i la compatibilitat al proveïdor","Consulta los planes y la compatibilidad con el proveedor","Check plans and compatibility with the provider","Voir les forfaits et la compatibilité chez le fournisseur","Consulta i piani e la compatibilità presso il fornitore"],
@@ -7663,7 +7795,7 @@ async function runBuilderPending(){
 async function startBuilder(mode){
   if(builderBusy)return;
   const owner=session?.user?.id,epoch=builderEpoch;
-  const fallbackTitles={inspire:'Inspira’m',destination:'Dissenya’m el viatge',idea:'🧭 Tinc una idea'};
+  const fallbackTitles={inspire:'Inspira’m',destination:'Dissenya’m el viatge',idea:'🧭 '+dashboardText('meIdea')};
   enterBuilderView();setBuilderLayout(mode);
   $('builderHeading').textContent=mode==='inspire'&&builderCopy?builderCopy.inspire:mode==='destination'&&builderCopy?builderCopy.design:fallbackTitles[mode]||'Continua dissenyant';
   $('builderPrompt').textContent='Preparant el viatge…';
@@ -11532,6 +11664,88 @@ function clearTripScopedState(){
   setParkingControlsDisabled(false);
   ['appMsg','genericAppMsg','checklistMsg','documentMsg','expenseMsg','parkingMsg','accommodationMsg','flightMsg','activityMsg','genericItineraryMessage'].forEach(id=>{if($(id))msg(id,'')});
 }
+// Mediterranean Escape · local artwork, never send a trip name to an image provider.
+function escapeCover(row){
+  const name=normalizedTripIdentity(row.name);
+  for(const [pattern,file] of [
+    [/\b(tallinn?|riga|estonia|letonia)\b/,'baltic'],
+    [/\b(sri lanka|sigiriya|ceilan)\b/,'sigiriya'],
+    [/\b(london|londres|londra)\b/,'london'],
+    [/\b(aran|pirineus|pyrenees|alps|alpes)\b/,'valley']
+  ])if(pattern.test(name))return file;
+  return 'cove';
+}
+function renderEscapeHome(rows){
+  const active=rows('active'),featured=active[0]||rows('upcoming')[0];
+  const icon=key=>$('meNav'+key).querySelector('svg').outerHTML;
+  const picture=row=>`<img alt="" src="./icons/me/${escapeCover(row)}.webp">`;
+  const button=(row,phase)=>`<button type="button" class="me-small" data-me-trip="${esc(row.id)}">
+    ${picture(row)}<strong>${esc(row.name)}</strong><small>${icon(phase==='past'?'Memories':'Trips')}${esc(dashboardText(phase==='past'?'mePast':'mePlan'))}</small></button>`;
+  $('meNext').replaceChildren();
+  if(featured){
+    const fmt=new Intl.DateTimeFormat(insightsLanguage,{day:'numeric',month:'short',timeZone:'UTC'});
+    const dates=[featured.start_date,featured.end_date].map(day=>fmt.format(new Date(day+'T12:00:00Z'))).join(' – ');
+    const title=esc(featured.name),key=active.length?'data-select-trip':'data-me-trip';
+    const card=`<article class="me-feature">
+      <button type="button" ${key}="${esc(featured.id)}">${picture(featured)}
+        <small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3ZM7 2v6m10-6v6M3 10h18M8 15h2m4 0h2"/></svg>${esc(dashboardText(active.length?'meActive':'meNext'))}</small>
+        <strong>${title}</strong>
+        <span class="me-dates">${icon('Trips')}${esc(dates)}${featured.is_owner===false?' · '+esc(dashboardText('meShared')):''}</span>
+        <span class="me-go" aria-hidden="true">→</span>
+      </button>
+      <button type="button" class="me-more" aria-label="${esc(dashboardText('meMenu'))}">•••</button></article>`;
+    if(active.length)$('activeTripsList').firstElementChild.outerHTML=card;
+    else $('meNext').innerHTML=card;
+    const hero=$('homeTripsHero').querySelector('.me-feature');
+    hero.firstElementChild.onclick=()=>openHomeTrip(featured.id);
+    hero.lastElementChild.onclick=()=>{
+      $('meOptionsTitle').textContent=featured.name;
+      $('meOpen').onclick=()=>{$('meOptions').close();openHomeTrip(featured.id)};
+      $('meOptions').showModal();
+    };
+  }
+  const expanded=$('meAll').getAttribute('aria-expanded')==='true';
+  const rest=['upcoming','undated','past'].flatMap(phase=>rows(phase).filter(row=>row!==featured).map(row=>button(row,phase)));
+  $('meCollection').hidden=!rest.length;
+  $('meAll').hidden=rest.length<=2;
+  $('meAll').textContent=dashboardText(expanded?'meLess':'meAll')+(expanded?' −':' ›');
+  $('meCards').innerHTML=(expanded?rest:rest.slice(0,2)).join('');
+  $('meCards').querySelectorAll('button').forEach(b=>b.onclick=()=>openHomeTrip(b.dataset.meTrip));
+}
+function resetEscapeHome(){
+  for(const id of ['meProfile','meOptions'])if($(id)?.open)$(id).close();
+  $('meProfile').querySelector('p').textContent='';
+  $('meOptionsTitle').textContent='';
+  $('meOpen').onclick=null;
+  $('meAll').setAttribute('aria-expanded','false');
+  for(const id of ['meCards','meNext','activeTripsList'])$(id).replaceChildren();
+}
+$('meAll').onclick=()=>{
+  $('meAll').setAttribute('aria-expanded',String($('meAll').getAttribute('aria-expanded')!=='true'));
+  renderTripsHome();
+};
+document.querySelectorAll('[data-me-start]').forEach(b=>b.onclick=()=>{
+  if(visibleAppView()==='tripsHomeView'&&session&&canLeaveBuilder())void startBuilder(b.dataset.meStart);
+});
+$('meNavHome').setAttribute('aria-current','page');
+$('meNavHome').onclick=()=>window.scrollTo(0,0);
+$('meNavNew').onclick=()=>navigateBuilder('designTripView');
+$('meNavMemories').onclick=()=>navigateBuilder('pastTripsView');
+$('meNavTrips').onclick=$('meBrowse').onclick=()=>{
+  if($('meOptions').open)$('meOptions').close();
+  if(!trips.length)return navigateBuilder('upcomingTripsView');
+  if(!$('meAll').hidden&&$('meAll').getAttribute('aria-expanded')==='false')$('meAll').click();
+  const target=$('meCards').firstElementChild||$('homeTripsHero').querySelector('.me-feature button');
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:'center'});
+};
+$('meNavProfile').onclick=document.querySelector('[data-me-profile]').onclick=()=>{
+  $('meProfile').querySelector('p').textContent=session?.user?.email||'';
+  $('meProfile').showModal();
+};
+$('meOffline').onclick=()=>{$('meProfile').close();$('openOfflineDocManagerHome').click()};
+document.querySelectorAll('[data-me-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
 function renderTripsHome(){
   const groups=homeTripGroups(trips),rows=key=>groups.find(g=>g.key===key)?.rows||[];
   $('homeActive').classList.toggle('hidden',!rows('active').length);
@@ -11549,6 +11763,7 @@ function renderTripsHome(){
     $(id).querySelectorAll('[data-select-trip]').forEach(button=>button.onclick=()=>openHomeTrip(button.dataset.selectTrip));
     $(id).querySelectorAll('[data-discard-trip]').forEach(button=>button.onclick=()=>discardUndatedTrip(button.dataset.discardTrip,button.dataset.discardName));
   }
+  if(typeof renderEscapeHome==='function')renderEscapeHome(rows);
 }
 // A pending/failed or cached-only list must not be mistaken for a new account.
 let homeTripsConfirmedOwner=null;
@@ -11914,7 +12129,7 @@ async function renderSession(next){
     $('userEmail1').textContent=next.user.email||'';
     return;
   }
-  if(next?.user?.id!==session?.user?.id)closeItineraryImport();
+  if(next?.user?.id!==session?.user?.id){closeItineraryImport();resetEscapeHome()}
   const renderGeneration=++sessionRenderGeneration,nextUserId=next?.user?.id||null;
   if(nextUserId!==session?.user?.id){homeTripsConfirmedOwner=null;closeTripJournal();closeOfflineDocManager();resetBuilderUi();clearParkingReservationPreview()}
   if(nextUserId&&lastAuthenticatedUserId&&nextUserId!==lastAuthenticatedUserId){clearNavigationState(lastAuthenticatedUserId);clearDocumentsReturnContext();clearAccommodationVoucherFocus();clearGenericItineraryState()}
