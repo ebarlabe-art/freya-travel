@@ -35,3 +35,5 @@ supabase/snippets/
 
 /public/vendor/leaflet/
 /public/vendor/memory-map-land/
+
+/public/vendor/local-import/

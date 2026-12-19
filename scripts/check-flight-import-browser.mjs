@@ -34,6 +34,7 @@ try{
    if(name==='ensure_trip_flight_travelers'){flightFixture.assignments.push(structuredClone(args));return {data:[],error:null}}
    throw Error('Unexpected RPC '+name);
   };
+  localDocumentReader=(...args)=>db.functions.invoke(...args); // isolated replay below
   Object.defineProperty(db,'functions',{configurable:true,value:{invoke:async(name)=>{if(name!=='import-reservation')throw Error('Unexpected function');return {data:{proposal:flightFixture.proposal},error:null}}}});
   APP_VIEWS.forEach(id=>document.getElementById(id)?.classList.toggle('hidden',id!=='genericFlightsView'));
   let node=document.getElementById('genericFlightsView');while(node){node.classList.remove('hidden');node=node.parentElement}document.getElementById('loginCard').classList.add('hidden');renderFlights();
