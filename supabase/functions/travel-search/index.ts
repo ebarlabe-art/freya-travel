@@ -1,3 +1,5 @@
+import { pilotOffers } from './providers/pilot.ts';
+import { dedupeResults } from './providers/results.ts';
 import { searchBooking } from './providers/booking.ts';
 import { searchExpedia } from './providers/expedia.ts';
 import { searchKayak } from './providers/kayak.ts';
@@ -6,7 +8,6 @@ import { searchSkyscannerFlights } from './providers/skyscanner.ts';
 import type {
   ProviderSearchResponse,
   TravelSearchQuery,
-  TravelSearchResult,
   TravelSearchService,
 } from './providers/types.ts';
 
@@ -53,24 +54,6 @@ function uniqueServices(values: unknown[]): TravelSearchService[] {
       ),
     ),
   ];
-}
-
-function dedupeResults(results: TravelSearchResult[]) {
-  const seen = new Set<string>();
-
-  return results.filter((result) => {
-    const key = [
-      result.provider,
-      result.service,
-      result.id,
-      result.deeplink || '',
-    ].join('|');
-
-    if (seen.has(key)) return false;
-
-    seen.add(key);
-    return true;
-  });
 }
 
 async function safeProviderCall(
@@ -207,6 +190,12 @@ Deno.serve(async (req: Request) => {
     body = await req.json();
   } catch {
     return json({ error: 'Invalid JSON body' }, 400);
+  }
+
+  if (body?.action === 'activity_offers' || body?.action === 'partner_offers') {
+    const category = body.action === 'activity_offers' ? 'activities' : body.service ?? '';
+    const offers = await pilotOffers(req.headers.get('Authorization'), key => Deno.env.get(key), fetch, category);
+    return json({ offers });
   }
 
   const origin = String(body?.origin || '').trim();

@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**19/12/2026 · [PR #335](https://github.com/ebarlabe-art/freya-travel/pull/335) · branca pendent de fusió.** Integrat main `989522d` amb Partner Engine 01–10. Conservades les traduccions i les dues operacions de neteja de sessió. 31 proves locals, compilació i paritat index/404 superades. Preparació sintètica acreditada abans de la quarantena amb quatre identitats, set objectes i sis fitxes. Següent pas segons el [protocol](PUBLICACIO-v134.md), obtenir autorització per a la finestra restringida i Personal. Foto del compte separada, cartera desactivada. Cap migració aplicada en aquesta preparació.
+
 **16/12/2026 · [PR #335](https://github.com/ebarlabe-art/freya-travel/pull/335) · `feat/account-v134`.** [Tancament i seqüència de publicació](PUBLICACIO-v134.md). La Product Owner accepta la [importació local A](IMPORT-LOCAL-v134.md) i els 8/8 de `5fcc1d1`. Dos passatgers en PDF de text i escanejat donen un únic resum, sense bitllets individuals. Propostes separades per a Personal i foto del compte, sense aplicar. Filtre de Personal verificat en 14 casos sintètics i per recomptes agregats. Tres controls de contracte SQL correctes. Sobre `82e18f5` s’han revisat només les nou RPC privilegiades. Personal incorpora dins la mateixa proposta set controls de vincles i evidències i un de finalització de fotos. Signatures del client fins a 60 minuts, més cau independent. [Procediment de tall i recuperació](PUBLICACIO-v134.md). Pendent autorització de Personal amb finestra restringida, comprovació efectiva amb quatre sessions, control d’URL antigues i còpies, foto separada i iPhone. No s’ha fusionat ni publicat. Cap canvi a dades reals.
 
 **v133.1 tancada i confirmada per la Product Owner.** [PR #334](https://github.com/ebarlabe-art/freya-travel/pull/334) fusionada a `main` (`f19dc7b`) i [Pages completat](https://github.com/ebarlabe-art/freya-travel/actions/runs/49641739134). Substitueix les anotacions anteriors sobre comprovacions pendents.
@@ -1222,3 +1224,49 @@ La v88 està publicada; les comprovacions reals de Brussel·les confirmen coorde
 ## P0 v90 — Vols múltiples: zona horària i feedback visible
 
 Cas físic v89: lectura de 13 camps i dos trams correcta, botó d'aplicar sense resultat visible. Consulta de lectura remota: zero vols desats al viatge de Brussel·les; el cache del proveïdor retorna Barcelona a ES, VE i BR amb zones horàries diferents, fet que bloqueja el resolutor per nom. Es prioritzen codis IATA coneguts amb zona IANA explícita (incloent BCN i BRU) i es manté el resolutor verificat per altres codis; no es tria automàticament una ciutat ambigua. L'arribada amb hora però sense zona tampoc es descarta silenciosament. Estat/error al costat del botó i etiqueta de desament explícita per diversos trams. Es conserva el desament idempotent i la vinculació al document. Proves amb dos trams sintètics BCN/BRU, repetició sense duplicats i zona desconeguda sense escriptures. Cap document privat, migració, Edge Function ni dada real modificats. CI i validació física pendents; publicació subjecta a autorització.
+
+## Partner Engine 01 · Infraestructura comercial comuna
+
+[PR #336](https://github.com/ebarlabe-art/freya-travel/pull/336) · Branca `feat/partner-engine-01` des de main f19dc7b, pendent de fusió i sense desplegament. Independent de #335. A `supabase/functions/travel-search/providers/`, `partners.ts` reutilitza el resultat normalitzat de TB-07 i la deduplicació de `results.ts`. Els adaptadors de vols, hotels i cotxes i els serveis admesos per HTTP es mantenen. Activitats només és un tipus de resultat intern. La cerca ordinària no espera cap consulta comercial.
+
+Viator i Civitatis estan desactivats, sense catàleg ni API. Per al pilot, obtenir enllaços de producte i campanyes aprovats, validar els dominis i les condicions d’afiliació, acordar l’avís de redirecció i autoritzar la cohort. Connectar `commercialOffers` després de l’ordenació a les activitats amb identificadors públics de producte. Resoldre la política i la identitat verificada al servidor, mai des del cos de la petició. Només s’admeten enllaços estàtics revisats, sense dades del viatge o usuari. Obrir-los sense referent. L’atribució identifica partner, campanya i producte. No registra clics, conversions ni comissions.
+
+Verificació local de la branca amb 18/18 proves de partners i travel-search, incloses comissions intercanviades, fallada aïllada i accés selectiu. TypeScript estricte del mòdul, build i paritat index/404 correctes. Sense dependències noves ni migració.
+
+## Partner Engine 02 · Pilot Viator i Civitatis
+
+La #336 es va fusionar a 3200415 i es va publicar amb travel-search v9. La branca `feat/partner-engine-02` prepara el pilot sense activar-lo. Activitats i Descobreix Londres mostren targetes contextuals als comptes autoritzats. La política beta es resol a travel-search amb Supabase Auth. La coincidència de destinacions és local i la informació legal és a Els meus viatges. Cap canvi a la #335.
+
+Set proves locals superades amb dades sintètiques, TypeScript del pilot, build i paritat index/404. Sense validació comercial real. Les dues pàgines oficials van retornar 403 des de l’entorn. Abans d’activar cal confirmar condicions, enllaços i cohort amb l’Eva. [Procediment d’activació i retirada](travel-search-tb07.md#partner-engine-02--pilot-selectiu-dactivitats). Pendents d’autorització i publicació la funció travel-search i GitHub Pages.
+
+## Partner Engine 03 · FareHarbor
+
+La #337 es va publicar des de 6cc41c1 amb travel-search v10. La branca `feat/partner-engine-03` afegeix FareHarbor al registre, les targetes i l’avís legal en cinc idiomes. Sense domini verificat, l’activació queda bloquejada al servidor i al client. Els tres partners continuen apagats per defecte. Nou proves locals superades, TypeScript del pilot i paritat index/404 correctes. Pendent de fusió i desplegament a Supabase i Pages. Següent pas [verificar el format oficial FHDN](travel-search-tb07.md#partner-engine-03--fareharbor-distribution-network) abans d’autoritzar cap domini.
+
+## Partner Engine 04 · Travelpayouts
+
+La #338 es va publicar des de a68c8a0 amb travel-search v11. La branca `feat/partner-engine-04` prepara Travelpayouts com a xarxa sense programes aprovats. Reutilitza el pilot, l’autorització per compte, les targetes i l’avís legal en cinc idiomes. Cada marca queda limitada al seu servei i als enllaços revisats. Cap token, migració o activació. Proves locals 27/27, TypeScript del pilot, build i paritat index/404 correctes. Pendents la fusió i la publicació de travel-search i Pages. Abans d’autoritzar programes cal [contrastar les condicions i els enllaços](travel-search-tb07.md#partner-engine-04--travelpayouts) perquè la documentació oficial ha retornat 403.
+
+## Partner Engine 05 · Cotxes i connectivitat
+
+La #339 es va publicar des de f66536b amb travel-search v12. Branca `feat/partner-engine-05` pendent de fusió i publicació a Supabase i Pages. Discover Cars reutilitza les targetes de lloguer. Yesim, Saily i Holafly comparteixen Connectivitat a la preparació del viatge. Filtratge local per països i dades opcionals amb caducitat. Quatre identitats reservades, sense domini autoritzat ni activació directa o via Travelpayouts. Proves locals 15/15, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes i escollir un canal per marca](travel-search-tb07.md#partner-engine-05--verificacions-pendents).
+
+## Partner Engine 06 · Afiliació d’allotjaments
+
+La #340 es va publicar des de 1247a98 amb travel-search v13. Branca `feat/partner-engine-06` pendent de fusió i publicació a Supabase i Pages. Expedia, Agoda i Trip.com tenen identitats úniques (`expedia`, `agoda`, `tripcom`) al pilot d’allotjaments, bloquejades també a Travelpayouts. Es reutilitzen el filtre local de ciutat i país, les targetes i l’avís legal en cinc idiomes. L’adaptador B2B d’Expedia i el formulari manual es mantenen intactes. Proves locals 17/17, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes comercials](travel-search-tb07.md#partner-engine-06--verificacions-pendents).
+
+## Partner Engine 07 · Vols i transports
+
+La #341 es va publicar des de 762822f amb travel-search v14. Branca `feat/partner-engine-07` pendent de fusió i publicació a Supabase i Pages. KAYAK, Ferryhopper i Omio queden bloquejats als dos canals. Les targetes de vols reutilitzen el filtre de destinació. Les de transport comparen localment el mode i els dos extrems de la ruta aprovada amb parades consecutives en el sentit del viatge. Proves locals 19/19, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes comercials](travel-search-tb07.md#partner-engine-07--verificacions-comercials-pendents).
+
+## Partner Engine 08 · Restaurants
+
+La #342 es va publicar des de 1634a70 amb travel-search v15. Branca `feat/partner-engine-08` pendent de fusió i publicació a Supabase i Pages. TheFork i OpenTable queden bloquejats als dos canals. «On mengem?» reutilitza les targetes comercials amb coincidència local de ciutat i país i una targeta per identificador comú de restaurant. Proves locals 27/27, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes de restaurants](travel-search-tb07.md#partner-engine-08--verificacions-comercials-pendents).
+
+## Partner Engine 09 · Gastronomia
+
+La #343 es va publicar des de 8bfdf79 amb travel-search v16. Branca `feat/partner-engine-09` pendent de fusió i publicació a Supabase i Pages. byFood a Activitats i AutoReserve a «On mengem?» queden bloquejats als dos canals. El filtre local agrupa les ofertes equivalents amb identificadors comuns de catàleg. Proves locals 29/29, TypeScript del pilot, build i paritat index/404 correctes. Següent pas [verificar els programes gastronòmics](travel-search-tb07.md#partner-engine-09--verificacions-comercials-pendents).
+
+## Partner Engine 10 · Assegurances de viatge
+
+Base main #344 (09f1b59). PR de la branca `feat/partner-engine-10` pendent de fusió i publicació a Pages i travel-search. Nou marques bloquejades, derivació informativa opcional a Preparació, accés beta independent, avís legal en cinc idiomes i cap lectura de pòlisses, documents o telèfons. Es conserven els fluxos manuals. 25/25 proves de partners, TypeScript del pilot, compilació i paritat index/404 superades localment. Següent pas abans de qualsevol activació, acreditar les condicions comercials i jurídiques per marca segons [les verificacions pendents](travel-search-tb07.md#partner-engine-10--assegurances-de-viatge). Fonts bloquejades amb HTTP 403.
