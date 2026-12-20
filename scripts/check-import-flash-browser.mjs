@@ -12,7 +12,7 @@ try{
   actions:[...document.querySelectorAll('.generic-itinerary-hero-actions button')].map(n=>n.textContent.trim()),
   moreOptions:!document.getElementById('genericItineraryMoreOptions').open,
   diagnosticsNested:document.getElementById('genericItineraryMoreOptions').contains(document.getElementById('pwaDiagnostic'))
- })),{actions:['📄 Importa un itinerari','＋ Afegir activitat'],moreOptions:true,diagnosticsNested:true});
+ })),{actions:['Importa itinerari','＋ Afegir activitat'],moreOptions:true,diagnosticsNested:true});
  const installFixture=async mode=>{
   const id=n=>'14000000-0000-4000-8000-'+String(n).padStart(12,'0');
   session={user:{id:id(3)}};trip={id:id(1),name:'Riga sintètic RIG04',start_date:'2030-12-26',end_date:'2031-01-02',time_zone:'Europe/Riga'};

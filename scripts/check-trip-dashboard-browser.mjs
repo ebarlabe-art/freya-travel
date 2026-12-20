@@ -28,7 +28,7 @@ const fixtures=[
   {key:'london',name:'Londres',zone:'Europe/London',range:[-40,-36],experience_key:'london-2026'},
   {key:'riga',name:'Riga i Tallinn',zone:'Europe/Riga',range:[14,18],stops:[['Riga','LV'],['Tallinn','EE']]},
   {key:'eivissa',name:'Eivissa',zone:'Europe/Madrid',range:[-2,2],stops:[['Eivissa','ES']]},
-  {key:'records',name:'Eivissa · Records',zone:'Europe/Madrid',range:[-12,-6],stops:[['Eivissa','ES']]}
+  {key:'records',name:'Vall d’Aran',zone:'Europe/Madrid',range:[-12,-6],stops:[['Vielha','ES']]}
 ].map(({key,name,zone,range,experience_key=null,stops=[]},index)=>({key,
   trip:{id:`10000000-0000-4000-8000-00000000000${index+1}`,name,experience_key,time_zone:zone,
     start_date:day(range[0]),end_date:day(range[1]),is_owner:key!=='records',owner_id:user,invite_code:'LOCAL'},
@@ -67,7 +67,8 @@ try{
               id:'manual-'+i,trip_id:selected,title,time_zone:'Europe/Madrid',timing_kind:'exact',
               starts_at:at(i?45:-30),ends_at:at(i?95:15),status:'planned'
             }));
-            const data=table==='trip_itinerary_items'&&selected===fixtures[2].trip.id?agenda:table==='trip_stops'?fixtures.find(item=>item.trip.id===selected)?.stops||[]:
+            const data=table==='trip_itinerary_items'&&selected===fixtures[2].trip.id?agenda:table==='trip_stops'?(selected?fixtures.find(item=>item.trip.id===selected)?.stops||[]:
+              fixtures.flatMap(item=>item.stops.map(stop=>({...stop,trip_id:item.trip.id})))):
               table==='trip_proposal_handoffs'?[{trip_id:planning}]:table==='checklist_items'?
                 [{id:'check-a',text:'Test',done:false,category:'general'}]:[];
             return Promise.resolve({data,error:null}).then(resolve,reject);
@@ -102,20 +103,24 @@ try{
       if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(mode==='mobile'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
       const grid=dashboard.locator(generic?'#genericConfirmedSection .menu-grid':'.menu-grid');
       assert.equal(await grid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),
-        mode==='desktop'&&generic?3:2);
+        generic?3:2);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      if(generic)assert.equal(await grid.locator('.menu-card').count(),6);
       const cards=await grid.locator('.menu-card').evaluateAll(nodes=>nodes.map(node=>{
         const style=getComputedStyle(node),icon=node.querySelector('.icon'),title=node.querySelector('strong'),copy=node.querySelector('small');
         return {height:node.getBoundingClientRect().height,border:style.borderRadius,
-          ordered:icon.getBoundingClientRect().right<=title.getBoundingClientRect().left&&title.getBoundingClientRect().bottom<=copy.getBoundingClientRect().top,
+          ordered:(node.closest('#genericConfirmedSection')?
+            icon.getBoundingClientRect().bottom<=title.getBoundingClientRect().top&&Math.abs(icon.getBoundingClientRect().x+icon.offsetWidth/2-node.getBoundingClientRect().x-node.offsetWidth/2)<1:
+            icon.getBoundingClientRect().right<=title.getBoundingClientRect().left)&&title.getBoundingClientRect().bottom<=copy.getBoundingClientRect().top,
           overflow:node.scrollWidth>node.clientWidth};
       }));
-      assert.ok(cards.every(card=>card.height>=65&&card.border==='14px'&&card.ordered&&!card.overflow),JSON.stringify(cards));
+      assert.ok(cards.every(card=>card.height>=(generic?94:65)&&card.border===(generic?'16px':'14px')&&card.ordered&&!card.overflow),JSON.stringify(cards));
       assert.equal(await dashboard.getAttribute('data-phase'),key==='riga'?'upcoming':key==='eivissa'?'active':'past');
       assert.equal(await dashboard.locator('.me-dock [aria-current=page]').getAttribute('id'),'meNavTrips');
       const photo=dashboard.locator('.me-trip-cover');
       await photo.evaluate(image=>image.decode());
-      assert.equal(await photo.getAttribute('src'),'./icons/me/'+({london:'london',riga:'baltic',eivissa:'eivissa',records:'eivissa'})[key]+'.webp');
+      assert.equal(await photo.getAttribute('src'),await page.evaluate(id=>coverPath(trips.find(t=>t.id===id)),trip.id));
+      assert.equal(await photo.getAttribute('src'),'./icons/me/'+({london:'london',riga:'baltic',eivissa:'eivissa',records:'valley'})[key]+'.webp');
       if(generic)assert.equal(await dashboard.locator('.me-records:visible').count(),1);
       if(key==='riga'){
         assert.equal(await dashboard.locator('#tripHome').isVisible(),false);
@@ -162,6 +167,16 @@ try{
       await entry.click();
       const target=page.locator(key==='riga'?'#itineraryView':key==='records'?'#travelBookView':'#checklistView');
       await target.waitFor({state:'visible'});
+      if(key==='riga'){
+        const tabs=target.locator('#genericItineraryDayTabs');
+        await tabs.locator('[aria-selected=true]').waitFor();
+        assert.deepEqual(await target.locator('.generic-itinerary-hero-actions button:visible').allTextContents(),
+          mode==='mobile'?['Importa itinerari','＋ Afegir activitat']:['Import itinerary','＋ Add activity']);
+        await tabs.locator('[aria-selected=true]').press('End');
+        assert.equal(await tabs.locator('[aria-selected=true]').getAttribute('data-generic-itinerary-day'),trip.end_date);
+        await tabs.locator('[aria-selected=true]').press('Home');
+        assert.equal(await tabs.locator('[aria-selected=true]').getAttribute('data-generic-itinerary-day'),trip.start_date);
+      }
       await target.locator(key==='records'?'#travelBookBack':'[data-source-back]:visible,[data-back]:visible').first().click();
       await dashboard.waitFor({state:'visible'});
       if(key==='riga'){
@@ -180,11 +195,11 @@ try{
       await page.locator(`[data-select-trip="${fixtures[2].trip.id}"]:visible`).click();
       const narrowGrid=page.locator('#genericConfirmedSection .menu-grid');
       await narrowGrid.waitFor({state:'visible'});
-      assert.equal(await narrowGrid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),1);
+      assert.equal(await narrowGrid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),2);
     }
     assert.deepEqual(errors,[]);
     await context.close();
-    console.log(`PASS ${mode} ${viewport.width}px: London, Riga/Tallinn, Eivissa active and past; headings, mosaic, access and return.`);
+    console.log(`PASS ${mode} ${viewport.width}px: London, Riga/Tallinn, Eivissa active and Vall d’Aran past; headings, mosaic, access and return.`);
   }
 }finally{
   await browser.close();

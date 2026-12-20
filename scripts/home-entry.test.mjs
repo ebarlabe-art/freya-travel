@@ -226,6 +226,14 @@ function coverHarness(rows=[],stops=[]){
  vm.runInContext(normalize+code,ctx);
  return {ctx,saved,queries};
 }
+test('ME-03: a partial batch cannot erase a resolved Home or dashboard cover',async()=>{
+ const rows=[{id:'a',homeCover:'baltic'},{id:'b',homeCover:'valley'}];
+ const {ctx,saved}=coverHarness(rows,[{trip_id:'a',canonical_name:'Riga'}]);
+ await ctx.resolveHomeCovers(rows,'owner');
+ assert.deepEqual(rows.map(row=>ctx.coverPath(row)),['./icons/me/baltic.webp','./icons/me/valley.webp']);
+ assert.equal(saved.length,0);
+});
+
 test('ME-01.1: localized titles, ordered stops and neutral artwork for unknown or ambiguous places',()=>{
  const {ctx}=coverHarness();
  for(const [name,file] of [['Eivissa + Formentera','eivissa'],['Formentera i Ibiza','formentera'],['Cap de setmana a Bolonya','bologna'],['Bologna','bologna'],['Brussel·les','brussels'],['Bruselas','brussels'],['Bruxelles','brussels'],['Barcelone','barcelona'],['Barcellona','barcelona'],['Londres','london'],['Riga + Tallinn','baltic'],['Vall d’Aran','valley'],['Sri Lanka + Maldives','sigiriya'],['BarcelonaNord','neutral'],['Vacances','neutral']]){
