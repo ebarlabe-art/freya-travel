@@ -11728,7 +11728,8 @@ $('tripsHomeView').addEventListener('error',event=>{
 function renderEscapeHome(rows){
   const active=rows('active'),featured=active[0]||rows('upcoming')[0];
   const icon=key=>$('meNav'+key).querySelector('svg').outerHTML;
-  const picture=row=>`<img alt="" loading="${row===featured?'eager':'lazy'}" decoding="async" data-cover-trip="${esc(row.id)}" src="${coverPath(row)}">`;
+  const expanded=$('meAll').getAttribute('aria-expanded')==='true';
+  const picture=row=>`<img alt="" ${expanded&&row!==featured?'loading="lazy" ':''}data-cover-trip="${esc(row.id)}" src="${coverPath(row)}">`;
   const button=(row,phase)=>`<button type="button" class="me-small" data-me-trip="${esc(row.id)}">
     ${picture(row)}<strong>${esc(row.name)}</strong><small>${icon(phase==='past'?'Memories':'Trips')}${esc(dashboardText(phase==='past'?'mePast':'mePlan'))}</small></button>`;
   $('meNext').replaceChildren();
@@ -11754,7 +11755,6 @@ function renderEscapeHome(rows){
       $('meOptions').showModal();
     };
   }
-  const expanded=$('meAll').getAttribute('aria-expanded')==='true';
   const rest=['upcoming','undated','past'].flatMap(phase=>rows(phase).filter(row=>row!==featured).map(row=>button(row,phase)));
   $('meCollection').hidden=!rest.length;
   $('meAll').hidden=rest.length<=2;
