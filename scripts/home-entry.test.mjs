@@ -208,3 +208,55 @@ test('Bologna beta entry: new-trip wording, invitation and Pages fallback remain
  assert.match(html,/id="shareGenericTrip"/);
  assert.equal(html,fs.readFileSync(new URL('../404.html',import.meta.url),'utf8'));
 });
+
+function coverHarness(rows=[],stops=[]){
+ const code=html.slice(html.indexOf('const escapeCovers='),html.indexOf("$('tripsHomeView').addEventListener('error'"));
+ const normalize=html.slice(html.indexOf('function normalizedTripIdentity('),html.indexOf('function operationalTripForBrief('));
+ const saved=[],queries=[];
+ const ctx=vm.createContext({
+  trips:rows,session:{user:{id:'owner'}},readOfflineTripSnapshot:()=>null,
+  isLondonTrip:row=>row.experience_key==='london-2026',
+  $:()=>({querySelectorAll:()=>[]}),rememberOfflineTrips:(values,id)=>saved.push([JSON.stringify(values),id]),
+  db:{from(table){
+   const q={select(fields){queries.push([table,fields]);return q},in(key,ids){queries.at(-1).push(key,...ids);return q},
+    order:async field=>{queries.at(-1).push(field);return {data:stops}}};
+   return q;
+  }}
+ });
+ vm.runInContext(normalize+code,ctx);
+ return {ctx,saved,queries};
+}
+test('ME-01.1: localized titles, ordered stops and neutral artwork for unknown or ambiguous places',()=>{
+ const {ctx}=coverHarness();
+ for(const [name,file] of [['Eivissa + Formentera','eivissa'],['Formentera i Ibiza','formentera'],['Cap de setmana a Bolonya','bologna'],['Bologna','bologna'],['Brussel·les','brussels'],['Bruselas','brussels'],['Bruxelles','brussels'],['Barcelone','barcelona'],['Barcellona','barcelona'],['Londres','london'],['Riga + Tallinn','baltic'],['Vall d’Aran','valley'],['Sri Lanka + Maldives','sigiriya'],['BarcelonaNord','neutral'],['Vacances','neutral']]){
+  assert.equal(ctx.escapeCover({name}),file,name);
+  assert.ok(fs.existsSync(new URL('../icons/me/'+file+'.webp',import.meta.url)));
+ }
+ const row={name:'Londres'};
+ assert.equal(ctx.destinationCover(row,[{canonical_name:'Barcelona',country_code:'VE'}]),'neutral');
+ assert.equal(ctx.destinationCover(row,[{canonical_name:'London',country_code:'CA'}]),'neutral');
+ assert.equal(ctx.destinationCover(row,[{canonical_name:'Oslo'},{canonical_name:'Formentera, Illes Balears'},{canonical_name:'Eivissa'}]),'formentera');
+ ctx.readOfflineTripSnapshot=()=>({tripStopRows:[{canonical_name:'Barcelona',country_code:'ES'}]});
+ assert.equal(ctx.escapeCover(row),'barcelona');
+ assert.equal(ctx.coverPath({homeCover:'../../private'}),'./icons/me/neutral.webp');
+});
+test('ME-01.1: one ordered lookup for visible trips, only local file keys survive offline',async()=>{
+ const rows=[{id:'a',name:'Weekend'},{id:'b',name:'Ibiza'}];
+ const {ctx,saved,queries}=coverHarness(rows,[{trip_id:'b',canonical_name:'Brussels'},{trip_id:'a',canonical_name:'Bologna, Emilia-Romagna'},{trip_id:'other',canonical_name:'Barcelona'}]);
+ await ctx.resolveHomeCovers(rows,'owner');
+ assert.deepEqual(queries,[['trip_stops','trip_id,canonical_name,country_code','trip_id','a','b','position']]);
+ assert.equal(saved[0][1],'owner');
+ assert.deepEqual(JSON.parse(saved[0][0]).map(row=>row.homeCover),['bologna','brussels']);
+ assert.doesNotMatch(saved[0][0],/canonical_name|Emilia-Romagna/);
+});
+test('ME-01.1: network failures and late replies after account switch preserve the cached cover',async()=>{
+ const rows=[{id:'a',homeCover:'bologna'}];
+ const {ctx,saved}=coverHarness(rows,[{trip_id:'a',canonical_name:'Ibiza'}]);
+ const pending=ctx.resolveHomeCovers(rows,'owner');
+ ctx.session.user.id='other';
+ await pending;
+ ctx.db.from=()=>{throw Error('offline')};
+ await ctx.resolveHomeCovers(rows,'other');
+ assert.equal(rows[0].homeCover,'bologna');
+ assert.deepEqual(saved,[]);
+});

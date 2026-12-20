@@ -11664,21 +11664,72 @@ function clearTripScopedState(){
   setParkingControlsDisabled(false);
   ['appMsg','genericAppMsg','checklistMsg','documentMsg','expenseMsg','parkingMsg','accommodationMsg','flightMsg','activityMsg','genericItineraryMessage'].forEach(id=>{if($(id))msg(id,'')});
 }
-// Mediterranean Escape · local artwork, never send a trip name to an image provider.
-function escapeCover(row){
-  const name=normalizedTripIdentity(row.name);
-  for(const [pattern,file] of [
-    [/\b(tallinn?|riga|estonia|letonia)\b/,'baltic'],
-    [/\b(sri lanka|sigiriya|ceilan)\b/,'sigiriya'],
-    [/\b(london|londres|londra)\b/,'london'],
-    [/\b(aran|pirineus|pyrenees|alps|alpes)\b/,'valley']
-  ])if(pattern.test(name))return file;
-  return 'cove';
+// Public artwork only. No trip data is sent to image providers.
+const escapeCovers=[
+  ['eivissa','ES',/\b(eivissa|ibiza)\b/],
+  ['formentera','ES',/\bformentera\b/],
+  ['bologna','IT',/\b(bolonya|bolonia|bologna|bologne)\b/],
+  ['brussels','BE',/\b(brussel les|bruselas|brussels|bruxelles|brussel)\b/],
+  ['barcelona','ES',/\b(barcelona|barcelone|barcellona)\b/],
+  ['baltic','EE',/\btallinn?\b/],
+  ['sigiriya','LK',/\b(sri lanka|sigiriya|ceilan)\b/],
+  ['london','GB',/\b(london|londres|londra)\b/],
+  ['valley','ES',/\b(vall d aran|val d aran|valle de aran|aran valley|vielha)\b/]
+];
+function destinationCover(row,stops){
+  if(isLondonTrip(row))return 'london';
+  // A legacy title is a hint only when there are no recorded stops.
+  for(const stop of stops.length?stops:[{canonical_name:row.name}]){
+    const name=normalizedTripIdentity(stop.canonical_name);
+    let first=Infinity,cover=null;
+    for(const [file,country,pattern] of escapeCovers){
+      if(stop.country_code&&stop.country_code!==country)continue;
+      const index=name.search(pattern);
+      if(index>=0&&index<first){first=index;cover=file}
+    }
+    if(cover)return cover;
+  }
+  return 'neutral';
 }
+function escapeCover(row){
+  if(row.homeCover==null)return destinationCover(row,readOfflineTripSnapshot(row.id)?.tripStopRows||[]);
+  return escapeCovers.some(([file])=>file===row.homeCover)?row.homeCover:'neutral';
+}
+async function resolveHomeCovers(rows,owner){
+  const current=()=>session?.user?.id===owner&&trips===rows;
+  // Up to 20 stops per trip. Keep each response below the API row limit.
+  for(let offset=0;offset<rows.length&&current();offset+=40){
+    const batch=rows.slice(offset,offset+40);
+    let result;
+    try{
+      result=await db.from('trip_stops').select('trip_id,canonical_name,country_code')
+        .in('trip_id',batch.map(row=>row.id)).order('position');
+    }catch{return}
+    if(!current()||result.error||!Array.isArray(result.data))return;
+    let changed=false;
+    for(const row of batch){
+      const cover=destinationCover(row,result.data.filter(stop=>stop.trip_id===row.id));
+      if(cover!==row.homeCover){row.homeCover=cover;changed=true}
+    }
+    if(!changed)continue;
+    // Update images only, keeping focus, scroll and any open menu intact.
+    for(const img of $('tripsHomeView').querySelectorAll('img[data-cover-trip]')){
+      const row=batch.find(item=>item.id===img.dataset.coverTrip);
+      if(row&&img.getAttribute('src')!==coverPath(row))img.src=coverPath(row);
+    }
+    rememberOfflineTrips(rows,owner);
+  }
+}
+function coverPath(row){return './icons/me/'+escapeCover(row)+'.webp'}
+$('tripsHomeView').addEventListener('error',event=>{
+  const img=event.target;
+  if(img.matches('img[data-cover-trip]')&&!img.src.endsWith('/neutral.webp'))img.src='./icons/me/neutral.webp';
+},true);
 function renderEscapeHome(rows){
   const active=rows('active'),featured=active[0]||rows('upcoming')[0];
   const icon=key=>$('meNav'+key).querySelector('svg').outerHTML;
-  const picture=row=>`<img alt="" src="./icons/me/${escapeCover(row)}.webp">`;
+  const expanded=$('meAll').getAttribute('aria-expanded')==='true';
+  const picture=row=>`<img alt="" ${expanded&&row!==featured?'loading="lazy" ':''}data-cover-trip="${esc(row.id)}" src="${coverPath(row)}">`;
   const button=(row,phase)=>`<button type="button" class="me-small" data-me-trip="${esc(row.id)}">
     ${picture(row)}<strong>${esc(row.name)}</strong><small>${icon(phase==='past'?'Memories':'Trips')}${esc(dashboardText(phase==='past'?'mePast':'mePlan'))}</small></button>`;
   $('meNext').replaceChildren();
@@ -11704,7 +11755,6 @@ function renderEscapeHome(rows){
       $('meOptions').showModal();
     };
   }
-  const expanded=$('meAll').getAttribute('aria-expanded')==='true';
   const rest=['upcoming','undated','past'].flatMap(phase=>rows(phase).filter(row=>row!==featured).map(row=>button(row,phase)));
   $('meCollection').hidden=!rest.length;
   $('meAll').hidden=rest.length<=2;
@@ -12081,10 +12131,16 @@ async function refreshTrips({preferredTripId=null,open=false,coldStart=false}={}
   if(connectionUnavailable()){
     const cached=readOfflineTrips(requestUserId);loaded=cached?.rows||null;usedOfflineTrips=!!loaded;offlineSnapshotSavedAt=cached?.savedAt||offlineSnapshotSavedAt;
   }else{
-    try{loaded=await loadHomeTrips(db,requestUserId,()=>session?.user?.id===requestUserId);if(loaded)rememberOfflineTrips(loaded,requestUserId)}
+    try{loaded=await loadHomeTrips(db,requestUserId,()=>session?.user?.id===requestUserId)}
     catch(error){const cached=readOfflineTrips(requestUserId);if(!cached)throw error;loaded=cached.rows;usedOfflineTrips=true;offlineSnapshotSavedAt=cached.savedAt||offlineSnapshotSavedAt}
   }
   if(!loaded||session?.user?.id!==requestUserId)return false;trips=loaded;homeTripsConfirmedOwner=usedOfflineTrips?null:requestUserId;if(usedOfflineTrips){offlineSnapshotActive=true;updateConnectivityBanner()}else if(!connectionUnavailable()){markOfflineDataFresh()}
+  if(!usedOfflineTrips){
+    const previous=new Map((readOfflineTrips(requestUserId)?.rows||[]).map(row=>[row.id,row.homeCover]));
+    for(const row of loaded)row.homeCover=previous.get(row.id)??'neutral';
+    rememberOfflineTrips(loaded,requestUserId);
+    if(loaded.length)void resolveHomeCovers(loaded,requestUserId);
+  }
   // A stale/offline list must not open a different trip after create or join.
   if(open&&preferredTripId&&!trips.some(t=>t.id===preferredTripId)){renderTripsHome();return false}
   if(open&&preferredTripId)recordHomeTripEntry(preferredTripId);
