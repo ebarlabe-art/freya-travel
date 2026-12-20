@@ -268,3 +268,21 @@ test('ME-01.1: network failures and late replies after account switch preserve t
  assert.equal(rows[0].homeCover,'bologna');
  assert.deepEqual(saved,[]);
 });
+
+test('ME-01.2: Aran retains its existing landscape despite unmatched stops and stale neutral cache',async()=>{
+ const row={id:'aran',name:'Vall d’Aran',homeCover:'neutral'};
+ const {ctx,saved}=coverHarness([row],[{trip_id:'aran',canonical_name:'Un lloc local',country_code:'ES'}]);
+ for(const name of ['Baqueira Beret','Arties','Salardú','Bossòst','Bagergue','Vielha'])assert.equal(ctx.destinationCover({name:'Viatge'},[{canonical_name:name,country_code:'ES'}]),'valley',name);
+ assert.equal(ctx.destinationCover(row,[{canonical_name:'Un lloc local',country_code:'ES'}]),'valley');
+ assert.equal(ctx.destinationCover(row,[{canonical_name:'Vielha',country_code:'FR'}]),'neutral');
+ assert.equal(ctx.destinationCover(row,[{canonical_name:'Un lloc local',country_code:'FR'}]),'neutral');
+ assert.equal(ctx.destinationCover(row,[{canonical_name:'Barcelona',country_code:'ES'}]),'barcelona');
+ assert.equal(ctx.destinationCover({name:'Londres'},[{canonical_name:'London',country_code:'CA'}]),'neutral');
+ assert.equal(ctx.escapeCover(row),'neutral');
+ ctx.readOfflineTripSnapshot=()=>({tripStopRows:[{canonical_name:'Un lloc local',country_code:'ES'}]});
+ assert.equal(ctx.coverPath({...row,homeCover:null}),'./icons/me/valley.webp');
+ await ctx.resolveHomeCovers(ctx.trips,'owner');
+ assert.equal(ctx.coverPath(row),'./icons/me/valley.webp');
+ assert.equal(row.homeCover,'valley');
+ assert.equal(JSON.parse(saved[0][0])[0].homeCover,'valley');
+});

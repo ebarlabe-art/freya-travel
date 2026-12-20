@@ -11943,11 +11943,11 @@ const escapeCovers=[
   ['baltic','EE',/\btallinn?\b/],
   ['sigiriya','LK',/\b(sri lanka|sigiriya|ceilan)\b/],
   ['london','GB',/\b(london|londres|londra)\b/],
-  ['valley','ES',/\b(vall d aran|val d aran|valle de aran|aran valley|vielha)\b/]
+  ['valley','ES',/\b(vall d aran|val d aran|valle de aran|aran valley|vielha|viella|baqueira|arties|salardu|bagergue|bossost|unha|es bordes|vilamos|garos)\b/]
 ];
 function destinationCover(row,stops){
   if(isLondonTrip(row))return 'london';
-  // A legacy title is a hint only when there are no recorded stops.
+  // Prefer ordered stops; a legacy title is normally only a hint without stops.
   for(const stop of stops.length?stops:[{canonical_name:row.name}]){
     const name=normalizedTripIdentity(stop.canonical_name);
     let first=Infinity,cover=null;
@@ -11958,6 +11958,12 @@ function destinationCover(row,stops){
     }
     if(cover)return cover;
   }
+  // Keep the existing Aran artwork for explicitly named Aran trips whose
+  // recorded stops have no recognized cover. Do not ignore country conflicts.
+  const aranTitle=/\b(vall d aran|val d aran|valle de aran|aran valley)\b/.test(normalizedTripIdentity(row.name));
+  const aranStop=escapeCovers.find(([file])=>file==='valley')[2];
+  if(aranTitle&&stops.some(stop=>!stop.country_code||stop.country_code==='ES')&&
+    !stops.some(stop=>stop.country_code&&stop.country_code!=='ES'&&aranStop.test(normalizedTripIdentity(stop.canonical_name))))return 'valley';
   return 'neutral';
 }
 function escapeCover(row){
