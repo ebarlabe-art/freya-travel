@@ -62,7 +62,12 @@ try{
         let selected;
         const query=new Proxy({}, {get(_,key){
           if(key==='then')return (resolve,reject)=>{
-            const data=table==='trip_stops'?fixtures.find(item=>item.trip.id===selected)?.stops||[]:
+            const at=minutes=>new Date(Date.now()+minutes*60000).toISOString();
+            const agenda=['Passeig per Dalt Vila','Dinar al port'].map((title,i)=>({
+              id:'manual-'+i,trip_id:selected,title,time_zone:'Europe/Madrid',timing_kind:'exact',
+              starts_at:at(i?45:-30),ends_at:at(i?95:15),status:'planned'
+            }));
+            const data=table==='trip_itinerary_items'&&selected===fixtures[2].trip.id?agenda:table==='trip_stops'?fixtures.find(item=>item.trip.id===selected)?.stops||[]:
               table==='trip_proposal_handoffs'?[{trip_id:planning}]:table==='checklist_items'?
                 [{id:'check-a',text:'Test',done:false,category:'general'}]:[];
             return Promise.resolve({data,error:null}).then(resolve,reject);
@@ -82,6 +87,12 @@ try{
     const home=page.locator('#tripsHomeView');
     await home.waitFor({state:'visible'});
 
+    assert.equal(await home.locator('[data-trip-text="affiliateTerms"],[data-trip-text="insuranceLegal"]').count(),0);
+    await home.locator('#meNavProfile').click();
+    await page.locator('#meLegalOpen').click();
+    assert.equal(await page.locator('#meLegal p:visible').count(),2);
+    await page.locator('#meLegal [data-me-close]').click();
+    await page.locator('#meProfile [data-me-close]').click();
     for(const [index,category] of [[0,'pastTripsView'],[1,'upcomingTripsView'],[2,null],[3,'pastTripsView']]){
       const {key,trip}=fixtures[index],generic=key!=='london';
       if(category)await home.locator(`[data-home-view="${category}"]`).click();
@@ -96,10 +107,16 @@ try{
       const cards=await grid.locator('.menu-card').evaluateAll(nodes=>nodes.map(node=>{
         const style=getComputedStyle(node),icon=node.querySelector('.icon'),title=node.querySelector('strong'),copy=node.querySelector('small');
         return {height:node.getBoundingClientRect().height,border:style.borderRadius,
-          ordered:icon.getBoundingClientRect().top<title.getBoundingClientRect().top&&title.getBoundingClientRect().top<copy.getBoundingClientRect().top,
+          ordered:icon.getBoundingClientRect().right<=title.getBoundingClientRect().left&&title.getBoundingClientRect().bottom<=copy.getBoundingClientRect().top,
           overflow:node.scrollWidth>node.clientWidth};
       }));
-      assert.ok(cards.every(card=>card.height>=112&&card.border==='20px'&&card.ordered&&!card.overflow));
+      assert.ok(cards.every(card=>card.height>=65&&card.border==='14px'&&card.ordered&&!card.overflow),JSON.stringify(cards));
+      assert.equal(await dashboard.getAttribute('data-phase'),key==='riga'?'upcoming':key==='eivissa'?'active':'past');
+      assert.equal(await dashboard.locator('.me-dock [aria-current=page]').getAttribute('id'),'meNavTrips');
+      const photo=dashboard.locator('.me-trip-cover');
+      await photo.evaluate(image=>image.decode());
+      assert.equal(await photo.getAttribute('src'),'./icons/me/'+({london:'london',riga:'baltic',eivissa:'eivissa',records:'eivissa'})[key]+'.webp');
+      if(generic)assert.equal(await dashboard.locator('.me-records:visible').count(),1);
       if(key==='riga'){
         assert.equal(await dashboard.locator('#tripHome').isVisible(),false);
         assert.equal(await dashboard.locator('#genericBuildCard').isVisible(),true);
@@ -107,6 +124,10 @@ try{
         assert.match(await dashboard.locator('#genericTripMeta').innerText(),/Riga → Tallinn/);
       }else if(key==='eivissa'){
         await dashboard.locator('#tripHome').waitFor({state:'visible'});
+        await dashboard.locator('#tripHome .trip-home-label').nth(1).waitFor();
+        assert.deepEqual(await dashboard.locator('#tripHomeContent > .trip-home-card h3').allTextContents(),['Passeig per Dalt Vila','Dinar al port']);
+        const labels=await dashboard.locator('#tripHomeContent > .trip-home-card .trip-home-label').allTextContents();
+        assert.equal(labels[1],mode==='mobile'?'SEGÜENT':'NEXT');
         const live=await dashboard.locator('#tripHome').boundingBox();
         const prep=await dashboard.locator('#genericDashboardIntro').boundingBox();
         assert.ok(live.y<prep.y);
@@ -122,7 +143,20 @@ try{
       }else{
         assert.match(await grid.locator('[onclick]').getAttribute('onclick'),/freya-travel-v1\.5\/itinerary\.html/);
       }
-      if(captures)await dashboard.screenshot({path:resolve(captures,`${mode}-${key}.png`)});
+      if(captures){
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await page.screenshot({path:resolve(captures,`${mode}-${key}.png`),animations:'disabled'});
+        if(key==='riga'){
+          await dashboard.locator('#meNavMemories').click();
+          await dashboard.locator('#genericToolsTitle').evaluate(node=>window.scrollBy(0,node.getBoundingClientRect().top-80));
+          await page.screenshot({path:resolve(captures,`${mode}-tools.png`),animations:'disabled'});
+        }
+      }
+      await dashboard.locator('#meNavProfile').click();
+      await dashboard.locator('#meLegalOpen').click();
+      assert.equal(await page.locator('#meLegal [data-trip-text="affiliateTerms"]').isVisible(),true);
+      await page.locator('#meLegal [data-me-close]').click();
+      await dashboard.locator('#meProfile [data-me-close]').click();
       const entry=dashboard.locator(key==='riga'?'#genericItineraryModuleCard':
         key==='records'?'#genericPastRecordsSection [data-open="travelBookView"]':'[data-open="checklistView"]');
       await entry.click();

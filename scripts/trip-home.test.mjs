@@ -179,6 +179,8 @@ function renderHarness(items,options={}){
   // Import only the pure URL/phone helpers. The original broad slice also
   // executed unrelated currency DOM setup during the test harness bootstrap.
   vm.runInContext(html.slice(html.indexOf('function safeWebsiteUrl'),html.indexOf('async function tbFindComponent')),sandbox);
+  sandbox.insightsLanguage='ca';
+  vm.runInContext(html.split('<script id="freyaDashboardTranslations">')[1].split('for(const node')[0],sandbox);
   vm.runInContext(html.slice(html.indexOf('function tripHomeSourceRow'),html.indexOf('function updateTripHomeClock')),sandbox);
   sandbox.renderTripHome();
   return {sandbox,elements,content:element('tripHomeContent').innerHTML};
