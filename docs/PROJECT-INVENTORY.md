@@ -1,5 +1,11 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-02 · Mediterranean Escape — El meu viatge.** [Branca de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fmediterranean-escape-02) `feat/mediterranean-escape-02` des de `main` després de la fusió de ME-01.1, [PR #347](https://github.com/ebarlabe-art/freya-travel/pull/347), `99e7754`. Pendent de revisió i publicació.
+
+- El tauler reutilitza les portades locals per parada, la barra inferior de ME-01 i els permisos vigents. Prioritat a [preparatius](screenshots/me-02/mobile-riga.webp), [ARA/SEGÜENT](screenshots/me-02/mobile-eivissa.webp) o [records i mapes](screenshots/me-02/mobile-records.webp) segons les dates i el fus horari. [Eines i records](screenshots/me-02/mobile-tools.webp). Londres conserva els accessos específics.
+- Freia és el nom visible de l’assistent al tauler i als consells. Perfil → Informació legal centralitza les condicions comercials i d’assegurances en cinc idiomes. Els avisos a les ofertes continuen al seu lloc.
+- 1.194 proves locals, compilació i paritat index/404 superades. Chromium amb dades sintètiques, cinc idiomes, amplades de 320 a 1.280 px, canvi de jerarquia, permisos de configuració i anada i tornada dels mòduls. La prova de mosaic comprova les noves files horitzontals amb icona, títol i estat. Següent pas de revisió visual en iPhone físic. Cap canvi al Partner Engine, Supabase ni la v134.
+
 **ME-01.1 · Portades intel·ligents.** [Branca de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fmediterranean-escape-01-1) sobre la #346 fusionada a `main` (`0735ef8`). Pendent de revisió i publicació. [Captura mòbil amb dades sintètiques](screenshots/me-01/portades.webp).
 
 - La Home consulta les parades ordenades de `trip_stops` en segon pla amb la sessió actual i RLS. Tria la primera destinació reconeguda i comprova el país si hi consta. Usa el títol en viatges sense parades i conserva Londres 2026. Si manca una coincidència o la imatge falla, mostra una portada neutra. Les portades de ME-01 es reutilitzen quan són representatives.

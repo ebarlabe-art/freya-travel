@@ -210,7 +210,7 @@ test('Bologna beta entry: new-trip wording, invitation and Pages fallback remain
 });
 
 function coverHarness(rows=[],stops=[]){
- const code=html.slice(html.indexOf('const escapeCovers='),html.indexOf("$('tripsHomeView').addEventListener('error'"));
+ const code=html.slice(html.indexOf('const escapeCovers='),html.indexOf("$('tripView').addEventListener('error'"));
  const normalize=html.slice(html.indexOf('function normalizedTripIdentity('),html.indexOf('function operationalTripForBrief('));
  const saved=[],queries=[];
  const ctx=vm.createContext({

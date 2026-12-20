@@ -84,13 +84,13 @@ test('A4.2: headings, accessible names and status references share the selected 
  assert.match(view,/<h1>.*data-insight-text="name"/);
 
  const locales=[
-  ['ca-ES','ca','Consells de Freya'],
-  ['es-MX','es','Consejos de Freya'],
-  ['en-GB','en','Freya Insights'],
-  ['fr-CA','fr','Conseils de Freya'],
-  ['it-IT','it','Consigli di Freya'],
-  ['de-DE','ca','Consells de Freya'],
-  [undefined,'ca','Consells de Freya']
+  ['ca-ES','ca','Consells de Freia'],
+  ['es-MX','es','Consejos de Freia'],
+  ['en-GB','en','Freia Insights'],
+  ['fr-CA','fr','Conseils de Freia'],
+  ['it-IT','it','Consigli di Freia'],
+  ['de-DE','ca','Consells de Freia'],
+  [undefined,'ca','Consells de Freia']
  ];
  for(const [language,expectedLanguage,name] of locales){
   const roots=[card,view].map(markup=>{

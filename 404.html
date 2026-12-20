@@ -1145,15 +1145,15 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
 #tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(4){background:#efe8d9}
 #tripsHomeView #homeTripDoors>#openOfflineDocManagerHome,#tripsHomeView #homeTripDoors.home-first-trip button,#tripsHomeView #homeTripsEmpty>[data-me-start]{color:var(--me-sea);border:1px solid #b6d6d3;background:#fff9f3}
 #tripsHomeView summary{cursor:pointer;padding:12px 0;color:#315460}
-#tripsHomeView .me-dock{position:fixed;z-index:18;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(7px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fffcf7;box-shadow:0 -4px 24px #533b291c}
-#tripsHomeView .me-dock button{background:transparent;color:#234758;border:0;border-radius:22px;padding:5px 1px;display:flex;flex-direction:column;gap:4px;align-items:center;font-size:clamp(11px,3vw,14px)}
-#tripsHomeView .me-dock svg{width:25px;height:25px}
-#tripsHomeView #meNavHome{background:var(--me-foam);color:var(--me-sea)}
+#tripView .me-dock{position:fixed;z-index:18;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(7px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fffcf7;box-shadow:0 -4px 24px #533b291c}
+#tripView .me-dock button{background:transparent;color:#234758;border:0;border-radius:22px;padding:5px 1px;display:flex;flex-direction:column;gap:4px;align-items:center;font-size:clamp(11px,3vw,14px)}
+#tripView .me-dock svg{width:25px;height:25px}
+#tripView .me-dock [aria-current="page"]{background:var(--me-foam);color:var(--me-sea)}
 #tripsHomeView #meNavHome svg{fill:currentColor}
-#tripsHomeView #meNavNew svg{width:48px;height:48px;margin-top:-22px;border-radius:50%;border:2px solid white;background:var(--me-coral);padding:10px;color:white}
-#tripsHomeView dialog{width:min(92%,390px);border:0;background:var(--me-paper);color:var(--me-ink);padding:24px;border-radius:22px;overflow-wrap:anywhere}
-#tripsHomeView dialog::backdrop{background:#00283188}
-#tripsHomeView dialog button{width:100%;background:var(--me-sea);color:white;border:0;margin-top:10px}
+#tripView #meNavNew svg{width:48px;height:48px;margin-top:-22px;border-radius:50%;border:2px solid white;background:var(--me-coral);padding:10px;color:white}
+:is(#meProfile,#meOptions,#meLegal){width:min(92%,390px);border:0;background:var(--me-paper);color:var(--me-ink);padding:24px;border-radius:22px;overflow-wrap:anywhere}
+:is(#meProfile,#meOptions,#meLegal)::backdrop{background:#00283188}
+:is(#meProfile,#meOptions,#meLegal) button{width:100%;background:var(--me-sea);color:white;border:0;margin-top:10px}
 #tripsHomeView .trips-hero{background:var(--me-sea);box-shadow:var(--me-shadow)}
 @media(max-width:350px){
  #tripsHomeView #homeTripDoors{gap:4px;margin-inline:-9px}
@@ -1179,6 +1179,103 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
  #tripsHomeView #homeTripDoors{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+/* ME-02 · El meu viatge */
+html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.hidden)){background:var(--me-paper);scroll-padding-bottom:100px}
+.shell:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.hidden)){max-width:1040px;padding:0}
+#tripView:has(:is(#dashboardView,#genericDashboardView):not(.hidden))>.topbar{display:none}
+:is(#genericDashboardView,#dashboardView){--purple:var(--me-sea);--muted:#415967;color:var(--me-ink);padding:env(safe-area-inset-top) clamp(10px,3vw,26px) calc(110px + env(safe-area-inset-bottom));font-family:Arial,sans-serif}
+:is(#genericDashboardView,#dashboardView) button:focus-visible,#meLegal button:focus-visible{outline:3px solid #0064ac;outline-offset:2px}
+:is(#genericDashboardView,#dashboardView) button{font-family:inherit;min-height:44px}
+:is(#genericDashboardView,#dashboardView) svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.me-trip-bar{display:flex;align-items:center;gap:6px;min-height:70px;padding:10px 2px;background:radial-gradient(ellipse at 80% 0%,#d1eceb,transparent 58%)}
+:is(#genericDashboardView,#dashboardView) .me-trip-bar>svg{width:34px;height:34px;stroke:none}
+:is(#genericDashboardView,#dashboardView) .dashboard-switch{color:inherit;background:none;box-shadow:none;padding:4px 0;margin:0;border:0;text-align:left;font:700 clamp(18px,4vw,23px)/1.2 var(--me-serif)}
+#genericDashboardView .me-gear{width:44px;height:44px;border-radius:50%;background:var(--me-foam);color:var(--me-ink);padding:0;margin-left:auto;border:0;display:grid;place-items:center}
+.me-gear strong,.me-gear small,#genericDashboardIntro .menu-card small,.me-records .menu-card small:not([id]),#genericTripToolsSection .menu-card small:not([id]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.me-trip-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:end;min-height:clamp(170px,46vw,300px);border:2px solid white;margin:0;padding:clamp(13px,3.8vw,30px);box-shadow:var(--me-shadow);background:var(--me-ink);border-radius:20px;overflow-wrap:anywhere}
+.me-trip-cover,.me-trip-hero:before{content:'';position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.me-trip-hero:before{background:linear-gradient(transparent 15%,#00263377 52%,#002c36fa),linear-gradient(45deg,#00263399,transparent 58%);z-index:-1}
+.me-trip-hero h1{font:700 clamp(30px,8.2vw,55px)/1.05 var(--me-serif);letter-spacing:-.03em;color:white;text-shadow:0 2px 6px #002331;margin:34px 0 9px}
+.me-trip-line{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:clamp(13px,3.35vw,17px)}
+.me-trip-line p{display:flex;align-items:center;gap:6px;color:white;font-weight:600;margin:0}
+.me-trip-line p:before{content:'';width:1em;height:.94em;border:1.6px solid;border-radius:3px;background:linear-gradient(transparent 24%,currentColor 25% 35%,transparent 36%)}
+.me-phase{font-weight:bold;background:#d3f0e9;color:#003744;padding:5px 10px;border-radius:22px}
+[data-phase=active] .me-phase{background:#ffdfcf;color:#742e1c}
+.me-trip-hero #genericTripMeta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;font-size:.79rem;justify-content:space-between}
+.me-trip-hero #genericTripMeta span{background:none;color:white;padding:0;border:none}
+:is(#genericDashboardView,#dashboardView) .generic-trip-section,.me-records{margin:18px 0 0}
+:is(#genericDashboardView,#dashboardView) :is(.generic-trip-section,.trip-home-heading) h2{color:var(--me-ink);font:700 clamp(23px,6.1vw,32px)/1.12 var(--me-serif);letter-spacing:-.028em;margin:0 3px 11px}
+#genericDashboardView .generic-trip-section-head{margin:0}
+:is(#genericDashboardView,#dashboardView) :is(.menu-grid,.me-record-grid,.me-london-grid){gap:9px}
+.me-record-grid,.me-london-grid,#genericTripToolsSection>.menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(#genericDashboardView,#dashboardView) .menu-card{position:relative;border:1px solid #ffffffda;border-radius:16px;background:#fffcf8;box-shadow:0 3px 9px #58392218,0 1px 2px #58392210;color:#092e3d;padding:11px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere;min-width:0;min-height:94px}
+:is(#genericDashboardView,#dashboardView) .menu-card strong{font:700 clamp(13px,3.5vw,17px)/1.2 Arial,sans-serif;letter-spacing:-.02em}
+:is(#genericDashboardView,#dashboardView) .menu-card small{font:500 clamp(12px,2.95vw,14px)/1.25 Arial,sans-serif;margin:0;color:#435663}
+:is(#genericDashboardView,#dashboardView) .menu-card .icon{display:grid;place-items:center;color:#004e59;background:#ccece8;border-radius:15px;margin:0;width:50px;height:43px}
+:is(#genericDashboardView,#dashboardView) .menu-card:nth-child(even) .icon,.me-records .menu-card:first-child .icon{background:#ffe0d1;color:#743421}
+:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 7px;text-align:left;padding:10px 8px;min-height:65px;align-content:center;border-radius:14px}
+:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card .icon{grid-row:1/3;background:none;width:24px;color:var(--me-sea);height:auto}
+:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card small{grid-column:2/4}
+:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card:after{content:'→';font:20px/1 Arial;grid-row:1;grid-column:3}
+#genericConfirmedSection :is(#genericFlightsModuleCard,#genericCarRentalModuleCard) .icon{color:#e15636}
+#genericDashboardIntro .menu-card{color:var(--me-ink);min-height:82px;background:linear-gradient(120deg,#c7efeb,#daf3ee);border:0}
+#genericDashboardIntro #genericBuildCard{color:white;background:linear-gradient(120deg,#00636d,#087e7c)}
+#genericDashboardIntro .menu-card .icon{color:inherit;background:none}
+#genericDashboardIntro .menu-card svg{width:28px;height:28px}
+#genericDashboardIntro .menu-card{padding-inline:11px;gap:3px 8px}
+#genericConfirmedSection .menu-card .icon{background:none;color:var(--me-sea)}
+#genericDashboardView .me-records h2 svg,#dashboardView .me-records h2 svg{width:1em;height:1em}
+#tripView:has(#dashboardView:not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea)}
+#tripView:has(:is(#dashboardView,#genericDashboardView):not(.hidden)) .checklist-return-shortcut{background:#d8efea;color:var(--me-ink)}
+:is(#dashboardView,#genericDashboardView) .install-card{background:#fffaf6;border-color:var(--me-foam);flex-wrap:wrap}
+:is(#dashboardView,#genericDashboardView) .install-card button{background:var(--me-sea)}
+#genericDashboardView .me-record-grid .icon,#genericTripToolsSection>.menu-grid .menu-card:nth-child(even) .icon{background:#ffdfcd;color:#793a27}
+#genericDashboardView .me-record-grid button:last-child .icon{color:var(--me-ink)}
+#genericDashboardView #tripHome .trip-home-card h3{margin:5px 0}
+#genericDashboardView #tripHome .trip-home-card p{margin:4px 0;font-size:.9rem}
+#tripHome .trip-home-card.trip-progress-done{background:#eef8f3}
+#tripHomeContent>.trip-home-card:nth-of-type(2){border-left-color:var(--me-coral)}
+#genericDashboardView .me-trip-hero #genericTripMeta{font-size:.77rem}
+:is(#genericDashboardView,#dashboardView) .menu-card:focus-visible{outline-offset:3px}
+#dashboardView .trip-overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#dashboardView .overview-card{padding:9px 5px;overflow-wrap:anywhere}
+#dashboardView .travel-brief,#dashboardView .overview-card,#dashboardView .global-search-card{background:#fffaf6;border-color:var(--me-foam)}
+#dashboardView .countdown{font-size:.88rem;margin:5px 0 0}
+.me-trip-bar{position:sticky;top:env(safe-area-inset-top);z-index:5;background-color:var(--me-paper)}
+.me-trip-bar .dashboard-switch{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-trip-bar .me-gear{flex:none}
+.me-trip-bar.is-scrolled{box-shadow:0 6px 9px -10px var(--me-ink)}
+.me-trip-bar.is-scrolled .dashboard-switch{font-size:0!important}
+.me-trip-bar.is-scrolled .dashboard-switch:after{content:"‹  " attr(data-trip-name);font:700 19px/1.1 var(--me-serif)}
+#tripView :is(#dashboardView,#genericDashboardView) :is(.menu-card,.generic-invite-card){scroll-margin-top:calc(82px + env(safe-area-inset-top))}
+#genericDashboardView #genericTripToolsSection>.menu-grid .menu-card:nth-child(odd) .icon{background:#ccece8;color:var(--me-ink)}
+#genericDashboardView #genericTripToolsSection>.menu-grid .menu-card:nth-child(even) .icon{background:#ffe0d1;color:#743421}
+#genericDashboardView .me-record-grid .menu-card:last-child .icon{background:#e8f4f2}
+#dashboardView[data-phase=past] .me-london-records{margin-bottom:20px}
+#genericDashboardIntro .menu-card strong{font-size:clamp(15px,3.85vw,21px)}
+#genericDashboardIntro #genericInsightsTitle{font-family:var(--me-serif);font-size:clamp(17px,4.35vw,23px)}
+#genericPastRecordsSection{padding:0;background:none;border:none}
+:is(#genericDashboardView,#dashboardView) .me-records h2{display:flex;align-items:center;gap:9px;border:1.6px solid var(--me-coral);color:#bd4327;border-radius:28px;padding:4px 16px;margin-inline:0;background:#fff2eb}
+#tripHome{margin:18px 0}
+#tripHome :is(.trip-home-card,details){background:#fffcf8;border-color:#b7dcd6;box-shadow:var(--me-shadow);border-radius:16px}
+#tripHome .trip-home-card{border-left-color:var(--me-sea)}
+#tripHome details{padding:0 13px}
+#tripHome .trip-home-label{color:var(--me-sea)}
+#tripHome .trip-home-heading p{margin:0;font-size:.92rem}
+#tripHome .trip-home-actions :is(a,button){color:var(--me-ink);background:var(--me-foam)}
+#tripView .me-dock button{min-height:44px}
+#meLegal{line-height:1.5}
+#meLegal button,#meProfile button{min-height:44px}
+@media(min-width:740px){
+ #genericTripToolsSection>.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #genericPastRecordsSection .menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ :is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card{padding:15px;gap:4px 12px;min-height:88px}
+ #genericDashboardIntro .menu-card strong{font-size:21px}
+ .me-trip-hero{border-radius:28px}
+}
+@media(max-width:360px){
+ .me-record-grid,.me-london-grid,#genericTripToolsSection>.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -1202,6 +1299,12 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
     <header class="topbar"><div><strong id="tripTitleTop"></strong><small id="userEmail2"></small></div><button class="ghost logout">Tancar sessió</button></header>
 
 
+    <dialog id="meLegal" aria-labelledby="meLegalTitle">
+      <h2 id="meLegalTitle" data-trip-text="affiliateLegal"></h2>
+      <p data-trip-text="affiliateTerms"></p>
+      <p data-trip-text="insuranceLegal"></p>
+      <button type="button" data-me-close data-trip-text="meClose"></button>
+    </dialog>
     <div id="tripsHomeView" class="hidden trips-home">
       <header class="me-head">
         <div class="me-logo"><svg aria-hidden="true" viewBox="0 0 76 63"><path fill="#fa7958" d="M17 32C-7 57 16 60 59 33C22 66 -21 67 17 32"/><path fill="#00646a" d="M19 11l9-3 23 5L65 3q12-6 8 4L57 21l-2 23-6 4-5-21-19 10-9-3 12-6 9-9Z"/></svg><div>vola vola<span data-trip-text="meTag"></span></div></div>
@@ -1243,9 +1346,8 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
         <button id="openOfflineDocManagerHome" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
       </nav>
       <nav class="me-dock"><button type="button" id="meNavHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-8 9 8v11h-6v-8H9v8H3Z"/></svg><span data-trip-text="meHome"></span></button><button type="button" id="meNavTrips"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM9 7V3h6v4M7 8v12m10-12v12"/></svg><span data-trip-text="meTrips"></span></button><button type="button" id="meNavNew"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg><span data-trip-text="meNew"></span></button><button type="button" id="meNavMemories"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2Zm-2 14 6-6 7 7m-2-2 4-4 5 5M17 8a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0"/></svg><span data-trip-text="meMemories"></span></button><button type="button" id="meNavProfile"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-2a8 6 0 0 1 16 0v2Z M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span data-trip-text="meProfile"></span></button></nav>
-      <dialog id="meProfile" aria-labelledby="meProfileTitle"><h2 id="meProfileTitle" data-trip-text="meProfile"></h2><p></p><button id="meOffline" type="button" data-trip-text="offlineManager"></button><button type="button" class="logout" data-trip-text="meLogout"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
+      <dialog id="meProfile" aria-labelledby="meProfileTitle"><h2 id="meProfileTitle" data-trip-text="meProfile"></h2><p></p><button id="meOffline" type="button" data-trip-text="offlineManager"></button><button type="button" id="meLegalOpen" data-trip-text="meLegal"></button><button type="button" class="logout" data-trip-text="meLogout"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
       <dialog id="meOptions" aria-labelledby="meOptionsTitle"><h2 id="meOptionsTitle"></h2><button type="button" id="meOpen" data-trip-text="meOpen"></button><button type="button" id="meBrowse" data-trip-text="myTrips"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
-      <details class="muted"><summary data-trip-text="affiliateLegal"></summary><p data-trip-text="affiliateTerms"></p><p data-trip-text="insuranceLegal"></p></details>
     </div>
     <div id="upcomingTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>✈️ Propers</h1><p class="muted">Tots els teus viatges futurs, tant si ja estan organitzats com si els continues preparant.</p><div id="upcomingTripsList" class="trip-list"></div><section id="homeUndated" class="hidden"><h2>Dates pendents</h2><div id="undatedTripsList" class="trip-list"></div></section></div>
     <div id="pastTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>📚 Passats</h1><div id="pastTripsList" class="trip-list"></div></div>
@@ -1380,12 +1482,20 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
 
 
     <div id="genericDashboardView" class="hidden">
-      <button class="dashboard-switch" type="button" data-trips-home><span aria-hidden="true">←</span> <span data-trip-text="myTrips">Els meus viatges</span></button>
-      <div class="dashboard-head"><div>✈️ Freya Travel</div><h1 id="genericTripTitle"></h1><p id="genericTripDates"></p><div id="genericTripMeta" class="generic-meta"></div></div>
-      <section id="genericPastRecordsSection" class="generic-trip-section generic-past-records hidden" aria-labelledby="genericRecordsTitle">
+      <header class="me-trip-bar">
+        <button class="dashboard-switch" type="button" data-trips-home><span aria-hidden="true">←</span> <span data-trip-text="myTrips">Els meus viatges</span></button>
+        <button id="genericTripSettingsToggle" class="me-gear hidden" type="button"><span class="icon" aria-hidden="true">⚙️</span><strong data-trip-text="settings">Configuració</strong><small data-trip-text="settingsCopy">Nom i dates</small></button>
+      </header>
+      <div class="dashboard-head me-trip-hero">
+        <img alt="" class="me-trip-cover">
+        <h1 id="genericTripTitle"></h1>
+        <div class="me-trip-line"><p id="genericTripDates"></p><span class="me-phase"></span></div>
+        <div id="genericTripMeta" class="generic-meta"></div>
+      </div>
+      <section id="genericPastRecordsSection" class="generic-trip-section generic-past-records me-records hidden" aria-labelledby="genericRecordsTitle">
         <div class="generic-trip-section-head"><h2 id="genericRecordsTitle" data-trip-text="records">Records</h2></div>
         <div class="menu-grid">
-          <button class="menu-card" type="button" data-open="travelBookView"><span class="icon" aria-hidden="true">📖</span><strong>Travel Book</strong><small data-trip-text="album">Àlbum del viatge</small></button>
+          <button id="meBook" class="menu-card" type="button" data-open="travelBookView"><span class="icon" aria-hidden="true">📖</span><strong>Travel Book</strong><small data-trip-text="album">Àlbum del viatge</small></button>
           <button data-open="photosView" class="menu-card" type="button"><span class="icon" aria-hidden="true">📸</span><strong data-trip-text="photos">Fotos</strong><small data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
           <button class="menu-card" type="button" data-open="journalView"><span class="icon" aria-hidden="true">🎙️</span><strong data-trip-text="journal">Diari de viatge</strong><small data-trip-text="journalCopy">Records en veu i text</small></button>
           <button class="menu-card" type="button" data-open="memoryMapView"><span class="icon" aria-hidden="true">🗺️</span><strong data-trip-text="maps">Mapes del record</strong><small data-trip-text="mapsCopy">Mapa del viatge i per dies</small></button>
@@ -1425,19 +1535,23 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
       <section id="genericTripToolsSection" class="generic-trip-section generic-trip-tools" aria-labelledby="genericToolsTitle">
         <div class="generic-trip-section-head"><h2 id="genericToolsTitle" data-trip-text="tools">Eines del viatge</h2></div>
         <div class="menu-grid">
-          <button id="genericJournalModuleCard" class="menu-card" type="button" data-open="journalView"><span class="icon" aria-hidden="true">🎙️</span><strong data-trip-text="journal">Diari de viatge</strong><small data-trip-text="journalCopy">Records en veu i text</small></button>
           <button data-open="documentsView" class="menu-card" type="button"><span class="icon" aria-hidden="true">📄</span><strong data-trip-text="documents">Documents</strong><small id="genericDocumentsModuleStatus" data-trip-text="documentsCopy">Documents del viatge</small></button>
           <button data-open="checklistView" class="menu-card" type="button"><span class="icon" aria-hidden="true">✅</span><strong data-trip-text="checklist">Llista de tasques</strong><small id="genericChecklistModuleStatus" data-trip-text="checklistCopy">Preparatius compartits</small></button>
           <button data-open="budgetView" class="menu-card" type="button"><span class="icon" aria-hidden="true">💶</span><strong data-trip-text="budget">Pressupost</strong><small id="genericBudgetModuleStatus" data-trip-text="budgetCopy">Previsió i cost del viatge</small></button>
           <button data-open="sharedExpensesView" class="menu-card" type="button"><span class="icon" aria-hidden="true">💸</span><strong data-trip-text="sharedExpenses">Despeses compartides</strong><small data-trip-text="sharedExpensesCopy">Pagaments i saldos del grup</small></button>
-          <button data-open="parkingView" class="menu-card" type="button"><span class="icon" aria-hidden="true">🚗</span><strong data-trip-text="parking">Aparcament</strong><small id="genericParkingModuleStatus" data-trip-text="parkingCopy">Plaça, ubicació i foto</small></button>
           <button id="genericDiningCard" data-open="tripDiningView" class="menu-card" type="button"><span class="icon" aria-hidden="true">🍽️</span><strong data-trip-text="diningTitle">On mengem?</strong><small data-trip-text="diningEntry">Restaurants per zona</small></button>
           <button data-open="weatherView" class="menu-card" type="button"><span class="icon" aria-hidden="true">🌦️</span><strong data-trip-text="weather">Temps</strong><small data-trip-text="weatherCopy">Previsió del viatge</small></button>
           <button class="menu-card" type="button" data-currency-ui data-open="tripCurrencyView"><span class="icon" aria-hidden="true">💱</span><strong data-currency-text="title"></strong><small data-currency-text="entry"></small></button>
-          <button id="genericPhotosModuleCard" data-open="photosView" class="menu-card" type="button"><span class="icon" aria-hidden="true">📸</span><strong data-trip-text="photos">Fotos</strong><small id="genericPhotosModuleStatus" data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
+          <button data-open="parkingView" class="menu-card" type="button"><span class="icon" aria-hidden="true">🚗</span><strong data-trip-text="parking">Aparcament</strong><small id="genericParkingModuleStatus" data-trip-text="parkingCopy">Plaça, ubicació i foto</small></button>
           <button id="genericTravelersToggle" class="menu-card" type="button"><span class="icon" aria-hidden="true">👥</span><strong data-trip-text="travelers">Viatgers</strong><small id="genericTravelersModuleStatus" data-trip-text="travelersCopy">Invitacions del viatge</small></button>
-          <button id="genericTripSettingsToggle" class="menu-card hidden" type="button"><span class="icon" aria-hidden="true">⚙️</span><strong data-trip-text="settings">Configuració</strong><small data-trip-text="settingsCopy">Nom i dates</small></button>
         </div>
+        <section id="meCurrentRecords" class="me-records" aria-labelledby="meRecordsHeading">
+          <h2 id="meRecordsHeading" data-trip-text="records"></h2>
+          <div class="me-record-grid">
+          <button id="genericPhotosModuleCard" data-open="photosView" class="menu-card" type="button"><span class="icon" aria-hidden="true">📸</span><strong data-trip-text="photos">Fotos</strong><small id="genericPhotosModuleStatus" data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
+          <button id="genericJournalModuleCard" class="menu-card" type="button" data-open="journalView"><span class="icon" aria-hidden="true">🎙️</span><strong data-trip-text="journal">Diari de viatge</strong><small data-trip-text="journalCopy">Records en veu i text</small></button>
+          </div>
+        </section>
       </section>
       <div id="genericPushCard" class="install-card hidden"><div><strong>🔔 Notificacions</strong><small id="genericPushStatus" role="status" aria-live="polite">Comprovant compatibilitat…</small></div><button id="genericEnablePush" type="button">Activa les notificacions</button></div>
       <div id="genericTripSettingsCard" class="card generic-invite-card hidden">
@@ -1446,7 +1560,7 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
         <form id="genericTripSettingsForm" class="trip-form">
           <div class="trip-form-grid">
             <label class="wide">Nom del viatge<input id="genericTripName" maxlength="100" required></label>
-            <p class="wide muted">Freya gestiona automàticament la zona horària de la destinació.</p>
+            <p class="wide muted">Freia gestiona automàticament la zona horària de la destinació.</p>
             <label>Data d’inici<input id="genericTripStartDate" type="date" required></label>
             <label>Data de fi<input id="genericTripEndDate" type="date" required></label>
           </div>
@@ -2127,9 +2241,17 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
     </div>
 
     <div id="dashboardView">
-      <button id="backToTrips" class="dashboard-switch" type="button">← Els meus viatges</button>
-      <div class="dashboard-head"><div>✈️ Freya Travel</div><h1 id="tripTitle"></h1><p>Eva ❤️ Xesc · 6–11 d’agost de 2026</p><div id="countdown" class="countdown"></div><div class="version-pill">✨ Versió 6.4.30 · Activitats i documents</div></div>
-      <div id="installCard" class="install-card hidden"><div><strong>📱 Instal·la Freya Travel</strong><small>Obre-la com una app, sense barra del navegador.</small><div id="installHelp" class="install-help hidden"></div></div><button id="installApp" type="button">Instal·lar</button></div>
+      <header class="me-trip-bar">
+        <button id="backToTrips" class="dashboard-switch" type="button">← Els meus viatges</button>
+
+      </header>
+      <div class="dashboard-head me-trip-hero">
+        <img alt="" class="me-trip-cover">
+        <h1 id="tripTitle"></h1>
+        <div class="me-trip-line"><p id="londonTripDates"></p><span class="me-phase"></span></div>
+        <div id="countdown" class="countdown"></div>
+      </div>
+      <div id="installCard" class="install-card hidden"><div><strong>📱 Instal·la Vola Vola</strong><small>Obre-la com una app, sense barra del navegador.</small><div id="installHelp" class="install-help hidden"></div></div><button id="installApp" type="button">Instal·lar</button></div>
       <div id="pushCard" class="install-card"><div><strong>🔔 Notificacions</strong><small id="pushStatus" role="status" aria-live="polite">Comprovant compatibilitat…</small></div><button id="enablePush" type="button">Activa les notificacions</button></div>
       <button type="button" class="checklist-return-shortcut secondary" data-checklist-return hidden>
         <span data-trip-text="checklistReturnShortcut">Prepara la tornada</span><span aria-hidden="true">→</span>
@@ -2145,32 +2267,46 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
         <div class="brief-actions"><button type="button" class="secondary" onclick="window.location.href='freya-travel-v1.5/itinerary.html'">Veure itinerari</button><button type="button" data-open="ticketsView">Obrir entrades</button></div>
       </section>
       <section class="global-search-card">
-        <h2>🔎 Cerca a Freya Travel</h2>
+        <h2>🔎 Cerca a Vola Vola</h2>
         <p class="muted">Troba ràpidament llocs, reserves, restaurants, documents, checklist, aparcament i audioguies.</p>
         <div class="global-search-wrap"><input id="globalSearchInput" type="search" placeholder="Ex.: London Eye, Harry Potter, embarcament…"><button id="globalSearchButton" type="button">Cerca</button></div>
         <div id="globalSearchPreview" class="search-results"></div>
       </section>
-      <div class="menu-grid">
-        <button class="menu-card" data-open="checklistView"><span class="icon">✅</span><strong data-trip-text="checklist">Llista de tasques</strong><small data-trip-text="checklistCopy">Preparatius compartits</small></button>
-        <button class="menu-card" onclick="window.location.href='freya-travel-v1.5/itinerary.html'"><span class="icon">📅</span><strong data-trip-text="itinerary">Itinerari</strong><small data-trip-text="itineraryLondon">Programa dia a dia</small></button>
-        <button class="menu-card" data-open="discoverView"><span class="icon">🎧</span><strong data-trip-text="discoverLondon">Descobreix Londres</strong><small data-trip-text="discoverCopy">Història, curiositats i audioguies</small></button>
-        <button class="menu-card" data-open="flightsView"><span class="icon">✈️</span><strong data-trip-text="flights">Vols</strong><small data-trip-text="flightsLondon">Horaris, aeroports i documents</small></button>
-        <button class="menu-card" data-open="ticketsView"><span class="icon">🎟️</span><strong data-trip-text="tickets">Entrades</strong><small data-trip-text="ticketsCopy">Cartera digital del viatge</small></button>
-        <button class="menu-card" data-open="favoritesView"><span class="icon">⭐</span><strong><span data-trip-text="favorites">Preferits</span> <span id="favoriteCount" class="favorite-count">0</span></strong><small data-trip-text="favoritesCopy">Els vostres imprescindibles</small></button>
-        <button class="menu-card" type="button" data-open="journalView"><span class="icon" aria-hidden="true">🎙️</span><strong data-trip-text="journal">Diari de viatge</strong><small data-trip-text="journalCopy">Records en veu i text</small></button>
-        <button class="menu-card" data-open="documentsView"><span class="icon">📄</span><strong><span data-trip-text="documents">Documents</span> <span id="documentCount" class="doc-count">0</span></strong><small data-trip-text="documentsLondon">PDF, captures i QR privats</small></button>
-        <button class="menu-card" type="button" data-currency-ui data-open="tripCurrencyView"><span class="icon" aria-hidden="true">💱</span><strong data-currency-text="title"></strong><small data-currency-text="entry"></small></button>
-        <button class="menu-card" data-open="expensesView"><span class="icon">💶</span><strong><span data-trip-text="expenses">Despeses</span> <span id="expenseCount" class="expense-count">0</span></strong><small data-trip-text="expensesLondon">Registre del compte comú</small></button>
-        <button class="menu-card" data-open="transportView"><span class="icon">🚇</span><strong data-trip-text="transport">Transport</strong><small data-trip-text="transportLondon">Guia pràctica de Londres</small></button>
-        <button class="menu-card" data-open="restaurantsView"><span class="icon">🍽️</span><strong data-trip-text="restaurants">Restaurants</strong><small data-trip-text="restaurantsCopy">On menjar a cada zona</small></button>
-        <button class="menu-card" data-open="parkingView"><span class="icon">🚗</span><strong data-trip-text="parking">Aparcament</strong><small data-trip-text="parkingLondon">Reserva, plaça, foto i GPS</small></button>
-        <button class="menu-card" data-open="photosView"><span class="icon">📸</span><strong><span data-trip-text="photos">Fotos</span> <span id="photoCount" class="doc-count">0</span></strong><small data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
-        <button class="menu-card" data-open="weatherView">
+      <section class="generic-trip-section me-london-prepare"><h2 data-trip-text="prepare"></h2>
+        <div class="me-london-grid">
+          <button class="menu-card" data-open="checklistView"><span class="icon">✅</span><strong data-trip-text="checklist">Llista de tasques</strong><small data-trip-text="checklistCopy">Preparatius compartits</small></button>
+          <button class="menu-card" data-open="documentsView"><span class="icon">📄</span><strong><span data-trip-text="documents">Documents</span> <span id="documentCount" class="doc-count">0</span></strong><small data-trip-text="documentsLondon">PDF, captures i QR privats</small></button>
+        </div>
+      </section>
+      <section class="generic-trip-section me-london-pieces"><h2 data-trip-text="pieces"></h2>
+        <div class="menu-grid">
+          <button class="menu-card" onclick="window.location.href='freya-travel-v1.5/itinerary.html'"><span class="icon">📅</span><strong data-trip-text="itinerary">Itinerari</strong><small data-trip-text="itineraryLondon">Programa dia a dia</small></button>
+          <button class="menu-card" data-open="flightsView"><span class="icon">✈️</span><strong data-trip-text="flights">Vols</strong><small data-trip-text="flightsLondon">Horaris, aeroports i documents</small></button>
+          <button class="menu-card" data-open="ticketsView"><span class="icon">🎟️</span><strong data-trip-text="tickets">Entrades</strong><small data-trip-text="ticketsCopy">Cartera digital del viatge</small></button>
+          <button class="menu-card" data-open="transportView"><span class="icon">🚇</span><strong data-trip-text="transport">Transport</strong><small data-trip-text="transportLondon">Guia pràctica de Londres</small></button>
+        </div>
+      </section>
+      <section class="generic-trip-section me-london-tools"><h2 data-trip-text="tools"></h2>
+        <div class="me-london-grid">
+          <button class="menu-card" data-open="discoverView"><span class="icon">🎧</span><strong data-trip-text="discoverLondon">Descobreix Londres</strong><small data-trip-text="discoverCopy">Història, curiositats i audioguies</small></button>
+          <button class="menu-card" data-open="expensesView"><span class="icon">💶</span><strong><span data-trip-text="expenses">Despeses</span> <span id="expenseCount" class="expense-count">0</span></strong><small data-trip-text="expensesLondon">Registre del compte comú</small></button>
+          <button class="menu-card" type="button" data-currency-ui data-open="tripCurrencyView"><span class="icon" aria-hidden="true">💱</span><strong data-currency-text="title"></strong><small data-currency-text="entry"></small></button>
+          <button class="menu-card" data-open="restaurantsView"><span class="icon">🍽️</span><strong data-trip-text="restaurants">Restaurants</strong><small data-trip-text="restaurantsCopy">On menjar a cada zona</small></button>
+          <button class="menu-card" data-open="parkingView"><span class="icon">🚗</span><strong data-trip-text="parking">Aparcament</strong><small data-trip-text="parkingLondon">Reserva, plaça, foto i GPS</small></button>
+          <button class="menu-card" data-open="weatherView">
           <span class="icon">🌦️</span>
           <strong data-trip-text="weather">Temps</strong>
           <small data-trip-text="weatherLondon">Previsió de Londres</small>
         </button>
-      </div>
+        </div>
+      </section>
+      <section class="generic-trip-section me-london-records me-records"><h2 data-trip-text="records"></h2>
+        <div class="me-london-grid">
+          <button class="menu-card" data-open="photosView"><span class="icon">📸</span><strong><span data-trip-text="photos">Fotos</span> <span id="photoCount" class="doc-count">0</span></strong><small data-trip-text="photosCopy">Galeria compartida del viatge</small></button>
+          <button class="menu-card" type="button" data-open="journalView"><span class="icon" aria-hidden="true">🎙️</span><strong data-trip-text="journal">Diari de viatge</strong><small data-trip-text="journalCopy">Records en veu i text</small></button>
+          <button class="menu-card" data-open="favoritesView"><span class="icon">⭐</span><strong><span data-trip-text="favorites">Preferits</span> <span id="favoriteCount" class="favorite-count">0</span></strong><small data-trip-text="favoritesCopy">Els vostres imprescindibles</small></button>
+        </div>
+      </section>
       <div class="card"><h2>Codi d’invitació</h2><p>Comparteix-lo amb el Xesc:</p><div id="inviteCode" class="code"></div><p><button id="copyCode" type="button" class="secondary">Copiar codi</button></p><p id="appMsg" class="message hidden"></p></div>
     </div>
 
@@ -3152,14 +3288,14 @@ const FREYA_FRONTEND_RELEASE='pwa-session-recovery-v133.1';
 <script id="freyaInsightsTranslations">
 const insightsTranslations={
   ca:{
-    name:'Consells de Freya',
+    name:'Consells de Freia',
     back:'Torna al viatge',
     kicker:'La teva guia pràctica',
     introduction:'Informació per preparar el viatge: entrada, diners, transport, tecnologia, clima i cultura, amb fonts consultables.',
     preparingSummary:'Preparant consells per al viatge…',
     preparing:'Preparant les recomanacions…',
     refresh:'Actualitza la recerca',
-    disclaimer:'Els consells són orientatius: comprova sempre els requisits legals amb la font oficial. Freya no modifica les teves reserves ni despeses.',
+    disclaimer:'Els consells són orientatius: comprova sempre els requisits legals amb la font oficial. Freia no modifica les teves reserves ni despeses.',
     entry:'Documents i entrada',
     money:'Diners i pagaments',
     transport:'Transport',
@@ -3167,11 +3303,11 @@ const insightsTranslations={
     climate:'Clima i equipatge',
     culture:'Cultura i hàbits',
     noDestinationSummary:'Falta una destinació',
-    noDestination:'Afegeix una destinació al viatge perquè Freya pugui investigar els preparatius.',
+    noDestination:'Afegeix una destinació al viatge perquè Freia pugui investigar els preparatius.',
     offlineSummary:'Cal connexió a Internet',
     offline:'Connecta’t per cercar informació actual. Si ja havies consultat aquest viatge, els consells recuperats tornaran a aparèixer quan hi hagi connexió.',
     loadingSummary:'Investigant el viatge…',
-    loading:'Freya busca fonts sobre {destinations}. La primera cerca pot durar aproximadament un minut. Pots entrar en aquesta pantalla i continuar fent servir la resta de Freya.',
+    loading:'Freia busca fonts sobre {destinations}. La primera cerca pot durar aproximadament un minut. Pots entrar en aquesta pantalla i continuar fent servir la resta de Freia.',
     source:'Consulta la font',
     checked:'Darrera consulta: {date}. Revisa sempre els requisits legals i les tarifes amb l’organisme oficial abans de viatjar.',
     successSummary:{one:'{count} consell disponible · Obre {name}',other:'{count} consells disponibles · Obre {name}'},
@@ -3184,14 +3320,14 @@ const insightsTranslations={
     failed:'No s’ha pogut completar la recerca ara. Comprova la connexió i torna a provar-la.'
   },
   es:{
-    name:'Consejos de Freya',
+    name:'Consejos de Freia',
     back:'Volver al viaje',
     kicker:'Tu guía práctica',
     introduction:'Información para preparar el viaje: entrada, dinero, transporte, tecnología, clima y cultura, con enlaces a las fuentes.',
     preparingSummary:'Preparando consejos para el viaje…',
     preparing:'Preparando las recomendaciones…',
     refresh:'Actualizar la búsqueda',
-    disclaimer:'Los consejos son orientativos. Comprueba siempre los requisitos legales en la fuente oficial. Freya no modifica tus reservas ni tus gastos.',
+    disclaimer:'Los consejos son orientativos. Comprueba siempre los requisitos legales en la fuente oficial. Freia no modifica tus reservas ni tus gastos.',
     entry:'Documentación y entrada',
     money:'Dinero y pagos',
     transport:'Transporte',
@@ -3199,11 +3335,11 @@ const insightsTranslations={
     climate:'Clima y equipaje',
     culture:'Cultura y costumbres',
     noDestinationSummary:'Falta un destino',
-    noDestination:'Añade un destino al viaje para que Freya pueda buscar información para prepararlo.',
+    noDestination:'Añade un destino al viaje para que Freia pueda buscar información para prepararlo.',
     offlineSummary:'Se necesita conexión a Internet',
     offline:'Conéctate para buscar información actualizada. Si ya habías consultado este viaje, los consejos volverán a aparecer cuando recuperes la conexión.',
     loadingSummary:'Buscando información para el viaje…',
-    loading:'Freya está buscando fuentes sobre {destinations}. La primera búsqueda puede tardar aproximadamente un minuto. Puedes abrir esta pantalla y seguir utilizando el resto de Freya.',
+    loading:'Freia está buscando fuentes sobre {destinations}. La primera búsqueda puede tardar aproximadamente un minuto. Puedes abrir esta pantalla y seguir utilizando el resto de Freia.',
     source:'Consultar la fuente',
     checked:'Última consulta: {date}. Comprueba siempre los requisitos legales y las tarifas con el organismo oficial antes de viajar.',
     successSummary:{one:'{count} consejo disponible · Abre {name}',other:'{count} consejos disponibles · Abre {name}'},
@@ -3216,14 +3352,14 @@ const insightsTranslations={
     failed:'No se ha podido completar la búsqueda. Comprueba la conexión y vuelve a intentarlo.'
   },
   en:{
-    name:'Freya Insights',
+    name:'Freia Insights',
     back:'Back to trip',
     kicker:'Your practical guide',
     introduction:'Get ready for your trip with information on entry requirements, money, transport, technology, weather and culture, with links to sources.',
     preparingSummary:'Preparing travel tips…',
     preparing:'Preparing recommendations…',
     refresh:'Refresh research',
-    disclaimer:'These tips are for guidance. Always check legal requirements with the official source. Freya does not change your bookings or expenses.',
+    disclaimer:'These tips are for guidance. Always check legal requirements with the official source. Freia does not change your bookings or expenses.',
     entry:'Documents and entry requirements',
     money:'Money and payments',
     transport:'Transport',
@@ -3231,11 +3367,11 @@ const insightsTranslations={
     climate:'Weather and packing',
     culture:'Culture and customs',
     noDestinationSummary:'Destination missing',
-    noDestination:'Add a destination to the trip so Freya can research what you need to prepare.',
+    noDestination:'Add a destination to the trip so Freia can research what you need to prepare.',
     offlineSummary:'Internet connection required',
     offline:'Connect to the internet to look up current information. If you’ve viewed tips for this trip before, they will reappear when you’re back online.',
     loadingSummary:'Researching your trip…',
-    loading:'Freya is looking for sources on {destinations}. The first search can take about a minute. You can open this screen and continue using the rest of Freya.',
+    loading:'Freia is looking for sources on {destinations}. The first search can take about a minute. You can open this screen and continue using the rest of Freia.',
     source:'View source',
     checked:'Last checked: {date}. Always confirm legal requirements and fees with the relevant authority before travelling.',
     successSummary:{one:'{count} tip available · Open {name}',other:'{count} tips available · Open {name}'},
@@ -3248,14 +3384,14 @@ const insightsTranslations={
     failed:'We couldn’t finish the search. Check your connection and try again.'
   },
   fr:{
-    name:'Conseils de Freya',
+    name:'Conseils de Freia',
     back:'Retour au voyage',
     kicker:'Votre guide pratique',
     introduction:'Préparez votre voyage avec des informations sur les formalités d’entrée, l’argent, les transports, la technologie, le climat et la culture, avec des liens vers les sources.',
     preparingSummary:'Préparation des conseils de voyage…',
     preparing:'Préparation des recommandations…',
     refresh:'Relancer la recherche',
-    disclaimer:'Ces conseils sont donnés à titre indicatif. Vérifiez toujours les formalités auprès de la source officielle. Freya ne modifie ni vos réservations ni vos dépenses.',
+    disclaimer:'Ces conseils sont donnés à titre indicatif. Vérifiez toujours les formalités auprès de la source officielle. Freia ne modifie ni vos réservations ni vos dépenses.',
     entry:'Documents et formalités d’entrée',
     money:'Argent et paiements',
     transport:'Transports',
@@ -3263,11 +3399,11 @@ const insightsTranslations={
     climate:'Climat et bagages',
     culture:'Culture et coutumes',
     noDestinationSummary:'Destination manquante',
-    noDestination:'Ajoutez une destination à votre voyage pour que Freya puisse vous aider à le préparer.',
+    noDestination:'Ajoutez une destination à votre voyage pour que Freia puisse vous aider à le préparer.',
     offlineSummary:'Connexion Internet nécessaire',
     offline:'Connectez-vous pour rechercher des informations à jour. Si vous avez déjà consulté les conseils pour ce voyage, ils réapparaîtront à votre reconnexion.',
     loadingSummary:'Recherche en cours pour votre voyage…',
-    loading:'Freya recherche des sources sur {destinations}. La première recherche peut prendre environ une minute. Vous pouvez ouvrir cet écran et continuer à utiliser les autres fonctions de Freya.',
+    loading:'Freia recherche des sources sur {destinations}. La première recherche peut prendre environ une minute. Vous pouvez ouvrir cet écran et continuer à utiliser les autres fonctions de Freia.',
     source:'Consulter la source',
     checked:'Dernière consultation : {date}. Vérifiez toujours les formalités et les tarifs auprès de l’organisme officiel avant de voyager.',
     successSummary:{one:'{count} conseil disponible · Ouvrir « {name} »',other:'{count} conseils disponibles · Ouvrir « {name} »'},
@@ -3280,14 +3416,14 @@ const insightsTranslations={
     failed:'La recherche n’a pas pu aboutir. Vérifiez votre connexion et réessayez.'
   },
   it:{
-    name:'Consigli di Freya',
+    name:'Consigli di Freia',
     back:'Torna al viaggio',
     kicker:'La tua guida pratica',
     introduction:'Prepara il viaggio con informazioni su ingresso, denaro, trasporti, tecnologia, clima e cultura, con collegamenti alle fonti.',
     preparingSummary:'Preparazione dei consigli di viaggio…',
     preparing:'Preparazione dei suggerimenti…',
     refresh:'Aggiorna la ricerca',
-    disclaimer:'I consigli sono indicativi. Verifica sempre i requisiti legali presso la fonte ufficiale. Freya non modifica le tue prenotazioni né le tue spese.',
+    disclaimer:'I consigli sono indicativi. Verifica sempre i requisiti legali presso la fonte ufficiale. Freia non modifica le tue prenotazioni né le tue spese.',
     entry:'Documenti e requisiti di ingresso',
     money:'Denaro e pagamenti',
     transport:'Trasporti',
@@ -3295,11 +3431,11 @@ const insightsTranslations={
     climate:'Clima e bagaglio',
     culture:'Cultura e abitudini',
     noDestinationSummary:'Manca una destinazione',
-    noDestination:'Aggiungi una destinazione al viaggio, così Freya potrà cercare informazioni per aiutarti a prepararlo.',
+    noDestination:'Aggiungi una destinazione al viaggio, così Freia potrà cercare informazioni per aiutarti a prepararlo.',
     offlineSummary:'Serve una connessione a Internet',
     offline:'Connettiti per cercare informazioni aggiornate. Se hai già consultato i consigli per questo viaggio, li rivedrai quando tornerai online.',
     loadingSummary:'Ricerca in corso per il tuo viaggio…',
-    loading:'Freya sta cercando fonti su {destinations}. La prima ricerca può richiedere circa un minuto. Puoi aprire questa schermata e continuare a usare le altre funzioni di Freya.',
+    loading:'Freia sta cercando fonti su {destinations}. La prima ricerca può richiedere circa un minuto. Puoi aprire questa schermata e continuare a usare le altre funzioni di Freia.',
     source:'Consulta la fonte',
     checked:'Ultima consultazione: {date}. Prima di partire, verifica sempre i requisiti legali e le tariffe presso l’ente ufficiale.',
     successSummary:{one:'{count} consiglio disponibile · Apri «{name}»',other:'{count} consigli disponibili · Apri «{name}»'},
@@ -3401,6 +3537,49 @@ document.getElementById('currencySwap').setAttribute('aria-label',currencyCopy.s
 </script>
 <script id="freyaDashboardTranslations">
 const tripDashboardCopy={
+  liveScheduled:["Previst a les","Previsto a las","Scheduled for","Prévu à","Previsto alle"],
+  liveUntil:["Fins a les","Hasta las","Until","Jusqu’à","Fino alle"],
+  liveArrival:["Arribada","Llegada","Arrival","Arrivée","Arrivo"],
+  liveAddPhotos:["Afegir fotos","Añadir fotos","Add photos","Ajouter des photos","Aggiungi foto"],
+  liveProgress:["✓ Fet","✓ Hecho","✓ Done","✓ Fait","✓ Fatto"],
+  liveFlightDone:["✓ Vol fet","✓ Vuelo realizado","✓ Flight taken","✓ Vol effectué","✓ Volo effettuato"],
+  liveSaving:["Desant…","Guardando…","Saving…","Enregistrement…","Salvataggio…"],
+  liveRevert:["Desfer","Deshacer","Undo","Annuler","Annulla"],
+  liveReserved:["Reservat","Reservado","Booked","Réservé","Prenotato"],
+  liveConfirmed:["Confirmat","Confirmado","Confirmed","Confirmé","Confermato"],
+  liveCancelled:["Cancel·lat","Cancelado","Cancelled","Annulé","Annullato"],
+  liveSource:["Obrir reserva","Abrir reserva","View booking","Voir la réservation","Vedi prenotazione"],
+  liveTitle:["El teu viatge, ara", "Tu viaje, ahora", "Your trip now", "Votre voyage en ce moment", "Il tuo viaggio adesso"],
+  liveNote:["Segons el planning · els horaris no confirmen que hi siguis.", "Según el itinerario · los horarios no confirman tu presencia.", "Based on your itinerary. Times do not confirm your presence.", "Selon le programme. Les horaires ne confirment pas votre présence.", "Secondo il programma. Gli orari non confermano la tua presenza."],
+  liveLoading:["Carregant el context del viatge…", "Cargando el contexto del viaje…", "Loading your trip…", "Chargement du voyage…", "Caricamento del viaggio…"],
+  liveUnavailable:["No tenim tota l’agenda disponible. No podem determinar ARA / SEGÜENT amb fiabilitat.", "Faltan datos para determinar AHORA / SIGUIENTE con fiabilidad.", "The schedule is incomplete. NOW / NEXT may be unreliable.", "Programme incomplet. MAINTENANT / ENSUITE peuvent être imprécis.", "Agenda incompleta. ORA / DOPO potrebbero non essere affidabili."],
+  liveAlso:["TAMBÉ PREVIST ARA · coincidència", "TAMBIÉN AHORA · coincidencia", "ALSO NOW · overlap", "EN MÊME TEMPS · chevauchement", "ANCHE ORA · sovrapposizione"],
+  liveNow:["ARA · previst segons el planning", "AHORA · según el itinerario", "NOW · as scheduled", "MAINTENANT · selon le programme", "ORA · secondo il programma"],
+  liveNext:["SEGÜENT", "SIGUIENTE", "NEXT", "ENSUITE", "DOPO"],
+  liveOverlap:["A LA MATEIXA HORA · coincidència", "A LA MISMA HORA · coincidencia", "AT THE SAME TIME · overlap", "À LA MÊME HEURE · chevauchement", "ALLA STESSA ORA · sovrapposizione"],
+  livePlans:["Plans d’avui", "Planes de hoy", "Today’s plans", "Programme du jour", "Programma di oggi"],
+  liveFlexible:["Horaris orientatius o flexibles.", "Horarios orientativos o flexibles.", "Approximate or flexible times.", "Horaires indicatifs ou flexibles.", "Orari indicativi o flessibili."],
+  liveFlex:["PLA FLEXIBLE", "PLAN FLEXIBLE", "FLEXIBLE PLAN", "PROGRAMME FLEXIBLE", "PIANO FLESSIBILE"],
+  livePoints:["Previsions amb hora d’avui · sense durada coneguda", "Planes de hoy sin duración conocida", "Today’s timed plans with unknown duration", "Horaires du jour sans durée connue", "Orari di oggi senza durata nota"],
+  livePlanned:["PREVIST · no confirma realització", "PREVISTO · realización sin confirmar", "PLANNED · completion unconfirmed", "PRÉVU · réalisation non confirmée", "PREVISTO · completamento non confermato"],
+  liveEnd:["Sense més compromisos amb hora avui", "No hay más citas con hora hoy", "No more scheduled activities today", "Plus de rendez-vous aujourd’hui", "Nessun altro appuntamento oggi"],
+  liveEndNote:["Això no vol dir que tots els plans s’hagin completat.", "Esto no significa que se hayan completado todos los planes.", "Some plans may still be unfinished.", "Certains projets peuvent rester à faire.", "Alcuni programmi potrebbero non essere terminati."],
+  liveToday:["Planning d’avui", "Itinerario de hoy", "Today’s schedule", "Programme du jour", "Agenda di oggi"],
+  liveEmpty:["No hi ha plans datats per avui.", "No hay planes para hoy.", "No plans dated today.", "Aucune activité prévue aujourd’hui.", "Nessun programma per oggi."],
+  livePreview:["Avanç del pròxim dia amb plans", "Próximo día con planes", "Next day with plans", "Prochain jour avec des activités", "Prossimo giorno con programmi"],
+  liveDone:["Fet avui", "Hecho hoy", "Done today", "Fait aujourd’hui", "Fatto oggi"],
+  liveMarked:["Marcat pels participants · al planning manual, agrupat pel dia del pla.", "Marcado por los participantes · planes manuales agrupados por día previsto.", "Marked by participants. Manual plans are grouped by scheduled day.", "Marqué par les participants. Activités manuelles groupées par jour prévu.", "Segnato dai partecipanti. Attività manuali raggruppate per giorno previsto."],
+  liveUndo:["✓ FET · Desfer disponible", "✓ HECHO · Se puede deshacer", "✓ DONE · Can be undone", "✓ FAIT · Annulation possible", "✓ FATTO · Annullabile"],
+  liveOthers:["Altres elements fets", "Otros elementos completados", "Other completed items", "Autres éléments terminés", "Altri elementi completati"],
+  liveComplete:["✓ FET", "✓ HECHO", "✓ DONE", "✓ FAIT", "✓ FATTO"],
+  livePast:["Plans passats · sense marcar com a fets", "Planes pasados sin marcar como hechos", "Past plans not marked as done", "Activités passées non cochées", "Piani passati non segnati come fatti"],
+  liveUnmarked:["PASSAT · sense marcar com a fet", "PASADO · sin marcar como hecho", "PAST · not marked done", "PASSÉ · non coché", "PASSATO · non segnato come fatto"],
+  liveManual:["Veure al planning", "Ver en el itinerario", "View itinerary", "Voir le programme", "Vedi programma"],
+  liveUntimed:["Sense hora", "Sin hora", "No time set", "Sans horaire", "Senza orario"],
+  liveRoute:["Com arribar", "Cómo llegar", "Directions", "Itinéraire", "Indicazioni"],
+  livePhone:["Trucar", "Llamar", "Call", "Appeler", "Chiama"],
+  meFinished:["Finalitzat","Finalizado","Completed","Terminé","Concluso"],
+  meLegal:["Informació legal","Información legal","Legal information","Informations légales","Informazioni legali"],
   meTag:["Planifica · Viatja · Recorda", "Planifica · Viaja · Recuerda", "Plan · Travel · Remember", "Planifier · Voyager · Revivre", "Pianifica · Viaggia · Ricorda"],
   meTitle:["On anem ara?", "¿Adónde vamos ahora?", "Where to next?", "Où allons-nous ?", "Dove andiamo ora?"],
   meIntro:["Viatges amb ànima, des de la idea fins al record.", "Viajes con alma, desde la idea hasta el recuerdo.", "Trips with soul, from the first idea to the memories.", "Des voyages qui ont une âme, de l’idée au souvenir.", "Viaggi con un’anima, dall’idea al ricordo."],
@@ -8500,11 +8679,19 @@ function setAppView(id){
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
   APP_VIEWS.forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
+  if(['tripsHomeView','dashboardView','genericDashboardView'].includes(id)){
+    const dock=$('meNavHome').parentElement;
+    if(dock.parentElement!==$(id))$(id).append(dock,$('meProfile'));
+    for(const button of [$('meNavHome'),$('meNavTrips')]){
+      if((id==='tripsHomeView')===(button.id==='meNavHome'))button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    }
+  }
   document.querySelectorAll('[data-home-view]').forEach(button=>button.setAttribute('aria-current',button.dataset.homeView===id?'page':'false'));
   if(['dashboardView','genericDashboardView'].includes(id)){
     const key=homeTripReturn?.owner===session?.user?.id?({upcomingTripsView:'upcoming',pastTripsView:'past',manualTripView:'manual',joinTripView:'join'})[homeTripReturn.parent]:null;
     for(const button of [$('backToTrips'),...document.querySelectorAll('[data-trips-home]')]){
-      if(button){button.textContent='← '+dashboardText(key||'myTrips');button.lang=insightsLanguage}
+      if(button){button.textContent='← '+dashboardText(key||'myTrips');button.setAttribute('aria-label',button.textContent);button.lang=insightsLanguage}
     }
   }
   renderContextHeader(id);
@@ -10157,19 +10344,22 @@ function subscribeManualItineraryItems(){
 
 // TRIP_PROGRESS_START — shared generic Home / Itinerary controls.
 const tripProgressRequests=new Map();
-function tripProgressButton(item){
+function tripProgressButton(item,t=null){
   if(!item.sourceUpdatedAt||item.isCancelled&&!item.isCompleted)return '';
   const busy=tripProgressRequests.has(item.key);
-  return `<button type="button" class="trip-progress-action" data-trip-progress="${esc(item.key)}" data-progress-version="${esc(item.sourceUpdatedAt)}" data-completed="${!item.isCompleted}" ${busy?'disabled aria-busy="true"':''}>${busy?'Desant…':item.isCompleted?'Desfer':item.sourceType==='flight'?'✓ Vol fet':'✓ Fet'}</button>`;
+  const label=t?t(busy?'liveSaving':item.isCompleted?'liveRevert':item.sourceType==='flight'?'liveFlightDone':'liveProgress'):
+    busy?'Desant…':item.isCompleted?'Desfer':item.sourceType==='flight'?'✓ Vol fet':'✓ Fet';
+  return `<button type="button" class="trip-progress-action" data-trip-progress="${esc(item.key)}" data-progress-version="${esc(item.sourceUpdatedAt)}" data-completed="${!item.isCompleted}" ${busy?'disabled aria-busy="true"':''}>${label}</button>`;
 }
 function tripProgressLabel(item){
   if(item.sourceType==='manual'&&item.isCompleted)return '✓ Fet';
   const reservation=item.reservationStatus?itineraryStatusLabel(item.reservationStatus):item.isCancelled?'Cancel·lat':'Planificat';
   return `${reservation}${item.isCompleted?' · ✓ Fet':''}`;
 }
-function tripProgressStatusHtml(item){
+function tripProgressStatusHtml(item,t=null){
   const status=item.reservationStatus||(item.isCancelled?'cancelled':item.isCompleted?'':'planned');
-  return `${status?`<span class="generic-itinerary-status ${esc(status)}">${esc(itineraryStatusLabel(status))}</span>`:''}${item.isCompleted?'<span class="trip-progress-badge">✓ Fet</span>':''}`;
+  const key={planned:'mapPlanned',reserved:'liveReserved',confirmed:'liveConfirmed',cancelled:'liveCancelled'}[status];
+  return `${status?`<span class="generic-itinerary-status ${esc(status)}">${esc(t&&key?t(key):itineraryStatusLabel(status))}</span>`:''}${item.isCompleted?`<span class="trip-progress-badge">${t?t('liveProgress'):'✓ Fet'}</span>`:''}`;
 }
 function bindTripProgress(container,projection,messageId){
   const tripId=trip?.id,generation=tripLoadGeneration,userId=session?.user?.id;
@@ -10326,9 +10516,11 @@ function tripHomeDocuments(item){
 function tripHomeCard(item,label){
   const row=tripHomeSourceRow(item),phone=safePhone(row.contact_phone||row.phone),website=safeWebsiteUrl(row.website_url),note=String(row.notes||'').trim();
   const location=item.sourceType==='flight'?[row.departure_airport_name,row.departure_airport_code,row.departure_city].filter(Boolean).join(' · '):item.subtitle||row.venue_name||row.location_name||'';
-  const timing=item.timingKind==='exact'?`${item.endsAt&&item.sourceType!=='accommodation'?'':'Previst a les '}${item.timeLabel}`:item.timeLabel||'Sense hora';
+  const timing=item.timingKind==='exact'?`${item.endsAt&&item.sourceType!=='accommodation'?'':dashboardText('liveScheduled')+' '}${item.timeLabel}`:item.timeLabel||dashboardText('liveUntimed');
   const documents=tripHomeDocuments(item),mapUrl=item.sourceType==='manual'&&itineraryPointScope?.api?manualItineraryMapUrl(row):item.mapUrl;
-  return `<article class="trip-home-card ${item.isCompleted?'trip-progress-done':''}"><small class="trip-home-label">${esc(label)}</small><h3>${esc(item.title)}</h3><p class="trip-home-time">${esc([item.localDate,timing,item.timeZone].filter(Boolean).join(' · '))}</p>${item.endsAt&&item.sourceType!=='accommodation'?`<p>${esc((item.details||[]).find(detail=>/^(Fins|Arribada)/.test(detail))||'')}</p>`:''}${location?`<p>📍 ${esc(location)}</p>`:''}${tripProgressStatusHtml(item)}${note?`<p>${esc(note.length>220?note.slice(0,217)+'…':note)}</p>`:''}<div class="trip-home-actions">${tripProgressButton(item)}${mapUrl?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Com arribar</a>`:''}${documents.map(document=>`<button type="button" data-home-document="${esc(document.documentId)}" data-home-key="${esc(item.key)}">${esc(document.label)}</button>`).join('')}${phone?`<a href="tel:${esc(phone)}">📞 Trucar</a>`:''}${website?`<a href="${esc(website)}" target="_blank" rel="noopener">🌐 Web</a>`:''}<button type="button" data-home-source="${esc(item.key)}">${item.sourceType==='manual'?'Veure al planning':esc(itinerarySourceLabel(item.sourceType,item.sourceId))}</button></div></article>`;
+  const endLabel=((item.details||[]).find(detail=>/^(Fins|Arribada)/.test(detail))||'')
+    .replace(/^Fins a les/,dashboardText('liveUntil')).replace(/^Arribada/,dashboardText('liveArrival'));
+  return `<article class="trip-home-card ${item.isCompleted?'trip-progress-done':''}"><small class="trip-home-label">${esc(label)}</small><h3>${esc(item.title)}</h3><p class="trip-home-time">${esc([item.localDate,timing,item.timeZone].filter(Boolean).join(' · '))}</p>${item.endsAt&&item.sourceType!=='accommodation'?`<p>${esc(endLabel)}</p>`:''}${location?`<p>📍 ${esc(location)}</p>`:''}${tripProgressStatusHtml(item,dashboardText)}${note?`<p>${esc(note.length>220?note.slice(0,217)+'…':note)}</p>`:''}<div class="trip-home-actions">${tripProgressButton(item,dashboardText)}${mapUrl?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 ${dashboardText('liveRoute')}</a>`:''}${documents.map(document=>`<button type="button" data-home-document="${esc(document.documentId)}" data-home-key="${esc(item.key)}">${esc(document.label)}</button>`).join('')}${phone?`<a href="tel:${esc(phone)}">📞 ${dashboardText('livePhone')}</a>`:''}${website?`<a href="${esc(website)}" target="_blank" rel="noopener">🌐 Web</a>`:''}<button type="button" data-home-source="${esc(item.key)}">${item.sourceType==='manual'?dashboardText('liveManual'):insightsLanguage==='ca'?esc(itinerarySourceLabel(item.sourceType,item.sourceId)):dashboardText('liveSource')}</button></div></article>`;
 }
 let tripDepartureMount=null;
 function clearTripDeparture(){
@@ -10399,7 +10591,6 @@ function renderTripHome(){
   const projection=ready?normalizedItineraryProjection(trip.id,tripLoadGeneration,session.user.id):[];
   const homeProjection=projection.filter(item=>item.sourceType==='manual'||item.isCompleted||['reserved','confirmed'].includes(item.reservationStatus));
   const state=deriveTripHomeState({trip,ready,items:homeProjection,checklist:null},new Date());
-  const heading={future:`Falten ${state.daysUntil} ${state.daysUntil===1?'dia':'dies'}`,active:'El teu viatge, ara',past:'El que vas fer',setup:'Prepara el teu viatge'}[state.phase];
   const home=$('tripHome');
   const hideLiveHome=state.phase==='future'||state.phase==='setup'||state.phase==='past';
   if(home)home.classList.toggle('hidden',hideLiveHome);
@@ -10409,26 +10600,26 @@ function renderTripHome(){
     clearTripDeparture();return;
   }
   const loading=!!agendaBatch||agendaRequests.size>0||Object.values(itinerarySourceReady).every(value=>value===null)&&!tripHomeAgendaAttempted;
-  let html=`<header class="trip-home-heading"><h2>${esc(heading)}</h2><p>${state.phase==='active'?'Segons el planning · els horaris no confirmen que hi siguis.':state.phase==='future'?'Els propers compromisos i tot el que falta preparar.':state.phase==='past'?'Activitats, plans i moments que van formar part del viatge.':'Completa les dates i la zona horària per situar el planning.'}</p></header>`;
-  if(!ready)html+=`<p role="status">${loading?'Carregant el context del viatge…':'No tenim tota l’agenda disponible. No podem determinar ARA / SEGÜENT amb fiabilitat.'}</p>${loading?'':'<button type="button" data-home-retry>Torna-ho a provar</button>'}`;
-  else if(state.phase!=='past'){
-    html+=state.current.map((item,index)=>tripHomeCard(item,index?'TAMBÉ PREVIST ARA · coincidència':'ARA · previst segons el planning')).join('');
-    if(state.next)html+=tripHomeCard(state.next,state.phase==='future'?'PROPER COMPROMÍS RESERVAT / CONFIRMAT':'SEGÜENT');
-    else if(state.phase==='future')html+='<p>Encara no hi ha cap compromís amb hora reservat o confirmat.</p>';
+  const t=dashboardText;
+  let html=`<header class="trip-home-heading"><h2>${t('liveTitle')}</h2><p>${t('liveNote')}</p></header>`;
+  if(!ready)html+=`<p role="status">${t(loading?'liveLoading':'liveUnavailable')}</p>${loading?'':`<button type="button" data-home-retry>${t('pdfRetry')}</button>`}`;
+  else{
+    html+=state.current.map((item,index)=>tripHomeCard(item,t(index?'liveAlso':'liveNow'))).join('');
+    if(state.next)html+=tripHomeCard(state.next,t('liveNext'));
     if(state.next&&state.phase==='active')html+='<div id="tripDepartureSlot"></div>';
-    html+=state.nextCoincidences.map(item=>tripHomeCard(item,'A LA MATEIXA HORA · coincidència')).join('');
-    if(state.flexible.length)html+=`<h3>Plans d’avui</h3><p>Horaris orientatius o flexibles.</p>${state.flexible.map(item=>tripHomeCard(item,'PLA FLEXIBLE')).join('')}`;
-    if(state.points.length)html+=`<details><summary>Previsions amb hora d’avui · sense durada coneguda (${state.points.length})</summary>${state.points.map(item=>tripHomeCard(item,'PREVIST · no confirma realització')).join('')}</details>`;
+    html+=state.nextCoincidences.map(item=>tripHomeCard(item,t('liveOverlap'))).join('');
+    if(state.flexible.length)html+=`<h3>${t('livePlans')}</h3><p>${t('liveFlexible')}</p>${state.flexible.map(item=>tripHomeCard(item,t('liveFlex'))).join('')}`;
+    if(state.points.length)html+=`<details><summary>${t('livePoints')} (${state.points.length})</summary>${state.points.map(item=>tripHomeCard(item,t('livePlanned'))).join('')}</details>`;
     if(state.dayFinished){
-      html+='<h3>Sense més compromisos amb hora avui</h3><p>Això no vol dir que tots els plans s’hagin completat.</p>';
-      html+=state.todayItems.length?`<details><summary>Planning d’avui · ${state.todayItems.length} elements</summary><ul>${state.todayItems.map(item=>`<li>${esc(item.timeLabel||'Sense hora')} · ${esc(item.title)} — ${esc(tripProgressLabel(item))}</li>`).join('')}</ul></details>`:'<p>No hi ha plans datats per avui.</p>';
-      if(state.nextDay.length)html+=`<h3>Avanç del pròxim dia amb plans</h3><ul>${state.nextDay.map(item=>`<li>${esc(item.localDate)} · ${esc(item.timeLabel||'Sense hora')} · ${esc(item.title)}</li>`).join('')}</ul>`;
+      html+=`<h3>${t('liveEnd')}</h3><p>${t('liveEndNote')}</p>`;
+      html+=state.todayItems.length?`<details><summary>${t('liveToday')} · ${state.todayItems.length}</summary><ul>${state.todayItems.map(item=>`<li>${esc(item.timeLabel||dashboardText('liveUntimed'))} · ${esc(item.title)} — ${esc(tripProgressLabel(item))}</li>`).join('')}</ul></details>`:`<p>${t('liveEmpty')}</p>`;
+      if(state.nextDay.length)html+=`<h3>${t('livePreview')}</h3><ul>${state.nextDay.map(item=>`<li>${esc(item.localDate)} · ${esc(item.timeLabel||dashboardText('liveUntimed'))} · ${esc(item.title)}</li>`).join('')}</ul>`;
     }
   }
   if(ready){
-    if(state.completedToday?.length)html+=`<h3>Fet avui</h3><p>Marcat pels participants · al planning manual, agrupat pel dia del pla.</p>${state.completedToday.map(item=>tripHomeCard(item,'✓ FET · Desfer disponible')).join('')}`;
-    if(state.completedOther?.length)html+=`<details><summary>Altres elements fets · ${state.completedOther.length}</summary>${state.completedOther.map(item=>tripHomeCard(item,'✓ FET')).join('')}</details>`;
-    if(state.pastUnmarked?.length)html+=`<details><summary>Plans passats · sense marcar com a fets (${state.pastUnmarked.length})</summary>${state.pastUnmarked.map(item=>tripHomeCard(item,'PASSAT · sense marcar com a fet')).join('')}</details>`;
+    if(state.completedToday?.length)html+=`<h3>${t('liveDone')}</h3><p>${t('liveMarked')}</p>${state.completedToday.map(item=>tripHomeCard(item,t('liveUndo'))).join('')}`;
+    if(state.completedOther?.length)html+=`<details><summary>${t('liveOthers')} · ${state.completedOther.length}</summary>${state.completedOther.map(item=>tripHomeCard(item,t('liveComplete'))).join('')}</details>`;
+    if(state.pastUnmarked?.length)html+=`<details><summary>${t('livePast')} (${state.pastUnmarked.length})</summary>${state.pastUnmarked.map(item=>tripHomeCard(item,t('liveUnmarked'))).join('')}</details>`;
   }
   const container=$('tripHomeContent');
   // Avoid replacing focused controls and collapsing details on every clock tick.
@@ -10438,7 +10629,7 @@ function renderTripHome(){
   const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
   const current=()=>itineraryRequestIsCurrent(tripId,generation,userId)&&!isLondonTrip();
   bindTripProgress(container,homeProjection,'tripHomeMessage');
-  bindContextPhotoActions(container,homeProjection);
+  bindContextPhotoActions(container,homeProjection,dashboardText('liveAddPhotos'));
   container.querySelectorAll('[data-home-view]').forEach(button=>button.onclick=()=>{if(current()){clearItinerarySourceContext();setAppView(button.dataset.homeView)}});
   container.querySelectorAll('[data-home-retry]').forEach(button=>button.onclick=()=>{if(current()){ensureTripAgenda(true);loadItems();renderTripHome()}});
   container.querySelectorAll('[data-home-source]').forEach(button=>button.onclick=()=>{
@@ -10464,7 +10655,11 @@ async function openTripHomeDocument(item,id,current){
 function updateTripHomeClock(){
   if(tripHomeTimer)clearInterval(tripHomeTimer);tripHomeTimer=null;
   if(!trip||!session||passwordRecoveryMode||document.hidden||visibleAppView()!==tripDashboardId()){clearTripDeparture();return}
-  const update=()=>{syncChecklistShortcut();if(!isLondonTrip())renderTripHome()};
+  const update=()=>{
+    syncChecklistShortcut();
+    if($(tripDashboardId()).dataset.phase!==homeTripPhase(trip))updateTripPresentation();
+    else if(!isLondonTrip())renderTripHome();
+  };
   update();tripHomeTimer=setInterval(update,30000);
 }
 document.addEventListener('visibilitychange',updateTripHomeClock);
@@ -11721,9 +11916,9 @@ async function resolveHomeCovers(rows,owner){
   }
 }
 function coverPath(row){return './icons/me/'+escapeCover(row)+'.webp'}
-$('tripsHomeView').addEventListener('error',event=>{
+$('tripView').addEventListener('error',event=>{
   const img=event.target;
-  if(img.matches('img[data-cover-trip]')&&!img.src.endsWith('/neutral.webp'))img.src='./icons/me/neutral.webp';
+  if(img.matches('img[data-cover-trip],.me-trip-cover')&&!img.src.endsWith('/neutral.webp'))img.src='./icons/me/neutral.webp';
 },true);
 function renderEscapeHome(rows){
   const active=rows('active'),featured=active[0]||rows('upcoming')[0];
@@ -11734,8 +11929,7 @@ function renderEscapeHome(rows){
     ${picture(row)}<strong>${esc(row.name)}</strong><small>${icon(phase==='past'?'Memories':'Trips')}${esc(dashboardText(phase==='past'?'mePast':'mePlan'))}</small></button>`;
   $('meNext').replaceChildren();
   if(featured){
-    const fmt=new Intl.DateTimeFormat(insightsLanguage,{day:'numeric',month:'short',timeZone:'UTC'});
-    const dates=[featured.start_date,featured.end_date].map(day=>fmt.format(new Date(day+'T12:00:00Z'))).join(' – ');
+    const dates=tripCoverDates(featured);
     const title=esc(featured.name),key=active.length?'data-select-trip':'data-me-trip';
     const card=`<article class="me-feature">
       <button type="button" ${key}="${esc(featured.id)}">${picture(featured)}
@@ -11763,7 +11957,7 @@ function renderEscapeHome(rows){
   $('meCards').querySelectorAll('button').forEach(b=>b.onclick=()=>openHomeTrip(b.dataset.meTrip));
 }
 function resetEscapeHome(){
-  for(const id of ['meProfile','meOptions'])if($(id)?.open)$(id).close();
+  for(const id of ['meLegal','meProfile','meOptions'])if($(id)?.open)$(id).close();
   $('meProfile').querySelector('p').textContent='';
   $('meOptionsTitle').textContent='';
   $('meOpen').onclick=null;
@@ -11778,11 +11972,20 @@ document.querySelectorAll('[data-me-start]').forEach(b=>b.onclick=()=>{
   if(visibleAppView()==='tripsHomeView'&&session&&canLeaveBuilder())void startBuilder(b.dataset.meStart);
 });
 $('meNavHome').setAttribute('aria-current','page');
-$('meNavHome').onclick=()=>window.scrollTo(0,0);
+$('meNavHome').onclick=()=>{
+  if(visibleAppView()!=='tripsHomeView')navigateBuilder('tripsHomeView');
+  window.scrollTo(0,0);
+};
 $('meNavNew').onclick=()=>navigateBuilder('designTripView');
-$('meNavMemories').onclick=()=>navigateBuilder('pastTripsView');
+$('meNavMemories').onclick=()=>{
+  const records=$(visibleAppView())?.querySelector('.me-records:not(.hidden)');
+  if(!records)return navigateBuilder('pastTripsView');
+  records.querySelector('button')?.focus({preventScroll:true});
+  records.scrollIntoView({block:'center'});
+};
 $('meNavTrips').onclick=$('meBrowse').onclick=()=>{
   if($('meOptions').open)$('meOptions').close();
+  if(visibleAppView()!=='tripsHomeView')navigateBuilder('tripsHomeView');
   if(!trips.length)return navigateBuilder('upcomingTripsView');
   if(!$('meAll').hidden&&$('meAll').getAttribute('aria-expanded')==='false')$('meAll').click();
   const target=$('meCards').firstElementChild||$('homeTripsHero').querySelector('.me-feature button');
@@ -11793,8 +11996,80 @@ $('meNavProfile').onclick=document.querySelector('[data-me-profile]').onclick=()
   $('meProfile').querySelector('p').textContent=session?.user?.email||'';
   $('meProfile').showModal();
 };
+$('meLegalOpen').onclick=()=>$('meLegal').showModal();
 $('meOffline').onclick=()=>{$('meProfile').close();$('openOfflineDocManagerHome').click()};
 document.querySelectorAll('[data-me-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+// ME-02 · Existing module buttons keep their actions, permissions and live status nodes.
+const tripIconPaths={
+  itineraryView:'M3 5h18v16H3ZM7 2v6m10-6v6M3 10h18',
+  genericFlightsView:'M3 5l2-1 9 3 5-4q4-2 2 2l-5 5 3 9-2 2-5-8-5 4v4l-2 1-1-5-3-3 2-1 3 1 4-5Z',
+  accommodationView:'M2 19V6h20v13M2 16h20M2 12h20M5 12V9h5v3m4 0V9h5v3',
+  activitiesView:'M2 16l4-11h3l1 11m4 0 1-11h3l4 11M10 10h4M10 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0m12 0a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  localTransportView:'M5 19q-2 0-2-3V6q0-3 3-3h12q3 0 3 3v10q0 3-2 3ZM3 7h18M3 14h18M6 17h1m10 0h1M6 19v3m12-3v3',
+  carRentalView:'M2 18v-6l3-7h14l3 7v6ZM3 11h18M6 14h2m8 0h2M4 18v3m16-3v3',
+  documentsView:'M5 2h10l5 5v15H5ZM14 2v6h6M8 12h8m-8 4h8',
+  checklistView:'M2 5l2 2 4-5M2 12l2 2 4-5M2 19l2 2 4-5M12 5h10m-10 7h10m-10 7h10',
+  budgetView:'M13 13a5.5 2.5 0 1 1-11 0 5.5 2.5 0 1 1 11 0v6a5.5 2.5 0 0 1-11 0v-6m0 3a5.5 2.5 0 0 0 11 0M22 5a6 2.5 0 1 1-12 0 6 2.5 0 0 1 12 0v11q0 2-7 2M10 5v4m12 0q-4 3-12 0m12 4q-3 2-7 1',
+  sharedExpensesView:'M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M1 21v-2a7 6 0 0 1 14 0v2ZM15 4q7 3 1 7m2 3q5 1 5 7h-5',
+  tripDiningView:'M3 3v6q0 4 7 0V3M6.5 3v18M20 21V3q-6 2-5 11h5',
+  weatherView:'M5 14a6 6 0 1 1 11-5M10 1v2M2 10H0M3 3l2 2m12 0 2-2M9 21a4 4 0 1 1 1-8 5 5 0 0 1 10 2 3 3 0 0 1 0 6Z',
+  parkingView:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM10 17V7h3a3 3 0 0 1 0 6h-3',
+  tripCurrencyView:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M16 7a6 6 0 1 0 0 10M6 10h8m-8 4h8',
+  photosView:'M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  journalView:'M5 20V4q0-2 3-2h12v19H7q-4-1 0-4h13M10 8l2 2 4-4',
+  travelBookView:'M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14',
+  memoryMapView:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6 3V6',
+  insightsView:'M9 3q0 8 8 9-8 1-8 9-1-8-8-9 8-1 8-9ZM19 2v6m-3-3h6m-3 11v6m-3-3h6',
+  buildView:'M3 3h6a3 3 0 1 0 6 0h6v6a3 3 0 1 0 0 6v6h-6a3 3 0 1 0-6 0H3v-6a3 3 0 1 1 0-6Z',
+  genericTripSettingsToggle:'M9 3l1-2h4l1 2 3 1 2-1 2 4-2 2v5l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2V9L2 7l2-4 2 1ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  favoritesView:'M12 2l3 7 8 1-6 5 2 7-7-4-7 4 2-7-6-5 8-1Z'
+};
+const tripHeaderObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    const header=entry.target.previousElementSibling;
+    header.classList.toggle('is-scrolled',!entry.isIntersecting&&entry.boundingClientRect.bottom<80);
+  }
+},{rootMargin:'-70px 0px 0px'});
+for(const root of [$('dashboardView'),$('genericDashboardView')]){
+  tripHeaderObserver.observe(root.querySelector('.me-trip-hero'));
+  for(const heading of root.querySelectorAll('.me-records h2')){
+    heading.prepend($('meNavMemories').querySelector('svg').cloneNode(true));
+  }
+  root.querySelector('.me-trip-bar').prepend(document.querySelector('.me-logo svg').cloneNode(true));
+  for(const node of root.querySelectorAll('button .icon')){
+    const button=node.closest('button'),key=button.dataset.open||button.id||'itineraryView';
+    const alias={genericTravelersToggle:'sharedExpensesView',flightsView:'genericFlightsView',transportView:'localTransportView',restaurantsView:'tripDiningView',expensesView:'budgetView',ticketsView:'activitiesView',discoverView:'memoryMapView'};
+    const path=tripIconPaths[alias[key]||key];
+    if(path)node.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+  }
+}
+function tripCoverDates(value){
+  if(homeTripPhase(value)==='undated')return tripDateRange(value,insightsLanguage);
+  const fmt=new Intl.DateTimeFormat(insightsLanguage,{day:'numeric',month:'short',timeZone:'UTC'});
+  return [value.start_date,value.end_date].map(day=>fmt.format(new Date(day+'T12:00:00Z'))).join(' – ');
+}
+function renderTripCover(london){
+  const root=$(tripDashboardId()),phase=homeTripPhase(trip);
+  root.dataset.phase=phase;
+  root.querySelector('.dashboard-switch').dataset.tripName=trip.name;
+  const image=root.querySelector('.me-trip-cover');
+  const cover=tripStopRows.length||london?destinationCover(trip,tripStopRows):escapeCover(trip);
+  const path=coverPath({homeCover:cover});
+  if(image.getAttribute('src')!==path)image.src=path;
+  const dates=root.querySelector('.me-trip-line p');
+  dates.textContent=tripCoverDates(trip);
+  dates.title=tripDateRange(trip,insightsLanguage);
+  dates.setAttribute('aria-label',dates.title);
+  root.querySelector('.me-phase').textContent=dashboardText(phase==='active'?'meActive':phase==='past'?'meFinished':'mePlan');
+  if(london){
+    const first=root.querySelector('.me-london-prepare'),pieces=root.querySelector('.me-london-pieces'),records=root.querySelector('.me-records');
+    if(phase==='past')root.querySelector('.me-trip-hero').after(records);
+    else root.querySelector('.me-london-tools').after(records);
+    if(phase==='active')pieces.after(first);
+    else pieces.before(first);
+  }
+}
 
 function renderTripsHome(){
   const groups=homeTripGroups(trips),rows=key=>groups.find(g=>g.key===key)?.rows||[];
@@ -11912,6 +12187,7 @@ function updateTripPresentation(){
   $('genericPushCard')?.classList.toggle('hidden',!trip||london);
   updateChecklistLabels();renderTripsHome();
   if(!trip)return;
+  renderTripCover(london);
   if($('expenseDate'))$('expenseDate').value=trip.start_date||'';
   if($('documentTitle'))$('documentTitle').placeholder=london?'Nom del document (p. ex. Les Misérables)':'Nom del document';
   if($('photoHeroKicker'))$('photoHeroKicker').textContent=`Fotos · ${trip.name}`;
@@ -11931,12 +12207,17 @@ function updateTripPresentation(){
     if('speechSynthesis' in window)speechSynthesis.cancel();
     initGlobalSearch();
     $('genericTripTitle').textContent=trip.name;
-    $('genericTripDates').textContent=tripDateRange(trip,insightsLanguage);
     $('genericTripDates').lang=insightsLanguage;
     void renderTripInsights();
     $('genericTripMeta').innerHTML=`<span>${tripStopRows.length?'📍 '+esc(tripStopRows.map(stop=>stop.canonical_name||stop.label).join(' → ')):'📍 '+esc(dashboardText('noDestination'))}</span><span lang="${insightsLanguage}">${esc(dashboardText(trip.is_owner?'owner':'shared'))}</span>`;
     const lifecyclePhase=deriveTripHomeState({trip,ready:false,items:[],checklist:null},new Date()).phase;
     const pastTrip=lifecyclePhase==='past';
+    $('meCurrentRecords').classList.toggle('hidden',pastTrip);
+    if(pastTrip)$('genericPastRecordsSection').querySelector('.menu-grid').prepend($('meBook'));
+    else $('meCurrentRecords').querySelector('.me-record-grid').append($('meBook'));
+    const intro=$('genericDashboardIntro'),pieces=$('genericConfirmedSection');
+    if(lifecyclePhase==='active')pieces.after(intro);
+    else pieces.before(intro);
     $('genericDashboardIntro')?.classList.toggle('hidden',pastTrip);
     $('genericPushCard')?.classList.toggle('hidden',pastTrip);
     $('genericBuildCard')?.classList.toggle('hidden',pastTrip||!trip.tb_handoff);
@@ -13819,12 +14100,12 @@ function refreshPhotoSummaries(){
   refreshSavedPhotoContexts();
   renderGenericPhotoDetail();
 }
-function photoContextAction(item){return ['activity','manual'].includes(item.sourceType)?`<button type="button" data-add-context-photos="${esc(item.key)}">📷 Afegir fotos</button>`:''}
-function bindContextPhotoActions(container,items){
+function photoContextAction(item,label='Afegir fotos'){return ['activity','manual'].includes(item.sourceType)?`<button type="button" data-add-context-photos="${esc(item.key)}">📷 ${esc(label)}</button>`:''}
+function bindContextPhotoActions(container,items,label){
   if(isLondonTrip())return;
   items.filter(item=>['activity','manual'].includes(item.sourceType)).forEach(item=>{
     const anchor=[...container.querySelectorAll('[data-home-source],[data-itinerary-source]')].find(button=>button.dataset.homeSource===item.key||(button.dataset.itinerarySource===item.sourceType&&button.dataset.itinerarySourceId===item.sourceId));
-    const actions=anchor?.parentElement;if(actions&&!actions.querySelector('[data-add-context-photos]'))actions.insertAdjacentHTML('beforeend',photoContextAction(item));
+    const actions=anchor?.parentElement;if(actions&&!actions.querySelector('[data-add-context-photos]'))actions.insertAdjacentHTML('beforeend',photoContextAction(item,label));
   });
   const scope=photoScope();container.querySelectorAll('[data-add-context-photos]').forEach(button=>button.onclick=()=>{
     if(!photoScopeCurrent(scope))return;const item=items.find(item=>item.key===button.dataset.addContextPhotos&&item.tripId===scope.tripId);if(!item||!['activity','manual'].includes(item.sourceType))return;
