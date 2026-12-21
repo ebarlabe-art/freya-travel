@@ -143,7 +143,7 @@ jobs:
             await browser.close();
           }
           JS
-      - name: Trip dashboard and visible covers on mobile and desktop
+      - name: Trip dashboard and visible covers on mobile, tablet and desktop
         timeout-minutes: 2
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}

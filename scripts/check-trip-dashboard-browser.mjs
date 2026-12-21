@@ -67,12 +67,11 @@ const planning=fixtures[1].trip.id;
 try{
   for(const [mode,viewport,locale] of [
     ['mobile',{width:390,height:844},'ca-ES'],
-    ['desktop',engine==='webkit'?{width:1024,height:768}:{width:1280,height:900},'en-GB']
+    engine==='webkit'?['tablet',{width:1024,height:768},'ca-ES']:['desktop',{width:1280,height:900},'en-GB']
   ]){
     // Isolate each device's worker and navigation lifecycle.
     browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
-    // WebKit uses iPad dimensions with a desktop user agent, as in the PWA suite.
-    const context=await browser.newContext({viewport,locale,isMobile:mode==='mobile',hasTouch:mode==='mobile'||engine==='webkit',reducedMotion:'reduce'});
+    const context=await browser.newContext({viewport,locale,isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
     await context.route('**/*',route=>{
       const target=new URL(route.request().url());
       if(target.origin===new URL(url).origin)return route.continue();
@@ -131,7 +130,7 @@ try{
       await page.locator(`[data-select-trip="${trip.id}"]:visible`).click();
       const dashboard=page.locator(generic?'#genericDashboardView':'#dashboardView');
       await dashboard.waitFor({state:'visible'});
-      if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(mode==='mobile'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
+      if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(locale==='ca-ES'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
       const grid=dashboard.locator(generic?'#genericConfirmedSection .menu-grid':'.menu-grid');
       assert.equal(await grid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),
         generic?3:2);
@@ -164,7 +163,7 @@ try{
         await dashboard.locator('#tripHome .trip-home-label').nth(1).waitFor();
         assert.deepEqual(await dashboard.locator('#tripHomeContent > .trip-home-card h3').allTextContents(),['Passeig per Dalt Vila','Dinar al port']);
         const labels=await dashboard.locator('#tripHomeContent > .trip-home-card .trip-home-label').allTextContents();
-        assert.equal(labels[1],mode==='mobile'?'SEGÜENT':'NEXT');
+        assert.equal(labels[1],locale==='ca-ES'?'SEGÜENT':'NEXT');
         const live=await dashboard.locator('#tripHome').boundingBox();
         const prep=await dashboard.locator('#genericDashboardIntro').boundingBox();
         assert.ok(live.y<prep.y);
@@ -204,7 +203,7 @@ try{
         const tabs=target.locator('#genericItineraryDayTabs');
         await tabs.locator('[aria-selected=true]').waitFor();
         assert.deepEqual(await target.locator('.generic-itinerary-hero-actions button:visible').allTextContents(),
-          mode==='mobile'?['Importa itinerari','＋ Afegir activitat']:['Import itinerary','＋ Add activity']);
+          locale==='ca-ES'?['Importa itinerari','＋ Afegir activitat']:['Import itinerary','＋ Add activity']);
         await tabs.locator('[aria-selected=true]').press('End');
         assert.equal(await tabs.locator('[aria-selected=true]').getAttribute('data-generic-itinerary-day'),trip.end_date);
         await tabs.locator('[aria-selected=true]').press('Home');
