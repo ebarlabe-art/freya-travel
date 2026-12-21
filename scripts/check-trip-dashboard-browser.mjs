@@ -82,7 +82,7 @@ try{
     page.on('pageerror',error=>errors.push(error.message));
     page.setDefaultTimeout(12000);
     await page.goto(url);
-    await page.waitForFunction(()=>typeof renderSession==='function'&&authInitializationResolved);
+    await page.waitForFunction(()=>typeof renderSession==='function'&&authInitializationResolved&&navigator.serviceWorker.controller!==null);
     await page.evaluate(async({fixtures,user,planning})=>{
       db.rpc=async name=>({data:name==='get_my_trips'?fixtures.map(item=>item.trip):[],error:null});
       db.from=table=>{
@@ -196,6 +196,7 @@ try{
       const target=page.locator(key==='riga'?'#itineraryView':key==='records'?'#travelBookView':'#checklistView');
       await target.waitFor({state:'visible'});
       if(key==='riga'){
+        assert.equal(await target.locator('#meNavTrips').isVisible(),true);
         const tabs=target.locator('#genericItineraryDayTabs');
         await tabs.locator('[aria-selected=true]').waitFor();
         assert.deepEqual(await target.locator('.generic-itinerary-hero-actions button:visible').allTextContents(),

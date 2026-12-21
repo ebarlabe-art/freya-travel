@@ -150,6 +150,7 @@ jobs:
           TRIP_DASHBOARD_CAPTURES: ${{ runner.temp }}/trip-captures
         run: node scripts/check-trip-dashboard-browser.mjs
       - name: Preserve synthetic trip screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: trip-captures-${{ matrix.engine }}
