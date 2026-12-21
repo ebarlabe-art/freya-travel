@@ -119,29 +119,47 @@ try{
   assert.equal(await shortcut.isVisible(),false);
   await page.locator('#genericDashboardView [data-open="checklistView"]').click();
   const eta=page.locator('.checklist-row').filter({hasText:'Comprova si et cal ETA'});
-  assert.equal(await eta.getByRole('link',{name:'Font oficial'}).getAttribute('href'),'https://www.gov.uk/check-uk-visa');
+  await page.locator('#checklistSuggestions summary').waitFor();
   assert.equal(await page.locator('[data-keep-suggestion="outbound-entry-us"]').count(),0);
   assert.equal(await page.locator('[data-keep-suggestion="outbound-baggage"]').count(),1);
   assert.equal(await page.locator('#checklistTrip').innerText(),trip.name);
   assert.equal(await page.locator('#checklistPercent').textContent(),'20%');
-  assert.equal(await page.locator('#checklistCompleted').innerText(),'1 de 5 tasques completades');
+  assert.equal(await page.locator('#checklistCompleted').innerText(),'1 de 5 tasques fetes');
   assert.deepEqual(await page.locator('#items h3 small').allTextContents(),['1/3','0/1','0/1']);
   assert.equal(await page.locator('#checklistView #meNavTrips').getAttribute('aria-current'),'page');
+  const suggestions=page.locator('#checklistSuggestions summary');
+  assert.equal(await page.locator('#checklistSuggestionItems').isVisible(),false);
+  assert.equal(await page.locator('#checklistTripSources').isVisible(),true);
   if(captures){
+    await page.evaluate(()=>{
+      fixture.originalRows=checklistViewState.rows;
+      checklistViewState.rows=['DNI o passaport','Targetes d’embarcament','Roba d’abric','Carregador i adaptador','Guants i gorro','Claus','Equipatge','Bitllets'].map((text,i)=>({
+        id:'sample-'+i,trip_id:trip.id,text,category:i<2?'documents':'luggage',phase:i<5?'outbound':'return',done:i<3
+      }));
+      renderChecklist();
+    });
+    assert.equal(await page.locator('#checklistPercent').textContent(),'60%');
+    assert.deepEqual(await page.locator('#items h3 small').allTextContents(),['2/2','1/3']);
     await page.screenshot({path:resolve(captures,'b4-anada.png')});
     await page.setViewportSize({width:1280,height:1040});
     await page.screenshot({path:resolve(captures,'desktop.png')});
     await page.setViewportSize({width:390,height:844});
+    await page.evaluate(()=>{checklistViewState.rows=fixture.originalRows;renderChecklist()});
+  }
+  await suggestions.click();
+  assert.equal(await eta.getByRole('link',{name:'Font oficial'}).getAttribute('href'),'https://www.gov.uk/check-uk-visa');
+  assert.equal(await page.locator('#checklistSuggestionItems').isVisible(),true);
+  if(captures){
     await page.locator('#checklistSuggestions').scrollIntoViewIfNeeded();
     await page.screenshot({path:resolve(captures,'freia.png')});
   }
-  await page.locator('#checklistSuggestions summary').click();
-  assert.equal(await page.locator('#checklistTripSources').isVisible(),false);
-  await page.locator('#checklistSuggestions summary').click();
+  await suggestions.click();
+  assert.equal(await page.locator('#checklistSuggestionItems').isVisible(),false);
   await page.locator('#checklistTripSources').click();
   await page.locator('#insightsContent').getByText('Comprova la documentació segons el teu passaport.').waitFor();
   await page.locator('#insightsBack').click();
   assert.equal(await page.locator('#checklistOutboundTab').getAttribute('aria-selected'),'true');
+  await suggestions.click();
   await page.locator('[data-keep-suggestion="outbound-entry-gb"]').click();
   await page.locator('#items').getByText('Comprova si et cal ETA o visat per al Regne Unit').waitFor();
   await page.locator('#items .checklist-row').filter({hasText:'Comprova si et cal ETA'}).locator('[data-remove-checklist]').click();
@@ -149,6 +167,7 @@ try{
   assert.equal(await page.locator('[data-keep-suggestion="outbound-entry-gb"]').count(),0);
   await page.locator('#checklistReturnTab').click();
   assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#checklistTripSources').isVisible(),false);
   assert.equal(await page.locator('#checklistReturnCount').innerText(),'0/2');
   await page.locator('#items').getByText('Recull la documentació i els originals que hagis portat').waitFor();
   await page.locator('#checklistView [data-back]').click();
@@ -156,6 +175,7 @@ try{
   await page.evaluate(()=>updateTripHomeClock());
   await shortcut.click();
   assert.equal(await page.locator('#checklistReturnTab').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#checklistTripSources').isVisible(),false);
   assert.equal(await page.locator('#checklistOutboundCount').innerText(),'1/5');
   assert.equal(await page.locator('[data-keep-suggestion="return-documents"]').count(),0);
   assert.equal(await page.locator('[data-keep-suggestion="return-pack"]').count(),0);

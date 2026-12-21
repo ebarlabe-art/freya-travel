@@ -1,8 +1,8 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-**ME-05 · Checklist.** [PR de la branca](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fmediterranean-escape-05) `feat/mediterranean-escape-05` sobre la #353 (`8ec5e05`). Pendent d’aprovació visual, integració i publicació.
+**ME-05 · Checklist.** [PR #354](https://github.com/ebarlabe-art/freya-travel/pull/354) `feat/mediterranean-escape-05` sobre la #353 (`8ec5e05`). Pendent d’aprovació visual, integració i publicació.
 
-- Capçalera i navegació compartides, pestanyes amb comptadors independents, percentatge i barra de la fase activa, recompte per categoria i suggeriments de Freia desplegables. Es reutilitzen les tasques compartides, les plantilles, les accions vinculades a la tornada, les fonts i la lectura offline. El progrés queda ocult durant la càrrega d’un altre viatge.
+- Capçalera i navegació compartides, pestanyes amb comptadors independents, percentatge i barra de la fase activa, recompte per categoria i suggeriments de Freia plegats d’entrada. La consulta de fonts, quan correspon, continua accessible amb el bloc plegat. La maqueta es reprodueix amb el text del botó salmó en tinta fosca per mantenir el contrast. Es reutilitzen les tasques compartides, les plantilles, les accions vinculades a la tornada, les fonts i la lectura offline. El progrés queda ocult durant la càrrega d’un altre viatge.
 - Compilació i paritat index/404 en origen i compilat. 42 proves de Checklist i lectura offline superades. Chromium amb dades sintètiques, navegació en cinc idiomes per a Londres i un viatge genèric, edició, marcatge, eliminació, canvi de viatge, actualització simulada d’un altre membre, suggeriments, fonts i recuperació offline.
 - Revisió visual de [l’anada](screenshots/me-05/anada.webp), [la tornada](screenshots/me-05/tornada.webp), [Freia](screenshots/me-05/freia.webp) i [l’escriptori](screenshots/me-05/desktop.webp). Es manté pendent la comprovació de la #352 amb Safari d’escriptori al Mac. En integrar la #353, orientar ME-05 a main i comprovar la CI.
 
