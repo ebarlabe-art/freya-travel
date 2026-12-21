@@ -1341,6 +1341,80 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 #genericItineraryContent .agenda-route-compact-card button{margin:3px 4px 0 0}
 #genericItineraryContent .generic-itinerary-actions [data-trip-progress]{background:var(--me-salmon);color:var(--me-ink)}
 #genericItineraryContent :is(button,summary,a):focus-visible{outline:2px solid #0064ac;outline-offset:1px}
+/* ME-04 · Documents */
+html:has(#tripView:not(.hidden) #documentsView:not(.hidden)){background:var(--me-paper)}
+#tripView:has(#documentsView:not(.hidden))>.topbar{display:none}
+#tripView:has(#documentsView:not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
+#documentsView{--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
+#documentsView :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
+#documentsView :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
+#documentsView svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#documentsView .me-signature{padding-top:0}
+.docs-heading,.docs-primary button,.docs-search,#docsFilters,#docsFilters button,#docsSettings summary,#docsPrivacy summary,#documentsView .doc-open{display:flex;align-items:center;gap:8px}
+.docs-heading{margin:6px 0 13px}
+#documentsBack.back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
+#documentsBack:after{content:'‹';font:38px/1 var(--me-serif)}
+.docs-heading h1,#documentsView h2{color:inherit;margin:0;font:700 clamp(28px,7vw,39px)/1.07 var(--me-serif);letter-spacing:-.025em}
+.docs-heading p{margin:2px 0 0;font:500 clamp(18px,4vw,25px)/1.1 var(--me-serif)}
+.docs-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.docs-primary button{color:white;background:var(--me-sea);justify-content:center;line-height:1.12;padding:10px 6px;border-radius:13px;font-size:clamp(14px,3.8vw,18px);text-wrap:balance}
+#docsAdd{color:var(--me-ink);background:var(--me-salmon)}
+#docsAdd[aria-expanded=true] svg{transform:rotate(45deg)}
+#documentForm,#docsSettings{padding:13px 15px;border-radius:17px;margin:11px 0;background:var(--me-foam)}
+#documentForm{background:#fffcf8;box-shadow:var(--me-shadow);grid-template-columns:minmax(0,1fr)}
+#documentForm :is(input,select){margin-top:5px;width:100%;font-size:16px}
+#documentForm label,#docsSettings label{font-weight:600;line-height:1.3}
+#documentsView summary{cursor:pointer;list-style:none}
+#documentsView summary::-webkit-details-marker{display:none}
+#docsSettings{background:linear-gradient(120deg,var(--me-foam),#a6dbd2)}
+#docsSettings summary{gap:13px}
+#docsSettings summary:after,#docsPrivacy summary:after{content:'⌄';font-size:1.05rem}
+#docsSettings[open] summary:after,#docsPrivacy[open] summary:after{transform:rotate(180deg)}
+#docsSettings summary>svg{width:48px;height:42px;padding-right:12px;border-right:1px solid var(--me-sea)}
+#docsSettings summary>span{flex:1;min-width:0;font-size:.95rem}
+#docsSettings strong{display:block;font:700 clamp(17px,4.35vw,22px)/1.15 var(--me-serif);margin-bottom:2px}
+#docsProgress{display:block;width:100%;height:10px;margin-top:8px;border:1px solid white;border-radius:12px;background:var(--me-paper);accent-color:var(--me-sea);overflow:hidden;appearance:none}
+#docsProgress::-webkit-progress-bar{background:var(--me-paper)}
+#docsProgress::-webkit-progress-value{background:var(--me-sea);border-radius:12px}
+#docsProgress::-moz-progress-bar{background:var(--me-sea)}
+#docsSettings .card{padding:12px;margin:12px 0 0;box-shadow:none}
+#docsSettings label{display:flex;align-items:center;gap:10px;font-size:.9rem;margin:10px 0}
+#offlineAutoDocuments{width:22px;flex:none;accent-color:var(--me-sea)}
+.docs-search,#docsFilters button{border:1px solid #c7bfb3;border-radius:14px;background:#fffaf380;color:inherit;padding:0 12px}
+.docs-search input{flex:1;background:none;border:0;padding:0;font:inherit;width:100%;color:inherit}
+.docs-search input::placeholder{color:#495158}
+#docsFilters{overflow-x:auto;scrollbar-width:thin;padding:5px 3px;margin:5px -3px;overscroll-behavior-inline:contain}
+#docsFilters button{flex:none;gap:5px;padding-inline:9px;font-size:.91rem;box-shadow:0 2px 4px #48321d0c}
+#docsFilters button[aria-pressed=true]{background:var(--me-sea);color:white;border-color:var(--me-sea)}
+#docsFilters button:first-child{padding-inline:14px}
+#docsFilters svg{width:19px}
+#documentsView h2{font-size:clamp(23px,5vw,30px);margin:14px 0 10px}
+#documentsList{gap:8px;grid-template-columns:minmax(0,1fr)}
+#documentsList .doc-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 5px;padding:8px 10px;border-radius:16px;border:1px solid #ede1d4;background:#fff9ef;box-shadow:0 3px 9px #65412819}
+#documentsList .doc-card:nth-child(3n+2){background:linear-gradient(125deg,#ffdbca,var(--me-coral))}
+#documentsList .doc-card:nth-child(3n){background:linear-gradient(125deg,#d6efeb,#a8dcd4)}
+#documentsList h3{margin:0;min-width:0}
+#documentsList .doc-open{background:none;color:inherit;padding:0;width:100%;font:700 clamp(17px,4.5vw,22px)/1.12 var(--me-serif);text-align:left}
+#documentsList .doc-open svg{width:52px;height:46px;padding:9px;color:white;background:var(--me-sea);border-radius:11px}
+#documentsList .doc-card:nth-child(odd) .doc-open svg{color:var(--me-ink);background:var(--me-salmon)}
+#documentsList .doc-open small{display:block;font:400 .86rem/1.2 Arial,sans-serif;margin-top:3px}
+#documentsList [data-offline-state]{justify-self:end;align-self:end;color:var(--me-ink);background:var(--me-coral);border-radius:18px;padding:4px 8px;font-size:.77rem;line-height:1.1;max-width:29vw;text-align:center;margin-top:24px}
+#documentsList [data-offline-state].docs-ready{background:var(--me-foam);font-weight:bold}
+#documentsList [data-offline-state].docs-notice{grid-column:1/-1;margin-top:5px;max-width:100%;border-radius:10px}
+#documentsList .doc-card:has(.docs-notice) h3{padding-right:36px;grid-column:1/-1}
+#documentsList details{grid-column:1/-1}
+#documentsList summary{position:absolute;inset:0 0 auto auto;width:48px;text-align:center;letter-spacing:2px;font:bold 17px/32px Arial}
+#documentsList details[open] summary{color:var(--me-sea)}
+#documentsList .docs-filename{border-top:1px solid #003d4933;padding-top:10px;font-size:.9rem}
+#documentsView .secondary{background:var(--me-paper);color:var(--me-ink);border:1px solid var(--me-sea)}
+#docsPrivacy{font-size:.87rem;line-height:1.4;margin-top:4px}
+#docsPrivacy summary{justify-content:center}
+#docsPrivacy svg{width:16px}
+@media(max-width:360px){
+ .docs-primary button{flex-direction:column;gap:4px}
+ #documentsList .doc-open svg{width:40px;height:40px;padding:7px}
+ #documentsList [data-offline-state]{max-width:25vw;padding-inline:5px}
+}
 </style>
 </head>
 <body>
@@ -2865,18 +2939,17 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
     </div>
 
     <div id="documentsView" class="hidden">
-      <button id="documentsBack" class="ghost back" data-back>← Torna al tauler</button>
-      <div class="card">
-        <h2>📄 Documents privats</h2>
-        <p class="muted">Puja entrades, reserves, captures o PDF directament des del mòbil. Els documents són compartits només amb els membres del viatge.</p>
-        <p class="muted">🔐 Pots desar voluntàriament còpies xifrades per consultar sense Internet, només en aquest dispositiu. En tancar sessió les còpies xifrades es conserven, però només es poden recuperar després de tornar a iniciar sessió amb Internet. L’accés depèn també de la seguretat del mòbil; comprova les entrades abans de viatjar.</p>
-        <div class="privacy-note">🔒 Els fitxers es guarden en un espai privat de Supabase. No es publiquen a GitHub.</div>
+      <header class="docs-heading">
+        <button id="documentsBack" class="ghost back" data-back>← Torna al tauler</button>
+        <div><h1 data-trip-text="documents">Documents</h1><p id="docsTrip"></p></div>
+      </header>
+      <div class="docs-primary">
+        <button type="button" id="docsAdd" aria-expanded="false" aria-controls="documentForm"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/></svg><span data-trip-text="docsAdd"></span></button>
+        <button id="openOfflineDocManagerTrip" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M2 16v5h20v-5"/></svg><span data-trip-text="docsCopies"></span></button>
       </div>
-      <div class="card">
-        <h3>Afegir document</h3>
-        <form id="documentForm" class="doc-upload">
-          <input id="documentTitle" placeholder="Nom del document (p. ex. Les Misérables)" required>
-          <select id="documentCategory" required>
+      <form id="documentForm" class="doc-upload hidden">
+          <label><span data-trip-text="docsTitle"></span><input id="documentTitle" placeholder="Nom del document (p. ex. Les Misérables)" required></label>
+          <label><span data-trip-text="docsCategory"></span><select id="documentCategory" required>
             <option value="Entrada">🎟️ Entrada</option>
             <option value="Vol">✈️ Vol</option>
             <option value="Hotel">🏨 Hotel</option>
@@ -2886,22 +2959,34 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
             <option value="restaurant">🍽️ Restaurant</option>
             <option value="Personal">🛂 Document personal</option>
             <option value="Altres">📎 Altres</option>
-          </select>
-          <input id="documentFile" type="file" accept="image/*,.pdf,application/pdf" required>
-          <button id="uploadDocument" type="submit">Pujar document</button>
+          </select></label>
+          <label><span data-trip-text="docsFile"></span><input id="documentFile" type="file" accept="image/*,.pdf,application/pdf" required></label>
+          <small data-trip-text="docsStorage"></small>
+          <button id="uploadDocument" data-trip-text="docsUpload" type="submit">Pujar document</button>
         </form>
-        <p id="documentMsg" class="message hidden upload-status"></p>
-      </div>
-      <div class="card">
-        <h3>Documents del viatge</h3>
-        <p id="offlineDocumentsStatus" class="muted" role="status" aria-live="polite">Preparant els documents offline…</p>
-        <label class="muted" style="display:flex;gap:10px;align-items:center;margin:12px 0"><input id="offlineAutoDocuments" type="checkbox" checked> Prepara automàticament reserves, bitllets, contractes i captures de documents en aquest dispositiu (no les fotos de l'àlbum).</label>
-        <button id="openOfflineDocManagerTrip" class="secondary" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
-        <button id="purgeOfflineDocuments" class="secondary hidden" type="button">Esborra totes les còpies offline d'aquest compte</button>
-        <p id="offlinePurgeMsg" class="message hidden" role="status" aria-live="polite"></p>
-        <div id="documentsList" class="doc-grid"></div>
-        <div id="documentsEmpty" class="doc-empty">Encara no hi ha cap document.</div>
-      </div>
+      <p id="documentMsg" class="message hidden upload-status" role="status"></p>
+      <details id="docsSettings">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 2Q10 6 3 7v7q0 10 13 16 13-6 13-16V7Q22 6 16 2ZM10 15l4 4 8-8"/></svg>
+          <span><strong id="docsAvailability" data-trip-text="docsAvailable"></strong><span id="docsCount" role="status"></span>
+          <progress id="docsProgress" aria-labelledby="docsAvailability"></progress></span>
+        </summary>
+        <div class="docs-preferences card">
+          <p id="offlineDocumentsStatus" role="status"></p>
+          <label><input id="offlineAutoDocuments" type="checkbox" checked><span data-trip-text="docsAuto"></span></label>
+          <button id="purgeOfflineDocuments" class="secondary hidden" type="button" data-trip-text="docsPurge"></button>
+        </div>
+      </details>
+      <p id="offlinePurgeMsg" class="message hidden" role="status" aria-live="polite"></p>
+      <label class="docs-search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6"/></svg><input type="search" autocomplete="off" id="docsSearch" aria-controls="documentsList"></label>
+      <div id="docsFilters" role="group"></div>
+      <h2 data-trip-text="docsList">Documents del viatge</h2>
+      <div id="documentsList" class="doc-grid"></div>
+      <div id="documentsEmpty" class="doc-empty" role="status"></div>
+      <details id="docsPrivacy">
+        <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10h16v12H4ZM7 10V7a5 5 0 0 1 10 0v3"/></svg><span data-trip-text="docsPrivate"></span></summary>
+        <p data-trip-text="docsStorage"></p><p data-trip-text="docsSecurity"></p>
+      </details>
     </div>
 
     <dialog id="offlineDocManager" aria-labelledby="offlineDocManagerTitle">
@@ -2914,7 +2999,7 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
     </dialog>
     <div id="documentViewer" class="document-viewer hidden" role="dialog" aria-modal="true" aria-labelledby="documentViewerTitle">
       <div class="document-viewer-bar">
-        <button id="documentViewerClose" type="button" class="ghost document-viewer-close">← Tanca</button>
+        <button id="documentViewerClose" data-trip-text="offlineManagerClose" type="button" class="ghost document-viewer-close">← Tanca</button>
         <strong id="documentViewerTitle">Document</strong>
       </div>
       <div id="documentViewerBody" class="document-viewer-body"></div>
@@ -3788,6 +3873,50 @@ const tripDashboardCopy={
   localTransportCopy:["Afegeix transport","Añade transporte","Add transport","Ajoutez un trajet","Aggiungi un tragitto"],
   car:["Cotxe de lloguer","Coche de alquiler","Car hire","Voiture de location","Auto a noleggio"],
   carCopy:["Afegeix cotxe","Añade un coche","Add a rental car","Ajoutez une voiture","Aggiungi un’auto"],
+  docsSaving:["Pujant document…","Subiendo documento…","Uploading document…","Envoi du document…","Caricamento documento…"],
+  docsSaved:["Document pujat correctament.","Documento subido correctamente.","Document uploaded.","Document importé.","Documento caricato."],
+  docsDeleting:["Eliminant…","Eliminando…","Deleting…","Suppression…","Eliminazione…"],
+  docsDeleted:["Document eliminat.","Documento eliminado.","Document deleted.","Document supprimé.","Documento eliminato."],
+  docsAccess:["Generant accés segur…","Generando acceso seguro…","Preparing secure access…","Préparation de l’accès sécurisé…","Preparazione accesso sicuro…"],
+  docsFailed:["No s’ha pogut obrir el fitxer.","No se ha podido abrir el archivo.","Could not open the file.","Impossible d’ouvrir le fichier.","Impossibile aprire il file."],
+  docsUploadFail:["No s’ha pogut pujar el document.","No se ha podido subir el documento.","Could not upload the document.","Impossible d’importer le document.","Impossibile caricare il documento."],
+  docsNoCopy:["Aquest document encara no està preparat offline. Desa’l abans de viatjar.","Este documento aún no está disponible sin conexión. Guárdalo antes de viajar.","This document is not available offline yet. Save it before travelling.","Ce document n’est pas encore disponible hors ligne. Enregistrez-le avant le voyage.","Questo documento non è ancora disponibile offline. Salvalo prima di partire."],
+  docsLimit:["El fitxer supera el límit de 15 MB.","El archivo supera el límite de 15 MB.","The file exceeds the 15 MB limit.","Le fichier dépasse la limite de 15 Mo.","Il file supera il limite di 15 MB."],
+  docsBadge:["Offline","Sin conexión","Offline","Hors ligne","Offline"],
+  docsAdd:["Afegeix document","Añadir documento","Add document","Ajouter un document","Aggiungi documento"],
+  docsCopies:["Còpies offline","Copias offline","Offline copies","Copies hors ligne","Copie offline"],
+  docsAvailable:["Disponibles sense connexió","Disponibles sin conexión","Available offline","Disponibles hors ligne","Disponibili offline"],
+  docsOf:["de","de","of","sur","di"],
+  docsOnline:["Només en línia","Solo en línea","Online only","En ligne uniquement","Solo online"],
+  docsSearch:["Cerca documents","Buscar documentos","Search documents","Rechercher des documents","Cerca documenti"],
+  docsAll:["Tots","Todos","All","Tous","Tutti"],
+  docsList:["Documents del viatge","Documentos del viaje","Trip documents","Documents du voyage","Documenti di viaggio"],
+  docsCategory:["Categoria","Categoría","Category","Catégorie","Categoria"],
+  docsActions:["Accions","Acciones","Actions","Actions","Azioni"],
+  docsOpen:["Obrir document","Abrir documento","Open document","Ouvrir le document","Apri documento"],
+  docsEmpty:["Encara no hi ha cap document.","Todavía no hay documentos.","No documents yet.","Aucun document pour le moment.","Non ci sono ancora documenti."],
+  docsNone:["Cap document coincideix amb la cerca.","Ningún documento coincide con la búsqueda.","No matching documents.","Aucun document correspondant.","Nessun documento corrispondente."],
+  docsTitle:["Nom del document","Nombre del documento","Document name","Nom du document","Nome del documento"],
+  docsFile:["Fitxer","Archivo","File","Fichier","File"],
+  docsUpload:["Pujar document","Subir documento","Upload document","Importer le document","Carica documento"],
+  docsAuto:["Prepara automàticament reserves, bitllets, contractes i captures en aquest dispositiu, excepte les fotos de l’àlbum.","Prepara automáticamente reservas, billetes, contratos y capturas en este dispositivo, salvo las fotos del álbum.","Automatically save bookings, tickets, contracts and screenshots on this device, excluding album photos.","Enregistrer automatiquement réservations, billets, contrats et captures sur cet appareil, sauf les photos de l’album.","Salva automaticamente prenotazioni, biglietti, contratti e schermate su questo dispositivo, escluse le foto dell’album."],
+  docsPurge:["Esborra totes les còpies offline d’aquest compte","Borrar todas las copias offline de esta cuenta","Delete all offline copies for this account","Supprimer toutes les copies hors ligne de ce compte","Elimina tutte le copie offline di questo account"],
+  docsPrivate:["Privats · Només membres del viatge","Privados · Solo miembros del viaje","Private · Trip members only","Privés · Membres du voyage uniquement","Privati · Solo membri del viaggio"],
+  docsStorage:["Els PDF i les imatges que pugis es comparteixen amb els membres del viatge. Els fitxers es guarden en un espai privat de Supabase. No es publiquen a GitHub.","Los PDF y las imágenes que subas se comparten con los miembros del viaje. Se guardan en un espacio privado de Supabase y no se publican en GitHub.","Uploaded PDFs and images are shared with trip members. Files are stored privately in Supabase and are not published on GitHub.","Les PDF et images sont partagés avec les membres du voyage, stockés dans un espace privé Supabase et non publiés sur GitHub.","I PDF e le immagini sono condivisi con i partecipanti al viaggio, conservati in uno spazio privato di Supabase e non pubblicati su GitHub."],
+  docsSecurity:["Les còpies offline són opcionals i es xifren en aquest dispositiu. Es conserven quan tanques la sessió. Per recuperar-les cal tornar a iniciar sessió amb Internet. L’accés també depèn de la seguretat del mòbil. Comprova les entrades abans de viatjar.","Las copias offline son opcionales y se cifran en este dispositivo. Se conservan al cerrar sesión. Para recuperarlas debes volver a iniciar sesión con Internet. El acceso también depende de la seguridad del móvil. Comprueba las entradas antes de viajar.","Optional offline copies are encrypted on this device and kept after sign-out. Sign in again online to recover them. Access also depends on device security. Check your tickets before travelling.","Les copies hors ligne facultatives sont chiffrées sur cet appareil et conservées après déconnexion. Reconnectez-vous en ligne pour les récupérer. L’accès dépend aussi de la sécurité du téléphone. Vérifiez vos billets avant le départ.","Le copie offline facoltative sono cifrate su questo dispositivo e conservate dopo la disconnessione. Accedi di nuovo online per recuperarle. L’accesso dipende anche dalla sicurezza del telefono. Controlla i biglietti prima di partire."],
+  docsTicket:["Entrada","Entrada","Ticket","Billet","Biglietto"],
+  docsHotel:["Hotel","Hotel","Hotel","Hôtel","Hotel"],
+  docsHotels:["Hotels","Hoteles","Hotels","Hôtels","Hotel"],
+  docsFlight:["Vol","Vuelo","Flight","Vol","Volo"],
+  docsTour:["Excursió","Excursión","Excursion","Excursion","Escursione"],
+  docsMuseum:["Museu o monument","Museo o monumento","Museum or monument","Musée ou monument","Museo o monumento"],
+  docsRestaurant:["Restaurant","Restaurante","Restaurant","Restaurant","Ristorante"],
+  docsPersonal:["Document personal","Documento personal","Personal document","Document personnel","Documento personale"],
+  docsOther:["Altres","Otros","Other","Autres","Altro"],
+  docsBaggage:["Etiqueta d’equipatge","Etiqueta de equipaje","Baggage tag","Étiquette de bagage","Etichetta bagaglio"],
+  docsActivity:["Activitat","Actividad","Activity","Activité","Attività"],
+  docsTransport:["Transport","Transporte","Transport","Transport","Trasporto"],
+  docsBooking:["Reserva","Reserva","Booking","Réservation","Prenotazione"],
   documents:["Documents","Documentos","Documents","Documents","Documenti"],
   documentsCopy:["Documents del viatge","Documentos del viaje","Trip documents","Documents du voyage","Documenti del viaggio"],
   documentsLondon:["PDF, captures i QR privats","PDF, capturas y QR privados","PDFs, screenshots and private QR codes","PDF, captures et QR privés","PDF, schermate e QR privati"],
@@ -5889,6 +6018,7 @@ async function offlineDocStatus(){
     }
   }catch(error){readError=offlineDocErrorMessage(error)}
   if(!current())return;
+  docsProgress(usable.size,documentRows.length);
   const label=$('offlineDocumentsStatus');
   const size=records.filter(row=>row.tripId===scope.tripId&&offlineDocIsTravelDocument(row)).reduce((sum,row)=>sum+row.size,0);
   if(label)label.textContent=readError||(usable.size+' / '+eligible.length+' · '+offlineDocSize(size));
@@ -5900,13 +6030,22 @@ async function offlineDocStatus(){
     const doc=byId.get(el.dataset.offlineState);
     if(!doc)return;
     const error=errorFor(doc);
-    el.textContent=!offlineAutoEligible(doc)?dashboardText('offlineDocUnsupported'):
+    const detail=!offlineAutoEligible(doc)?dashboardText('offlineDocUnsupported'):
       busy(doc)?'⏳ '+busy(doc):
       usable.has(doc.id)?'✅ '+dashboardText('offlineDocReady'):
       error?'⚠️ '+error:
       connectionUnavailable()?'📵 '+dashboardText('offlineDocNeedsNetwork'):
       offlineDocMayAutoPrepare(scope,doc)?dashboardText('offlineDocPending'):
       offlineAutoIgnored(scope,doc.id)?dashboardText('offlineDocIgnored'):dashboardText('offlineDocNotSaved');
+    const ready=usable.has(doc.id);
+    el.classList.toggle('docs-ready',ready);
+    el.classList.toggle('docs-notice',!!busy(doc)||!!error);
+    el.title=detail;
+    const hint=el.closest('article').querySelector('.docs-copy-detail');
+    hint.textContent=detail;
+    hint.classList.toggle('hidden',ready||!!busy(doc)||!!error);
+    el.textContent=ready?'✓ '+dashboardText('docsBadge'):busy(doc)||error?detail:dashboardText('docsOnline');
+    el.setAttribute('aria-label',el.textContent+' · '+detail);
   });
   document.querySelectorAll('[data-offline-save]').forEach(button=>{
     const doc=byId.get(button.dataset.offlineSave),eligible=offlineAutoEligible(doc);
@@ -7150,7 +7289,11 @@ function validDocumentsReturnContext(){
   if(route&&['accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView'].includes(route.parentView)&&!isLondonTrip())return {userId:route.userId,tripId:route.tripId,returnView:route.parentView};
   return null;
 }
-function updateDocumentsBack(){const context=validDocumentsReturnContext();if($('documentsBack'))$('documentsBack').textContent=context?.returnView==='accommodationView'?'← Tornar a Allotjament':context?.returnView==='genericFlightsView'?'← Tornar a Vols':context?.returnView==='activitiesView'?'← Tornar a Reserves i activitats':context?.returnView==='localTransportView'?'← Tornar a Transport intern / local':context?.returnView==='carRentalView'?'← Tornar a Cotxe de lloguer':'← Torna al tauler'}
+function updateDocumentsBack(){
+  const view=validDocumentsReturnContext()?.returnView;
+  const key={accommodationView:'stay',genericFlightsView:'flights',activitiesView:'activities',localTransportView:'localTransport',carRentalView:'car'}[view];
+  if($('documentsBack'))$('documentsBack').textContent=key?'← '+dashboardText(key):dashboardText('agendaBack');
+}
 function clearDocumentsReturnContext(){clearOperationalReturnRoute('documentsView');updateDocumentsBack()}
 function clearAccommodationVoucherFocus(){
   accommodationVoucherFocus=null;if(accommodationVoucherFocusTimer)clearTimeout(accommodationVoucherFocusTimer);accommodationVoucherFocusTimer=null;
@@ -8755,7 +8898,7 @@ function setAppView(id){
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
   APP_VIEWS.forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
-  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView'].includes(id)){
+  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView'].includes(id)){
     const dock=$('meNavHome').parentElement;
     if(dock.parentElement!==$(id))$(id).append(dock,$('meProfile'));
     for(const button of [$('meNavHome'),$('meNavTrips')]){
@@ -8783,7 +8926,14 @@ function setAppView(id){
   if(id==='checklistView')renderChecklist();
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
   if(id==='tripDiningView'){renderTripDining();$('tripDiningTitle').focus({preventScroll:true})}
-  if(id==='documentsView')updateDocumentsBack();if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
+  if(id==='documentsView'){
+    updateDocumentsBack();
+    $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
+    $('docsTrip').textContent=trip.name;
+    resetDocsFilters();
+    showDocumentForm(!!$('documentTitle').value||!!$('documentFile').files.length);
+  }
+  if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
   void loadActivityOffers(id);
   if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='memoryMapView')void loadMemoryMapView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
 }
@@ -11928,7 +12078,16 @@ function clearTripScopedState(){
   if($('parkingGpsStatus'))$('parkingGpsStatus').textContent='';
 
   if($('itemForm'))$('itemForm').reset();
-  if($('documentForm'))$('documentForm').reset();
+  if($('documentForm')){
+    $('documentForm').reset();
+    $('docsSearch').value='';
+    $('docsTrip').textContent='';
+    $('docsFilters').replaceChildren();
+    $('docsSettings').open=$('docsPrivacy').open=false;
+    $('offlineDocumentsStatus').textContent='';
+    docsProgress(0,0);
+    showDocumentForm(false);
+  }
   if($('uploadDocument'))$('uploadDocument').disabled=false;
   if($('photoForm'))$('photoForm').reset();
   if($('uploadPhoto'))$('uploadPhoto').disabled=false;
@@ -12138,7 +12297,7 @@ const tripHeaderObserver=new IntersectionObserver(entries=>{
     header.classList.toggle('is-scrolled',!entry.isIntersecting&&entry.boundingClientRect.bottom<80);
   }
 },{rootMargin:'-70px 0px 0px'});
-for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView')]){
+for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView')]){
   const signature=document.createElement('div');
   signature.className='me-signature';
   signature.innerHTML='<div>Mediterranean Escape<em>Vola Vola</em></div>';
@@ -12313,7 +12472,7 @@ function updateTripPresentation(){
   if(!trip)return;
   renderTripCover(london);
   if($('expenseDate'))$('expenseDate').value=trip.start_date||'';
-  if($('documentTitle'))$('documentTitle').placeholder=london?'Nom del document (p. ex. Les Misérables)':'Nom del document';
+  if($('documentTitle'))$('documentTitle').placeholder=dashboardText('docsTitle');
   if($('photoHeroKicker'))$('photoHeroKicker').textContent=`Fotos · ${trip.name}`;
   if($('photoHeroCopy'))$('photoHeroCopy').textContent=london?'Pugeu fotografies des del mòbil i compartiu-les entre l’Eva i en Xesc. Apareixeran aquí al moment.':'Pugeu fotografies des del mòbil i compartiu-les amb els membres del viatge. Apareixeran aquí al moment.';
   if($('photosEmpty'))$('photosEmpty').textContent=london?'Encara no hi ha cap foto. La primera serà l’inici del vostre àlbum de Londres. 💜':'Encara no hi ha cap foto. La primera serà l’inici de l’àlbum del viatge.';
@@ -16594,7 +16753,7 @@ function safeFileName(name){return name.normalize('NFD').replace(/[\u0300-\u036f
 async function uploadTripDocument(file,title,category){
   if(!trip||!session)throw new Error('No hi ha cap viatge actiu.');
   if(!file)throw new Error('Selecciona un fitxer.');
-  if(file.size>15*1024*1024)throw new Error('El fitxer supera el límit de 15 MB.');
+  if(file.size>15*1024*1024)throw new Error(dashboardText('docsLimit'));
   const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,cleanTitle=String(title||'').trim()||file.name.replace(/\.[^.]+$/,'')||'Document';
   const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${tripId}/${crypto.randomUUID()}-${safeFileName(cleanTitle)}.${ext}`;
   const up=await db.storage.from(DOC_BUCKET).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
@@ -16643,9 +16802,14 @@ function renderDocuments(docs=documentRows){
   documentRows=docs||[];
   const count=$('documentCount');if(count)count.textContent=documentRows.length;const overviewDocuments=$('overviewDocuments');if(overviewDocuments)overviewDocuments.textContent=String(documentRows.length);
   if(!isLondonTrip()&&$('genericDocumentsModuleStatus'))$('genericDocumentsModuleStatus').textContent=dashboardCount('unitDocument',documentRows.length);
-  const list=$('documentsList'),empty=$('documentsEmpty');if(!list||!empty)return;
-  empty.classList.toggle('hidden',documentRows.length>0);
-  list.innerHTML=documentRows.map(d=>`<article class="doc-card" data-doc-id="${esc(d.id)}"><div class="doc-card-head"><div><span class="doc-chip">${esc(categoryIcon(d.category))} ${esc(categoryLabel(d.category))}</span><h3>${esc(d.title)}</h3><p>${esc(d.file_name||'Fitxer')}</p><small class="muted" data-offline-state="${esc(d.id)}" role="status">${esc(dashboardText('offlineDocChecking'))}</small></div></div><div class="doc-actions"><button class="doc-open" type="button" data-open-doc="${esc(d.id)}">Obrir document</button>${!isLondonTrip()?`<button type="button" class="secondary" data-offline-save="${esc(d.id)}">🔐 ${esc(dashboardText('offlineDocSave'))}</button><button type="button" class="secondary hidden" data-offline-forget="${esc(d.id)}">${esc(dashboardText('offlineRemoveCopy'))}</button>`:''}<button class="doc-delete" type="button" data-delete-doc="${esc(d.id)}">${esc(dashboardText('offlineDeleteOriginal'))}</button></div></article>`).join('');
+  const list=$('documentsList');if(!list)return;
+  $('docsTrip').textContent=trip?.name||'';
+  const london=isLondonTrip();
+  $('offlineAutoDocuments').closest('label').classList.toggle('hidden',london);
+  if(london)$('offlineDocumentsStatus').textContent=dashboardText('docsOnline');
+  docsProgress(london||!documentRows.length?0:null,documentRows.length);
+  list.innerHTML=documentRows.map(documentCard).join('');
+  renderDocsFilters();
   list.querySelectorAll('[data-open-doc]').forEach(b=>b.onclick=()=>openDocument(b.dataset.openDoc,documentRows));
   list.querySelectorAll('[data-delete-doc]').forEach(b=>b.onclick=()=>deleteDocument(b.dataset.deleteDoc,documentRows));
   list.querySelectorAll('[data-offline-save]').forEach(b=>b.onclick=()=>prepareOfflineDocument(b.dataset.offlineSave));
@@ -16669,6 +16833,98 @@ function renderDocuments(docs=documentRows){
   }
   focusAssociatedAccommodationVoucher(true);
 }
+// Documents filters only affect visibility. Reservations and offline checks use the full list.
+const docKinds=new Map([
+  ['Vol',['docsFlight',tripIconPaths.genericFlightsView,'flights']],['Hotel',['docsHotel',tripIconPaths.accommodationView,'docsHotels']],
+  ['Activitat',['docsActivity','M2 20 9 8l4 6 4-9 5 15H2Z','activities']],['Transport',['docsTransport',tripIconPaths.localTransportView]],
+  ['Entrada',['docsTicket','M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4ZM15 6v2m0 3v2m0 3v2']],['Cotxe',['car',tripIconPaths.carRentalView]],['Excursió',['docsTour',tripIconPaths.activitiesView]],
+  ['Museu',['docsMuseum','M2 8l10-6 10 6H2Zm3 3v7m5-7v7m4-7v7m5-7v7M2 21h20']],['restaurant',['docsRestaurant',tripIconPaths.tripDiningView]],
+  ['Personal',['docsPersonal','M2 5h20v14H2ZM14 10h5m-5 4h5M5 16q3-5 6 0M10 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0']],['baggage_tag',['docsBaggage','M4 6h16v14H4ZM9 6V3h6v3M8 9v8m8-8v8M7 20v2m10-2v2']],
+  ['Reserva',['docsBooking',tripIconPaths.checklistView]],['Altres',['docsOther',tripIconPaths.documentsView]]
+]);
+function docKind(category){
+  const [key,icon,plural]=docKinds.get(category)||[];
+  const label=key?dashboardText(key):categoryLabel(category);
+  const path=icon||tripIconPaths.documentsView;
+  return {label,filter:plural?dashboardText(plural):label,svg:`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${esc(path)}"/></svg>`};
+}
+function docsProgress(ready,total){
+  const meter=$('docsProgress');
+  meter.max=total||1;
+  if(ready===null)meter.removeAttribute('value');
+  else meter.value=ready;
+  $('docsCount').textContent=ready===null?dashboardText('offlineDocChecking'):
+    dashboardNumber.format(ready)+' '+dashboardText('docsOf')+' '+dashboardCount('unitDocument',total);
+}
+function filterDocumentCards(){
+  const query=normalizeSearchText($('docsSearch').value);
+  const category=$('docsFilters').querySelector('[aria-pressed=true]')?.value;
+  let found=0;
+  for(const card of $('documentsList').children){
+    const show=(!category||card.dataset.category===category)&&(!query||normalizeSearchText(card.querySelector('.doc-open').textContent+' '+card.querySelector('.docs-filename').textContent).includes(query));
+    card.classList.toggle('hidden',!show);
+    if(!show)card.querySelector('details').open=false;
+    else found++;
+  }
+  $('documentsEmpty').classList.toggle('hidden',found>0);
+  $('documentsEmpty').textContent=dashboardText(documentRows.length?'docsNone':'docsEmpty');
+}
+function resetDocsFilters(){
+  $('docsSearch').value='';
+  for(const button of $('docsFilters').children)button.setAttribute('aria-pressed',String(!button.value));
+  $('docsFilters').scrollLeft=0;
+  filterDocumentCards();
+}
+function renderDocsFilters(){
+  const filters=$('docsFilters'),categories=new Set(documentRows.map(d=>d.category||'Altres'));
+  const selected=filters.querySelector('[aria-pressed=true]')?.value;
+  const options=['',...[...docKinds.keys()].filter(key=>categories.has(key)),...[...categories].filter(key=>!docKinds.has(key))];
+  filters.innerHTML=options.map(value=>{
+    const kind=docKind(value);
+    return `<button type="button" value="${esc(value)}" aria-pressed="${value===(categories.has(selected)?selected:'')}">${value?kind.svg+esc(kind.filter):esc(dashboardText('docsAll'))}</button>`;
+  }).join('');
+  filterDocumentCards();
+}
+function documentCard(doc){
+  const id=esc(doc.id),kind=docKind(doc.category),title=esc(doc.title||doc.file_name||dashboardText('docsFile'));
+  const type=offlineDocType(doc)?.split('/')[1]||doc.file_name?.match(/\.([a-z0-9]{1,8})$/i)?.[1];
+  const london=isLondonTrip();
+  return `<article class="doc-card" data-doc-id="${id}" data-category="${esc(doc.category||'Altres')}">
+    <h3><button class="doc-open" type="button" data-open-doc="${id}" aria-label="${esc(dashboardText('docsOpen'))} · ${title}">
+      ${kind.svg}<span>${title}<small>${esc(kind.label)}${type?' · '+esc(type.toUpperCase()):''}</small></span>
+    </button></h3>
+    <small data-offline-state="${id}" role="status">${esc(dashboardText(london?'docsOnline':'offlineDocChecking'))}</small>
+    <details><summary aria-label="${esc(dashboardText('docsActions'))} · ${title}">•••</summary>
+      <p class="docs-filename">${esc(doc.file_name||dashboardText('docsFile'))}</p>
+      <p class="docs-copy-detail hidden"></p>
+      <div class="doc-actions">
+        ${london?'':`<button type="button" class="secondary" data-offline-save="${id}">${esc(dashboardText('offlineDocSave'))}</button>
+        <button type="button" class="secondary hidden" data-offline-forget="${id}">${esc(dashboardText('offlineRemoveCopy'))}</button>`}
+        <button class="doc-delete" type="button" data-delete-doc="${id}">${esc(dashboardText('offlineDeleteOriginal'))}</button>
+      </div>
+    </details>
+  </article>`;
+}
+function showDocumentForm(open){
+  $('documentForm').classList.toggle('hidden',!open);
+  $('docsAdd').setAttribute('aria-expanded',String(open));
+}
+$('docsAdd').onclick=()=>{
+  const open=$('docsAdd').getAttribute('aria-expanded')!=='true';
+  showDocumentForm(open);
+  if(open)$('documentTitle').focus();
+};
+$('docsSearch').placeholder=dashboardText('docsSearch');
+$('docsSearch').setAttribute('aria-label',dashboardText('docsSearch'));
+$('docsSearch').oninput=filterDocumentCards;
+$('docsFilters').setAttribute('aria-label',dashboardText('docsCategory'));
+$('docsFilters').onclick=event=>{
+  const selected=event.target.closest('button');
+  if(!selected)return;
+  for(const button of $('docsFilters').children)button.setAttribute('aria-pressed',String(button===selected));
+  filterDocumentCards();
+};
+for(const option of $('documentCategory').options)option.textContent=categoryIcon(option.value)+' '+docKind(option.value).label;
 function closeDocumentViewer(){
   documentViewerOpenSequence++;
   if(documentViewerObjectUrl){URL.revokeObjectURL(documentViewerObjectUrl);documentViewerObjectUrl=null}
@@ -16722,16 +16978,16 @@ async function openDocument(id,docs,messageId='documentMsg'){
     }catch(error){
       if(openSeq!==documentViewerOpenSequence||!offlineDocScopeCurrent(scope))return;
       void offlineDocStatus();
-      if(connectionUnavailable()){msg(messageId,'La còpia local no es pot llegir. Reintenta el desament quan tinguis connexió.',true);return}
+      if(connectionUnavailable()){msg(messageId,dashboardText('offlineDocUnreadable')+' '+dashboardText('offlineDocRetry'),true);return}
     }
   }
-  if(connectionUnavailable()){if(openSeq===documentViewerOpenSequence)msg(messageId,'📵 Aquest document encara no està preparat offline. Desa’l abans de viatjar.',true);return}
-  msg(messageId,'Generant accés segur…');
+  if(connectionUnavailable()){if(openSeq===documentViewerOpenSequence)msg(messageId,dashboardText('docsNoCopy'),true);return}
+  msg(messageId,dashboardText('docsAccess'));
   let data,error=null;
   try{({data,error}=await db.storage.from(DOC_BUCKET).createSignedUrl(doc.file_path,300))}
   catch(fetchError){error=fetchError}
   if(openSeq!==documentViewerOpenSequence||!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;
-  if(error||!data?.signedUrl){msg(messageId,error?.message||'No s’ha pogut obrir el fitxer.',true);return}
+  if(error||!data?.signedUrl){msg(messageId,error?.message||dashboardText('docsFailed'),true);return}
   msg(messageId,'');
   showDocumentViewer(doc,data.signedUrl);
 }
@@ -16739,15 +16995,15 @@ async function deleteDocument(id,docs){
   if(!trip)return;
   const tripId=trip.id,generation=tripLoadGeneration;
   const doc=docs.find(x=>x.id===id);if(!doc)return;
-  if(!confirm(`Eliminar «${doc.title}»?`))return;
-  msg('documentMsg','Eliminant…');
+  if(!confirm(`${dashboardText('offlineDeleteOriginal')} «${doc.title}»?`))return;
+  msg('documentMsg',dashboardText('docsDeleting'));
   const storageResult=await db.storage.from(DOC_BUCKET).remove([doc.file_path]);
   if(storageResult.error){if(tripRequestIsCurrent(tripId,generation))msg('documentMsg',storageResult.error.message,true);return}
   const {error}=await db.from('travel_documents').delete().eq('id',id).eq('trip_id',tripId);
   if(!tripRequestIsCurrent(tripId,generation))return;
   if(error){msg('documentMsg',error.message,true);return}
   if(!isLondonTrip()&&session?.user?.id){try{await offlineDocForget(offlineDocScope(),id)}catch(_){}}
-  msg('documentMsg','Document eliminat.');
+  msg('documentMsg',dashboardText('docsDeleted'));
   loadDocuments();
 }
 function refreshTravelDocumentsForRealtime(payload,tripId,generation){
@@ -16769,12 +17025,12 @@ $('documentForm').onsubmit=async e=>{
   e.preventDefault();if(!trip||!session)return;
   const tripId=trip.id,generation=tripLoadGeneration,file=$('documentFile').files[0],title=$('documentTitle').value.trim(),category=$('documentCategory').value;
   if(!file||!title)return;
-  $('uploadDocument').disabled=true;msg('documentMsg','Pujant document…');
+  $('uploadDocument').disabled=true;msg('documentMsg',dashboardText('docsSaving'));
   try{
     const visibleInserted=await uploadTripDocument(file,title,category);
     if(!tripRequestIsCurrent(tripId,generation))return;
-    $('documentForm').reset();renderDocuments(documentRows);
-    msg('documentMsg',`Document pujat correctament. Ara hi ha ${documentRows.length} documents.`);
+    $('documentForm').reset();showDocumentForm(false);resetDocsFilters();renderDocuments(documentRows);
+    msg('documentMsg',dashboardText('docsSaved')+' '+dashboardCount('unitDocument',documentRows.length));
     // The file is already on this device: encrypt it directly, without a second download.
     const vaultScope=offlineDocScope();
     if(vaultScope&&offlineAutoEligible(visibleInserted)&&offlineDocMayAutoPrepare(vaultScope,visibleInserted)){
@@ -16801,7 +17057,7 @@ $('documentForm').onsubmit=async e=>{
     });
     setTimeout(()=>{if(tripRequestIsCurrent(tripId,generation))loadDocuments(true)},1200);
     setTimeout(()=>{if(tripRequestIsCurrent(tripId,generation))loadDocuments(true)},5000);
-  }catch(error){if(tripRequestIsCurrent(tripId,generation))msg('documentMsg',error?.message||'No s’ha pogut pujar el document.',true)}
+  }catch(error){if(tripRequestIsCurrent(tripId,generation))msg('documentMsg',error?.message||dashboardText('docsUploadFail'),true)}
   finally{if(tripRequestIsCurrent(tripId,generation))$('uploadDocument').disabled=false}
 };
 

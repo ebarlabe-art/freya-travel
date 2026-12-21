@@ -115,6 +115,17 @@ try{
     })));
     throw error;
   });
+  await state(ticket).getByText('Només en línia',{exact:true}).waitFor();
+  const progress=page=>page.locator('#docsProgress').evaluate(el=>[el.value,el.max]);
+  assert.deepEqual(await progress(online),[0,2]);
+  await online.locator('#docsAdd').click();
+  assert.ok(await online.locator('#documentFile').isVisible());
+  await online.locator('#docsAdd').click();
+  await online.locator('#docsSearch').fill('BITLLET');
+  assert.equal(await online.locator('[data-doc-id]:visible').count(),1);
+  assert.equal(await image.isVisible(),false);
+  await online.locator('#docsSearch').fill('');
+  await ticket.locator('summary').click();
   await ticket.getByRole('button',{name:'Desa offline'}).click();
   await state(ticket).getByText('Descarregant el document…',{exact:false}).waitFor();
   assert.equal(failedRequestBlocked,true);
@@ -122,9 +133,12 @@ try{
   finishFailedDownload();
   await state(ticket).getByText('No s’ha pogut descarregar',{exact:false}).waitFor();
   await ticket.getByRole('button',{name:'Reintenta el desament offline'}).click();
-  await state(ticket).getByText('Disponible offline',{exact:false}).waitFor();
+  await state(ticket).getByText('✓ Offline',{exact:true}).waitFor();
+  assert.deepEqual(await progress(online),[1,2]);
+  await online.locator('#docsSettings summary').click();
   await online.locator('#offlineAutoDocuments').check();
-  await state(image).getByText('Disponible offline',{exact:false}).waitFor();
+  await state(image).getByText('✓ Offline',{exact:true}).waitFor();
+  assert.deepEqual(await progress(online),[2,2]);
   assert.deepEqual(downloads,['ticket','ticket','image']);
   assert.deepEqual(await online.evaluate(async()=>{
     const scope=offlineDocScope(),database=await offlineDocDatabase();
@@ -223,7 +237,7 @@ try{
   const viewer=offline.locator('#documentViewer');
   for(const [doc,bytes,selector] of [[docs[0],pdf,'iframe'],[docs[1],png,'img']]){
     const card=offline.locator('[data-doc-id="'+doc.id+'"]');
-    await state(card).getByText('Disponible offline',{exact:false}).waitFor();
+    await state(card).getByText('✓ Offline',{exact:true}).waitFor();
     await card.getByRole('button',{name:'Obrir document'}).click();
     const resource=viewer.locator(selector);
     await resource.waitFor({state:'attached'});
@@ -268,6 +282,8 @@ try{
   });
   const corrupt=offline.locator('[data-doc-id="ticket"]');
   await state(corrupt).getByText('La còpia xifrada no es pot recuperar',{exact:false}).waitFor();
+  assert.deepEqual(await progress(offline),[1,2]);
+  await corrupt.locator('summary').click();
   assert.equal(await corrupt.getByRole('button',{name:'Reintenta el desament offline'}).isDisabled(),true);
   assert.equal(await offline.evaluate(async()=>{
     const scope=offlineDocScope();

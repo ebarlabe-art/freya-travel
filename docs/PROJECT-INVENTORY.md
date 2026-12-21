@@ -1,5 +1,11 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-04 · Documents.** [PR de la branca](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fmediterranean-escape-04) `feat/mediterranean-escape-04` sobre la #352 (`52f5bda`). Pendent d'aprovació visual, integració i publicació.
+
+- Documents reutilitza la identitat ME-03.1, la navegació del viatge, el formulari, les associacions i el gestor de còpies. El cercador i les categories filtren només la vista. El progrés del viatge compta les còpies xifrades utilitzables i exclou les malmeses. Londres conserva el funcionament només en línia. Els avisos de privacitat i els ajustos es poden desplegar.
+- Compilació, paritat index/404 en origen i compilat, 1.196 proves superades. Chromium amb dades sintètiques en cinc idiomes per a Londres i un viatge genèric, accions a 320/375/430 px, cerca i filtres, descàrrega manual i automàtica, reobertura offline de PDF i imatge i rebuig de còpia malmesa.
+- Captures per revisar en [mòbil](screenshots/me-04/mobile.webp), amb [menú obert](screenshots/me-04/menu.webp) i en [escriptori](screenshots/me-04/desktop.webp). L’Eva ha validat en iPhone físic la versió publicada sense incidències. Continua pendent la comprovació de la #352 en Safari d’escriptori al Mac. Després d’integrar la #352, orientar ME-04 a main i comprovar la CI.
+
 **ME-03.1 · Mediterranean Escape definitiu.** [PR de la branca](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fmediterranean-escape-03-1) `feat/mediterranean-escape-03-1` sobre `63244ec` (ME-03 i #350 integrades). Pendent de fusió i publicació.
 
 - Referència per a les pantalles següents. Crema `--me-paper #F8F3E9`, targetes amb fons complets, turquesa `--me-foam #C5E5DF` i corall suau `--me-coral #F8C0AD`, botons petroli `--me-sea #006D73` amb blanc i salmó `--me-salmon #F48773` amb tinta `--me-ink #003D49` (contrast 4,84:1). El dia actiu també té contorn.

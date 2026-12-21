@@ -708,12 +708,14 @@ try{
     renderDocuments([{id:'responsive-document',title:'Bitllet molt llarg per a una pantalla estreta',
       file_name:'document-amb-un-nom-extraordinariament-llarg-per-provar-amplada.pdf',
       file_path:'fixture/test.pdf',mime_type:'application/pdf',category:'Reserva'}]);
+    document.querySelector('#docsSettings').open=true;
+    document.querySelector('#documentsList details').open=true;
     document.querySelector('#documentsList [data-offline-forget]')?.classList.remove('hidden');
   });
   for(const width of [320,375,430]){
     await narrowPage.setViewportSize({width,height:700});
     const layout=await narrowPage.evaluate(()=>{
-      const buttons=[...document.querySelectorAll('#documentsView .doc-actions button,#purgeOfflineDocuments')]
+      const buttons=[...document.querySelectorAll('#documentsView .doc-open,#documentsView .doc-actions button,#purgeOfflineDocuments')]
         .filter(el=>el.getClientRects().length);
       return {count:buttons.length,purgeVisible:buttons.some(el=>el.id==='purgeOfflineDocuments'),overflow:buttons.filter(el=>{
         const rect=el.getBoundingClientRect(),card=el.closest('.doc-card,.card').getBoundingClientRect();
