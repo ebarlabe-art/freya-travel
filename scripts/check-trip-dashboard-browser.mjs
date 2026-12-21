@@ -67,11 +67,12 @@ const planning=fixtures[1].trip.id;
 try{
   for(const [mode,viewport,locale] of [
     ['mobile',{width:390,height:844},'ca-ES'],
-    ['desktop',{width:1280,height:900},'en-GB']
+    ['desktop',engine==='webkit'?{width:1024,height:768}:{width:1280,height:900},'en-GB']
   ]){
     // Isolate each device's worker and navigation lifecycle.
     browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
-    const context=await browser.newContext({viewport,locale,isMobile:mode==='mobile',hasTouch:mode==='mobile',reducedMotion:'reduce'});
+    // WebKit uses iPad dimensions with a desktop user agent, as in the PWA suite.
+    const context=await browser.newContext({viewport,locale,isMobile:mode==='mobile',hasTouch:mode==='mobile'||engine==='webkit',reducedMotion:'reduce'});
     await context.route('**/*',route=>{
       const target=new URL(route.request().url());
       if(target.origin===new URL(url).origin)return route.continue();
@@ -124,16 +125,12 @@ try{
     assert.equal(await page.locator('#meLegal p:visible').count(),2);
     await page.locator('#meLegal [data-me-close]').click();
     await page.locator('#meProfile [data-me-close]').click();
-    for(const [index,category] of [[0,'pastTripsView'],[1,'upcomingTripsView'],[2,null],[3,'pastTripsView']]){
+    for(const [index,category] of [[1,'upcomingTripsView'],[3,'pastTripsView'],[0,'pastTripsView'],[2,null]]){
       const {key,trip}=fixtures[index],generic=key!=='london';
       if(category)await home.locator(`[data-home-view="${category}"]`).click();
       await page.locator(`[data-select-trip="${trip.id}"]:visible`).click();
       const dashboard=page.locator(generic?'#genericDashboardView':'#dashboardView');
-      await dashboard.waitFor({state:'visible'}).catch(async error=>{
-        console.error(mode,key,errors,await page.evaluate(()=>[visibleAppView(),!!session,document.readyState]));
-        if(captures)await page.screenshot({path:resolve(captures,mode+'-navigation.png')});
-        throw error;
-      });
+      await dashboard.waitFor({state:'visible'});
       if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(mode==='mobile'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
       const grid=dashboard.locator(generic?'#genericConfirmedSection .menu-grid':'.menu-grid');
       assert.equal(await grid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),
