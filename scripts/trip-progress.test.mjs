@@ -138,6 +138,8 @@ test('detached button from trip A cannot act for trip B',()=>{
 test('Itinerary renders completion separately without removing reservation, optional or undo',()=>{
   const h=harness();h.sandbox.culturalGuideButton=()=>'';h.sandbox.itinerarySourceLabel=String;h.sandbox.itineraryPointHtml=()=>'';h.sandbox.itineraryPointRow=()=>null;
   h.sandbox.insightsLanguage='ca';h.sandbox.itineraryPointScope=null;
+  vm.runInContext(html.slice(html.indexOf('const tripDashboardCopy='),html.indexOf('function dashboardCount(')),h.sandbox);
+  vm.runInContext(html.slice(html.indexOf('const tripIconPaths='),html.indexOf('const tripHeaderObserver=')),h.sandbox);
   vm.runInContext(html.slice(html.indexOf('function isLocalTransportActivity'),html.indexOf('function isProposalPlaceholderActivity')),h.sandbox);
   vm.runInContext(html.slice(html.indexOf('function renderItineraryItem'),html.indexOf('function bindItineraryActions')),h.sandbox);
   const item={...base,isCompleted:true,details:[],documents:[],icon:'📝',tags:['Opcional','Flexible']};

@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const block=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
 function fixture({found=true}={}){
  const calls=[],classes=hidden=>({hidden,toggle(name,value){if(name==='hidden')this.hidden=value;}});
- const button={textContent:'📄 Importa un itinerari',classList:classes(false)};
+ const button={textContent:'Importa itinerari',classList:classes(false)};
  const notice={classList:classes(true)},selected={id:'synthetic-trip'};
  const c=vm.createContext({calls,session:{user:{id:'synthetic-user'}},trip:selected,trips:[selected],tripLoadGeneration:0,itineraryImportState:null,offlineReadOnlySession:false,view:'tripsHomeView',
   $:id=>id==='itineraryImportDraftNotice'?notice:button,isLondonTrip:()=>false,connectionUnavailable:()=>false,

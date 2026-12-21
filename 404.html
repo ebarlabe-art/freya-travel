@@ -1207,23 +1207,23 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
 :is(#genericDashboardView,#dashboardView) :is(.generic-trip-section,.trip-home-heading) h2{color:var(--me-ink);font:700 clamp(23px,6.1vw,32px)/1.12 var(--me-serif);letter-spacing:-.028em;margin:0 3px 11px}
 #genericDashboardView .generic-trip-section-head{margin:0}
 :is(#genericDashboardView,#dashboardView) :is(.menu-grid,.me-record-grid,.me-london-grid){gap:9px}
-.me-record-grid,.me-london-grid,#genericTripToolsSection>.menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.me-record-grid,.me-london-grid,#genericConfirmedSection>.menu-grid,#genericTripToolsSection>.menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(#genericDashboardView,#dashboardView) .menu-card{position:relative;border:1px solid #ffffffda;border-radius:16px;background:#fffcf8;box-shadow:0 3px 9px #58392218,0 1px 2px #58392210;color:#092e3d;padding:11px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere;min-width:0;min-height:94px}
 :is(#genericDashboardView,#dashboardView) .menu-card strong{font:700 clamp(13px,3.5vw,17px)/1.2 Arial,sans-serif;letter-spacing:-.02em}
 :is(#genericDashboardView,#dashboardView) .menu-card small{font:500 clamp(12px,2.95vw,14px)/1.25 Arial,sans-serif;margin:0;color:#435663}
 :is(#genericDashboardView,#dashboardView) .menu-card .icon{display:grid;place-items:center;color:#004e59;background:#ccece8;border-radius:15px;margin:0;width:50px;height:43px}
 :is(#genericDashboardView,#dashboardView) .menu-card:nth-child(even) .icon,.me-records .menu-card:first-child .icon{background:#ffe0d1;color:#743421}
-:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 7px;text-align:left;padding:10px 8px;min-height:65px;align-content:center;border-radius:14px}
-:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card .icon{grid-row:1/3;background:none;width:24px;color:var(--me-sea);height:auto}
-:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card small{grid-column:2/4}
-:is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card:after{content:'→';font:20px/1 Arial;grid-row:1;grid-column:3}
-#genericConfirmedSection :is(#genericFlightsModuleCard,#genericCarRentalModuleCard) .icon{color:#e15636}
+:is(#genericDashboardIntro,.me-london-pieces) .menu-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 7px;text-align:left;padding:10px 8px;min-height:65px;align-content:center;border-radius:14px}
+:is(#genericDashboardIntro,.me-london-pieces) .menu-card .icon{grid-row:1/3;background:none;width:24px;color:var(--me-sea);height:auto}
+:is(#genericDashboardIntro,.me-london-pieces) .menu-card small{grid-column:2/4}
+:is(#genericDashboardIntro,.me-london-pieces) .menu-card:after{content:'→';font:20px/1 Arial;grid-row:1;grid-column:3}
+#genericConfirmedSection>.menu-grid{grid-auto-rows:1fr}
 #genericDashboardIntro .menu-card{color:var(--me-ink);min-height:82px;background:linear-gradient(120deg,#c7efeb,#daf3ee);border:0}
 #genericDashboardIntro #genericBuildCard{color:white;background:linear-gradient(120deg,#00636d,#087e7c)}
 #genericDashboardIntro .menu-card .icon{color:inherit;background:none}
 #genericDashboardIntro .menu-card svg{width:28px;height:28px}
 #genericDashboardIntro .menu-card{padding-inline:11px;gap:3px 8px}
-#genericConfirmedSection .menu-card .icon{background:none;color:var(--me-sea)}
+#genericConfirmedSection .menu-card{justify-content:flex-start;text-wrap:balance}
 #genericDashboardView .me-records h2 svg,#dashboardView .me-records h2 svg{width:1em;height:1em}
 #tripView:has(#dashboardView:not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea)}
 #tripView:has(:is(#dashboardView,#genericDashboardView):not(.hidden)) .checklist-return-shortcut{background:#d8efea;color:var(--me-ink)}
@@ -1269,13 +1269,58 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
 @media(min-width:740px){
  #genericTripToolsSection>.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  #genericPastRecordsSection .menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- :is(#genericDashboardIntro,#genericConfirmedSection,.me-london-pieces) .menu-card{padding:15px;gap:4px 12px;min-height:88px}
+ :is(#genericDashboardIntro,.me-london-pieces) .menu-card{padding:15px;gap:4px 12px;min-height:88px}
  #genericDashboardIntro .menu-card strong{font-size:21px}
  .me-trip-hero{border-radius:28px}
 }
 @media(max-width:360px){
- .me-record-grid,.me-london-grid,#genericTripToolsSection>.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .me-record-grid,.me-london-grid,#genericConfirmedSection>.menu-grid,#genericTripToolsSection>.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* ME-03 · Itinerari */
+html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryContent:not(.hidden)){background:var(--me-paper)}
+#tripView:has(#itineraryView:not(.hidden) #genericItineraryContent:not(.hidden))>.topbar{float:right;max-width:45%;padding-top:env(safe-area-inset-top)}
+#tripView:has(#itineraryView:not(.hidden) #genericItineraryContent:not(.hidden))>.topbar>div{display:none}
+#tripView:has(#itineraryView:not(.hidden))>.topbar button{background:none;color:var(--me-sea);min-height:44px;padding:4px 0;font-size:.88rem}
+#itineraryView:has(#genericItineraryContent:not(.hidden)){--purple:var(--me-sea);--muted:#415967;color:var(--me-ink);padding-top:env(safe-area-inset-top)}
+#itineraryView:has(#genericItineraryContent:not(.hidden))>.back{background:none;color:var(--me-ink);padding:4px 0;min-height:44px;margin:0;max-width:53%}
+#genericItineraryContent{clear:both;overflow-wrap:anywhere}
+#genericItineraryContent .generic-itinerary-hero{background:none;color:inherit;box-shadow:none;padding:0;margin:6px 0 12px;align-items:flex-start;flex-wrap:wrap;gap:14px}
+#genericItineraryContent .generic-itinerary-hero small{font-weight:700;color:var(--me-sea)}
+#genericItineraryTitle{font:700 clamp(28px,6vw,36px)/1.1 var(--me-serif);letter-spacing:-.03em;margin:4px 0}
+#genericItineraryTitle:after{content:'';display:block;width:70px;height:4px;background:var(--me-coral);border-radius:100%;margin-top:7px;transform:rotate(-3deg)}
+#genericItineraryContent .generic-itinerary-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,410px)}
+#genericItineraryContent .generic-itinerary-hero-actions button{background:var(--me-foam);color:var(--me-ink);min-height:56px;white-space:normal;text-wrap:balance;padding:9px 6px;border-radius:16px;font:700 1rem/1.2 Arial,sans-serif}
+#genericItineraryContent #openItineraryImport{background:var(--me-sea);color:white}
+#genericItineraryMoreOptions{padding:0 12px;margin:0 0 10px;background:transparent;box-shadow:none;border:1px solid #c9ded9;border-radius:14px}
+#genericItineraryMoreOptions>summary,#genericItineraryContent .generic-itinerary-card-options>summary{color:var(--me-sea);font-weight:700;min-height:44px;cursor:pointer;padding:12px 0}
+#genericItineraryDayTabs{position:relative;padding:4px 3px 10px;scroll-snap-type:x proximity}
+#genericItineraryDayTabs button{scroll-snap-align:center;min-width:55px;min-height:64px;border:1px solid #c9ded9;border-radius:17px;color:var(--me-ink);background:#fffdfa;padding:7px 10px;font-size:.83rem}
+#genericItineraryDayTabs button strong{display:block;font:700 1.4rem/1.1 var(--me-serif);margin-top:2px}
+#genericItineraryDayTabs button.is-today{border:2px solid #d65739}
+#genericItineraryDayTabs button.active{background:var(--me-sea);color:white;box-shadow:var(--me-shadow)}
+#genericItineraryContent .generic-day-editorial{padding:4px 0 12px;border-color:#c9ded9;margin-bottom:12px}
+#genericItineraryContent .generic-day-editorial-head{gap:8px;align-items:center;flex-wrap:wrap}
+#genericItineraryContent .generic-day-editorial-date{font:700 1.4rem/1.2 var(--me-serif);letter-spacing:-.02em;color:var(--me-ink);text-transform:none}
+.generic-day-editorial-date:first-letter{text-transform:uppercase}
+#genericItineraryContent .generic-day-editorial-action{color:var(--me-sea);border-color:#b4d6cf;font-size:.86rem;max-width:100%;white-space:normal}
+#genericItineraryContent .generic-itinerary-timeline{gap:15px}
+#genericItineraryContent .generic-itinerary-time:not(.approximate){color:var(--me-sea);font-size:1rem}
+#genericItineraryContent .generic-itinerary-card{background:#fffdfa;box-shadow:var(--me-shadow);border:1px solid #fff;border-radius:18px}
+#genericItineraryContent .generic-itinerary-icon{background:var(--me-foam);color:var(--me-sea);width:38px;height:38px;border-radius:13px}
+#genericItineraryContent .generic-itinerary-icon[data-type=flight]{background:#ffe0d1;color:#82391f}
+.generic-itinerary-icon svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#genericItineraryContent .generic-itinerary-status{font-size:.81rem}
+#genericItineraryContent :is(.generic-itinerary-status.planned,.generic-itinerary-tag,.generic-itinerary-empty){background:#e2f2ef;color:var(--me-ink)}
+#genericItineraryContent .generic-itinerary-actions :is(a,button){min-height:44px;max-width:100%;white-space:normal}
+#genericItineraryContent .generic-itinerary-actions :is(a,button):not(.source-action,[data-delete-manual-itinerary],[data-trip-progress]){background:#e2f2ef;color:var(--me-ink)}
+#genericItineraryContent .generic-itinerary-actions .source-action{background:var(--me-sea)}
+#genericItineraryContent .trip-departure,#genericItineraryContent .agenda-route-card{background:#edf6f3;border:1px solid #c9ded9;color:var(--me-ink);border-radius:15px;margin:0;padding:10px 12px;box-shadow:none}
+#genericItineraryContent .trip-departure{margin-bottom:10px;border-left:4px solid var(--me-sea)}
+#genericItineraryContent .agenda-route-compact-card{background:transparent;border:0;border-left:2px dashed #85bdb6;border-radius:0;margin-left:12px;padding:2px 10px}
+#genericItineraryContent .agenda-route-compact-card summary{min-height:44px;color:var(--me-sea);padding:12px 0}
+#genericItineraryContent .agenda-route-compact-card button{margin:3px 4px 0 0}
+#genericItineraryContent .generic-itinerary-actions [data-trip-progress]{background:var(--me-foam);color:var(--me-ink)}
+#genericItineraryContent :is(button,summary,a):focus-visible{outline:2px solid #0064ac;outline-offset:1px}
 </style>
 </head>
 <body>
@@ -1296,7 +1341,7 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
   </section>
 
   <section id="tripView" class="hidden">
-    <header class="topbar"><div><strong id="tripTitleTop"></strong><small id="userEmail2"></small></div><button class="ghost logout">Tancar sessió</button></header>
+    <header class="topbar"><div><strong id="tripTitleTop"></strong><small id="userEmail2"></small></div><button class="ghost logout" data-trip-text="tripSignOut">Tancar sessió</button></header>
 
 
     <dialog id="meLegal" aria-labelledby="meLegalTitle">
@@ -3061,15 +3106,15 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
     </div>
 
     <div id="itineraryView" class="hidden">
-      <button class="ghost back" data-back>← Torna al tauler</button>
+      <button class="ghost back" data-back data-trip-text="agendaBack">← El meu viatge</button>
       <div id="genericItineraryContent" class="hidden">
         <section class="generic-itinerary-hero">
-          <div><small>Agenda compartida</small><h2 id="genericItineraryTitle">Itinerari</h2><p>Vols, allotjaments, activitats i plans personals en una sola agenda.</p></div>
-          <div class="generic-itinerary-hero-actions"><button id="openItineraryImport" type="button">📄 Importa un itinerari</button><button id="addManualItineraryItem" type="button" class="secondary">＋ Afegir activitat</button></div>
+          <div><small data-trip-text="itinerary">Itinerari</small><h2 id="genericItineraryTitle">Itinerari</h2></div>
+          <div class="generic-itinerary-hero-actions"><button id="openItineraryImport" type="button">Importa itinerari</button><button id="addManualItineraryItem" type="button" class="secondary" data-trip-text="agendaAdd">＋ Afegir activitat</button></div>
         </section>
         <section id="itineraryImportDraftNotice" class="itinerary-import-resume-notice hidden" aria-label="Importació inacabada"><div><strong>Tens una importació pendent de revisar</strong><p>La proposta està guardada en aquest dispositiu i encara no ha modificat l’agenda.</p></div><button id="itineraryImportResume" type="button">Continua la revisió</button></section>
         <div id="itinerarySourceStatus" class="message hidden" role="status" aria-live="polite"></div>
-        <details id="genericItineraryMoreOptions" class="card itinerary-import-more-options"><summary>Més opcions de l’agenda</summary>
+        <details id="genericItineraryMoreOptions" class="card itinerary-import-more-options"><summary data-trip-text="agendaMore">Més opcions de l’agenda</summary>
           <div id="agendaVisibility"></div>
           <button id="agendaToggleCancelled" type="button" class="secondary hidden" aria-pressed="false">Mostra les activitats cancel·lades</button>
           <p class="muted">Només si no veus els canvis més recents:</p><button id="refreshGenericItinerary" type="button" class="secondary">Torna a carregar l’agenda</button>
@@ -3697,6 +3742,18 @@ const tripDashboardCopy={
   tools:["Eines del viatge","Herramientas del viaje","Trip tools","Outils de voyage","Strumenti di viaggio"],
   pastTools:["Arxiu i eines","Archivo y herramientas","Archive and tools","Archives et outils","Archivio e strumenti"],
   now:["El viatge ara","El viaje ahora","Your trip now","Votre voyage maintenant","Il viaggio adesso"],
+  tripSignOut:["Tancar sessió","Cerrar sesión","Sign out","Déconnexion","Esci"],
+  agendaBack:["← El meu viatge","← Mi viaje","← My trip","← Mon voyage","← Il mio viaggio"],
+  agendaAdd:["＋ Afegir activitat","＋ Añadir actividad","＋ Add activity","＋ Ajouter une activité","＋ Aggiungi attività"],
+  agendaMore:["Més opcions de l’agenda","Más opciones de la agenda","More agenda options","Autres options de l’agenda","Altre opzioni dell’agenda"],
+  agendaDays:["Dies del viatge","Días del viaje","Trip days","Jours du voyage","Giorni del viaggio"],
+  agendaPending:["Pendents","Pendientes","Unscheduled","À planifier","Da pianificare"],
+  agendaEdit:["Edita manualment","Editar manualmente","Edit manually","Modifier manuellement","Modifica manualmente"],
+  agendaEditShort:["Edita","Editar","Edit","Modifier","Modifica"],
+  agendaGenerate:["Genera el context","Generar contexto","Generate context","Générer le contexte","Genera contesto"],
+  agendaUpdate:["Actualitza el context","Actualizar contexto","Update context","Actualiser le contexte","Aggiorna contesto"],
+  agendaNoPlans:["Cap pla per a aquest dia.","No hay planes para este día.","No plans for this day.","Rien de prévu ce jour-là.","Nessun piano per questo giorno."],
+  agendaAddHint:["Pots afegir-ne un quan vulguis.","Añade uno cuando quieras.","Add one whenever you like.","Ajoutez-en un quand vous voulez.","Aggiungine uno quando vuoi."],
   itinerary:["Itinerari","Itinerario","Itinerary","Itinéraire","Itinerario"],
   itineraryCopy:["Crea o revisa l’itinerari","Crea o revisa el itinerario","Create or review your itinerary","Créez ou consultez votre itinéraire","Crea o rivedi l’itinerario"],
   itineraryReady:["Itinerari consolidat","Itinerario consolidado","Combined itinerary","Itinéraire consolidé","Itinerario consolidato"],
@@ -8695,7 +8752,7 @@ function setAppView(id){
     }
   }
   renderContextHeader(id);
-  const planningBack=document.querySelector('#itineraryView [data-back]');if(planningBack)planningBack.textContent=validOperationalReturnRoute('itineraryView')?.parentView==='activitiesView'?'← Tornar a Activitats':'← Torna al tauler';
+  const planningBack=document.querySelector('#itineraryView [data-back]');if(planningBack)planningBack.textContent=validOperationalReturnRoute('itineraryView')?.parentView==='activitiesView'?'← '+dashboardText('activities'):dashboardText('agendaBack');
   if(id!=='builderView'&&typeof coldStartNavigationPending!=='undefined'&&!coldStartNavigationPending)leaveBuilderPointer();
   persistNavigationState(id);
   updateTripHomeClock();updateHomeClock();
@@ -10688,9 +10745,9 @@ function itineraryDateTime(value,timeZone){
 }
 function itineraryLocalOrder(time,fallback=720){const match=/^(\d{2}):(\d{2})$/.exec(time||'');return match?Number(match[1])*60+Number(match[2]):fallback}
 function itineraryLocalTime(value){const match=/^(\d{2}):(\d{2})/.exec(value||'');return match?`${match[1]}:${match[2]}`:''}
-function itineraryDayHeading(localDate){
+function itineraryDayHeading(localDate,locale='ca-ES'){
   const date=new Date(`${localDate}T12:00:00Z`);
-  return new Intl.DateTimeFormat('ca-ES',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(date);
+  return new Intl.DateTimeFormat(locale,{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(date);
 }
 function itineraryRequestIsCurrent(tripId,generation,userId){return tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId}
 function itinerarySourceMarker(type,tripId,generation,userId){return `${type}:${userId}:${tripId}:${generation}`}
@@ -11068,7 +11125,7 @@ function renderAgendaJourney(item,unscheduled=false){
    people.push(JSON.stringify([row.booking_reference,row.passengers.trim().toLowerCase()]));
   return people.some(id=>{if(seen.has(id))return true;seen.add(id);return false});
  });
- return `<article class="generic-itinerary-entry" data-flight-journey="${esc(item.key)}"><div class="generic-itinerary-time">${esc(item.timeLabel)}</div><div class="generic-itinerary-card"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">✈️</div><div class="generic-itinerary-copy"><small>${esc(agendaCopy().tickets)} · ${item.tickets.length}</small>${duplicate?`<p class="itinerary-conflict-badge">⚠ ${esc(agendaCopy().duplicate)}</p>`:''}<strong>${esc(item.title)}</strong><p>${esc(item.subtitle||'')}</p>${item.details.map(d=>`<p>${esc(d)}</p>`).join('')}</div></div><details data-journey-tickets><summary>${esc(item.tickets.map(t=>t.ticketLabel).filter(Boolean).join(" / ")||agendaCopy().tickets)} (${item.tickets.length})</summary>${item.tickets.map((ticket,i)=>`<section><h4>${esc(ticket.ticketLabel||agendaCopy().linked+' '+(i+1))}</h4>${renderItineraryItem({...ticket,ticketLabel:null})}</section>`).join('')}</details><details class="generic-itinerary-card-options"><summary>${esc(agendaCopy().visibility)}</summary><div class="generic-itinerary-actions">${agendaVisibilityButtons(item)}</div></details></div></article>`;
+ return `<article class="generic-itinerary-entry" data-flight-journey="${esc(item.key)}"><div class="generic-itinerary-time">${esc(item.timeLabel)}</div><div class="generic-itinerary-card"><div class="generic-itinerary-main">${agendaIcon({sourceType:'flight'})}<div class="generic-itinerary-copy"><small>${esc(agendaCopy().tickets)} · ${item.tickets.length}</small>${duplicate?`<p class="itinerary-conflict-badge">⚠ ${esc(agendaCopy().duplicate)}</p>`:''}<strong>${esc(item.title)}</strong><p>${esc(item.subtitle||'')}</p>${item.details.map(d=>`<p>${esc(d)}</p>`).join('')}</div></div><details data-journey-tickets><summary>${esc(item.tickets.map(t=>t.ticketLabel).filter(Boolean).join(" / ")||agendaCopy().tickets)} (${item.tickets.length})</summary>${item.tickets.map((ticket,i)=>`<section><h4>${esc(ticket.ticketLabel||agendaCopy().linked+' '+(i+1))}</h4>${renderItineraryItem({...ticket,ticketLabel:null})}</section>`).join('')}</details><details class="generic-itinerary-card-options"><summary>${esc(agendaCopy().visibility)}</summary><div class="generic-itinerary-actions">${agendaVisibilityButtons(item)}</div></details></div></article>`;
 }
 let agendaFlightIdentityLoading=false;
 function renderItineraryItem(item,unscheduled=false,extra=""){
@@ -11081,7 +11138,7 @@ function renderItineraryItem(item,unscheduled=false,extra=""){
   const deleteAction=item.sourceType==='manual'?`<button type="button" data-delete-manual-itinerary="${esc(item.sourceId)}">${esc(copy.deleteManual)}</button>`:'';
   const optionLabel=({ca:'Més opcions',es:'Más opciones',en:'More options',fr:'Plus d’options',it:'Altre opzioni'})[insightsLanguage]||'Més opcions';
   const management=`<details class="generic-itinerary-card-options" ${manageSeparately?'data-itinerary-card-options':'data-agenda-options'}><summary>${esc(optionLabel)}</summary><div class="generic-itinerary-actions">${manageSeparately?sourceAction:''}${deleteAction}${agendaVisibilityButtons(item)}</div></details>`;
-  return `<article class="generic-itinerary-entry" data-itinerary-key="${esc(item.key)}"><div class="generic-itinerary-time ${item.timingKind==='approximate'?'approximate':''}">${unscheduled?'':esc(item.timeLabel)}</div><div class="generic-itinerary-card ${item.isCancelled?'cancelled':''} ${item.isCompleted?'trip-progress-done':''}"><div class="generic-itinerary-main"><div class="generic-itinerary-icon">${item.icon}</div><div class="generic-itinerary-copy"><small>${esc(manual?copy.manual:item.eyebrow)}</small><strong>${esc(item.title)}</strong>${tripProgressStatusHtml(item)}${(item.tags||[]).map(tag=>`<span class="generic-itinerary-tag">${esc(tag)}</span>`).join('')}${details.map(detail=>`<p>${esc(detail)}</p>`).join('')}${itineraryPointHtml(item)}</div></div><div class="generic-itinerary-actions">${culturalGuideButton(item)}${tripProgressButton(item)}${item.documents.map(document=>`<button type="button" data-itinerary-document="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}" data-itinerary-document-role="${esc(document.role)}" ${document.documentId?`data-itinerary-document-id="${esc(document.documentId)}"`:''}>${esc(document.label)}</button>`).join('')}${mapUrl&&(!itineraryPointRow(item)||!verifiedActivityMapUrl(itineraryPointRow(item)))?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Maps</a>`:''}${manageSeparately?'':sourceAction}${itineraryPointRow(item)?`<button type="button" data-activity-points="${esc(item.key)}">📍 Edita els punts</button>`:''}${item.sourceType==='manual'&&!itineraryPointRow(item)&&!item.mapUrl?`<button type="button" data-itinerary-find-place="${esc(item.sourceId)}">📍 Cerca ubicació</button>`:''}${item.overnightCorrectionDate?`<button type="button" data-confirm-overnight-date="${esc(item.sourceId)}" data-overnight-target="${esc(item.overnightCorrectionDate)}">✓ Confirma la data del ${esc(item.overnightCorrectionDate.slice(-2))}, a les ${esc(item.timeLabel)}</button>`:''}</div>${management}${extra}</div></article>`;
+  return `<article class="generic-itinerary-entry" data-itinerary-key="${esc(item.key)}"><div class="generic-itinerary-time ${item.timingKind==='approximate'?'approximate':''}">${unscheduled?'':esc(item.timeLabel)}</div><div class="generic-itinerary-card ${item.isCancelled?'cancelled':''} ${item.isCompleted?'trip-progress-done':''}"><div class="generic-itinerary-main">${agendaIcon(item)}<div class="generic-itinerary-copy"><small>${esc(manual?copy.manual:item.eyebrow)}</small><strong>${esc(item.title)}</strong>${tripProgressStatusHtml(item,dashboardText)}${(item.tags||[]).map(tag=>`<span class="generic-itinerary-tag">${esc(tag)}</span>`).join('')}${details.map(detail=>`<p>${esc(detail)}</p>`).join('')}${itineraryPointHtml(item)}</div></div><div class="generic-itinerary-actions">${culturalGuideButton(item)}${tripProgressButton(item,dashboardText)}${item.documents.map(document=>`<button type="button" data-itinerary-document="${esc(item.sourceType)}" data-itinerary-source-id="${esc(item.sourceId)}" data-itinerary-document-role="${esc(document.role)}" ${document.documentId?`data-itinerary-document-id="${esc(document.documentId)}"`:''}>${esc(document.label)}</button>`).join('')}${mapUrl&&(!itineraryPointRow(item)||!verifiedActivityMapUrl(itineraryPointRow(item)))?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Maps</a>`:''}${manageSeparately?'':sourceAction}${itineraryPointRow(item)?`<button type="button" data-activity-points="${esc(item.key)}">📍 Edita els punts</button>`:''}${item.sourceType==='manual'&&!itineraryPointRow(item)&&!item.mapUrl?`<button type="button" data-itinerary-find-place="${esc(item.sourceId)}">📍 Cerca ubicació</button>`:''}${item.overnightCorrectionDate?`<button type="button" data-confirm-overnight-date="${esc(item.sourceId)}" data-overnight-target="${esc(item.overnightCorrectionDate)}">✓ Confirma la data del ${esc(item.overnightCorrectionDate.slice(-2))}, a les ${esc(item.timeLabel)}</button>`:''}</div>${management}${extra}</div></article>`;
 }
 
 async function confirmOvernightItineraryDate(button){
@@ -11228,6 +11285,12 @@ function renderAgendaVisibility(items,values){
    '<button type="button" data-restore data-state="'+state+'" data-agenda-keys="'+esc(JSON.stringify([item.key]))+'">'+esc([copy.restore,item.localDate,item.title,item.ticketLabel].filter(Boolean).join(' · '))+'</button>').join('')+'</div></details>';
  }).join('');
 }
+function agendaIcon(item){
+  const type=item.transportTicket?'transport':item.sourceType;
+  const key={flight:'genericFlightsView',transport:'localTransportView',accommodation:'accommodationView',activity:'activitiesView',manual:'itineraryView'}[type];
+  const icon=key?`<svg viewBox="0 0 24 24"><path d="${tripIconPaths[key]}"/></svg>`:esc(item.icon);
+  return `<div class="generic-itinerary-icon" aria-hidden="true" data-type="${esc(type)}">${icon}</div>`;
+}
 function bindItineraryActions(container){
   const scope=[trip.id,tripLoadGeneration,session.user.id];
   container.querySelectorAll('[data-agenda-keys]').forEach(button=>button.onclick=()=>{
@@ -11251,9 +11314,9 @@ const dayContextAttempted=new Set(),dayContextPending=new Set(),dayVisitPlans=ne
 const dayPlanSignature=items=>JSON.stringify(items.map(x=>[x.key,x.sourceUpdatedAt,x.startsAt,x.endsAt]));
 function dayMetadataForDate(localDate){return dayMetadataRows.find(row=>row.trip_id===trip?.id&&row.local_date===localDate)||null}
 function dayMetadataEditorialHtml(localDate){
-  const row=dayMetadataForDate(localDate),editor=dayMetadataEditor?.tripId===trip?.id&&dayMetadataEditor.localDate===localDate?dayMetadataEditor:null,title=row?.title||'',summary=row?.summary||'',hasContent=!!(title||summary),dateLabel=itineraryDayHeading(localDate),loading=dayContextPending.has(JSON.stringify([session?.user?.id,trip?.id,localDate]));
+  const row=dayMetadataForDate(localDate),editor=dayMetadataEditor?.tripId===trip?.id&&dayMetadataEditor.localDate===localDate?dayMetadataEditor:null,title=row?.title||'',summary=row?.summary||'',hasContent=!!(title||summary),dateLabel=itineraryDayHeading(localDate,insightsLanguage),loading=dayContextPending.has(JSON.stringify([session?.user?.id,trip?.id,localDate]));
   if(editor)return `<header class="generic-day-editorial" data-day-metadata-date="${esc(localDate)}"><p class="generic-day-editorial-date">${esc(dateLabel)}</p><form id="dayMetadataForm" class="generic-day-editorial-form"><label>Títol del dia<input id="dayMetadataTitle" maxlength="160" value="${esc(editor.title||'')}" placeholder="El caràcter d’aquest dia"></label><label>Comentari de Freya<textarea id="dayMetadataSummary" maxlength="1000" rows="3" placeholder="Ritme, experiència principal i context útil">${esc(editor.summary||'')}</textarea></label><div class="generic-day-editorial-form-actions"><button id="cancelDayMetadata" type="button" class="ghost">Cancel·la</button><button id="saveDayMetadata" type="submit">Desa</button></div></form><div class="generic-day-weather-hook hidden" data-day-weather-date="${esc(localDate)}" aria-live="polite"></div></header>`;
-  return `<header class="generic-day-editorial" data-day-metadata-date="${esc(localDate)}"><div class="generic-day-editorial-head"><div><p class="generic-day-editorial-date">${esc(dateLabel)}</p>${title?`<h2>${esc(title)}</h2>`:''}</div><div class="generic-day-editorial-actions"><button type="button" class="generic-day-editorial-action" data-edit-day-metadata="${esc(localDate)}">${hasContent?'Edita':'Edita manualment'}</button>${!loading?`<button type="button" class="generic-day-editorial-action" data-generate-day-context="${esc(localDate)}">${hasContent?'Actualitza el context':'Genera el context'}</button>`:''}</div></div>${summary?`<p class="generic-day-editorial-summary">${esc(summary)}</p>`:loading?'<p class="generic-day-editorial-summary" role="status">Freya està preparant el context del dia…</p>':''}<div class="generic-day-weather-hook hidden" data-day-weather-date="${esc(localDate)}" aria-live="polite"></div></header>`;
+  return `<header class="generic-day-editorial" data-day-metadata-date="${esc(localDate)}"><div class="generic-day-editorial-head"><div><p class="generic-day-editorial-date">${esc(dateLabel)}</p>${title?`<h2>${esc(title)}</h2>`:''}</div><div class="generic-day-editorial-actions"><button type="button" class="generic-day-editorial-action" data-edit-day-metadata="${esc(localDate)}">${dashboardText(hasContent?'agendaEditShort':'agendaEdit')}</button>${!loading?`<button type="button" class="generic-day-editorial-action" data-generate-day-context="${esc(localDate)}">${dashboardText(hasContent?'agendaUpdate':'agendaGenerate')}</button>`:''}</div></div>${summary?`<p class="generic-day-editorial-summary">${esc(summary)}</p>`:loading?'<p class="generic-day-editorial-summary" role="status">Freya està preparant el context del dia…</p>':''}<div class="generic-day-weather-hook hidden" data-day-weather-date="${esc(localDate)}" aria-live="polite"></div></header>`;
 }
 function openDayMetadataEditor(localDate){
   if(!trip||!session||isLondonTrip()||!genericItineraryTripDates().includes(localDate))return;const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,row=dayMetadataForDate(localDate);dayMetadataEditor={tripId,localDate,id:row?.id||'',originalUpdatedAt:row?.updated_at||'',title:row?.title||'',summary:row?.summary||'',remoteConflict:false};msg('genericItineraryMessage','');renderGenericItinerary();setTimeout(()=>{if(itineraryRequestIsCurrent(tripId,generation,userId)&&dayMetadataEditor?.tripId===tripId&&dayMetadataEditor.localDate===localDate)$('dayMetadataTitle')?.focus()},0);
@@ -11372,7 +11435,9 @@ function genericItineraryTripDates(){
 }
 function genericItineraryToday(){return itineraryDateTime(new Date(),trip?.time_zone)?.date||null}
 function genericItineraryDayTabLabel(localDate){
-  const date=new Date(`${localDate}T12:00:00Z`),parts=new Intl.DateTimeFormat('ca-ES',{timeZone:'UTC',weekday:'short',day:'numeric'}).formatToParts(date),weekday=(parts.find(part=>part.type==='weekday')?.value||'').replace(/\.$/,'');return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${parts.find(part=>part.type==='day')?.value||''}`.trim();
+  const date=new Date(localDate+'T12:00:00Z');
+  const weekday=new Intl.DateTimeFormat(insightsLanguage,{timeZone:'UTC',weekday:'short'}).format(date).replace(/\.$/,'');
+  return esc(weekday)+' <strong>'+date.getUTCDate()+'</strong>';
 }
 function resolveGenericItineraryDay(dates,hasUnscheduled){
   const pending='pending',retained=genericItinerarySelectedTripId===trip.id&&(dates.includes(genericItinerarySelectedDay)||(hasUnscheduled&&genericItinerarySelectedDay===pending));
@@ -11547,17 +11612,26 @@ function renderGenericItinerary(){
   const groups=new Map();scheduled.forEach(item=>{if(!groups.has(item.localDate))groups.set(item.localDate,[]);groups.get(item.localDate).push(item)});
   const dates=[...new Set([...genericItineraryTripDates(),...scheduled.map(item=>item.localDate),...history.map(item=>item.localDate).filter(Boolean)])].sort(),today=genericItineraryToday(),selected=resolveGenericItineraryDay(dates,hasUnscheduled),tabs=$('genericItineraryDayTabs');
   $('genericItineraryTitle').textContent=trip.name;
-  tabs.innerHTML=dates.map(date=>`<button type="button" role="tab" class="generic-itinerary-day-tab ${date===selected?'active':''} ${date===today?'is-today':''}" data-generic-itinerary-day="${esc(date)}" aria-selected="${date===selected}"${date===today?' aria-current="date"':''}>${esc(genericItineraryDayTabLabel(date))}</button>`).join('')+(hasUnscheduled?`<button type="button" role="tab" class="generic-itinerary-day-tab ${selected==='pending'?'active':''}" data-generic-itinerary-day="pending" aria-selected="${selected==='pending'}">Pendents</button>`:'');
+  const restoreDayFocus=tabs.contains(document.activeElement);
+  tabs.setAttribute('aria-label',dashboardText('agendaDays'));
+  tabs.innerHTML=dates.map(date=>`<button type="button" role="tab" class="generic-itinerary-day-tab ${date===selected?'active':''} ${date===today?'is-today':''}" data-generic-itinerary-day="${esc(date)}" aria-selected="${date===selected}"${date===today?' aria-current="date"':''}>${genericItineraryDayTabLabel(date)}</button>`).join('')+(hasUnscheduled?`<button type="button" role="tab" class="generic-itinerary-day-tab ${selected==='pending'?'active':''}" data-generic-itinerary-day="pending" aria-selected="${selected==='pending'}">${dashboardText('agendaPending')}</button>`:'');
   const activeItems=groups.get(selected)||[];
   $('itinerarySavedAlternatives').classList.toggle('hidden',!selected||selected==='pending'||activeItems.length>0);
-  $('genericItineraryDays').innerHTML=selected&&selected!=='pending'?`<section class="generic-itinerary-day">${dayMetadataEditorialHtml(selected)}${activeItems.length?`<div class="generic-itinerary-timeline">${activeItems.map(item=>renderAgendaJourney(item)).join('')}</div>`:`<div class="generic-itinerary-empty"><strong>${itinerarySourcesAreReady()?'Cap pla per a aquest dia.':'Encara no hi ha plans carregats per a aquest dia.'}</strong>${itinerarySourcesAreReady()?'Pots afegir-ne un quan vulguis.':'Hi ha fonts pendents; consulta l’avís de càrrega.'}</div>`}${renderCancelledAgendaHistory(history.filter(item=>item.localDate===selected))}</section>`:'';
+  $('genericItineraryDays').innerHTML=selected&&selected!=='pending'?`<section class="generic-itinerary-day">${dayMetadataEditorialHtml(selected)}${activeItems.length?`<div class="generic-itinerary-timeline">${activeItems.map(item=>renderAgendaJourney(item)).join('')}</div>`:`<div class="generic-itinerary-empty"><strong>${itinerarySourcesAreReady()?dashboardText('agendaNoPlans'):'Encara no hi ha plans carregats per a aquest dia.'}</strong>${itinerarySourcesAreReady()?dashboardText('agendaAddHint'):'Hi ha fonts pendents; consulta l’avís de càrrega.'}</div>`}${renderCancelledAgendaHistory(history.filter(item=>item.localDate===selected))}</section>`:'';
   $('genericItineraryDays').classList.toggle('hidden',selected==='pending');
   $('genericItineraryUnscheduledList').innerHTML=unscheduled.map(item=>renderAgendaJourney(item,true)).join('')+renderCancelledAgendaHistory(unscheduledHistory,true);
   $('genericItineraryUnscheduled').classList.toggle('hidden',selected!=='pending'||!hasUnscheduled);
   $('genericItineraryEmpty').classList.toggle('hidden',dates.length>0||hasUnscheduled);
   $('genericItineraryModuleStatus').textContent=dashboardCount('unitItem',groupedItems.length);
   tabs.querySelectorAll('[data-generic-itinerary-day]').forEach(button=>button.onclick=()=>{genericItinerarySelectedTripId=trip.id;genericItinerarySelectedDay=button.dataset.genericItineraryDay;renderGenericItinerary()});
-  const activeTab=tabs.querySelector('.active');if(activeTab)tabs.scrollLeft=Math.max(0,activeTab.offsetLeft-(tabs.clientWidth-activeTab.offsetWidth)/2);
+  tabs.onkeydown=event=>{
+    const target={ArrowLeft:event.target.previousElementSibling,ArrowRight:event.target.nextElementSibling,Home:tabs.firstElementChild,End:tabs.lastElementChild}[event.key];
+    if(target instanceof HTMLButtonElement){event.preventDefault();target.click()}
+  };
+  const activeTab=tabs.querySelector('.active');
+  for(const tab of tabs.children)tab.tabIndex=tab===activeTab?0:-1;
+  if(restoreDayFocus)activeTab?.focus({preventScroll:true});
+  if(activeTab)tabs.scrollLeft=Math.max(0,activeTab.offsetLeft-(tabs.clientWidth-activeTab.offsetWidth)/2);
   for(const drawer of $('genericItineraryDays').querySelectorAll('[data-journey-tickets]'))drawer.open=openJourneyGroups.has(journeyDrawerKey(drawer));
   for(const drawer of $('genericItineraryContent').querySelectorAll('[data-itinerary-card-options],[data-agenda-options]'))drawer.open=openCardOptions.has(cardOptionsKey(drawer));
   bindItineraryActions($('genericItineraryContent'));bindDayMetadataEditor();
@@ -11869,11 +11943,11 @@ const escapeCovers=[
   ['baltic','EE',/\btallinn?\b/],
   ['sigiriya','LK',/\b(sri lanka|sigiriya|ceilan)\b/],
   ['london','GB',/\b(london|londres|londra)\b/],
-  ['valley','ES',/\b(vall d aran|val d aran|valle de aran|aran valley|vielha)\b/]
+  ['valley','ES',/\b(vall d aran|val d aran|valle de aran|aran valley|vielha|viella|baqueira|arties|salardu|bagergue|bossost|unha|es bordes|vilamos|garos)\b/]
 ];
 function destinationCover(row,stops){
   if(isLondonTrip(row))return 'london';
-  // A legacy title is a hint only when there are no recorded stops.
+  // Prefer ordered stops; a legacy title is normally only a hint without stops.
   for(const stop of stops.length?stops:[{canonical_name:row.name}]){
     const name=normalizedTripIdentity(stop.canonical_name);
     let first=Infinity,cover=null;
@@ -11884,11 +11958,24 @@ function destinationCover(row,stops){
     }
     if(cover)return cover;
   }
+  // Keep the existing Aran artwork for explicitly named Aran trips whose
+  // recorded stops have no recognized cover. Do not ignore country conflicts.
+  const aranTitle=/\b(vall d aran|val d aran|valle de aran|aran valley)\b/.test(normalizedTripIdentity(row.name));
+  const aranStop=escapeCovers.find(([file])=>file==='valley')[2];
+  if(aranTitle&&stops.some(stop=>!stop.country_code||stop.country_code==='ES')&&
+    !stops.some(stop=>stop.country_code&&stop.country_code!=='ES'&&aranStop.test(normalizedTripIdentity(stop.canonical_name))))return 'valley';
   return 'neutral';
 }
 function escapeCover(row){
   if(row.homeCover==null)return destinationCover(row,readOfflineTripSnapshot(row.id)?.tripStopRows||[]);
   return escapeCovers.some(([file])=>file===row.homeCover)?row.homeCover:'neutral';
+}
+function refreshCoverImages(batch){
+  // Update images only, keeping focus, scroll and any open menu intact.
+  for(const img of $('tripView').querySelectorAll('img[data-cover-trip]')){
+    const row=batch.find(item=>item.id===img.dataset.coverTrip);
+    if(row&&img.getAttribute('src')!==coverPath(row))img.src=coverPath(row);
+  }
 }
 async function resolveHomeCovers(rows,owner){
   const current=()=>session?.user?.id===owner&&trips===rows;
@@ -11904,14 +11991,10 @@ async function resolveHomeCovers(rows,owner){
     let changed=false;
     for(const row of batch){
       const cover=destinationCover(row,result.data.filter(stop=>stop.trip_id===row.id));
-      if(cover!==row.homeCover){row.homeCover=cover;changed=true}
+      if(cover!=='neutral'&&cover!==row.homeCover){row.homeCover=cover;changed=true}
     }
     if(!changed)continue;
-    // Update images only, keeping focus, scroll and any open menu intact.
-    for(const img of $('tripsHomeView').querySelectorAll('img[data-cover-trip]')){
-      const row=batch.find(item=>item.id===img.dataset.coverTrip);
-      if(row&&img.getAttribute('src')!==coverPath(row))img.src=coverPath(row);
-    }
+    refreshCoverImages(batch);
     rememberOfflineTrips(rows,owner);
   }
 }
@@ -12054,8 +12137,18 @@ function renderTripCover(london){
   root.dataset.phase=phase;
   root.querySelector('.dashboard-switch').dataset.tripName=trip.name;
   const image=root.querySelector('.me-trip-cover');
-  const cover=tripStopRows.length||london?destinationCover(trip,tripStopRows):escapeCover(trip);
-  const path=coverPath({homeCover:cover});
+  image.dataset.coverTrip=trip.id;
+  const row=trips.find(item=>item.id===trip.id)||trip;
+  // A detail load can finish before the Home batch, including offline.
+  if(escapeCover(row)==='neutral'&&(tripStopRows.length||london)){
+    const cover=destinationCover(row,tripStopRows);
+    if(cover!=='neutral'){
+      row.homeCover=cover;
+      refreshCoverImages([row]);
+      if(session?.user&&trips.includes(row))rememberOfflineTrips(trips,session.user.id);
+    }
+  }
+  const path=coverPath(row);
   if(image.getAttribute('src')!==path)image.src=path;
   const dates=root.querySelector('.me-trip-line p');
   dates.textContent=tripCoverDates(trip);
@@ -15194,7 +15287,7 @@ const itineraryImportCopy={
  guideReviewDetails:["Consulta les activitats i decisions","Consulta las actividades y decisiones","View activities and choices","Consulter les activités et les choix","Consulta le attività e le scelte"],
  guideNoChanges:["No hi ha canvis per desar amb les decisions actuals.","No hay cambios que guardar con las decisiones actuales.","There are no changes to save with the current choices.","Aucune modification à enregistrer avec les choix actuels.","Non ci sono modifiche da salvare con le decisioni attuali."],
  guideResetDone:["Decisions reiniciades. El document es conserva.","Decisiones reiniciadas. El documento se conserva.","Decisions reset. The document is preserved.","Décisions réinitialisées. Le document est conservé.","Decisioni reimpostate. Il documento è conservato."],
- open:['Importa un itinerari','Importar un itinerario','Import an itinerary','Importer un itinéraire','Importa un itinerario'],
+ open:['Importa itinerari','Importar itinerario','Import itinerary','Importer un itinéraire','Importa itinerario'],
  title:['Importa un itinerari','Importar un itinerario','Import an itinerary','Importer un itinéraire','Importa un itinerario'],
  preview:['Revisa l’itinerari','Revisa el itinerario','Review your itinerary','Vérifiez votre itinéraire','Controlla l’itinerario'],
  close:['Tanca','Cerrar','Close','Fermer','Chiudi'],
@@ -16122,7 +16215,7 @@ $('itineraryImportExcludeExisting').onclick=()=>{
  }catch(error){$('itineraryImportSaveStatus').textContent=error?.message||'No s’han pogut desmarcar les coincidències. Torna-ho a provar.';}
 };
 $('openItineraryImport').onclick=()=>{void openItineraryImport(false,true)};
-$('openItineraryImport').textContent='📄 '+itineraryImportText('open');
+$('openItineraryImport').textContent=itineraryImportText('open');
 $('itineraryImportResume').onclick=()=>{void openItineraryImport()};
 $('itineraryImportReopenChanges').onclick=()=>{
  const s=itineraryImportState;
@@ -16212,7 +16305,7 @@ $('itineraryImportDiscardDraft').onclick=async()=>{
   if(!itineraryImportContextIsCurrent(s))return;
   if(pending)sessionStorage.removeItem(itineraryReconciliationRecoveryKey(s));
   closeItineraryImport();
-  $('openItineraryImport').textContent='📄 '+itineraryImportText('open');
+  $('openItineraryImport').textContent=itineraryImportText('open');
   await openItineraryImport();
   if(itineraryImportState?.tripId===s.tripId&&itineraryImportState?.userId===s.userId&&itineraryImportState?.generation===s.generation)
    $('itineraryImportStatus').textContent=pending?
