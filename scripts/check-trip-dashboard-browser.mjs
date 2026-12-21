@@ -121,6 +121,27 @@ try{
       db.removeChannel=async()=>{};
       await renderSession({user:{id:user,email:'fixture@example.invalid'}});
     },{fixtures,user,planning});
+    if(engine==='webkit'&&mode==='desktop'){
+      page.on('console',message=>{if(message.text().startsWith('[desktop trace]'))console.log(message.text())});
+      page.on('pageerror',error=>console.error('[desktop trace] pageerror',error.message));
+      await page.evaluate(()=>{
+        const trace=(...args)=>console.log('[desktop trace]',...args);
+        for(const name of ['openHomeTrip','recordHomeTripEntry','selectTrip','clearGenericItineraryState','disconnectTripRealtime','clearTripScopedState','updateTripPresentation','renderTripsHome','renderTripCover','renderTripHome','setAppView','stopCatalanNarration','initGlobalSearch','initializeChecklistDefaults']){
+          const original=window[name];
+          if(typeof original!=='function'){trace('missing',name);continue}
+          window[name]=function(...args){
+            trace('enter',name);
+            try{
+              const result=original.apply(this,args);
+              trace('return',name);
+              if(result instanceof Promise)result.then(()=>trace('resolved',name),error=>trace('rejected',name,String(error)));
+              return result;
+            }catch(error){trace('threw',name,String(error));throw error}
+          };
+        }
+        document.addEventListener('click',event=>trace('click',event.target?.closest('button')?.outerHTML.slice(0,200)||event.target?.tagName),true);
+      });
+    }
     diagnosticStage='authenticated Home';
     const home=page.locator('#tripsHomeView');
     await home.waitFor({state:'visible'});
