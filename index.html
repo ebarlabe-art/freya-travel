@@ -1236,8 +1236,7 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
 #genericDashboardIntro .menu-card .icon{color:inherit;background:none}
 #genericDashboardIntro .menu-card svg{width:28px;height:28px}
 #genericDashboardIntro .menu-card{padding-inline:11px;gap:3px 8px}
-/* Keep native line wrapping in flex/grid cards (WebKit desktop layout). */
-#genericConfirmedSection .menu-card{justify-content:flex-start}
+#genericConfirmedSection .menu-card{justify-content:flex-start;text-wrap:balance}
 #genericDashboardView .me-records h2 svg,#dashboardView .me-records h2 svg{width:1em;height:1em}
 #tripView:has(#dashboardView:not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea)}
 #tripView:has(:is(#dashboardView,#genericDashboardView):not(.hidden)) .checklist-return-shortcut{background:#d8efea;color:var(--me-ink)}
