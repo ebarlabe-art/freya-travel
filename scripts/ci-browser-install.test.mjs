@@ -42,6 +42,7 @@ test('workflow retains every existing browser invocation on an independent requi
  expected.push('CHECKLIST_ENGINE=${{ matrix.engine }} node scripts/check-b4-checklist-browser.mjs');
  expected.push('node scripts/check-trip-currency-browser.mjs');
  expected.push('node scripts/check-trip-dashboard-browser.mjs');
+ expected.push('node scripts/check-trip-dashboard-browser.mjs');
  expected.push('node scripts/check-trip-departure-browser.mjs');
  expected.push('PLAYWRIGHT_MODULE="$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" node scripts/check-operational-budget-browser.mjs');
  expected.push('PLAYWRIGHT_MODULE="$RUNNER_TEMP/travel-book-browser/node_modules/playwright-core/index.mjs" node scripts/check-shared-transport-browser.mjs');
@@ -51,5 +52,6 @@ test('workflow retains every existing browser invocation on an independent requi
  const browser=current.split('  browser-tests:')[1].split('  legacy-suite:')[0];
  assert.match(browser,/fail-fast: false/);assert.match(browser,/engine: \[chromium, webkit\]/);assert.doesNotMatch(browser,/continue-on-error:|needs:/);
  assert.match(browser,/- name: Operational budget on mobile\n        if: matrix\.engine == 'chromium'\n        timeout-minutes: 5\n        run: [^\n]*node scripts\/check-operational-budget-browser\.mjs/);
+ assert.match(browser,/- name: Trip dashboard on WebKit desktop \(non-touch\)\n        if: matrix\.engine == 'webkit'\n        timeout-minutes: 2\n        env:\n          BROWSER_ENGINE: webkit\n          TRIP_DASHBOARD_DESKTOP_ONLY: '1'\n          TRIP_DASHBOARD_CAPTURES: [^\n]+\n        run: node scripts\/check-trip-dashboard-browser\.mjs/);
  assert.match(browser,/if: always\(\)/);assert.match(browser,/actions\/upload-artifact@v4/);
 });

@@ -4,7 +4,8 @@ import {createServer} from 'node:http';
 import {extname,resolve,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE
+const engine=process.env.BROWSER_ENGINE||'chromium';
+const playwright=await import(process.env.PLAYWRIGHT_MODULE
   ?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
 const dist=resolve('dist'),captures=process.env.TRIP_DASHBOARD_CAPTURES;
 if(captures)await mkdir(captures,{recursive:true});
@@ -19,9 +20,35 @@ const server=createServer(async(request,response)=>{
     response.end(body);
   }catch{response.writeHead(404).end()}
 });
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
+let browser,diagnosticPage,diagnosticMode,diagnosticStage;
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
+// A valid src can still be occluded. Compare the painted hero with and without the photo.
+async function assertPaintedCover(dashboard,key,mode){
+  const hero=dashboard.locator('.me-trip-hero');
+  const frame={animations:'disabled',scale:'css'};
+  const visible=await hero.screenshot({...frame,path:captures?resolve(captures,mode+'-'+key+'-cover.png'):undefined});
+  const hidden=await hero.screenshot({...frame,style:'.me-trip-cover{visibility:hidden!important}'});
+  const ratio=await hero.evaluate(async(_,frames)=>{
+    const [a,b]=await Promise.all(frames.map(async frame=>{
+      const img=new Image(),canvas=document.createElement('canvas');
+      img.src='data:image/png;base64,'+frame;
+      await img.decode();
+      canvas.width=img.width;
+      canvas.height=img.height;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0);
+      return ctx.getImageData(0,0,img.width,img.height).data;
+    }));
+    let changed=0;
+    for(let i=0;i<a.length;i+=4){
+      if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>60)changed++;
+    }
+    return changed*4/a.length;
+  },[visible,hidden].map(buffer=>buffer.toString('base64')));
+  console.log(engine,mode,key,'photo contribution',Math.round(ratio*100)+'%');
+  assert.ok(ratio>0.25,'The photo must visibly contribute to the trip cover');
+}
 const user='00000000-0000-4000-8000-000000000001';
 const day=offset=>new Date(Date.now()+offset*86_400_000).toISOString().slice(0,10);
 const fixtures=[
@@ -38,11 +65,17 @@ const fixtures=[
 const planning=fixtures[1].trip.id;
 
 try{
-  for(const [mode,viewport,locale] of [
+  const desktop=['desktop',{width:1280,height:900},'en-GB'];
+  const modes=process.env.TRIP_DASHBOARD_DESKTOP_ONLY==='1'?[desktop]:[
     ['mobile',{width:390,height:844},'ca-ES'],
-    ['desktop',{width:1280,height:900},'en-GB']
-  ]){
-    const context=await browser.newContext({viewport,locale,isMobile:mode==='mobile',hasTouch:mode==='mobile',reducedMotion:'reduce'});
+    engine==='webkit'?['tablet',{width:1024,height:768},'ca-ES']:desktop
+  ];
+  for(const [mode,viewport,locale] of modes){
+    diagnosticMode=mode;
+    diagnosticStage='browser launch';
+    // Isolate each device's worker and navigation lifecycle.
+    browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
+    const context=await browser.newContext({viewport,locale,isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
     await context.route('**/*',route=>{
       const target=new URL(route.request().url());
       if(target.origin===new URL(url).origin)return route.continue();
@@ -52,10 +85,13 @@ try{
     });
     await context.routeWebSocket('**/*',socket=>socket.close());
     const page=await context.newPage(),errors=[];
+    diagnosticPage=page;
+    diagnosticStage='PWA startup';
     page.on('pageerror',error=>errors.push(error.message));
     page.setDefaultTimeout(12000);
     await page.goto(url);
-    await page.waitForFunction(()=>typeof renderSession==='function'&&authInitializationResolved);
+    await page.waitForFunction(()=>typeof renderSession==='function'&&authInitializationResolved&&navigator.serviceWorker.controller!==null);
+    await page.locator('#loginCard').waitFor({state:'visible'});
     await page.evaluate(async({fixtures,user,planning})=>{
       db.rpc=async name=>({data:name==='get_my_trips'?fixtures.map(item=>item.trip):[],error:null});
       db.from=table=>{
@@ -85,6 +121,28 @@ try{
       db.removeChannel=async()=>{};
       await renderSession({user:{id:user,email:'fixture@example.invalid'}});
     },{fixtures,user,planning});
+    if(engine==='webkit'&&mode==='desktop'){
+      page.on('console',message=>{if(message.text().startsWith('[desktop trace]'))console.log(message.text())});
+      page.on('pageerror',error=>console.error('[desktop trace] pageerror',error.message));
+      await page.evaluate(()=>{
+        const trace=(...args)=>console.log('[desktop trace]',...args);
+        for(const name of ['openHomeTrip','recordHomeTripEntry','selectTrip','clearGenericItineraryState','disconnectTripRealtime','clearTripScopedState','updateTripPresentation','renderTripsHome','renderTripCover','renderTripHome','setAppView','stopCatalanNarration','initGlobalSearch','initializeChecklistDefaults']){
+          const original=window[name];
+          if(typeof original!=='function'){trace('missing',name);continue}
+          window[name]=function(...args){
+            trace('enter',name);
+            try{
+              const result=original.apply(this,args);
+              trace('return',name);
+              if(result instanceof Promise)result.then(()=>trace('resolved',name),error=>trace('rejected',name,String(error)));
+              return result;
+            }catch(error){trace('threw',name,String(error));throw error}
+          };
+        }
+        document.addEventListener('click',event=>trace('click',event.target?.closest('button')?.outerHTML.slice(0,200)||event.target?.tagName),true);
+      });
+    }
+    diagnosticStage='authenticated Home';
     const home=page.locator('#tripsHomeView');
     await home.waitFor({state:'visible'});
 
@@ -94,13 +152,15 @@ try{
     assert.equal(await page.locator('#meLegal p:visible').count(),2);
     await page.locator('#meLegal [data-me-close]').click();
     await page.locator('#meProfile [data-me-close]').click();
-    for(const [index,category] of [[0,'pastTripsView'],[1,'upcomingTripsView'],[2,null],[3,'pastTripsView']]){
+    for(const [index,category] of [[1,'upcomingTripsView'],[3,'pastTripsView'],[0,'pastTripsView'],[2,null]]){
       const {key,trip}=fixtures[index],generic=key!=='london';
+      diagnosticStage=`open ${key} from Home`;
       if(category)await home.locator(`[data-home-view="${category}"]`).click();
       await page.locator(`[data-select-trip="${trip.id}"]:visible`).click();
       const dashboard=page.locator(generic?'#genericDashboardView':'#dashboardView');
       await dashboard.waitFor({state:'visible'});
-      if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(mode==='mobile'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
+      diagnosticStage=`dashboard ${key}`;
+      if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(locale==='ca-ES'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
       const grid=dashboard.locator(generic?'#genericConfirmedSection .menu-grid':'.menu-grid');
       assert.equal(await grid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),
         generic?3:2);
@@ -121,6 +181,8 @@ try{
       await photo.evaluate(image=>image.decode());
       assert.equal(await photo.getAttribute('src'),await page.evaluate(id=>coverPath(trips.find(t=>t.id===id)),trip.id));
       assert.equal(await photo.getAttribute('src'),'./icons/me/'+({london:'london',riga:'baltic',eivissa:'eivissa',records:'valley'})[key]+'.webp');
+      diagnosticStage=`painted cover ${key}`;
+      if(key==='riga'||key==='records')await assertPaintedCover(dashboard,key,mode);
       if(generic)assert.equal(await dashboard.locator('.me-records:visible').count(),1);
       if(key==='riga'){
         assert.equal(await dashboard.locator('#tripHome').isVisible(),false);
@@ -132,7 +194,7 @@ try{
         await dashboard.locator('#tripHome .trip-home-label').nth(1).waitFor();
         assert.deepEqual(await dashboard.locator('#tripHomeContent > .trip-home-card h3').allTextContents(),['Passeig per Dalt Vila','Dinar al port']);
         const labels=await dashboard.locator('#tripHomeContent > .trip-home-card .trip-home-label').allTextContents();
-        assert.equal(labels[1],mode==='mobile'?'SEGÜENT':'NEXT');
+        assert.equal(labels[1],locale==='ca-ES'?'SEGÜENT':'NEXT');
         const live=await dashboard.locator('#tripHome').boundingBox();
         const prep=await dashboard.locator('#genericDashboardIntro').boundingBox();
         assert.ok(live.y<prep.y);
@@ -162,16 +224,18 @@ try{
       assert.equal(await page.locator('#meLegal [data-trip-text="affiliateTerms"]').isVisible(),true);
       await page.locator('#meLegal [data-me-close]').click();
       await dashboard.locator('#meProfile [data-me-close]').click();
+      diagnosticStage=`module navigation ${key}`;
       const entry=dashboard.locator(key==='riga'?'#genericItineraryModuleCard':
         key==='records'?'#genericPastRecordsSection [data-open="travelBookView"]':'[data-open="checklistView"]');
       await entry.click();
       const target=page.locator(key==='riga'?'#itineraryView':key==='records'?'#travelBookView':'#checklistView');
       await target.waitFor({state:'visible'});
       if(key==='riga'){
+        assert.equal(await target.locator('#meNavTrips').isVisible(),true);
         const tabs=target.locator('#genericItineraryDayTabs');
         await tabs.locator('[aria-selected=true]').waitFor();
         assert.deepEqual(await target.locator('.generic-itinerary-hero-actions button:visible').allTextContents(),
-          mode==='mobile'?['Importa itinerari','＋ Afegir activitat']:['Import itinerary','＋ Add activity']);
+          locale==='ca-ES'?['Importa itinerari','＋ Afegir activitat']:['Import itinerary','＋ Add activity']);
         await tabs.locator('[aria-selected=true]').press('End');
         assert.equal(await tabs.locator('[aria-selected=true]').getAttribute('data-generic-itinerary-day'),trip.end_date);
         await tabs.locator('[aria-selected=true]').press('Home');
@@ -199,9 +263,15 @@ try{
     }
     assert.deepEqual(errors,[]);
     await context.close();
+    await browser.close();
+    browser=null;
     console.log(`PASS ${mode} ${viewport.width}px: London, Riga/Tallinn, Eivissa active and Vall d’Aran past; headings, mosaic, access and return.`);
   }
+}catch(error){
+  console.error(`FAIL ${engine} ${diagnosticMode} at ${diagnosticStage}`);
+  if(captures&&diagnosticPage)await diagnosticPage.screenshot({path:resolve(captures,`${diagnosticMode}-failure.png`),timeout:5000}).catch(()=>{});
+  throw error;
 }finally{
-  await browser.close();
+  await browser?.close();
   await new Promise(resolve=>server.close(resolve));
 }

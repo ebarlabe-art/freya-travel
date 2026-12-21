@@ -985,13 +985,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #sharedExpensesView button{min-height:44px}
 @media(max-width:620px){.shared-expense-inline{grid-template-columns:1fr}.shared-expense-participant{grid-template-columns:minmax(0,1fr) 100px}}
     .checklist-screen{display:grid;gap:.8rem}
-    .checklist-screen h2,.checklist-screen p{margin:0}
-    .checklist-tabs,.checklist-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:.45rem}
-    .checklist-tabs button{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.55rem .4rem;background:transparent;color:inherit;border:1px solid currentColor}
-    .checklist-tabs button[aria-selected="true"]{background:var(--purple);color:white;border-color:transparent}
-    .checklist-tabs small{font-variant-numeric:tabular-nums;font-weight:650}
-    .checklist-toolbar{margin:.65rem 0;grid-template-columns:minmax(0,1fr) auto}
-    .checklist-toolbar progress{width:100%;height:.65rem;accent-color:var(--purple)}
+    .checklist-screen p{margin:0}
     .checklist-editor{margin:.5rem 0;padding:.6rem;display:grid;gap:.5rem;border:1px solid var(--line);border-radius:12px}
     .checklist-editor label{display:grid;gap:.25rem;font-size:.88rem}
     .checklist-editor .checklist-return-toggle{display:flex;align-items:center;gap:.5rem;min-height:44px}
@@ -1004,7 +998,6 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
     .checklist-task-label{flex:1;min-width:0;display:grid;align-content:center;gap:.15rem;min-height:44px;padding:.3rem 0;overflow-wrap:anywhere}
     .checklist-task-label a{color:var(--purple)}
     .checklist-row input[type="checkbox"]{width:1.15rem;height:1.15rem;flex:none;margin:0}
-    .checklist-row.done label span{text-decoration:line-through}
     .checklist-row button{min-width:44px;min-height:44px;padding:.3rem;flex:none}
     .checklist-row button.ghost{width:44px}
     .checklist-suggestions{margin-top:.7rem}
@@ -1088,7 +1081,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 </style>
 <style>
 /* ME-01 · Mediterranean Escape */
-:root{--me-ink:#003d49;--me-sea:#00676e;--me-foam:#cfe9e5;--me-paper:#fcf7f1;--me-coral:#ff7958;--me-serif:Georgia,'Times New Roman',serif;--me-shadow:0 6px 16px #633d2620}
+:root{--me-ink:#003d49;--me-sea:#006D73;--me-foam:#C5E5DF;--me-paper:#F8F3E9;--me-salmon:#F48773;--me-coral:#F8C0AD;--me-serif:Georgia,'Times New Roman',serif;--me-shadow:0 6px 16px #633d2620}
 html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me-paper)}
 .shell:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){padding:0;max-width:1120px}
 #tripView:has(#tripsHomeView:not(.hidden))>.topbar{display:none}
@@ -1105,7 +1098,7 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
 #tripsHomeView .me-avatar{position:absolute;right:4%;top:calc(16px + env(safe-area-inset-top));width:44px;border-radius:50%;background:#c9e8e5eb;color:var(--me-sea);border:0;display:grid;place-items:center;font-size:20px;padding:0}
 .me-avatar span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .me-head h1{position:relative;color:inherit;font:700 clamp(28px,8.1vw,65px)/1.06 var(--me-serif);margin:5% 0 .45em;letter-spacing:-.045em;width:68%;text-wrap:balance}
-.me-head h1:after{content:'';position:absolute;top:104%;left:5%;width:48%;height:.18em;border-top:.078em solid var(--me-coral);border-radius:50%;transform:rotate(-4deg)}
+.me-head h1:after{content:'';position:absolute;top:104%;left:5%;width:48%;height:.18em;border-top:.078em solid var(--me-salmon);border-radius:50%;transform:rotate(-4deg)}
 .me-head p{font-size:clamp(12px,2.85vw,19px);margin:0;line-height:1.3;width:65%;color:#214252;text-shadow:0 0 6px white,0 0 3px white;text-wrap:pretty}
 #homeTripsHero,#meCollection,#homeTripsEmpty{position:relative}
 .me-feature{position:relative;border-radius:clamp(20px,5vw,34px);border:2px solid white;box-shadow:var(--me-shadow);background:#144450;margin-bottom:10px}
@@ -1117,12 +1110,12 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
 .me-feature strong{font:700 clamp(29px,7.8vw,52px)/1.06 var(--me-serif);margin:25px 0 8px;max-width:84%;letter-spacing:-.03em}
 .me-dates{font-weight:600;font-size:clamp(13px,3vw,17px);max-width:82%}
 .me-go,#tripsHomeView .me-more{position:absolute;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;right:13px;border:2px solid white;padding:0}
-.me-go{bottom:12px;background:var(--me-coral);font:32px/1 Arial;text-shadow:none}
+.me-go{bottom:12px;color:var(--me-ink);background:var(--me-salmon);font:32px/1 Arial;text-shadow:none}
 #tripsHomeView .me-more{top:7px;right:10px;background:radial-gradient(circle,#fff 55%,transparent 57%);border:none;color:#002633;font-size:17px}
 .me-choices,#meCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-#tripsHomeView .me-choices button{border:0;border-radius:17px;background:linear-gradient(125deg,#00636d,#08797b);color:white;display:flex;align-items:center;text-align:left;gap:7px;padding:12px 9px;font-size:clamp(15px,3.9vw,22px);min-height:72px;width:100%}
-#tripsHomeView .me-choices button:nth-child(2){background:linear-gradient(125deg,#c1e3df,#e3f3ef);color:var(--me-ink)}
-#tripsHomeView .me-choices button:last-child{grid-column:1/-1;min-height:44px;border:1.6px solid var(--me-coral);color:#bf4126;justify-content:center;text-align:center;padding:6px 32px;background:transparent;position:relative;font-size:1.13rem;border-radius:32px}
+#tripsHomeView .me-choices button{border:0;border-radius:17px;background:var(--me-sea);color:white;display:flex;align-items:center;text-align:left;gap:7px;padding:12px 9px;font-size:clamp(15px,3.9vw,22px);min-height:72px;width:100%}
+#tripsHomeView .me-choices button:nth-child(2){background:var(--me-foam);color:var(--me-ink)}
+#tripsHomeView .me-choices button:last-child{grid-column:1/-1;min-height:44px;border:1.6px solid var(--me-salmon);color:var(--me-ink);justify-content:center;text-align:center;padding:6px 32px;background:var(--me-salmon);position:relative;font-size:1.13rem;border-radius:32px}
 #tripsHomeView .me-choices svg:first-child{width:1.75em;height:1.75em}
 #tripsHomeView .me-choices svg:last-child{margin-left:auto;width:1em}
 .me-choices button:last-child svg:last-child{position:absolute;right:14px}
@@ -1130,19 +1123,20 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
 .me-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0}
 .me-row h2,#meProfile h2,#meOptions h2{color:inherit;font:700 clamp(21px,5vw,32px)/1.15 var(--me-serif);margin:0;letter-spacing:-.025em}
 #meAll{padding:0 3px;width:auto;background:none;color:var(--me-sea);border:none;font-size:.9rem}
-#tripsHomeView .me-small{padding:0 0 11px;overflow:hidden;box-shadow:var(--me-shadow);border-radius:15px;text-align:left;background:var(--me-paper);border:0;color:#092c3c;display:flex;flex-direction:column}
+#tripsHomeView .me-small{padding:0 0 11px;overflow:hidden;box-shadow:var(--me-shadow);border-radius:15px;text-align:left;background:var(--me-foam);border:0;color:var(--me-ink);display:flex;flex-direction:column}
+#tripsHomeView .me-small:nth-child(even){background:var(--me-coral)}
 .me-small img{width:100%;aspect-ratio:2.55;object-fit:cover}
 .me-small strong{font:700 clamp(15px,3.75vw,23px)/1.15 var(--me-serif);padding:7px 10px 4px;letter-spacing:-.025em}
-.me-small small{color:#35535f;font-weight:400;padding:0 10px;font-size:.82rem;margin-top:auto}
+.me-small small{color:var(--me-ink);font-weight:400;padding:0 10px;font-size:.82rem;margin-top:auto}
 #tripsHomeView #homeTripDoors{margin:14px 0;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 #tripsHomeView #homeTripDoors:not(.home-first-trip)>button[data-home-view]{flex-direction:row;align-items:center;justify-content:center;text-align:center;color:var(--me-ink);background:var(--me-foam);min-height:46px;padding:7px;border-radius:24px;border:0}
 #tripsHomeView #homeTripDoors [data-home-view=joinTripView]{grid-column:1/-1;order:-1;margin-bottom:26px}
 #tripsHomeView #homeTripDoors .home-tile-copy,#tripsHomeView #homeTripDoors button[data-home-view] .home-tile-icon{display:none}
 #tripsHomeView #homeTripDoors button[data-home-view=joinTripView] .home-tile-icon{display:grid;width:26px;height:auto;background:none;color:inherit;font-size:18px}
 #tripsHomeView #homeTripDoors button:not([data-home-view=joinTripView]) .home-tile-title{font-size:.84rem}
-#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(1){background:#e2eeef}
-#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(2){background:#ffe5d9}
-#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(4){background:#efe8d9}
+#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(3){background:var(--me-salmon)}
+#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(2){background:var(--me-coral)}
+#tripsHomeView #homeTripDoors:not(.home-first-trip)>button:nth-child(4){background:var(--me-paper);border:1px solid var(--me-sea)}
 #tripsHomeView #homeTripDoors>#openOfflineDocManagerHome,#tripsHomeView #homeTripDoors.home-first-trip button,#tripsHomeView #homeTripsEmpty>[data-me-start]{color:var(--me-sea);border:1px solid #b6d6d3;background:#fff9f3}
 #tripsHomeView summary{cursor:pointer;padding:12px 0;color:#315460}
 #tripView .me-dock{position:fixed;z-index:18;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(7px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fffcf7;box-shadow:0 -4px 24px #533b291c}
@@ -1150,7 +1144,7 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
 #tripView .me-dock svg{width:25px;height:25px}
 #tripView .me-dock [aria-current="page"]{background:var(--me-foam);color:var(--me-sea)}
 #tripsHomeView #meNavHome svg{fill:currentColor}
-#tripView #meNavNew svg{width:48px;height:48px;margin-top:-22px;border-radius:50%;border:2px solid white;background:var(--me-coral);padding:10px;color:white}
+#tripView #meNavNew svg{width:48px;height:48px;margin-top:-22px;border-radius:50%;border:2px solid white;background:var(--me-salmon);padding:10px;color:var(--me-ink)}
 :is(#meProfile,#meOptions,#meLegal){width:min(92%,390px);border:0;background:var(--me-paper);color:var(--me-ink);padding:24px;border-radius:22px;overflow-wrap:anywhere}
 :is(#meProfile,#meOptions,#meLegal)::backdrop{background:#00283188}
 :is(#meProfile,#meOptions,#meLegal) button{width:100%;background:var(--me-sea);color:white;border:0;margin-top:10px}
@@ -1169,7 +1163,8 @@ html:has(#tripView:not(.hidden) #tripsHomeView:not(.hidden)){background:var(--me
  #meNext:empty{display:none}
  .me-feature,#tripsHomeView .me-feature>button:first-child{height:100%;margin-bottom:0}
  #tripsHomeView .me-feature>button:first-child{min-height:240px;padding:20px 24px}
- .me-small img{aspect-ratio:3.35}
+ #tripsHomeView .me-small:nth-child(even){background:var(--me-coral)}
+.me-small img{aspect-ratio:3.35}
  #homeActive:has(.trip-card) .me-feature{height:auto}
  #tripsHomeView .me-choices button{flex-wrap:wrap;justify-content:center;align-content:center;text-align:center;padding:15px}
  #tripsHomeView .me-choices button:not(:last-child) svg:last-child{display:none}
@@ -1187,39 +1182,50 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
 :is(#genericDashboardView,#dashboardView) button:focus-visible,#meLegal button:focus-visible{outline:3px solid #0064ac;outline-offset:2px}
 :is(#genericDashboardView,#dashboardView) button{font-family:inherit;min-height:44px}
 :is(#genericDashboardView,#dashboardView) svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.me-trip-bar{display:flex;align-items:center;gap:6px;min-height:70px;padding:10px 2px;background:radial-gradient(ellipse at 80% 0%,#d1eceb,transparent 58%)}
-:is(#genericDashboardView,#dashboardView) .me-trip-bar>svg{width:34px;height:34px;stroke:none}
+.me-signature{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 0 2px;text-align:center;font:700 16px/1.1 var(--me-serif);color:var(--me-ink)}
+.me-signature em{display:block;color:#a43621;font:italic 700 15px/1.1 'Snell Roundhand',cursive}
+#tripView .me-signature svg{width:38px;height:32px;stroke:none}
+.me-signature path{fill:var(--me-salmon)}
+.me-trip-bar{display:flex;align-items:center;gap:6px;min-height:54px;padding:5px 2px}
 :is(#genericDashboardView,#dashboardView) .dashboard-switch{color:inherit;background:none;box-shadow:none;padding:4px 0;margin:0;border:0;text-align:left;font:700 clamp(18px,4vw,23px)/1.2 var(--me-serif)}
 #genericDashboardView .me-gear{width:44px;height:44px;border-radius:50%;background:var(--me-foam);color:var(--me-ink);padding:0;margin-left:auto;border:0;display:grid;place-items:center}
 .me-gear strong,.me-gear small,#genericDashboardIntro .menu-card small,.me-records .menu-card small:not([id]),#genericTripToolsSection .menu-card small:not([id]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.me-trip-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:end;min-height:clamp(170px,46vw,300px);border:2px solid white;margin:0;padding:clamp(13px,3.8vw,30px);box-shadow:var(--me-shadow);background:var(--me-ink);border-radius:20px;overflow-wrap:anywhere}
-.me-trip-cover,.me-trip-hero:before{content:'';position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.me-trip-hero:before{background:linear-gradient(transparent 15%,#00263377 52%,#002c36fa),linear-gradient(45deg,#00263399,transparent 58%);z-index:-1}
-.me-trip-hero h1{font:700 clamp(30px,8.2vw,55px)/1.05 var(--me-serif);letter-spacing:-.03em;color:white;text-shadow:0 2px 6px #002331;margin:34px 0 9px}
+.me-trip-hero{background:none;color:var(--me-ink);padding:0;margin:0;border-radius:0;overflow-wrap:anywhere}
+.me-trip-cover{display:block;width:100%;height:clamp(112px,29vw,300px);object-fit:cover;border-radius:15px}
+.me-trip-hero h1{font:700 clamp(28px,7vw,42px)/1.08 var(--me-serif);letter-spacing:-.03em;color:inherit;margin:7px 0 4px}
 .me-trip-line{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:clamp(13px,3.35vw,17px)}
-.me-trip-line p{display:flex;align-items:center;gap:6px;color:white;font-weight:600;margin:0}
+.me-trip-line p{display:flex;align-items:center;gap:6px;color:inherit;font-weight:600;margin:0}
 .me-trip-line p:before{content:'';width:1em;height:.94em;border:1.6px solid;border-radius:3px;background:linear-gradient(transparent 24%,currentColor 25% 35%,transparent 36%)}
-.me-phase{font-weight:bold;background:#d3f0e9;color:#003744;padding:5px 10px;border-radius:22px}
-[data-phase=active] .me-phase{background:#ffdfcf;color:#742e1c}
+.me-phase{font-weight:bold;background:var(--me-foam);color:#003744;padding:5px 10px;border-radius:22px}
+[data-phase=active] .me-phase{background:var(--me-salmon);color:var(--me-ink)}
 .me-trip-hero #genericTripMeta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;font-size:.79rem;justify-content:space-between}
-.me-trip-hero #genericTripMeta span{background:none;color:white;padding:0;border:none}
+.me-trip-hero #genericTripMeta span{background:none;color:inherit;padding:0;border:none}
 :is(#genericDashboardView,#dashboardView) .generic-trip-section,.me-records{margin:18px 0 0}
 :is(#genericDashboardView,#dashboardView) :is(.generic-trip-section,.trip-home-heading) h2{color:var(--me-ink);font:700 clamp(23px,6.1vw,32px)/1.12 var(--me-serif);letter-spacing:-.028em;margin:0 3px 11px}
 #genericDashboardView .generic-trip-section-head{margin:0}
 :is(#genericDashboardView,#dashboardView) :is(.menu-grid,.me-record-grid,.me-london-grid){gap:9px}
 .me-record-grid,.me-london-grid,#genericConfirmedSection>.menu-grid,#genericTripToolsSection>.menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-:is(#genericDashboardView,#dashboardView) .menu-card{position:relative;border:1px solid #ffffffda;border-radius:16px;background:#fffcf8;box-shadow:0 3px 9px #58392218,0 1px 2px #58392210;color:#092e3d;padding:11px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere;min-width:0;min-height:94px}
+:is(#genericDashboardView,#dashboardView) .menu-card{position:relative;border:1px solid #ffffffda;border-radius:16px;background:var(--me-foam);box-shadow:0 3px 9px #58392218,0 1px 2px #58392210;color:#092e3d;padding:11px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere;min-width:0;min-height:94px}
 :is(#genericDashboardView,#dashboardView) .menu-card strong{font:700 clamp(13px,3.5vw,17px)/1.2 Arial,sans-serif;letter-spacing:-.02em}
-:is(#genericDashboardView,#dashboardView) .menu-card small{font:500 clamp(12px,2.95vw,14px)/1.25 Arial,sans-serif;margin:0;color:#435663}
-:is(#genericDashboardView,#dashboardView) .menu-card .icon{display:grid;place-items:center;color:#004e59;background:#ccece8;border-radius:15px;margin:0;width:50px;height:43px}
-:is(#genericDashboardView,#dashboardView) .menu-card:nth-child(even) .icon,.me-records .menu-card:first-child .icon{background:#ffe0d1;color:#743421}
+:is(#genericDashboardView,#dashboardView) .menu-card small{font:500 clamp(12px,2.95vw,14px)/1.25 Arial,sans-serif;margin:0;color:var(--me-ink)}
+:is(#genericDashboardView,#dashboardView) .menu-card .icon{display:grid;place-items:center;color:inherit;background:none;margin:0;width:40px;height:33px}
+:is(#genericDashboardView,#dashboardView) .menu-card:nth-child(even){background:var(--me-coral)}
+:is(#genericConfirmedSection,#genericTripToolsSection) .menu-card:nth-child(6n+1),
+:is(#genericConfirmedSection,#genericTripToolsSection) .menu-card:nth-child(6n){background:var(--me-salmon);color:var(--me-ink)}
+:is(#genericConfirmedSection,#genericTripToolsSection) .menu-card:nth-child(6n+2){background:var(--me-paper);border-color:#e7d9c8}
+:is(#genericConfirmedSection,#genericTripToolsSection) .menu-card:nth-child(6n+4),
+#genericTripToolsSection .menu-card:nth-child(6n+3){background:var(--me-foam)}
+#genericConfirmedSection .menu-card:nth-child(6n+3),
+:is(#genericConfirmedSection,#genericTripToolsSection) .menu-card:nth-child(6n+5){background:var(--me-sea);color:white}
+#genericConfirmedSection .menu-card small{color:inherit}
 :is(#genericDashboardIntro,.me-london-pieces) .menu-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 7px;text-align:left;padding:10px 8px;min-height:65px;align-content:center;border-radius:14px}
 :is(#genericDashboardIntro,.me-london-pieces) .menu-card .icon{grid-row:1/3;background:none;width:24px;color:var(--me-sea);height:auto}
 :is(#genericDashboardIntro,.me-london-pieces) .menu-card small{grid-column:2/4}
 :is(#genericDashboardIntro,.me-london-pieces) .menu-card:after{content:'→';font:20px/1 Arial;grid-row:1;grid-column:3}
 #genericConfirmedSection>.menu-grid{grid-auto-rows:1fr}
-#genericDashboardIntro .menu-card{color:var(--me-ink);min-height:82px;background:linear-gradient(120deg,#c7efeb,#daf3ee);border:0}
-#genericDashboardIntro #genericBuildCard{color:white;background:linear-gradient(120deg,#00636d,#087e7c)}
+#genericDashboardIntro .menu-card{min-height:72px;border:0}
+#genericDashboardIntro #genericInsightsOpen{color:var(--me-ink);background:var(--me-salmon)}
+#genericDashboardIntro #genericBuildCard{color:white;background:var(--me-sea)}
 #genericDashboardIntro .menu-card .icon{color:inherit;background:none}
 #genericDashboardIntro .menu-card svg{width:28px;height:28px}
 #genericDashboardIntro .menu-card{padding-inline:11px;gap:3px 8px}
@@ -1229,12 +1235,10 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
 #tripView:has(:is(#dashboardView,#genericDashboardView):not(.hidden)) .checklist-return-shortcut{background:#d8efea;color:var(--me-ink)}
 :is(#dashboardView,#genericDashboardView) .install-card{background:#fffaf6;border-color:var(--me-foam);flex-wrap:wrap}
 :is(#dashboardView,#genericDashboardView) .install-card button{background:var(--me-sea)}
-#genericDashboardView .me-record-grid .icon,#genericTripToolsSection>.menu-grid .menu-card:nth-child(even) .icon{background:#ffdfcd;color:#793a27}
-#genericDashboardView .me-record-grid button:last-child .icon{color:var(--me-ink)}
 #genericDashboardView #tripHome .trip-home-card h3{margin:5px 0}
 #genericDashboardView #tripHome .trip-home-card p{margin:4px 0;font-size:.9rem}
 #tripHome .trip-home-card.trip-progress-done{background:#eef8f3}
-#tripHomeContent>.trip-home-card:nth-of-type(2){border-left-color:var(--me-coral)}
+#tripHomeContent>.trip-home-card:nth-of-type(2){border-left-color:var(--me-salmon)}
 #genericDashboardView .me-trip-hero #genericTripMeta{font-size:.77rem}
 :is(#genericDashboardView,#dashboardView) .menu-card:focus-visible{outline-offset:3px}
 #dashboardView .trip-overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -1248,14 +1252,11 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
 .me-trip-bar.is-scrolled .dashboard-switch{font-size:0!important}
 .me-trip-bar.is-scrolled .dashboard-switch:after{content:"‹  " attr(data-trip-name);font:700 19px/1.1 var(--me-serif)}
 #tripView :is(#dashboardView,#genericDashboardView) :is(.menu-card,.generic-invite-card){scroll-margin-top:calc(82px + env(safe-area-inset-top))}
-#genericDashboardView #genericTripToolsSection>.menu-grid .menu-card:nth-child(odd) .icon{background:#ccece8;color:var(--me-ink)}
-#genericDashboardView #genericTripToolsSection>.menu-grid .menu-card:nth-child(even) .icon{background:#ffe0d1;color:#743421}
-#genericDashboardView .me-record-grid .menu-card:last-child .icon{background:#e8f4f2}
 #dashboardView[data-phase=past] .me-london-records{margin-bottom:20px}
 #genericDashboardIntro .menu-card strong{font-size:clamp(15px,3.85vw,21px)}
 #genericDashboardIntro #genericInsightsTitle{font-family:var(--me-serif);font-size:clamp(17px,4.35vw,23px)}
 #genericPastRecordsSection{padding:0;background:none;border:none}
-:is(#genericDashboardView,#dashboardView) .me-records h2{display:flex;align-items:center;gap:9px;border:1.6px solid var(--me-coral);color:#bd4327;border-radius:28px;padding:4px 16px;margin-inline:0;background:#fff2eb}
+:is(#genericDashboardView,#dashboardView) .me-records h2{display:flex;align-items:center;gap:9px;border:1.6px solid var(--me-salmon);color:var(--me-ink);border-radius:28px;padding:4px 16px;margin-inline:0;background:var(--me-salmon)}
 #tripHome{margin:18px 0}
 #tripHome :is(.trip-home-card,details){background:#fffcf8;border-color:#b7dcd6;box-shadow:var(--me-shadow);border-radius:16px}
 #tripHome .trip-home-card{border-left-color:var(--me-sea)}
@@ -1271,56 +1272,198 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
  #genericPastRecordsSection .menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  :is(#genericDashboardIntro,.me-london-pieces) .menu-card{padding:15px;gap:4px 12px;min-height:88px}
  #genericDashboardIntro .menu-card strong{font-size:21px}
- .me-trip-hero{border-radius:28px}
+ .me-trip-cover{border-radius:22px}
 }
 @media(max-width:360px){
  .me-record-grid,.me-london-grid,#genericConfirmedSection>.menu-grid,#genericTripToolsSection>.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* ME-03 · Itinerari */
 html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryContent:not(.hidden)){background:var(--me-paper)}
-#tripView:has(#itineraryView:not(.hidden) #genericItineraryContent:not(.hidden))>.topbar{float:right;max-width:45%;padding-top:env(safe-area-inset-top)}
-#tripView:has(#itineraryView:not(.hidden) #genericItineraryContent:not(.hidden))>.topbar>div{display:none}
-#tripView:has(#itineraryView:not(.hidden))>.topbar button{background:none;color:var(--me-sea);min-height:44px;padding:4px 0;font-size:.88rem}
+#tripView:has(#itineraryView:not(.hidden) #genericItineraryContent:not(.hidden))>.topbar{display:none}
+#itineraryView .me-dock svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#itineraryView :is(button,summary,a,select){scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
 #itineraryView:has(#genericItineraryContent:not(.hidden)){--purple:var(--me-sea);--muted:#415967;color:var(--me-ink);padding-top:env(safe-area-inset-top)}
 #itineraryView:has(#genericItineraryContent:not(.hidden))>.back{background:none;color:var(--me-ink);padding:4px 0;min-height:44px;margin:0;max-width:53%}
-#genericItineraryContent{clear:both;overflow-wrap:anywhere}
-#genericItineraryContent .generic-itinerary-hero{background:none;color:inherit;box-shadow:none;padding:0;margin:6px 0 12px;align-items:flex-start;flex-wrap:wrap;gap:14px}
-#genericItineraryContent .generic-itinerary-hero small{font-weight:700;color:var(--me-sea)}
-#genericItineraryTitle{font:700 clamp(28px,6vw,36px)/1.1 var(--me-serif);letter-spacing:-.03em;margin:4px 0}
-#genericItineraryTitle:after{content:'';display:block;width:70px;height:4px;background:var(--me-coral);border-radius:100%;margin-top:7px;transform:rotate(-3deg)}
+#genericItineraryContent{clear:both;overflow-wrap:anywhere;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+#itineraryView:has(.import-task-active,#manualItineraryFormCard:not(.hidden),#genericItineraryContent.hidden)>.me-dock{display:none}
+#itineraryView:has(#genericItineraryContent.hidden)>.me-signature{display:none}
+#itineraryView:has(#genericItineraryContent:not(.hidden):not(.import-task-active))>.back{position:absolute;z-index:1;margin-top:6px;width:44px;font-size:0;text-align:left}
+#itineraryView:has(#genericItineraryContent:not(.hidden):not(.import-task-active))>.back:after{content:'‹';font:36px/1 var(--me-serif)}
+#genericItineraryContent .generic-itinerary-hero>div:first-child{padding-left:44px;min-width:0}
+#genericItineraryContent .generic-itinerary-hero{width:100%;background:none;color:inherit;box-shadow:none;padding:0;margin:6px 0 12px;align-items:flex-start;flex-wrap:wrap;gap:14px}
+#genericItineraryContent .generic-itinerary-hero small{font:700 clamp(28px,6vw,36px)/1.1 var(--me-serif);color:var(--me-ink)}
+#genericItineraryTitle{font:500 1.15rem/1.15 var(--me-serif);margin:2px 0}
 #genericItineraryContent .generic-itinerary-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,410px)}
-#genericItineraryContent .generic-itinerary-hero-actions button{background:var(--me-foam);color:var(--me-ink);min-height:56px;white-space:normal;text-wrap:balance;padding:9px 6px;border-radius:16px;font:700 1rem/1.2 Arial,sans-serif}
+#genericItineraryContent .generic-itinerary-hero-actions button{background:var(--me-salmon);color:var(--me-ink);min-height:56px;white-space:normal;text-wrap:balance;padding:9px 6px;border-radius:16px;font:700 1rem/1.2 Arial,sans-serif}
 #genericItineraryContent #openItineraryImport{background:var(--me-sea);color:white}
+#openItineraryImport:before{content:'';display:inline-block;width:1em;height:1em;margin-right:6px;vertical-align:-.12em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v13m-5-5 5 5 5-5M2 15v6h20v-6'/%3E%3C/svg%3E") center/contain no-repeat}
 #genericItineraryMoreOptions{padding:0 12px;margin:0 0 10px;background:transparent;box-shadow:none;border:1px solid #c9ded9;border-radius:14px}
 #genericItineraryMoreOptions>summary,#genericItineraryContent .generic-itinerary-card-options>summary{color:var(--me-sea);font-weight:700;min-height:44px;cursor:pointer;padding:12px 0}
 #genericItineraryDayTabs{position:relative;padding:4px 3px 10px;scroll-snap-type:x proximity}
 #genericItineraryDayTabs button{scroll-snap-align:center;min-width:55px;min-height:64px;border:1px solid #c9ded9;border-radius:17px;color:var(--me-ink);background:#fffdfa;padding:7px 10px;font-size:.83rem}
 #genericItineraryDayTabs button strong{display:block;font:700 1.4rem/1.1 var(--me-serif);margin-top:2px}
-#genericItineraryDayTabs button.is-today{border:2px solid #d65739}
-#genericItineraryDayTabs button.active{background:var(--me-sea);color:white;box-shadow:var(--me-shadow)}
+#genericItineraryDayTabs button.is-today{border:2px solid var(--me-sea);text-decoration:underline}
+#genericItineraryDayTabs button.active{background:var(--me-salmon);color:var(--me-ink);border-color:var(--me-ink);box-shadow:var(--me-shadow)}
 #genericItineraryContent .generic-day-editorial{padding:4px 0 12px;border-color:#c9ded9;margin-bottom:12px}
 #genericItineraryContent .generic-day-editorial-head{gap:8px;align-items:center;flex-wrap:wrap}
 #genericItineraryContent .generic-day-editorial-date{font:700 1.4rem/1.2 var(--me-serif);letter-spacing:-.02em;color:var(--me-ink);text-transform:none}
 .generic-day-editorial-date:first-letter{text-transform:uppercase}
 #genericItineraryContent .generic-day-editorial-action{color:var(--me-sea);border-color:#b4d6cf;font-size:.86rem;max-width:100%;white-space:normal}
-#genericItineraryContent .generic-itinerary-timeline{gap:15px}
+#genericItineraryContent .generic-itinerary-timeline{gap:15px;padding-left:22px}
+#genericItineraryContent .generic-itinerary-entry{position:relative}
+#genericItineraryContent .generic-itinerary-entry:before{content:'';position:absolute;left:-21px;top:3px;width:10px;height:10px;background:var(--me-paper);border:3px solid var(--me-salmon);border-radius:50%}
+#genericItineraryContent .generic-itinerary-timeline:before{content:'';position:absolute;left:8px;top:12px;bottom:0;border-left:2px solid var(--me-salmon)}
+#genericItineraryContent .generic-itinerary-copy strong{font:700 1.24rem/1.15 var(--me-serif)}
+#genericItineraryContent .generic-itinerary-entry:nth-child(even of .generic-itinerary-entry) .generic-itinerary-icon{background:var(--me-sea);color:white}
 #genericItineraryContent .generic-itinerary-time:not(.approximate){color:var(--me-sea);font-size:1rem}
-#genericItineraryContent .generic-itinerary-card{background:#fffdfa;box-shadow:var(--me-shadow);border:1px solid #fff;border-radius:18px}
-#genericItineraryContent .generic-itinerary-icon{background:var(--me-foam);color:var(--me-sea);width:38px;height:38px;border-radius:13px}
-#genericItineraryContent .generic-itinerary-icon[data-type=flight]{background:#ffe0d1;color:#82391f}
+#genericItineraryContent .generic-itinerary-card{background:var(--me-paper);--muted:var(--me-ink);box-shadow:var(--me-shadow);border:1px solid #fff;border-radius:18px}
+#genericItineraryContent .generic-itinerary-entry:nth-child(even of .generic-itinerary-entry)>.generic-itinerary-card{background:var(--me-coral)}
+#genericItineraryContent .generic-itinerary-card-options>summary{color:var(--me-ink)}
+#genericItineraryContent .generic-itinerary-icon{background:var(--me-salmon);color:var(--me-ink);width:48px;height:48px;border-radius:13px}
+#genericItineraryContent .generic-itinerary-icon[data-type=flight]{background:var(--me-salmon);color:var(--me-ink)}
 .generic-itinerary-icon svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #genericItineraryContent .generic-itinerary-status{font-size:.81rem}
-#genericItineraryContent :is(.generic-itinerary-status.planned,.generic-itinerary-tag,.generic-itinerary-empty){background:#e2f2ef;color:var(--me-ink)}
+#genericItineraryContent :is(.generic-itinerary-status.planned,.generic-itinerary-tag,.generic-itinerary-empty){background:var(--me-foam);color:var(--me-ink)}
 #genericItineraryContent .generic-itinerary-actions :is(a,button){min-height:44px;max-width:100%;white-space:normal}
-#genericItineraryContent .generic-itinerary-actions :is(a,button):not(.source-action,[data-delete-manual-itinerary],[data-trip-progress]){background:#e2f2ef;color:var(--me-ink)}
+#genericItineraryContent .generic-itinerary-actions :is(a,button):not(.source-action,[data-delete-manual-itinerary],[data-trip-progress]){background:var(--me-paper);color:var(--me-ink)}
 #genericItineraryContent .generic-itinerary-actions .source-action{background:var(--me-sea)}
-#genericItineraryContent .trip-departure,#genericItineraryContent .agenda-route-card{background:#edf6f3;border:1px solid #c9ded9;color:var(--me-ink);border-radius:15px;margin:0;padding:10px 12px;box-shadow:none}
-#genericItineraryContent .trip-departure{margin-bottom:10px;border-left:4px solid var(--me-sea)}
+#genericItineraryContent .trip-departure,#genericItineraryContent .agenda-route-card{background:var(--me-foam);border:1px solid #c9ded9;color:var(--me-ink);border-radius:15px;margin:0;padding:10px 12px;box-shadow:none}
+#genericItineraryContent .trip-departure{margin-bottom:10px;border-left:5px solid var(--me-salmon)}
 #genericItineraryContent .agenda-route-compact-card{background:transparent;border:0;border-left:2px dashed #85bdb6;border-radius:0;margin-left:12px;padding:2px 10px}
 #genericItineraryContent .agenda-route-compact-card summary{min-height:44px;color:var(--me-sea);padding:12px 0}
 #genericItineraryContent .agenda-route-compact-card button{margin:3px 4px 0 0}
-#genericItineraryContent .generic-itinerary-actions [data-trip-progress]{background:var(--me-foam);color:var(--me-ink)}
+#genericItineraryContent .generic-itinerary-actions [data-trip-progress]{background:var(--me-salmon);color:var(--me-ink)}
 #genericItineraryContent :is(button,summary,a):focus-visible{outline:2px solid #0064ac;outline-offset:1px}
+/* ME-05 · Checklist */
+.checklist-screen{--check-edge:1px solid #003d491f;--check-surface:var(--me-paper);--check-shadow:0 3px 10px #5331100d}
+.checklist-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.checklist-tabs button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px 7px;background:transparent;color:var(--me-ink);border:1.5px solid currentColor;font:700 17px/1.2 var(--me-serif);border-radius:11px}
+.checklist-tabs button[aria-selected=true]{background:var(--me-sea);border-color:var(--me-sea);color:white}
+.checklist-tabs small,#items h3 small{font:700 .83rem/1.3 Arial,sans-serif;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:20px;background:#ffffffa8;color:var(--me-ink);white-space:nowrap}
+.checklist-tabs small{background:none;color:inherit;padding:2px 2px 2px 10px;border-radius:0;border-left:1px solid currentColor;font-size:.95rem}
+.checklist-toolbar,#items section,.checklist-suggestions,.checklist-editor{border:var(--check-edge);background:var(--check-surface);border-radius:17px;box-shadow:var(--check-shadow)}
+.checklist-toolbar{display:flex;align-items:center;gap:14px;padding:6px 15px}
+#checklistPercent{flex:none;display:grid;place-items:center;width:56px;aspect-ratio:1;border-radius:50%;font:700 17px var(--me-serif);background:radial-gradient(closest-side,var(--check-surface) 78%,transparent 80%),conic-gradient(var(--me-salmon) var(--completed),#f6dfd4 0)}
+.checklist-toolbar>div{flex:1;min-width:0;padding:2px 0 2px 14px;border-left:1px solid #003d4970;font:500 clamp(15px,4vw,19px)/1.2 Arial,sans-serif}
+#checklistProgress{display:block;appearance:none;width:100%;height:9px;margin-top:9px;border:none;background:#e6e5d9;border-radius:10px;overflow:hidden;accent-color:var(--me-sea)}
+#checklistProgress::-webkit-progress-bar{background:#e6e5d9}
+#checklistProgress::-webkit-progress-value{background:var(--me-sea);border-radius:10px}
+#checklistAdd{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:9px 0;background:var(--me-salmon);color:var(--me-ink);font-size:1.04rem;font-weight:bold;border-radius:14px}
+#checklistAdd:before{content:'+';font:400 28px/.8 Arial}
+#items{display:grid;gap:10px}
+#items h3{display:flex;align-items:center;gap:8px;background:var(--me-foam);padding:7px 13px;margin:0;border-radius:16px 16px 0 0;color:inherit;font:700 19px/1.2 var(--me-serif)}
+#items section:nth-child(even) h3{background:var(--me-coral)}
+#items h3 svg{box-sizing:content-box;padding-right:10px;border-right:1px solid #003d4980}
+#items h3 small{margin-left:auto;background:var(--me-sea);color:white;padding:3px 11px;font-size:.92rem}
+#items ul{margin:0;padding:0 5px 0 14px}
+.checklist-row{gap:0;line-height:1.32;border-color:#003d4929}
+.checklist-row:last-child{border:0}
+.checklist-row label{gap:11px;font-size:1rem;font-weight:500;color:var(--me-ink)}
+#checklistView .checklist-row input[type=checkbox]{width:24px;height:24px;min-height:24px;accent-color:var(--me-sea)}
+#items .checklist-task-label{padding:0}
+#items input[data-toggle]{appearance:none;border:1.6px solid var(--me-ink);border-radius:6px;padding:0;background:transparent;display:grid;place-items:center;cursor:pointer}
+#items input[data-toggle]:checked{background:var(--me-sea);border-color:var(--me-sea)}
+#items input[data-toggle]:checked:after{content:'';width:6px;height:12px;border:solid white;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+@media(forced-colors:active){#items input[data-toggle]{appearance:auto}#items input[data-toggle]:checked:after{display:none}}
+.checklist-row button.ghost{display:grid;place-items:center;color:var(--me-sea);background:transparent}
+#items .checklist-row button{color:inherit;position:relative}
+#items [data-remove-checklist]:before{content:'';height:19px;border-left:1px solid #003d4955;position:absolute;left:0}
+#items button svg{width:18px;height:18px}
+.checklist-suggestions{padding:0 12px;margin:10px 0}
+#checklistSuggestions summary,#checklistTripSources:not([hidden]){display:flex;align-items:center;text-align:left;gap:10px;color:inherit;background:transparent;padding:7px 2px;width:100%;font:700 17px/1.25 var(--me-serif)}
+#checklistSuggestions summary::-webkit-details-marker{display:none}
+#checklistSuggestions summary:after{content:'';width:9px;height:9px;flex:none;margin:0 5px 4px auto;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0}
+#checklistSuggestions[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+#checklistTripSources{font:500 15px/1.25 Arial,sans-serif;border:0;border-radius:0;box-shadow:none}
+#checklistSuggestions:not([hidden])+#checklistTripSources{border-top:var(--check-edge)}
+#checklistTripSources:after{content:'→';font-size:23px;margin-left:auto}
+#tripView #checklistView .me-dock [aria-current=page]{background:var(--me-sea);color:white}
+.checklist-screen .secondary,#checklistSave{background:var(--me-sea);color:white}
+.checklist-screen button.ghost{color:var(--me-sea)}
+#checklistCancel{background:var(--me-foam)}
+#checklistSuggestionItems .secondary{padding:9px;max-width:36%}
+#checklistView .checklist-row label{cursor:pointer}
+@media(max-width:370px){
+ .checklist-tabs button{gap:4px;font-size:.88rem}
+ .checklist-tabs small{padding-inline:5px 0;font-size:.82rem}
+ .checklist-toolbar{padding:10px;gap:10px}
+ #items ul{padding:0 2px 0 9px}
+}
+
+/* ME-04 / ME-05 · Documents i Checklist */
+html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden)){background:var(--me-paper)}
+#tripView:has(:is(#documentsView,#checklistView):not(.hidden))>.topbar{display:none}
+#tripView:has(:is(#documentsView,#checklistView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
+:is(#documentsView,#checklistView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
+:is(#documentsView,#checklistView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
+:is(#documentsView,#checklistView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
+:is(#documentsView,#checklistView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:is(#documentsView,#checklistView) .me-signature{padding-top:0}
+.docs-heading,.docs-primary button,.docs-search,#docsFilters,#docsFilters button,#docsSettings summary,#docsPrivacy summary,#documentsView .doc-open{display:flex;align-items:center;gap:8px}
+.docs-heading{margin:6px 0 13px}
+:is(#documentsBack,#checklistBack).back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
+:is(#documentsBack,#checklistBack):after{content:'‹';font:38px/1 var(--me-serif)}
+.docs-heading h1,#documentsView h2{color:inherit;margin:0;font:700 clamp(28px,7vw,39px)/1.07 var(--me-serif);letter-spacing:-.025em}
+.docs-heading p{margin:2px 0 0;font:500 clamp(18px,4vw,25px)/1.1 var(--me-serif)}
+.docs-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.docs-primary button{color:white;background:var(--me-sea);justify-content:center;line-height:1.12;padding:10px 6px;border-radius:13px;font-size:clamp(14px,3.8vw,18px);text-wrap:balance}
+#docsAdd{color:var(--me-ink);background:var(--me-salmon)}
+#docsAdd[aria-expanded=true] svg{transform:rotate(45deg)}
+#documentForm,#docsSettings{padding:13px 15px;border-radius:17px;margin:11px 0;background:var(--me-foam)}
+#documentForm{background:#fffcf8;box-shadow:var(--me-shadow);grid-template-columns:minmax(0,1fr)}
+#documentForm :is(input,select){margin-top:5px;width:100%;font-size:16px}
+#documentForm label,#docsSettings label{font-weight:600;line-height:1.3}
+#documentsView summary{cursor:pointer;list-style:none}
+#documentsView summary::-webkit-details-marker{display:none}
+#docsSettings{background:linear-gradient(120deg,var(--me-foam),#a6dbd2)}
+#docsSettings summary{gap:13px}
+#docsSettings summary:after,#docsPrivacy summary:after{content:'⌄';font-size:1.05rem}
+#docsSettings[open] summary:after,#docsPrivacy[open] summary:after{transform:rotate(180deg)}
+#docsSettings summary>svg{width:48px;height:42px;padding-right:12px;border-right:1px solid var(--me-sea)}
+#docsSettings summary>span{flex:1;min-width:0;font-size:.95rem}
+#docsSettings strong{display:block;font:700 clamp(17px,4.35vw,22px)/1.15 var(--me-serif);margin-bottom:2px}
+#docsProgress{display:block;width:100%;height:10px;margin-top:8px;border:1px solid white;border-radius:12px;background:var(--me-paper);accent-color:var(--me-sea);overflow:hidden;appearance:none}
+#docsProgress::-webkit-progress-bar{background:var(--me-paper)}
+#docsProgress::-webkit-progress-value{background:var(--me-sea);border-radius:12px}
+#docsProgress::-moz-progress-bar{background:var(--me-sea)}
+#docsSettings .card{padding:12px;margin:12px 0 0;box-shadow:none}
+#docsSettings label{display:flex;align-items:center;gap:10px;font-size:.9rem;margin:10px 0}
+#offlineAutoDocuments{width:22px;flex:none;accent-color:var(--me-sea)}
+.docs-search,#docsFilters button{border:1px solid #c7bfb3;border-radius:14px;background:#fffaf380;color:inherit;padding:0 12px}
+.docs-search input{flex:1;background:none;border:0;padding:0;font:inherit;width:100%;color:inherit}
+.docs-search input::placeholder{color:#495158}
+#docsFilters{overflow-x:auto;scrollbar-width:thin;padding:5px 3px;margin:5px -3px;overscroll-behavior-inline:contain}
+#docsFilters button{flex:none;gap:5px;padding-inline:9px;font-size:.91rem;box-shadow:0 2px 4px #48321d0c}
+#docsFilters button[aria-pressed=true]{background:var(--me-sea);color:white;border-color:var(--me-sea)}
+#docsFilters button:first-child{padding-inline:14px}
+#docsFilters svg{width:19px}
+#documentsView h2{font-size:clamp(23px,5vw,30px);margin:14px 0 10px}
+#documentsList{gap:8px;grid-template-columns:minmax(0,1fr)}
+#documentsList .doc-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 5px;padding:8px 10px;border-radius:16px;border:1px solid #ede1d4;background:#fff9ef;box-shadow:0 3px 9px #65412819}
+#documentsList .doc-card:nth-child(3n+2){background:linear-gradient(125deg,#ffdbca,var(--me-coral))}
+#documentsList .doc-card:nth-child(3n){background:linear-gradient(125deg,#d6efeb,#a8dcd4)}
+#documentsList h3{margin:0;min-width:0}
+#documentsList .doc-open{background:none;color:inherit;padding:0;width:100%;font:700 clamp(17px,4.5vw,22px)/1.12 var(--me-serif);text-align:left}
+#documentsList .doc-open svg{width:52px;height:46px;padding:9px;color:white;background:var(--me-sea);border-radius:11px}
+#documentsList .doc-card:nth-child(odd) .doc-open svg{color:var(--me-ink);background:var(--me-salmon)}
+#documentsList .doc-open small{display:block;font:400 .86rem/1.2 Arial,sans-serif;margin-top:3px}
+#documentsList [data-offline-state]{justify-self:end;align-self:end;color:var(--me-ink);background:var(--me-coral);border-radius:18px;padding:4px 8px;font-size:.77rem;line-height:1.1;max-width:29vw;text-align:center;margin-top:24px}
+#documentsList [data-offline-state].docs-ready{background:var(--me-foam);font-weight:bold}
+#documentsList [data-offline-state].docs-notice{grid-column:1/-1;margin-top:5px;max-width:100%;border-radius:10px}
+#documentsList .doc-card:has(.docs-notice) h3{padding-right:36px;grid-column:1/-1}
+#documentsList details{grid-column:1/-1}
+#documentsList summary{position:absolute;inset:0 0 auto auto;width:48px;text-align:center;letter-spacing:2px;font:bold 17px/32px Arial}
+#documentsList details[open] summary{color:var(--me-sea)}
+#documentsList .docs-filename{border-top:1px solid #003d4933;padding-top:10px;font-size:.9rem}
+#documentsView .secondary{background:var(--me-paper);color:var(--me-ink);border:1px solid var(--me-sea)}
+#docsPrivacy{font-size:.87rem;line-height:1.4;margin-top:4px}
+#docsPrivacy summary{justify-content:center}
+#docsPrivacy svg{width:16px}
+@media(max-width:360px){
+ .docs-primary button{flex-direction:column;gap:4px}
+ #documentsList .doc-open svg{width:40px;height:40px;padding:7px}
+ #documentsList [data-offline-state]{max-width:25vw;padding-inline:5px}
+}
 </style>
 </head>
 <body>
@@ -1341,7 +1484,7 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
   </section>
 
   <section id="tripView" class="hidden">
-    <header class="topbar"><div><strong id="tripTitleTop"></strong><small id="userEmail2"></small></div><button class="ghost logout" data-trip-text="tripSignOut">Tancar sessió</button></header>
+    <header class="topbar"><div><strong id="tripTitleTop"></strong><small id="userEmail2"></small></div><button class="ghost logout">Tancar sessió</button></header>
 
 
     <dialog id="meLegal" aria-labelledby="meLegalTitle">
@@ -2379,18 +2522,23 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
     </div>
 
     <div id="checklistView" class="hidden">
-      <button class="ghost back" data-back><span aria-hidden="true">←</span> <span data-trip-text="checklistBack">Torna al tauler</span></button>
-      <section class="card checklist-screen" aria-labelledby="checklistTitle">
-        <h2 id="checklistTitle" data-trip-text="checklist">Llista de tasques</h2>
+      <header class="docs-heading">
+        <button id="checklistBack" class="ghost back" data-back data-trip-text="checklistBack">Torna al tauler</button>
+        <div><h1 id="checklistTitle">Checklist</h1><p id="checklistTrip"></p></div>
+      </header>
+      <section class="checklist-screen" aria-labelledby="checklistTitle">
         <div class="checklist-tabs" role="tablist" aria-labelledby="checklistTitle">
           <button type="button" id="checklistOutboundTab" role="tab" aria-selected="true" aria-controls="checklistPanel" data-checklist-phase="outbound"><span data-trip-text="checklistOutbound">Anada</span><small id="checklistOutboundCount"></small></button>
           <button type="button" id="checklistReturnTab" role="tab" aria-selected="false" aria-controls="checklistPanel" data-checklist-phase="return" tabindex="-1"><span data-trip-text="checklistReturn">Tornada</span><small id="checklistReturnCount"></small></button>
         </div>
         <div id="checklistPanel" role="tabpanel" aria-labelledby="checklistOutboundTab" tabindex="0">
-          <div class="checklist-toolbar">
-            <progress id="checklistProgress" max="1" value="0"></progress>
-            <button type="button" id="checklistAdd" class="secondary" data-trip-text="checklistAdd">Afegeix una tasca</button>
+          <div class="checklist-toolbar" hidden>
+            <strong id="checklistPercent" aria-hidden="true"></strong>
+            <div><span id="checklistCompleted" role="status"></span>
+              <progress id="checklistProgress" max="1" value="0"></progress>
+            </div>
           </div>
+          <button type="button" id="checklistAdd" data-trip-text="checklistAdd">Afegeix una tasca</button>
           <form id="itemForm" class="checklist-editor" hidden>
             <label><span data-trip-text="checklistTask">Tasca</span><input id="newItem" required></label>
             <label><span data-trip-text="checklistCategory">Categoria</span><select id="newItemCategory"></select></label>
@@ -2410,11 +2558,13 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
           <p id="checklistMsg" class="message hidden" role="status"></p>
           <div id="items" class="checklist-list"></div>
           <p id="itemsEmpty" class="muted" data-trip-text="checklistEmpty">Cap tasca</p>
-          <details id="checklistSuggestions" class="checklist-suggestions" open hidden>
-            <summary data-trip-text="checklistSuggestions">Tasques suggerides</summary>
-            <button type="button" class="ghost" id="checklistTripSources" data-trip-text="checklistTripSources" hidden>Consulta les fonts del viatge</button>
-            <ul id="checklistSuggestionItems" class="checklist-list"></ul>
-          </details>
+          <div class="checklist-suggestions" id="checklistAdvice" hidden>
+            <details id="checklistSuggestions" hidden>
+              <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4Q9 11 2 12q7 1 7 9 1-8 8-9-7-1-8-8ZM18 2v7m-3-3h6"/></svg><span data-trip-text="checklistSuggestions">Tasques suggerides per Freia</span></summary>
+              <ul id="checklistSuggestionItems" class="checklist-list"></ul>
+            </details>
+            <button type="button" class="ghost" id="checklistTripSources" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2h16v20H4ZM8 7h8m-8 5h8m-8 5h4"/></svg><span data-trip-text="checklistTripSources">Consulta les fonts del viatge</span></button>
+          </div>
         </div>
       </section>
     </div>
@@ -2845,18 +2995,17 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
     </div>
 
     <div id="documentsView" class="hidden">
-      <button id="documentsBack" class="ghost back" data-back>← Torna al tauler</button>
-      <div class="card">
-        <h2>📄 Documents privats</h2>
-        <p class="muted">Puja entrades, reserves, captures o PDF directament des del mòbil. Els documents són compartits només amb els membres del viatge.</p>
-        <p class="muted">🔐 Pots desar voluntàriament còpies xifrades per consultar sense Internet, només en aquest dispositiu. En tancar sessió les còpies xifrades es conserven, però només es poden recuperar després de tornar a iniciar sessió amb Internet. L’accés depèn també de la seguretat del mòbil; comprova les entrades abans de viatjar.</p>
-        <div class="privacy-note">🔒 Els fitxers es guarden en un espai privat de Supabase. No es publiquen a GitHub.</div>
+      <header class="docs-heading">
+        <button id="documentsBack" class="ghost back" data-back>← Torna al tauler</button>
+        <div><h1 data-trip-text="documents">Documents</h1><p id="docsTrip"></p></div>
+      </header>
+      <div class="docs-primary">
+        <button type="button" id="docsAdd" aria-expanded="false" aria-controls="documentForm"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/></svg><span data-trip-text="docsAdd"></span></button>
+        <button id="openOfflineDocManagerTrip" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M2 16v5h20v-5"/></svg><span data-trip-text="docsCopies"></span></button>
       </div>
-      <div class="card">
-        <h3>Afegir document</h3>
-        <form id="documentForm" class="doc-upload">
-          <input id="documentTitle" placeholder="Nom del document (p. ex. Les Misérables)" required>
-          <select id="documentCategory" required>
+      <form id="documentForm" class="doc-upload hidden">
+          <label><span data-trip-text="docsTitle"></span><input id="documentTitle" placeholder="Nom del document (p. ex. Les Misérables)" required></label>
+          <label><span data-trip-text="docsCategory"></span><select id="documentCategory" required>
             <option value="Entrada">🎟️ Entrada</option>
             <option value="Vol">✈️ Vol</option>
             <option value="Hotel">🏨 Hotel</option>
@@ -2866,22 +3015,34 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
             <option value="restaurant">🍽️ Restaurant</option>
             <option value="Personal">🛂 Document personal</option>
             <option value="Altres">📎 Altres</option>
-          </select>
-          <input id="documentFile" type="file" accept="image/*,.pdf,application/pdf" required>
-          <button id="uploadDocument" type="submit">Pujar document</button>
+          </select></label>
+          <label><span data-trip-text="docsFile"></span><input id="documentFile" type="file" accept="image/*,.pdf,application/pdf" required></label>
+          <small data-trip-text="docsStorage"></small>
+          <button id="uploadDocument" data-trip-text="docsUpload" type="submit">Pujar document</button>
         </form>
-        <p id="documentMsg" class="message hidden upload-status"></p>
-      </div>
-      <div class="card">
-        <h3>Documents del viatge</h3>
-        <p id="offlineDocumentsStatus" class="muted" role="status" aria-live="polite">Preparant els documents offline…</p>
-        <label class="muted" style="display:flex;gap:10px;align-items:center;margin:12px 0"><input id="offlineAutoDocuments" type="checkbox" checked> Prepara automàticament reserves, bitllets, contractes i captures de documents en aquest dispositiu (no les fotos de l'àlbum).</label>
-        <button id="openOfflineDocManagerTrip" class="secondary" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
-        <button id="purgeOfflineDocuments" class="secondary hidden" type="button">Esborra totes les còpies offline d'aquest compte</button>
-        <p id="offlinePurgeMsg" class="message hidden" role="status" aria-live="polite"></p>
-        <div id="documentsList" class="doc-grid"></div>
-        <div id="documentsEmpty" class="doc-empty">Encara no hi ha cap document.</div>
-      </div>
+      <p id="documentMsg" class="message hidden upload-status" role="status"></p>
+      <details id="docsSettings">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 2Q10 6 3 7v7q0 10 13 16 13-6 13-16V7Q22 6 16 2ZM10 15l4 4 8-8"/></svg>
+          <span><strong id="docsAvailability" data-trip-text="docsAvailable"></strong><span id="docsCount" role="status"></span>
+          <progress id="docsProgress" aria-labelledby="docsAvailability"></progress></span>
+        </summary>
+        <div class="docs-preferences card">
+          <p id="offlineDocumentsStatus" role="status"></p>
+          <label><input id="offlineAutoDocuments" type="checkbox" checked><span data-trip-text="docsAuto"></span></label>
+          <button id="purgeOfflineDocuments" class="secondary hidden" type="button" data-trip-text="docsPurge"></button>
+        </div>
+      </details>
+      <p id="offlinePurgeMsg" class="message hidden" role="status" aria-live="polite"></p>
+      <label class="docs-search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6"/></svg><input type="search" autocomplete="off" id="docsSearch" aria-controls="documentsList"></label>
+      <div id="docsFilters" role="group"></div>
+      <h2 data-trip-text="docsList">Documents del viatge</h2>
+      <div id="documentsList" class="doc-grid"></div>
+      <div id="documentsEmpty" class="doc-empty" role="status"></div>
+      <details id="docsPrivacy">
+        <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10h16v12H4ZM7 10V7a5 5 0 0 1 10 0v3"/></svg><span data-trip-text="docsPrivate"></span></summary>
+        <p data-trip-text="docsStorage"></p><p data-trip-text="docsSecurity"></p>
+      </details>
     </div>
 
     <dialog id="offlineDocManager" aria-labelledby="offlineDocManagerTitle">
@@ -2894,7 +3055,7 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
     </dialog>
     <div id="documentViewer" class="document-viewer hidden" role="dialog" aria-modal="true" aria-labelledby="documentViewerTitle">
       <div class="document-viewer-bar">
-        <button id="documentViewerClose" type="button" class="ghost document-viewer-close">← Tanca</button>
+        <button id="documentViewerClose" data-trip-text="offlineManagerClose" type="button" class="ghost document-viewer-close">← Tanca</button>
         <strong id="documentViewerTitle">Document</strong>
       </div>
       <div id="documentViewerBody" class="document-viewer-body"></div>
@@ -3742,7 +3903,6 @@ const tripDashboardCopy={
   tools:["Eines del viatge","Herramientas del viaje","Trip tools","Outils de voyage","Strumenti di viaggio"],
   pastTools:["Arxiu i eines","Archivo y herramientas","Archive and tools","Archives et outils","Archivio e strumenti"],
   now:["El viatge ara","El viaje ahora","Your trip now","Votre voyage maintenant","Il viaggio adesso"],
-  tripSignOut:["Tancar sessió","Cerrar sesión","Sign out","Déconnexion","Esci"],
   agendaBack:["← El meu viatge","← Mi viaje","← My trip","← Mon voyage","← Il mio viaggio"],
   agendaAdd:["＋ Afegir activitat","＋ Añadir actividad","＋ Add activity","＋ Ajouter une activité","＋ Aggiungi attività"],
   agendaMore:["Més opcions de l’agenda","Más opciones de la agenda","More agenda options","Autres options de l’agenda","Altre opzioni dell’agenda"],
@@ -3769,6 +3929,50 @@ const tripDashboardCopy={
   localTransportCopy:["Afegeix transport","Añade transporte","Add transport","Ajoutez un trajet","Aggiungi un tragitto"],
   car:["Cotxe de lloguer","Coche de alquiler","Car hire","Voiture de location","Auto a noleggio"],
   carCopy:["Afegeix cotxe","Añade un coche","Add a rental car","Ajoutez une voiture","Aggiungi un’auto"],
+  docsSaving:["Pujant document…","Subiendo documento…","Uploading document…","Envoi du document…","Caricamento documento…"],
+  docsSaved:["Document pujat correctament.","Documento subido correctamente.","Document uploaded.","Document importé.","Documento caricato."],
+  docsDeleting:["Eliminant…","Eliminando…","Deleting…","Suppression…","Eliminazione…"],
+  docsDeleted:["Document eliminat.","Documento eliminado.","Document deleted.","Document supprimé.","Documento eliminato."],
+  docsAccess:["Generant accés segur…","Generando acceso seguro…","Preparing secure access…","Préparation de l’accès sécurisé…","Preparazione accesso sicuro…"],
+  docsFailed:["No s’ha pogut obrir el fitxer.","No se ha podido abrir el archivo.","Could not open the file.","Impossible d’ouvrir le fichier.","Impossibile aprire il file."],
+  docsUploadFail:["No s’ha pogut pujar el document.","No se ha podido subir el documento.","Could not upload the document.","Impossible d’importer le document.","Impossibile caricare il documento."],
+  docsNoCopy:["Aquest document encara no està preparat offline. Desa’l abans de viatjar.","Este documento aún no está disponible sin conexión. Guárdalo antes de viajar.","This document is not available offline yet. Save it before travelling.","Ce document n’est pas encore disponible hors ligne. Enregistrez-le avant le voyage.","Questo documento non è ancora disponibile offline. Salvalo prima di partire."],
+  docsLimit:["El fitxer supera el límit de 15 MB.","El archivo supera el límite de 15 MB.","The file exceeds the 15 MB limit.","Le fichier dépasse la limite de 15 Mo.","Il file supera il limite di 15 MB."],
+  docsBadge:["Offline","Sin conexión","Offline","Hors ligne","Offline"],
+  docsAdd:["Afegeix document","Añadir documento","Add document","Ajouter un document","Aggiungi documento"],
+  docsCopies:["Còpies offline","Copias offline","Offline copies","Copies hors ligne","Copie offline"],
+  docsAvailable:["Disponibles sense connexió","Disponibles sin conexión","Available offline","Disponibles hors ligne","Disponibili offline"],
+  docsOf:["de","de","of","sur","di"],
+  docsOnline:["Només en línia","Solo en línea","Online only","En ligne uniquement","Solo online"],
+  docsSearch:["Cerca documents","Buscar documentos","Search documents","Rechercher des documents","Cerca documenti"],
+  docsAll:["Tots","Todos","All","Tous","Tutti"],
+  docsList:["Documents del viatge","Documentos del viaje","Trip documents","Documents du voyage","Documenti di viaggio"],
+  docsCategory:["Categoria","Categoría","Category","Catégorie","Categoria"],
+  docsActions:["Accions","Acciones","Actions","Actions","Azioni"],
+  docsOpen:["Obrir document","Abrir documento","Open document","Ouvrir le document","Apri documento"],
+  docsEmpty:["Encara no hi ha cap document.","Todavía no hay documentos.","No documents yet.","Aucun document pour le moment.","Non ci sono ancora documenti."],
+  docsNone:["Cap document coincideix amb la cerca.","Ningún documento coincide con la búsqueda.","No matching documents.","Aucun document correspondant.","Nessun documento corrispondente."],
+  docsTitle:["Nom del document","Nombre del documento","Document name","Nom du document","Nome del documento"],
+  docsFile:["Fitxer","Archivo","File","Fichier","File"],
+  docsUpload:["Pujar document","Subir documento","Upload document","Importer le document","Carica documento"],
+  docsAuto:["Prepara automàticament reserves, bitllets, contractes i captures en aquest dispositiu, excepte les fotos de l’àlbum.","Prepara automáticamente reservas, billetes, contratos y capturas en este dispositivo, salvo las fotos del álbum.","Automatically save bookings, tickets, contracts and screenshots on this device, excluding album photos.","Enregistrer automatiquement réservations, billets, contrats et captures sur cet appareil, sauf les photos de l’album.","Salva automaticamente prenotazioni, biglietti, contratti e schermate su questo dispositivo, escluse le foto dell’album."],
+  docsPurge:["Esborra totes les còpies offline d’aquest compte","Borrar todas las copias offline de esta cuenta","Delete all offline copies for this account","Supprimer toutes les copies hors ligne de ce compte","Elimina tutte le copie offline di questo account"],
+  docsPrivate:["Privats · Només membres del viatge","Privados · Solo miembros del viaje","Private · Trip members only","Privés · Membres du voyage uniquement","Privati · Solo membri del viaggio"],
+  docsStorage:["Els PDF i les imatges que pugis es comparteixen amb els membres del viatge. Els fitxers es guarden en un espai privat de Supabase. No es publiquen a GitHub.","Los PDF y las imágenes que subas se comparten con los miembros del viaje. Se guardan en un espacio privado de Supabase y no se publican en GitHub.","Uploaded PDFs and images are shared with trip members. Files are stored privately in Supabase and are not published on GitHub.","Les PDF et images sont partagés avec les membres du voyage, stockés dans un espace privé Supabase et non publiés sur GitHub.","I PDF e le immagini sono condivisi con i partecipanti al viaggio, conservati in uno spazio privato di Supabase e non pubblicati su GitHub."],
+  docsSecurity:["Les còpies offline són opcionals i es xifren en aquest dispositiu. Es conserven quan tanques la sessió. Per recuperar-les cal tornar a iniciar sessió amb Internet. L’accés també depèn de la seguretat del mòbil. Comprova les entrades abans de viatjar.","Las copias offline son opcionales y se cifran en este dispositivo. Se conservan al cerrar sesión. Para recuperarlas debes volver a iniciar sesión con Internet. El acceso también depende de la seguridad del móvil. Comprueba las entradas antes de viajar.","Optional offline copies are encrypted on this device and kept after sign-out. Sign in again online to recover them. Access also depends on device security. Check your tickets before travelling.","Les copies hors ligne facultatives sont chiffrées sur cet appareil et conservées après déconnexion. Reconnectez-vous en ligne pour les récupérer. L’accès dépend aussi de la sécurité du téléphone. Vérifiez vos billets avant le départ.","Le copie offline facoltative sono cifrate su questo dispositivo e conservate dopo la disconnessione. Accedi di nuovo online per recuperarle. L’accesso dipende anche dalla sicurezza del telefono. Controlla i biglietti prima di partire."],
+  docsTicket:["Entrada","Entrada","Ticket","Billet","Biglietto"],
+  docsHotel:["Hotel","Hotel","Hotel","Hôtel","Hotel"],
+  docsHotels:["Hotels","Hoteles","Hotels","Hôtels","Hotel"],
+  docsFlight:["Vol","Vuelo","Flight","Vol","Volo"],
+  docsTour:["Excursió","Excursión","Excursion","Excursion","Escursione"],
+  docsMuseum:["Museu o monument","Museo o monumento","Museum or monument","Musée ou monument","Museo o monumento"],
+  docsRestaurant:["Restaurant","Restaurante","Restaurant","Restaurant","Ristorante"],
+  docsPersonal:["Document personal","Documento personal","Personal document","Document personnel","Documento personale"],
+  docsOther:["Altres","Otros","Other","Autres","Altro"],
+  docsBaggage:["Etiqueta d’equipatge","Etiqueta de equipaje","Baggage tag","Étiquette de bagage","Etichetta bagaglio"],
+  docsActivity:["Activitat","Actividad","Activity","Activité","Attività"],
+  docsTransport:["Transport","Transporte","Transport","Transport","Trasporto"],
+  docsBooking:["Reserva","Reserva","Booking","Réservation","Prenotazione"],
   documents:["Documents","Documentos","Documents","Documents","Documenti"],
   documentsCopy:["Documents del viatge","Documentos del viaje","Trip documents","Documents du voyage","Documenti del viaggio"],
   documentsLondon:["PDF, captures i QR privats","PDF, capturas y QR privados","PDFs, screenshots and private QR codes","PDF, captures et QR privés","PDF, schermate e QR privati"],
@@ -3792,17 +3996,17 @@ const tripDashboardCopy={
   checklistRemove:["Retira la tasca","Quitar tarea","Remove task","Retirer la tâche","Rimuovi attività"],
   checklistCancel:["Cancel·la","Cancelar","Cancel","Annuler","Annulla"],
   checklistDiscard:["Descarta el suggeriment","Descartar sugerencia","Dismiss suggestion","Écarter la suggestion","Ignora il suggerimento"],
-  checklistSuggestions:["Tasques suggerides","Tareas sugeridas","Suggested tasks","Tâches suggérées","Attività suggerite"],
+  checklistSuggestions:["Tasques suggerides per Freia","Tareas sugeridas por Freia","Tasks suggested by Freia","Tâches suggérées par Freia","Attività suggerite da Freia"],
   checklistTripSources:["Consulta les fonts del viatge","Consulta las fuentes del viaje","Check trip sources","Consultez les sources du voyage","Consulta le fonti del viaggio"],
   checklistOfficialSource:["Font oficial","Fuente oficial","Official source","Source officielle","Fonte ufficiale"],
-  checklistProgress:["{done} de {total} tasques completades","{done} de {total} tareas completadas","{done} of {total} tasks complete","{done} tâches sur {total} terminées","{done} attività su {total} completate"],
+  checklistProgress:["{done} de {total} tasques fetes","{done} de {total} tareas completadas","{done} of {total} tasks complete","{done} tâches sur {total} terminées","{done} attività su {total} completate"],
   checklistLoading:["Carregant les tasques…","Cargando tareas…","Loading tasks…","Chargement des tâches…","Caricamento delle attività…"],
   checklistOffline:["Només consulta. Cal connexió per desar canvis.","Solo consulta. Conéctate para guardar cambios.","Read-only. Connect to save changes.","Lecture seule. Connectez-vous pour enregistrer.","Sola lettura. Connettiti per salvare le modifiche."],
   checklistNoCopy:["Obre el viatge amb connexió per preparar la còpia offline.","Abre el viaje con conexión para preparar la copia sin conexión.","Open the trip online to prepare the offline copy.","Ouvrez le voyage en ligne pour préparer la copie hors connexion.","Apri il viaggio online per preparare la copia offline."],
   checklistLoadError:["No s’han pogut carregar les tasques.","No se han podido cargar las tareas.","Could not load tasks.","Impossible de charger les tâches.","Impossibile caricare le attività."],
   checklistSaveError:["No s’ha pogut confirmar el canvi. Torna-ho a provar.","No se ha podido confirmar el cambio. Inténtalo de nuevo.","The change could not be confirmed. Try again.","Impossible de confirmer la modification. Réessayez.","Impossibile confermare la modifica. Riprova."],
   checklistDuplicate:["Aquesta tasca ja és a la llista.","Esta tarea ya está en la lista.","This task is already on the list.","Cette tâche figure déjà dans la liste.","Questa attività è già nell’elenco."],
-  checklistCatDocuments:["Documentació","Documentación","Documents","Documents","Documenti"],
+  checklistCatDocuments:["Documents","Documentación","Documents","Documents","Documenti"],
   checklistCatLuggage:["Equipatge","Equipaje","Luggage","Bagages","Bagagli"],
   checklistCatHealth:["Salut i medicació","Salud y medicación","Health and medication","Santé et médicaments","Salute e farmaci"],
   checklistCatMoney:["Diners i targetes","Dinero y tarjetas","Money and cards","Argent et cartes","Denaro e carte"],
@@ -5870,6 +6074,7 @@ async function offlineDocStatus(){
     }
   }catch(error){readError=offlineDocErrorMessage(error)}
   if(!current())return;
+  docsProgress(usable.size,documentRows.length);
   const label=$('offlineDocumentsStatus');
   const size=records.filter(row=>row.tripId===scope.tripId&&offlineDocIsTravelDocument(row)).reduce((sum,row)=>sum+row.size,0);
   if(label)label.textContent=readError||(usable.size+' / '+eligible.length+' · '+offlineDocSize(size));
@@ -5881,13 +6086,22 @@ async function offlineDocStatus(){
     const doc=byId.get(el.dataset.offlineState);
     if(!doc)return;
     const error=errorFor(doc);
-    el.textContent=!offlineAutoEligible(doc)?dashboardText('offlineDocUnsupported'):
+    const detail=!offlineAutoEligible(doc)?dashboardText('offlineDocUnsupported'):
       busy(doc)?'⏳ '+busy(doc):
       usable.has(doc.id)?'✅ '+dashboardText('offlineDocReady'):
       error?'⚠️ '+error:
       connectionUnavailable()?'📵 '+dashboardText('offlineDocNeedsNetwork'):
       offlineDocMayAutoPrepare(scope,doc)?dashboardText('offlineDocPending'):
       offlineAutoIgnored(scope,doc.id)?dashboardText('offlineDocIgnored'):dashboardText('offlineDocNotSaved');
+    const ready=usable.has(doc.id);
+    el.classList.toggle('docs-ready',ready);
+    el.classList.toggle('docs-notice',!!busy(doc)||!!error);
+    el.title=detail;
+    const hint=el.closest('article').querySelector('.docs-copy-detail');
+    hint.textContent=detail;
+    hint.classList.toggle('hidden',ready||!!busy(doc)||!!error);
+    el.textContent=ready?'✓ '+dashboardText('docsBadge'):busy(doc)||error?detail:dashboardText('docsOnline');
+    el.setAttribute('aria-label',el.textContent+' · '+detail);
   });
   document.querySelectorAll('[data-offline-save]').forEach(button=>{
     const doc=byId.get(button.dataset.offlineSave),eligible=offlineAutoEligible(doc);
@@ -7131,7 +7345,11 @@ function validDocumentsReturnContext(){
   if(route&&['accommodationView','genericFlightsView','activitiesView','localTransportView','carRentalView'].includes(route.parentView)&&!isLondonTrip())return {userId:route.userId,tripId:route.tripId,returnView:route.parentView};
   return null;
 }
-function updateDocumentsBack(){const context=validDocumentsReturnContext();if($('documentsBack'))$('documentsBack').textContent=context?.returnView==='accommodationView'?'← Tornar a Allotjament':context?.returnView==='genericFlightsView'?'← Tornar a Vols':context?.returnView==='activitiesView'?'← Tornar a Reserves i activitats':context?.returnView==='localTransportView'?'← Tornar a Transport intern / local':context?.returnView==='carRentalView'?'← Tornar a Cotxe de lloguer':'← Torna al tauler'}
+function updateDocumentsBack(){
+  const view=validDocumentsReturnContext()?.returnView;
+  const key={accommodationView:'stay',genericFlightsView:'flights',activitiesView:'activities',localTransportView:'localTransport',carRentalView:'car'}[view];
+  if($('documentsBack'))$('documentsBack').textContent=key?'← '+dashboardText(key):dashboardText('agendaBack');
+}
 function clearDocumentsReturnContext(){clearOperationalReturnRoute('documentsView');updateDocumentsBack()}
 function clearAccommodationVoucherFocus(){
   accommodationVoucherFocus=null;if(accommodationVoucherFocusTimer)clearTimeout(accommodationVoucherFocusTimer);accommodationVoucherFocusTimer=null;
@@ -8736,7 +8954,7 @@ function setAppView(id){
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
   APP_VIEWS.forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
-  if(['tripsHomeView','dashboardView','genericDashboardView'].includes(id)){
+  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView'].includes(id)){
     const dock=$('meNavHome').parentElement;
     if(dock.parentElement!==$(id))$(id).append(dock,$('meProfile'));
     for(const button of [$('meNavHome'),$('meNavTrips')]){
@@ -8748,7 +8966,12 @@ function setAppView(id){
   if(['dashboardView','genericDashboardView'].includes(id)){
     const key=homeTripReturn?.owner===session?.user?.id?({upcomingTripsView:'upcoming',pastTripsView:'past',manualTripView:'manual',joinTripView:'join'})[homeTripReturn.parent]:null;
     for(const button of [$('backToTrips'),...document.querySelectorAll('[data-trips-home]')]){
-      if(button){button.textContent='← '+dashboardText(key||'myTrips');button.setAttribute('aria-label',button.textContent);button.lang=insightsLanguage}
+      if(!button)continue;
+      const destination=dashboardText(key||'myTrips');
+      const dashboard=button.classList.contains('dashboard-switch');
+      button.textContent=dashboard?dashboardText('agendaBack'):'← '+destination;
+      button.setAttribute('aria-label',dashboard?button.textContent+' · '+destination:destination);
+      button.lang=insightsLanguage;
     }
   }
   renderContextHeader(id);
@@ -8756,10 +8979,21 @@ function setAppView(id){
   if(id!=='builderView'&&typeof coldStartNavigationPending!=='undefined'&&!coldStartNavigationPending)leaveBuilderPointer();
   persistNavigationState(id);
   updateTripHomeClock();updateHomeClock();
-  if(id==='checklistView')renderChecklist();
+  if(id==='checklistView'){
+    $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
+    $('checklistTrip').textContent=trip.name;
+    renderChecklist();
+  }
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
   if(id==='tripDiningView'){renderTripDining();$('tripDiningTitle').focus({preventScroll:true})}
-  if(id==='documentsView')updateDocumentsBack();if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
+  if(id==='documentsView'){
+    updateDocumentsBack();
+    $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
+    $('docsTrip').textContent=trip.name;
+    resetDocsFilters();
+    showDocumentForm(!!$('documentTitle').value||!!$('documentFile').files.length);
+  }
+  if(id==='budgetView')loadBudgetView();if(id==='tripReviewView')loadTripReview();
   void loadActivityOffers(id);
   if(id==='restaurantsView')renderRestaurants();if(id==='discoverView')renderLondonGuides();if(id==='accommodationView')loadAccommodations();if(id==='genericFlightsView')loadFlights();if(id==='activitiesView'){setActivityViewMode('activity');loadActivityViewData()}if(id==='localTransportView')loadLocalTransportViewData();if(id==='carRentalView')loadCarRentals();if(id==='itineraryView'&&!isLondonTrip())loadGenericItinerary();if(id==='photosView')loadPhotos();if(id==='travelBookView')loadTravelBookView();if(id==='memoryMapView')void loadMemoryMapView();if(id==='journalView')void openTripJournal();if(id==='parkingView')loadParking();if(id==='documentsView')loadDocuments();if(id==='expensesView')loadExpenses();if(id==='sharedExpensesView')loadSharedExpenseScreen();if(id==='insightsView')void renderTripInsights();if(id==='weatherView')loadWeather(false);window.scrollTo(0,0)
 }
@@ -11904,7 +12138,17 @@ function clearTripScopedState(){
   if($('parkingGpsStatus'))$('parkingGpsStatus').textContent='';
 
   if($('itemForm'))$('itemForm').reset();
-  if($('documentForm'))$('documentForm').reset();
+  if($('documentForm')){
+    $('documentForm').reset();
+    $('docsSearch').value='';
+    $('docsTrip').textContent='';
+    $('checklistTrip').textContent='';
+    $('docsFilters').replaceChildren();
+    $('docsSettings').open=$('docsPrivacy').open=false;
+    $('offlineDocumentsStatus').textContent='';
+    docsProgress(0,0);
+    showDocumentForm(false);
+  }
   if($('uploadDocument'))$('uploadDocument').disabled=false;
   if($('photoForm'))$('photoForm').reset();
   if($('uploadPhoto'))$('uploadPhoto').disabled=false;
@@ -12114,12 +12358,23 @@ const tripHeaderObserver=new IntersectionObserver(entries=>{
     header.classList.toggle('is-scrolled',!entry.isIntersecting&&entry.boundingClientRect.bottom<80);
   }
 },{rootMargin:'-70px 0px 0px'});
+for(const tab of document.querySelectorAll('[data-checklist-phase]')){
+  const plane=tab.dataset.checklistPhase==='outbound'?'M2 12l4 2 15-6q2-2-1-2l-6 2-7-3-2 1 5 4-5 2-2-1Z':'M2 7l4 5 15 3q2 0 0-2l-6-2-4-7-2 1 2 5-5-1-2-3Z';
+  tab.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="${plane}"/><path d="M2 20h20"/></svg>`);
+}
+for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView')]){
+  const signature=document.createElement('div');
+  signature.className='me-signature';
+  signature.innerHTML='<div>Mediterranean Escape<em>Vola Vola</em></div>';
+  signature.prepend(document.querySelector('.me-logo svg').cloneNode(true));
+  root.prepend(signature);
+}
 for(const root of [$('dashboardView'),$('genericDashboardView')]){
   tripHeaderObserver.observe(root.querySelector('.me-trip-hero'));
   for(const heading of root.querySelectorAll('.me-records h2')){
     heading.prepend($('meNavMemories').querySelector('svg').cloneNode(true));
   }
-  root.querySelector('.me-trip-bar').prepend(document.querySelector('.me-logo svg').cloneNode(true));
+
   for(const node of root.querySelectorAll('button .icon')){
     const button=node.closest('button'),key=button.dataset.open||button.id||'itineraryView';
     const alias={genericTravelersToggle:'sharedExpensesView',flightsView:'genericFlightsView',transportView:'localTransportView',restaurantsView:'tripDiningView',expensesView:'budgetView',ticketsView:'activitiesView',discoverView:'memoryMapView'};
@@ -12282,7 +12537,7 @@ function updateTripPresentation(){
   if(!trip)return;
   renderTripCover(london);
   if($('expenseDate'))$('expenseDate').value=trip.start_date||'';
-  if($('documentTitle'))$('documentTitle').placeholder=london?'Nom del document (p. ex. Les Misérables)':'Nom del document';
+  if($('documentTitle'))$('documentTitle').placeholder=dashboardText('docsTitle');
   if($('photoHeroKicker'))$('photoHeroKicker').textContent=`Fotos · ${trip.name}`;
   if($('photoHeroCopy'))$('photoHeroCopy').textContent=london?'Pugeu fotografies des del mòbil i compartiu-les entre l’Eva i en Xesc. Apareixeran aquí al moment.':'Pugeu fotografies des del mòbil i compartiu-les amb els membres del viatge. Apareixeran aquí al moment.';
   if($('photosEmpty'))$('photosEmpty').textContent=london?'Encara no hi ha cap foto. La primera serà l’inici del vostre àlbum de Londres. 💜':'Encara no hi ha cap foto. La primera serà l’inici de l’àlbum del viatge.';
@@ -12732,6 +12987,17 @@ function deriveChecklistContext({trip,flights,activities,stays,rentals},now=new 
   return {templates,highlight};
 }
 // CHECKLIST_CONTEXT_END
+const checklistCategoryPaths={
+  documents:'M4 2h16v20H4ZM8 18h8M7 10a5 5 0 1 0 10 0 5 5 0 1 0-10 0M7 10h10M12 5q-5 5 0 10 5-5 0-10Z',
+  luggage:$('meNavTrips').querySelector('path').getAttribute('d'),
+  health:'M3 7h18v14H3ZM8 7V3h8v4M9 14h6m-3-3v6',
+  money:'M2 5h20v14H2ZM2 10h20M6 15h4',
+  technology:'M6 2h12v20H6ZM11 18h2',
+  transport:tripIconPaths.localTransportView,
+  reservations:tripIconPaths.itineraryView,
+  home:$('meNavHome').querySelector('path').getAttribute('d'),
+  other:tripIconPaths.insightsView
+};
 const CHECKLIST_CATEGORIES=[
   {id:'documents',icon:'📄',label:'checklistCatDocuments'},
   {id:'luggage',icon:'🧳',label:'checklistCatLuggage'},
@@ -12780,7 +13046,7 @@ function syncChecklistShortcut(){
 function resetChecklistTrip(){
   checklistViewState={phase:'outbound',rows:null,usingCache:false,editor:null,busy:false};
   closeChecklistEditor();
-  $('checklistSuggestions').open=true;
+  $('checklistSuggestions').open=false;
 }
 function checklistReadOnly(){return connectionUnavailable()||checklistViewState.usingCache||!checklistViewState.rows}
 function checklistRowText(row){
@@ -12829,6 +13095,11 @@ function renderChecklist(){
   }
   $('checklistPanel').setAttribute('aria-labelledby',phase==='return'?'checklistReturnTab':'checklistOutboundTab');
   const {done,total}=counts[phase],progress=$('checklistProgress');
+  const percent=total?Math.round(done/total*100):0;
+  progress.closest('.checklist-toolbar').hidden=!rows;
+  $('checklistCompleted').textContent=progressLabel(counts[phase]);
+  $('checklistPercent').textContent=dashboardNumber.format(percent)+'%';
+  $('checklistPercent').style.setProperty('--completed',percent+'%');
   progress.max=Math.max(total,1);progress.value=done;progress.setAttribute('aria-label',progressLabel(counts[phase]));
   $('checklistAdd').disabled=disabled;
   for(const control of ['newItem','newItemCategory','newItemCarry','checklistSave'])$(control).disabled=disabled;
@@ -12849,10 +13120,12 @@ function renderChecklist(){
   list.innerHTML=CHECKLIST_CATEGORIES.map(category=>{
     const group=items.filter(row=>row.category===category.id);
     if(!group.length)return '';
-    return `<section><h3><span aria-hidden="true">${category.icon}</span> ${esc(dashboardText(category.label))}</h3><ul>${group.map(row=>`<li class="checklist-row${row.done?' done':''}">
+    const completed=group.filter(row=>row.done).length;
+    return `<section><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${checklistCategoryPaths[category.id]}"/></svg> ${esc(dashboardText(category.label))}
+      <small aria-label="${esc(progressLabel({done:completed,total:group.length}))}">${dashboardNumber.format(completed)}/${dashboardNumber.format(group.length)}</small></h3><ul>${group.map(row=>`<li class="checklist-row${row.done?' done':''}">
       <div class="checklist-task-label"><label><input type="checkbox" data-toggle="${esc(row.id)}"${row.done?' checked':''}${lock}><span>${esc(checklistRowText(row))}</span></label>${checklistOfficialLink(row.template_key)}</div>
-      <button type="button" class="ghost" data-edit-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistEdit'))}"${lock}>✎</button>
-      <button type="button" class="ghost" data-remove-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistRemove'))}"${lock}>×</button></li>`).join('')}</ul></section>`;
+      <button type="button" class="ghost" data-edit-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistEdit'))}"${lock}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4-13 13-5 1zM14 6l4 4"/></svg></button>
+      <button type="button" class="ghost" data-remove-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistRemove'))}"${lock}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></li>`).join('')}</ul></section>`;
   }).join('');
   if(focusedAction&&!disabled)Array.from(list.querySelectorAll('button,input')).find(control=>control.dataset[focusedAction]===focused.dataset[focusedAction])?.focus({preventScroll:true});
   const suggestions=checklistSuggestions();
@@ -12860,7 +13133,8 @@ function renderChecklist(){
   const sources=phase==='outbound'&&!isLondonTrip()&&tripStopRows.some(stop=>stop.canonical_name||stop.label)
     &&(!trip?.end_date||!today||today<=trip.end_date);
   $('checklistTripSources').hidden=!sources;
-  $('checklistSuggestions').hidden=!sources&&!suggestions.length;
+  $('checklistAdvice').hidden=!sources&&!suggestions.length;
+  $('checklistSuggestions').hidden=!suggestions.length;
   $('checklistSuggestionItems').innerHTML=suggestions.map(key=>`<li class="checklist-row">
     <span class="checklist-task-label"><span>${esc(dashboardText(CHECKLIST_TEMPLATES[key][1]))}</span>${checklistOfficialLink(key)}</span>
     <button type="button" class="secondary" data-keep-suggestion="${key}"${lock}>${esc(dashboardText('checklistAddSuggestion'))}</button>
@@ -12923,7 +13197,7 @@ function openChecklistEditor(row=null){
   $('itemForm').hidden=false;$('newItem').focus();
 }
 function selectChecklistPhase(phase){
-  if(checklistViewState.phase!==phase){closeChecklistEditor();$('checklistSuggestions').open=true}
+  if(checklistViewState.phase!==phase){closeChecklistEditor();$('checklistSuggestions').open=false}
   checklistViewState.phase=phase;
   renderChecklist();
 }
@@ -16563,7 +16837,7 @@ function safeFileName(name){return name.normalize('NFD').replace(/[\u0300-\u036f
 async function uploadTripDocument(file,title,category){
   if(!trip||!session)throw new Error('No hi ha cap viatge actiu.');
   if(!file)throw new Error('Selecciona un fitxer.');
-  if(file.size>15*1024*1024)throw new Error('El fitxer supera el límit de 15 MB.');
+  if(file.size>15*1024*1024)throw new Error(dashboardText('docsLimit'));
   const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id,cleanTitle=String(title||'').trim()||file.name.replace(/\.[^.]+$/,'')||'Document';
   const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${tripId}/${crypto.randomUUID()}-${safeFileName(cleanTitle)}.${ext}`;
   const up=await db.storage.from(DOC_BUCKET).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
@@ -16612,9 +16886,14 @@ function renderDocuments(docs=documentRows){
   documentRows=docs||[];
   const count=$('documentCount');if(count)count.textContent=documentRows.length;const overviewDocuments=$('overviewDocuments');if(overviewDocuments)overviewDocuments.textContent=String(documentRows.length);
   if(!isLondonTrip()&&$('genericDocumentsModuleStatus'))$('genericDocumentsModuleStatus').textContent=dashboardCount('unitDocument',documentRows.length);
-  const list=$('documentsList'),empty=$('documentsEmpty');if(!list||!empty)return;
-  empty.classList.toggle('hidden',documentRows.length>0);
-  list.innerHTML=documentRows.map(d=>`<article class="doc-card" data-doc-id="${esc(d.id)}"><div class="doc-card-head"><div><span class="doc-chip">${esc(categoryIcon(d.category))} ${esc(categoryLabel(d.category))}</span><h3>${esc(d.title)}</h3><p>${esc(d.file_name||'Fitxer')}</p><small class="muted" data-offline-state="${esc(d.id)}" role="status">${esc(dashboardText('offlineDocChecking'))}</small></div></div><div class="doc-actions"><button class="doc-open" type="button" data-open-doc="${esc(d.id)}">Obrir document</button>${!isLondonTrip()?`<button type="button" class="secondary" data-offline-save="${esc(d.id)}">🔐 ${esc(dashboardText('offlineDocSave'))}</button><button type="button" class="secondary hidden" data-offline-forget="${esc(d.id)}">${esc(dashboardText('offlineRemoveCopy'))}</button>`:''}<button class="doc-delete" type="button" data-delete-doc="${esc(d.id)}">${esc(dashboardText('offlineDeleteOriginal'))}</button></div></article>`).join('');
+  const list=$('documentsList');if(!list)return;
+  $('docsTrip').textContent=trip?.name||'';
+  const london=isLondonTrip();
+  $('offlineAutoDocuments').closest('label').classList.toggle('hidden',london);
+  if(london)$('offlineDocumentsStatus').textContent=dashboardText('docsOnline');
+  docsProgress(london||!documentRows.length?0:null,documentRows.length);
+  list.innerHTML=documentRows.map(documentCard).join('');
+  renderDocsFilters();
   list.querySelectorAll('[data-open-doc]').forEach(b=>b.onclick=()=>openDocument(b.dataset.openDoc,documentRows));
   list.querySelectorAll('[data-delete-doc]').forEach(b=>b.onclick=()=>deleteDocument(b.dataset.deleteDoc,documentRows));
   list.querySelectorAll('[data-offline-save]').forEach(b=>b.onclick=()=>prepareOfflineDocument(b.dataset.offlineSave));
@@ -16638,6 +16917,98 @@ function renderDocuments(docs=documentRows){
   }
   focusAssociatedAccommodationVoucher(true);
 }
+// Documents filters only affect visibility. Reservations and offline checks use the full list.
+const docKinds=new Map([
+  ['Vol',['docsFlight',tripIconPaths.genericFlightsView,'flights']],['Hotel',['docsHotel',tripIconPaths.accommodationView,'docsHotels']],
+  ['Activitat',['docsActivity','M2 20 9 8l4 6 4-9 5 15H2Z','activities']],['Transport',['docsTransport',tripIconPaths.localTransportView]],
+  ['Entrada',['docsTicket','M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4ZM15 6v2m0 3v2m0 3v2']],['Cotxe',['car',tripIconPaths.carRentalView]],['Excursió',['docsTour',tripIconPaths.activitiesView]],
+  ['Museu',['docsMuseum','M2 8l10-6 10 6H2Zm3 3v7m5-7v7m4-7v7m5-7v7M2 21h20']],['restaurant',['docsRestaurant',tripIconPaths.tripDiningView]],
+  ['Personal',['docsPersonal','M2 5h20v14H2ZM14 10h5m-5 4h5M5 16q3-5 6 0M10 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0']],['baggage_tag',['docsBaggage','M4 6h16v14H4ZM9 6V3h6v3M8 9v8m8-8v8M7 20v2m10-2v2']],
+  ['Reserva',['docsBooking',tripIconPaths.checklistView]],['Altres',['docsOther',tripIconPaths.documentsView]]
+]);
+function docKind(category){
+  const [key,icon,plural]=docKinds.get(category)||[];
+  const label=key?dashboardText(key):categoryLabel(category);
+  const path=icon||tripIconPaths.documentsView;
+  return {label,filter:plural?dashboardText(plural):label,svg:`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${esc(path)}"/></svg>`};
+}
+function docsProgress(ready,total){
+  const meter=$('docsProgress');
+  meter.max=total||1;
+  if(ready===null)meter.removeAttribute('value');
+  else meter.value=ready;
+  $('docsCount').textContent=ready===null?dashboardText('offlineDocChecking'):
+    dashboardNumber.format(ready)+' '+dashboardText('docsOf')+' '+dashboardCount('unitDocument',total);
+}
+function filterDocumentCards(){
+  const query=normalizeSearchText($('docsSearch').value);
+  const category=$('docsFilters').querySelector('[aria-pressed=true]')?.value;
+  let found=0;
+  for(const card of $('documentsList').children){
+    const show=(!category||card.dataset.category===category)&&(!query||normalizeSearchText(card.querySelector('.doc-open').textContent+' '+card.querySelector('.docs-filename').textContent).includes(query));
+    card.classList.toggle('hidden',!show);
+    if(!show)card.querySelector('details').open=false;
+    else found++;
+  }
+  $('documentsEmpty').classList.toggle('hidden',found>0);
+  $('documentsEmpty').textContent=dashboardText(documentRows.length?'docsNone':'docsEmpty');
+}
+function resetDocsFilters(){
+  $('docsSearch').value='';
+  for(const button of $('docsFilters').children)button.setAttribute('aria-pressed',String(!button.value));
+  $('docsFilters').scrollLeft=0;
+  filterDocumentCards();
+}
+function renderDocsFilters(){
+  const filters=$('docsFilters'),categories=new Set(documentRows.map(d=>d.category||'Altres'));
+  const selected=filters.querySelector('[aria-pressed=true]')?.value;
+  const options=['',...[...docKinds.keys()].filter(key=>categories.has(key)),...[...categories].filter(key=>!docKinds.has(key))];
+  filters.innerHTML=options.map(value=>{
+    const kind=docKind(value);
+    return `<button type="button" value="${esc(value)}" aria-pressed="${value===(categories.has(selected)?selected:'')}">${value?kind.svg+esc(kind.filter):esc(dashboardText('docsAll'))}</button>`;
+  }).join('');
+  filterDocumentCards();
+}
+function documentCard(doc){
+  const id=esc(doc.id),kind=docKind(doc.category),title=esc(doc.title||doc.file_name||dashboardText('docsFile'));
+  const type=offlineDocType(doc)?.split('/')[1]||doc.file_name?.match(/\.([a-z0-9]{1,8})$/i)?.[1];
+  const london=isLondonTrip();
+  return `<article class="doc-card" data-doc-id="${id}" data-category="${esc(doc.category||'Altres')}">
+    <h3><button class="doc-open" type="button" data-open-doc="${id}" aria-label="${esc(dashboardText('docsOpen'))} · ${title}">
+      ${kind.svg}<span>${title}<small>${esc(kind.label)}${type?' · '+esc(type.toUpperCase()):''}</small></span>
+    </button></h3>
+    <small data-offline-state="${id}" role="status">${esc(dashboardText(london?'docsOnline':'offlineDocChecking'))}</small>
+    <details><summary aria-label="${esc(dashboardText('docsActions'))} · ${title}">•••</summary>
+      <p class="docs-filename">${esc(doc.file_name||dashboardText('docsFile'))}</p>
+      <p class="docs-copy-detail hidden"></p>
+      <div class="doc-actions">
+        ${london?'':`<button type="button" class="secondary" data-offline-save="${id}">${esc(dashboardText('offlineDocSave'))}</button>
+        <button type="button" class="secondary hidden" data-offline-forget="${id}">${esc(dashboardText('offlineRemoveCopy'))}</button>`}
+        <button class="doc-delete" type="button" data-delete-doc="${id}">${esc(dashboardText('offlineDeleteOriginal'))}</button>
+      </div>
+    </details>
+  </article>`;
+}
+function showDocumentForm(open){
+  $('documentForm').classList.toggle('hidden',!open);
+  $('docsAdd').setAttribute('aria-expanded',String(open));
+}
+$('docsAdd').onclick=()=>{
+  const open=$('docsAdd').getAttribute('aria-expanded')!=='true';
+  showDocumentForm(open);
+  if(open)$('documentTitle').focus();
+};
+$('docsSearch').placeholder=dashboardText('docsSearch');
+$('docsSearch').setAttribute('aria-label',dashboardText('docsSearch'));
+$('docsSearch').oninput=filterDocumentCards;
+$('docsFilters').setAttribute('aria-label',dashboardText('docsCategory'));
+$('docsFilters').onclick=event=>{
+  const selected=event.target.closest('button');
+  if(!selected)return;
+  for(const button of $('docsFilters').children)button.setAttribute('aria-pressed',String(button===selected));
+  filterDocumentCards();
+};
+for(const option of $('documentCategory').options)option.textContent=categoryIcon(option.value)+' '+docKind(option.value).label;
 function closeDocumentViewer(){
   documentViewerOpenSequence++;
   if(documentViewerObjectUrl){URL.revokeObjectURL(documentViewerObjectUrl);documentViewerObjectUrl=null}
@@ -16691,16 +17062,16 @@ async function openDocument(id,docs,messageId='documentMsg'){
     }catch(error){
       if(openSeq!==documentViewerOpenSequence||!offlineDocScopeCurrent(scope))return;
       void offlineDocStatus();
-      if(connectionUnavailable()){msg(messageId,'La còpia local no es pot llegir. Reintenta el desament quan tinguis connexió.',true);return}
+      if(connectionUnavailable()){msg(messageId,dashboardText('offlineDocUnreadable')+' '+dashboardText('offlineDocRetry'),true);return}
     }
   }
-  if(connectionUnavailable()){if(openSeq===documentViewerOpenSequence)msg(messageId,'📵 Aquest document encara no està preparat offline. Desa’l abans de viatjar.',true);return}
-  msg(messageId,'Generant accés segur…');
+  if(connectionUnavailable()){if(openSeq===documentViewerOpenSequence)msg(messageId,dashboardText('docsNoCopy'),true);return}
+  msg(messageId,dashboardText('docsAccess'));
   let data,error=null;
   try{({data,error}=await db.storage.from(DOC_BUCKET).createSignedUrl(doc.file_path,300))}
   catch(fetchError){error=fetchError}
   if(openSeq!==documentViewerOpenSequence||!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;
-  if(error||!data?.signedUrl){msg(messageId,error?.message||'No s’ha pogut obrir el fitxer.',true);return}
+  if(error||!data?.signedUrl){msg(messageId,error?.message||dashboardText('docsFailed'),true);return}
   msg(messageId,'');
   showDocumentViewer(doc,data.signedUrl);
 }
@@ -16708,15 +17079,15 @@ async function deleteDocument(id,docs){
   if(!trip)return;
   const tripId=trip.id,generation=tripLoadGeneration;
   const doc=docs.find(x=>x.id===id);if(!doc)return;
-  if(!confirm(`Eliminar «${doc.title}»?`))return;
-  msg('documentMsg','Eliminant…');
+  if(!confirm(`${dashboardText('offlineDeleteOriginal')} «${doc.title}»?`))return;
+  msg('documentMsg',dashboardText('docsDeleting'));
   const storageResult=await db.storage.from(DOC_BUCKET).remove([doc.file_path]);
   if(storageResult.error){if(tripRequestIsCurrent(tripId,generation))msg('documentMsg',storageResult.error.message,true);return}
   const {error}=await db.from('travel_documents').delete().eq('id',id).eq('trip_id',tripId);
   if(!tripRequestIsCurrent(tripId,generation))return;
   if(error){msg('documentMsg',error.message,true);return}
   if(!isLondonTrip()&&session?.user?.id){try{await offlineDocForget(offlineDocScope(),id)}catch(_){}}
-  msg('documentMsg','Document eliminat.');
+  msg('documentMsg',dashboardText('docsDeleted'));
   loadDocuments();
 }
 function refreshTravelDocumentsForRealtime(payload,tripId,generation){
@@ -16738,12 +17109,12 @@ $('documentForm').onsubmit=async e=>{
   e.preventDefault();if(!trip||!session)return;
   const tripId=trip.id,generation=tripLoadGeneration,file=$('documentFile').files[0],title=$('documentTitle').value.trim(),category=$('documentCategory').value;
   if(!file||!title)return;
-  $('uploadDocument').disabled=true;msg('documentMsg','Pujant document…');
+  $('uploadDocument').disabled=true;msg('documentMsg',dashboardText('docsSaving'));
   try{
     const visibleInserted=await uploadTripDocument(file,title,category);
     if(!tripRequestIsCurrent(tripId,generation))return;
-    $('documentForm').reset();renderDocuments(documentRows);
-    msg('documentMsg',`Document pujat correctament. Ara hi ha ${documentRows.length} documents.`);
+    $('documentForm').reset();showDocumentForm(false);resetDocsFilters();renderDocuments(documentRows);
+    msg('documentMsg',dashboardText('docsSaved')+' '+dashboardCount('unitDocument',documentRows.length));
     // The file is already on this device: encrypt it directly, without a second download.
     const vaultScope=offlineDocScope();
     if(vaultScope&&offlineAutoEligible(visibleInserted)&&offlineDocMayAutoPrepare(vaultScope,visibleInserted)){
@@ -16770,7 +17141,7 @@ $('documentForm').onsubmit=async e=>{
     });
     setTimeout(()=>{if(tripRequestIsCurrent(tripId,generation))loadDocuments(true)},1200);
     setTimeout(()=>{if(tripRequestIsCurrent(tripId,generation))loadDocuments(true)},5000);
-  }catch(error){if(tripRequestIsCurrent(tripId,generation))msg('documentMsg',error?.message||'No s’ha pogut pujar el document.',true)}
+  }catch(error){if(tripRequestIsCurrent(tripId,generation))msg('documentMsg',error?.message||dashboardText('docsUploadFail'),true)}
   finally{if(tripRequestIsCurrent(tripId,generation))$('uploadDocument').disabled=false}
 };
 
