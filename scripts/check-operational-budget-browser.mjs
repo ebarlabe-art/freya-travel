@@ -155,7 +155,36 @@ try{
   assert.match(await page.locator('#budgetCategories').innerText(),/Lloguer de cotxes\s+Import pendent/);
   assert.match(await page.locator('#budgetNotices').innerText(),/provisionals/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  if(captures)await page.screenshot({path:resolve(captures,'pressupost.png'),fullPage:true,animations:'disabled'});
+  assert.equal(await page.locator('#budgetObjective progress,#budgetCategories i').count(),0);
+  assert.equal(await page.locator('#budgetTrip').innerText(),trip.name);
+  assert.equal(await page.locator('#budgetView #meNavTrips').getAttribute('aria-current'),'page');
+  if(captures)await page.screenshot({path:resolve(captures,'provisional.png'),animations:'disabled'});
+  await page.evaluate(async()=>{
+    const categories=[['flight',440,440,440],['accommodation',540,540,520],['activity',280,250,0],['transport',200,null,0]]
+      .map(([category,projected,confirmed,paid])=>({category,projected,confirmed,paid,currency:'EUR'}));
+    budgetFixture.current={
+      settings:{currency:'EUR',target_amount:1500,maximum_amount:1800},unknown_categories:{},categories,
+      currencies:[{currency:'EUR',projected:1460,confirmed:1230,paid:960}],
+      bookings:[...categories.map((row,i)=>({...row,projected:row.confirmed??row.projected,id:'sample-'+i,kind:row.category,due_date:'2027-04-15'})),
+        {kind:'activity',category:'activity',currency:'EUR',id:'sample-extra',projected:30,confirmed:null}],
+      payments:categories.filter(row=>row.paid).map((row,i)=>({id:'pay-'+i,currency:'EUR',amount:row.paid,booking_id:'sample-'+i,booking_kind:row.category,expense_date:'2027-03-20'}))
+    };
+    await loadBudgetView();
+  });
+  assert.match(await page.locator('#budgetObjective').innerText(),/97\s*%/);
+  assert.equal(await page.locator('#budgetCategories i').count(),4);
+  assert.match(await page.locator('#budgetTotals .sky summary').innerText(),/Confirmat.*1.?230/);
+  if(captures){
+    await page.screenshot({path:resolve(captures,'pressupost.png'),animations:'disabled'});
+    await page.setViewportSize({width:1280,height:960});
+    await page.screenshot({path:resolve(captures,'desktop.png'),animations:'disabled'});
+    await page.setViewportSize({width:390,height:844});
+  }
+  await page.locator('#budgetCategories summary').first().click();
+  assert.match(await page.locator('#budgetCategories dl').first().innerText(),/Pagat/);
+  await page.locator('.budget-schedule>summary').click();
+  await page.locator('[data-booking]:visible').first().waitFor();
+  await page.evaluate(async fixtures=>{budgetFixture.current=fixtures;await loadBudgetView()},fixtures);
 
   await page.locator('#budgetEdit').click();
   await page.locator('#budgetTarget').fill('900');
@@ -202,7 +231,9 @@ try{
   const payments=page.locator('#budgetPayments');
   const booking=payments.locator('[data-booking]');
   const total=payments.locator('[data-consolidated] strong');
+  assert.equal(await page.locator('#budgetObjective progress,#budgetCategories i').count(),0);
   assert.match(await total.innerText(),/80,00/);
+  await page.locator('.budget-schedule>summary').click();
   await payments.locator('[data-consolidated] summary').click();
   assert.match(await payments.innerText(),/ExchangeRate-API/);
   assert.ok(await booking.locator('summary').isVisible());

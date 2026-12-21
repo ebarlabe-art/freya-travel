@@ -62,7 +62,9 @@ const translations = {
 };
 
 export function budgetCopy(language) {
-  return Object.fromEntries(labels.map((label, index) => [label, (translations[language] || translations.ca)[index]]));
+  const copy = Object.fromEntries(labels.map((label, index) => [label, (translations[language] || translations.ca)[index]]));
+  copy.shortMargin = ({ca:'Marge',es:'Margen',en:'Headroom',fr:'Marge',it:'Margine'})[language] || copy.margin;
+  return copy;
 }
 
 export async function loadOperationalBudget(db, tripId) {
@@ -79,15 +81,21 @@ export async function loadOperationalBudget(db, tripId) {
 export function budgetPresentation(budget, language) {
   const copy = budgetCopy(language);
   const format = (amount, currency) => amount == null ? '—' :
-    new Intl.NumberFormat(language, {style:'currency', currency, currencyDisplay:'code'}).format(Number(amount));
+    new Intl.NumberFormat(language, {style:'currency', currency, currencyDisplay:currency === 'EUR' ? 'symbol' : 'code'}).format(Number(amount));
   const {settings, currencies, categories, unknown_categories: unknown, mixed_payment_currency: mixed} = budget;
   const targetCurrency = settings?.currency;
   const orderedCurrencies = [...currencies].sort((a,b) => Number(b.currency === targetCurrency) - Number(a.currency === targetCurrency));
   const hasUnknown = Object.keys(unknown).length > 0;
   const splitCurrency = currencies.length > 1 || (targetCurrency && currencies.some(row => row.currency !== targetCurrency));
   const comparable = !splitCurrency && !mixed ? orderedCurrencies[0]?.projected : null;
+  // The RPC can return a provisional margin. Only complete, comparable figures support bars.
+  const projected = !hasUnknown && comparable != null && Number.isFinite(Number(comparable)) && comparable >= 0
+    ? Number(comparable) : null;
+  const target = Number(settings?.target_amount);
+  const ratio = projected != null && target > 0 ? projected / target : null;
   const margin = comparable != null && settings?.target_amount != null ? Math.round((settings.target_amount - comparable) * 100) / 100 : null;
   return {
+    targetRatio: Number.isFinite(ratio) && Number.isFinite(target) ? ratio : null,
     currencies: orderedCurrencies.map(row => ({
       currency:row.currency, projected:format(row.projected,row.currency),
       confirmed:format(row.confirmed,row.currency), paid:format(row.paid,row.currency),
@@ -97,13 +105,17 @@ export function budgetPresentation(budget, language) {
       settings?.maximum_amount != null && [copy.maximum, format(settings.maximum_amount,targetCurrency)],
       margin != null && [margin === 0 ? copy.atTarget : margin < 0 ? copy.over : copy.margin, format(Math.abs(margin),targetCurrency)],
     ].filter(Boolean),
-    categories: ['flight','accommodation','transport','activity','car_rental','food','shopping','other'].flatMap(category => {
+    categories: ['flight','accommodation','activity','transport','car_rental','food','shopping','other'].flatMap(category => {
       const rows = categories.filter(row => row.category === category);
       const amounts = rows.filter(row => row.projected != null).map(row => format(row.projected,row.currency));
       const extraPaid = rows.filter(row => row.projected == null && row.paid != null)
         .map(row => copy.paid + ' ' + format(row.paid,row.currency));
       if (!rows.length && !unknown[category]) return [];
-      return [{label:copy[category], amounts:[...amounts, ...extraPaid], unknown:!!unknown[category]}];
+      const value = rows.length === 1 && rows[0].currency === orderedCurrencies[0]?.currency ? rows[0].projected : null;
+      const share = projected > 0 && value != null && value >= 0 && value <= projected ? value / projected : null;
+      const lines = rows.flatMap(row => ['projected','confirmed','paid'].filter(key => row[key] != null)
+        .map(key => [copy[key],format(row[key],row.currency)]));
+      return [{category, label:copy[category], amounts:[...amounts, ...extraPaid], unknown:!!unknown[category], share, lines}];
     }),
     notices: [
       !currencies.length && !hasUnknown && copy.empty,
@@ -114,6 +126,10 @@ export function budgetPresentation(budget, language) {
     ].filter(Boolean),
   };
 }
+
+const balanceLabels = {
+  ca:'Pendent de pagar', es:'Pendiente de pago', en:'Left to pay', fr:'Reste à payer', it:'Da pagare',
+};
 
 const remainingLabels = {
   ca:'Pendent estimat', es:'Pendiente estimado', en:'Estimated remaining',
@@ -127,7 +143,7 @@ export function budgetTiles(budget, view, language) {
   const prefix = partial ? ({ca:'Parcial',es:'Parcial',en:'Partial',fr:'Partiel',it:'Parziale'}[language] || 'Parcial')+' · ' : '';
   const remaining = remainingLabels[language] || remainingLabels.ca;
   const money = (value, currency) => new Intl.NumberFormat(language, {
-    style:'currency', currency, currencyDisplay:'code',
+    style:'currency', currency, currencyDisplay:currency === 'EUR' ? 'symbol' : 'code',
   }).format(value);
   return view.currencies.map(row => {
     const raw = budget.currencies.find(item => item.currency === row.currency);
@@ -150,8 +166,8 @@ export function budgetTiles(budget, view, language) {
         lines:[[copy.confirmed,row.confirmed],...breakdown('projected')]},
       {tone:'mint', icon:'✓', label:copy.paid, amount:row.paid,
         lines:breakdown('paid').length ? breakdown('paid') : [[copy.paid,row.paid]]},
-      {tone:'peach', icon:'🧾', label:prefix+remaining, amount:balance,
-        lines:mixed ? [[copy.mixed,'']] : [[copy.projected,row.projected],['− '+copy.paid,row.paid]]},
+      {tone:'peach', icon:'🧾', label:prefix+(balanceLabels[language] || balanceLabels.ca), amount:balance,
+        lines:mixed ? [[copy.mixed,'']] : [[copy.projected,row.projected],['− '+copy.paid,row.paid],[remaining,balance]]},
     ]};
   });
 }

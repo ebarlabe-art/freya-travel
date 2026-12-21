@@ -90,15 +90,10 @@
     .generic-insights-item p{line-height:1.55}.generic-insights-group h3{font-size:1.14rem}
     @keyframes insights-spin{to{transform:rotate(360deg)}}
     @media(prefers-reduced-motion:reduce){.insights-status.is-loading::before{animation:none}}
-    .generic-invite-card #genericInviteCode{max-width:100%;overflow-wrap:anywhere;white-space:normal;letter-spacing:.08em}.tb-cost-panel{grid-column:1/-1;background:#faf7fc;border:1px solid #dfd4ea;border-radius:18px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tb-cost-panel.hidden{display:none}.tb-cost-panel h4,.tb-cost-panel p{grid-column:1/-1;margin:0}.tb-cost-panel p{color:var(--muted);font-size:.86rem;line-height:1.4}.tb-cost-panel .wide{grid-column:1/-1}#budgetView .budget-hero{background:linear-gradient(145deg,#321d45,#5a306c);color:#fff;border-radius:22px;padding:17px 18px;margin:6px 0 12px}
-    #budgetView .budget-hero h2{color:#fff;font-size:1.55rem;line-height:1.15;margin:0 0 12px}
+    .generic-invite-card #genericInviteCode{max-width:100%;overflow-wrap:anywhere;white-space:normal;letter-spacing:.08em}.tb-cost-panel{grid-column:1/-1;background:#faf7fc;border:1px solid #dfd4ea;border-radius:18px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tb-cost-panel.hidden{display:none}.tb-cost-panel h4,.tb-cost-panel p{grid-column:1/-1;margin:0}.tb-cost-panel p{color:var(--muted);font-size:.86rem;line-height:1.4}.tb-cost-panel .wide{grid-column:1/-1}
     .budget-totals{display:grid;gap:14px}
     .budget-total{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
-    .budget-tile{min-width:0;border-radius:18px;background:#efe7fa;color:#4c3278;overflow-wrap:anywhere}
-    .budget-tile.sky{background:#e5edf8;color:#344e78}
-    .budget-tile.mint{background:#e5f1eb;color:#315f49}
-    .budget-tile.peach{background:#f7ede3;color:#75502d}
-    .budget-tile.rose{background:#ffe5ee;color:#8a2349}
+    .budget-tile{min-width:0;border-radius:18px;overflow-wrap:anywhere}
     .budget-tile summary{cursor:pointer;list-style:none;padding:12px;min-height:112px;box-sizing:border-box}
     .budget-tile summary::-webkit-details-marker{display:none}
     .budget-tile summary:focus-visible{outline:3px solid currentColor;outline-offset:-4px;border-radius:18px}
@@ -110,14 +105,6 @@
     .budget-tile dl{margin:0 10px 12px;font-size:.81rem}
     .budget-tile dt{border-top:1px solid #0002;padding-top:6px;margin-top:6px}
     .budget-tile dd,.budget-objective dd{margin:0;font-weight:700;overflow-wrap:anywhere}
-    .budget-objective{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:.87rem}
-    .budget-objective div{display:flex;align-items:baseline;gap:6px;max-width:100%}.budget-objective dt{color:#f1ddf5}
-    .budget-notices{font-size:.84rem;margin:10px 0 0;padding-inline-start:18px;color:#ffe4b9}.budget-notices:empty{display:none}
-    .budget-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
-    #budgetView button,#budgetView select,#budgetView input{min-height:44px}
-    .budget-actions button{margin:0;line-height:1.2;padding:8px;white-space:normal}
-    .budget-categories h3{margin:0;font-size:1.05rem}
-    .budget-category{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid #ebdfef;padding:7px 0;line-height:1.25}
     .transport-ticket-list{border-block-start:1px solid var(--line);margin-top:12px;padding-top:10px}
     .transport-ticket-list summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;font-weight:700}
     .transport-ticket-list section+section{border-block-start:1px solid var(--line);padding-top:8px}
@@ -125,8 +112,6 @@
     #transportMergeDialog{width:min(calc(100% - 32px),440px);max-height:90dvh;overflow:auto}
     #transportMergeDialog::backdrop{background:#26193699}
     #transportMergeDialog form{display:grid;gap:12px}
-    .budget-category:first-child{border-top:0}.budget-category:last-child{padding-bottom:0}
-    .budget-category span{text-align:end;overflow-wrap:anywhere}.budget-category small{display:block}
     #budgetPayments{overflow-wrap:anywhere;min-width:0}
     #budgetPayments .budget-due{margin:0 0 10px}
     #budgetPayments .budget-due summary{min-height:44px}
@@ -1334,6 +1319,79 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 #genericItineraryContent .agenda-route-compact-card button{margin:3px 4px 0 0}
 #genericItineraryContent .generic-itinerary-actions [data-trip-progress]{background:var(--me-salmon);color:var(--me-ink)}
 #genericItineraryContent :is(button,summary,a):focus-visible{outline:2px solid #0064ac;outline-offset:1px}
+/* ME-06 · Pressupost */
+#budgetView{--budget-edge:1px solid #003d4929;--budget-track:#e8dfd3}
+#budgetView h2,#budgetCategoriesHeading{margin:13px 0 7px;font:700 clamp(23px,5vw,30px)/1.1 var(--me-serif);color:inherit}
+#budgetTotals .budget-tile{background:var(--me-paper);border:1.5px solid var(--me-sea);border-radius:14px;color:inherit;align-self:stretch}
+#budgetTotals .sky{background:var(--me-sea);color:white}
+#budgetTotals .mint{background:var(--me-foam);border-color:transparent}
+#budgetTotals .peach{background:var(--me-coral);border-color:transparent}
+#budgetTotals .rose{border-color:#a13421}
+#budgetView #budgetTotals summary{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;gap:3px 8px;padding:8px;min-height:83px}
+#budgetTotals summary:before{content:none}
+#budgetView #budgetTotals summary svg,#budgetView .budget-schedule>summary svg{box-sizing:content-box;width:26px;height:26px;grid-row:1/4;padding-right:7px;border-right:1px solid #003d4955}
+#budgetTotals .sky svg{border-color:#fffc}
+#budgetTotals summary small,#budgetTotals summary strong,#budgetTotals summary span{grid-column:2;margin:0;font:700 clamp(14px,3.7vw,20px)/1.1 var(--me-serif)}
+#budgetTotals summary small{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#budgetTotals summary strong{font-size:clamp(18px,5.1vw,28px)}
+#budgetTotals summary span{font:500 clamp(12px,3vw,16px)/1.15 Arial,sans-serif}
+#budgetTotals small:after,.budget-category summary:after,.budget-schedule>summary:after{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px 0}
+#budgetTotals [open] small:after{transform:rotate(225deg);margin:4px 2px 0 0}
+.budget-objective,.budget-schedule,#budgetCategories,#budgetSettingsPanel,#budgetPayments>.card{background:var(--me-paper);color:inherit;border:var(--budget-edge);border-radius:14px;box-shadow:0 2px 6px #55391409;padding:8px 12px;margin:9px 0}
+.budget-objective dl,.budget-objective dl div,.budget-objective dt,.budget-meter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
+.budget-objective dl{justify-content:space-around;font-size:.9rem}
+#budgetObjective dt svg{width:17px;height:17px}
+.budget-objective dl div+div{border-left:var(--budget-edge);padding-left:12px}
+.budget-objective dd{margin:0;font:700 1rem var(--me-serif)}
+.budget-meter{margin-top:7px;gap:10px}
+.budget-meter progress{appearance:none;flex:1;min-width:0;height:10px;overflow:hidden;border:0;border-radius:20px;accent-color:var(--me-sea)}
+.budget-meter progress::-webkit-progress-bar,.budget-category i{background:var(--budget-track)}
+.budget-meter progress::-webkit-progress-value{background:var(--me-sea);border-radius:20px}
+.budget-notices{font-size:.9rem;margin:10px 0;padding-inline-start:18px;color:#83321f}
+.budget-notices:empty{display:none}
+.budget-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.budget-actions button{font-size:.92rem;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 5px;line-height:1.15;white-space:normal;border-radius:12px;color:var(--me-ink);font-weight:bold;background:var(--me-salmon)}
+#budgetAddExpense:before{content:'+';font:26px/1 Arial}
+#budgetEdit{background:transparent;border:1.5px solid var(--me-sea);font:700 16px/1.1 var(--me-serif)}
+#budgetEdit:before{content:'✎';font:23px/1 Arial}
+#budgetPayments .budget-schedule{padding-block:3px}
+#budgetMsg:not(.error){background:var(--me-foam);color:var(--me-ink)}
+#budgetPayments button:is(.secondary,.ghost),#budgetCancelEdit{background:var(--me-paper);border:1px solid var(--me-sea);color:var(--me-ink)}
+#budgetPayments button[name=voidPayment]{border-color:#923423;color:#923423}
+.budget-schedule>summary,details.budget-category>summary,div.budget-category{display:flex;align-items:center;gap:10px;list-style:none;min-height:44px;padding:5px 0;font:700 16px/1.2 var(--me-serif)}
+#budgetView summary{cursor:pointer}
+.budget-schedule>summary::-webkit-details-marker,.budget-category summary::-webkit-details-marker{display:none}
+.budget-schedule>summary:after,.budget-category summary:after{transform:rotate(-45deg);margin:0 2px 0 0}
+.budget-schedule[open]>summary:after,.budget-category[open] summary:after{transform:rotate(45deg)}
+.budget-schedule>summary span{flex:1}
+.budget-schedule>summary small{display:block;font:400 .85rem/1.25 Arial,sans-serif}
+.budget-schedule>summary [role=status]{color:#923423;font-weight:bold}
+#budgetPayments .budget-purchase{background:var(--me-foam)}
+#budgetPayments .budget-due{color:var(--me-ink);background:var(--me-foam)}
+#budgetPayments .budget-due:is(.peach,.rose){background:var(--me-coral)}
+#budgetPayments .budget-due.lilac{background:#fffbf5}
+#budgetCategories{margin-top:0;padding-block:2px}
+.budget-category{--bar:var(--me-salmon)}
+.budget-category:nth-child(even){--bar:var(--me-sea)}
+.budget-category+.budget-category{border-top:var(--budget-edge)}
+#budgetCategories svg{box-sizing:content-box;background:var(--bar);color:white;padding:3px 6px;border-radius:7px;border:0;width:21px;height:19px}
+.budget-category strong{border-left:var(--budget-edge);padding-left:8px;width:31%}
+#budgetCategories summary,#budgetCategories div.budget-category{gap:7px;font-size:clamp(14px,3.8vw,18px)}
+.budget-category span{margin-left:auto;max-width:45%;font-size:.95rem;text-align:end}
+.budget-category small{display:block}
+.budget-category i{flex:1;border-radius:10px;height:7px}
+.budget-category i:before{content:'';display:block;width:var(--share);height:100%;border-radius:inherit;background:var(--bar)}
+.budget-category dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px;font-size:.9rem}
+.budget-category dd{margin:0;text-align:end;font-weight:bold}
+@media(max-width:370px){
+ #budgetView #budgetTotals summary{gap:4px;padding:8px 6px}
+ #budgetView #budgetTotals summary svg{width:18px;height:18px;padding-right:4px;grid-row:1}
+ #budgetTotals summary strong,#budgetTotals summary span{grid-column:1/-1}
+ .budget-actions button{font-size:.87rem}
+ #budgetCategories{padding-inline:6px}
+ #budgetCategories summary{gap:5px}
+}
+
 /* ME-05 · Checklist */
 .checklist-screen{--check-edge:1px solid #003d491f;--check-surface:var(--me-paper);--check-shadow:0 3px 10px #5331100d}
 .checklist-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1377,7 +1435,7 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 #checklistTripSources{font:500 15px/1.25 Arial,sans-serif;border:0;border-radius:0;box-shadow:none}
 #checklistSuggestions:not([hidden])+#checklistTripSources{border-top:var(--check-edge)}
 #checklistTripSources:after{content:'→';font-size:23px;margin-left:auto}
-#tripView #checklistView .me-dock [aria-current=page]{background:var(--me-sea);color:white}
+#tripView :is(#checklistView,#budgetView) .me-dock [aria-current=page]{background:var(--me-sea);color:white}
 .checklist-screen .secondary,#checklistSave{background:var(--me-sea);color:white}
 .checklist-screen button.ghost{color:var(--me-sea)}
 #checklistCancel{background:var(--me-foam)}
@@ -1390,19 +1448,19 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
  #items ul{padding:0 2px 0 9px}
 }
 
-/* ME-04 / ME-05 · Documents i Checklist */
-html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden)){background:var(--me-paper)}
-#tripView:has(:is(#documentsView,#checklistView):not(.hidden))>.topbar{display:none}
-#tripView:has(:is(#documentsView,#checklistView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
-:is(#documentsView,#checklistView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
-:is(#documentsView,#checklistView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
-:is(#documentsView,#checklistView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
-:is(#documentsView,#checklistView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-:is(#documentsView,#checklistView) .me-signature{padding-top:0}
+/* ME-04 / ME-05 / ME-06 · Capçalera i controls compartits */
+html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView):not(.hidden)){background:var(--me-paper)}
+#tripView:has(:is(#documentsView,#checklistView,#budgetView):not(.hidden))>.topbar{display:none}
+#tripView:has(:is(#documentsView,#checklistView,#budgetView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
+:is(#documentsView,#checklistView,#budgetView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
+:is(#documentsView,#checklistView,#budgetView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
+:is(#documentsView,#checklistView,#budgetView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
+:is(#documentsView,#checklistView,#budgetView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:is(#documentsView,#checklistView,#budgetView) .me-signature{padding-top:0}
 .docs-heading,.docs-primary button,.docs-search,#docsFilters,#docsFilters button,#docsSettings summary,#docsPrivacy summary,#documentsView .doc-open{display:flex;align-items:center;gap:8px}
 .docs-heading{margin:6px 0 13px}
-:is(#documentsBack,#checklistBack).back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
-:is(#documentsBack,#checklistBack):after{content:'‹';font:38px/1 var(--me-serif)}
+:is(#documentsBack,#checklistBack,#budgetBack).back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
+:is(#documentsBack,#checklistBack,#budgetBack):after{content:'‹';font:38px/1 var(--me-serif)}
 .docs-heading h1,#documentsView h2{color:inherit;margin:0;font:700 clamp(28px,7vw,39px)/1.07 var(--me-serif);letter-spacing:-.025em}
 .docs-heading p{margin:2px 0 0;font:500 clamp(18px,4vw,25px)/1.1 var(--me-serif)}
 .docs-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -1870,11 +1928,13 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden))
     </div>
 
     <div id="budgetView" class="hidden">
-      <button class="ghost back" id="budgetBack" data-back data-budget-text="back">← Torna al tauler</button>
+      <header class="docs-heading">
+        <button class="ghost back" id="budgetBack" data-back data-budget-text="back">← Torna al tauler</button>
+        <div><h1 id="budgetHeading" data-budget-text="title">Pressupost</h1><p id="budgetTrip"></p></div>
+      </header>
       <section class="budget-hero" aria-labelledby="budgetHeading">
-        <h2 id="budgetHeading" data-budget-text="title">Pressupost</h2>
         <div id="budgetTotals" class="budget-totals"></div>
-        <dl id="budgetObjective" class="budget-objective hidden"></dl>
+        <div id="budgetObjective" class="budget-objective hidden"></div>
         <ul id="budgetNotices" class="budget-notices"></ul>
       </section>
       <p id="budgetMsg" class="message hidden" role="status" aria-live="polite"></p>
@@ -1889,7 +1949,7 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden))
         <div class="accommodation-form-actions wide"><button id="saveBudgetSettings" type="submit" data-budget-text="save">Desa</button><button id="budgetCancelEdit" type="button" class="secondary" data-budget-text="cancel">Cancel·la</button></div>
       </form></section>
       <div id="budgetPayments"></div>
-      <section id="budgetCategoriesPanel" class="card budget-categories hidden" aria-labelledby="budgetCategoriesHeading">
+      <section id="budgetCategoriesPanel" class="budget-categories hidden" aria-labelledby="budgetCategoriesHeading">
         <h3 id="budgetCategoriesHeading" data-budget-text="categories">Per categories</h3>
         <div id="budgetCategories"></div>
       </section>
@@ -7704,6 +7764,9 @@ async function loadBudgetView(){
   if(!trip||isLondonTrip())return false;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,sequence=++budgetReadSequence;
   const current=()=>visibleAppView()==='budgetView'&&tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId&&sequence===budgetReadSequence;
+  $('budgetTrip').textContent=trip.name;
+  $('globalSearchFab').classList.add('hidden');
+  const scheduleOpen=$('budgetPayments').querySelector('.budget-schedule')?.open;
   const previous=budgetSettings;
   budgetSettings=null;
   $('budgetPayments').replaceChildren();
@@ -7743,18 +7806,37 @@ async function loadBudgetView(){
     $('budgetEdit').disabled=offlineReadOnlySession||navigator.onLine===false;
     const view=api.budgetPresentation(budget,insightsLanguage);
     const tileGroups=api.budgetTiles(budget,view,insightsLanguage);
+    const icon=path=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+    const target='M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12l9-9M17 7V3l3-2v3h3l-2 3Z';
+    const tileIcons=[target,$('meNavTrips').querySelector('path').getAttribute('d'),
+      'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7 12l4 4 6-8',
+      'M4 3h16v18l-4-3-4 3-4-3-4 3ZM8 7h8m-8 4h8m-8 4h3'];
+    const breakdown=lines=>`<dl>${lines.map(([label,value])=>`<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>`;
     $('budgetTotals').innerHTML=tileGroups.map(group=>`
       <section class="budget-total" aria-label="${esc(group.currency)}">
-        ${group.tiles.map(tile=>`<details class="budget-tile ${tile.tone}">
-          <summary><span aria-hidden="true">${tile.icon}</span><small>${esc(tile.label)}</small><strong>${esc(tile.amount)}</strong></summary>
-          <dl>${tile.lines.map(([label,value])=>`<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+        ${group.tiles.map((tile,i)=>`<details class="budget-tile ${tile.tone}">
+          <summary>${icon(tileIcons[i])}<small>${esc(tile.label)}</small><strong>${esc(tile.amount)}</strong>
+            ${tile.tone==='sky'?`<span>${esc(copy.confirmed)}: ${esc(tile.lines[0][1])}</span>`:''}</summary>
+          ${breakdown(tile.lines)}
         </details>`).join('')}
       </section>`).join('');
     const objective=view.objective.filter(([label])=>label!==copy.maximum||!tileGroups.some(group=>group.currency===budget.settings?.currency));
-    $('budgetObjective').innerHTML=objective.map(([label,amount])=>`<div><dt>${esc(label)}</dt><dd>${esc(amount)}</dd></div>`).join('');
+    const ratio=view.targetRatio;
+    const percent=ratio==null?'':new Intl.NumberFormat(insightsLanguage,{style:'percent',maximumFractionDigits:ratio>0.99&&ratio<1.01?2:0}).format(ratio);
+    $('budgetObjective').innerHTML=`<dl>${objective.map(([label,amount])=>`<div><dt>${label===copy.target?icon(target):''}${esc(label===copy.margin&&ratio!=null?copy.shortMargin:label)}</dt><dd>${esc(amount)}</dd></div>`).join('')}</dl>
+      ${ratio==null?'':`<div class="budget-meter"><progress max="1" value="${Math.min(1,ratio)}" aria-label="${esc(copy.target)}" aria-valuetext="${esc(percent)}"></progress><b>${esc(percent)}</b></div>`}`;
     $('budgetObjective').classList.toggle('hidden',!objective.length);
     $('budgetNotices').innerHTML=view.notices.map(notice=>`<li>${esc(notice)}</li>`).join('');
-    $('budgetCategories').innerHTML=view.categories.map(row=>`<div class="budget-category"><strong>${esc(row.label)}</strong><span>${row.amounts.map(esc).join(' · ')}${row.unknown?`<small class="muted">${esc(copy.priceUnknown)}</small>`:''}</span></div>`).join('');
+    const paths={flight:tripIconPaths.genericFlightsView,accommodation:tripIconPaths.accommodationView,
+      transport:tripIconPaths.localTransportView,activity:tripIconPaths.activitiesView,car_rental:tripIconPaths.carRentalView,
+      food:tripIconPaths.tripDiningView,shopping:'M4 7h16l1 14H3ZM8 9V6a4 4 0 0 1 8 0v3',other:tripIconPaths.budgetView};
+    $('budgetCategories').innerHTML=view.categories.map(row=>{
+      const content=`${icon(paths[row.category])}<strong>${esc(row.label)}</strong>
+        ${row.share==null?'':`<i aria-hidden="true" style="--share:${row.share*100}%"></i>`}
+        <span>${row.amounts.map(esc).join(' · ')}${row.unknown?`<small class="muted">${esc(copy.priceUnknown)}</small>`:''}</span>`;
+      return row.lines.length?`<details class="budget-category"><summary>${content}</summary>${breakdown(row.lines)}</details>`
+        :`<div class="budget-category">${content}</div>`;
+    }).join('');
     $('budgetCategoriesPanel').classList.toggle('hidden',!view.categories.length);
     if($('genericBudgetModuleStatus'))$('genericBudgetModuleStatus').textContent=view.currencies.filter(row=>row.projected!=='—').map(row=>row.projected).join(' · ')||dashboardText('budgetCopy');
     msg('budgetMsg','');
@@ -7764,7 +7846,7 @@ async function loadBudgetView(){
         if(!current())return false;
       }
       const alert=ui.renderBudgetPayments($('budgetPayments'),{
-        budget,db,tripId,userId,copy,currencyCopy,language:insightsLanguage,today:budgetToday(),
+        budget,db,tripId,userId,copy,currencyCopy,scheduleOpen,language:insightsLanguage,today:budgetToday(),
         currencyOptions:currencies.innerHTML,suggestedCurrency:budgetSettings.suggestedCurrency,
         current,offline:connectionUnavailable,esc,openBooking:openBudgetBooking,record:openBudgetExpense,
         openDocument:async id=>{
@@ -8954,7 +9036,7 @@ function setAppView(id){
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
   APP_VIEWS.forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
-  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView'].includes(id)){
+  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView','budgetView'].includes(id)){
     const dock=$('meNavHome').parentElement;
     if(dock.parentElement!==$(id))$(id).append(dock,$('meProfile'));
     for(const button of [$('meNavHome'),$('meNavTrips')]){
@@ -12143,6 +12225,7 @@ function clearTripScopedState(){
     $('docsSearch').value='';
     $('docsTrip').textContent='';
     $('checklistTrip').textContent='';
+    $('budgetTrip').textContent='';
     $('docsFilters').replaceChildren();
     $('docsSettings').open=$('docsPrivacy').open=false;
     $('offlineDocumentsStatus').textContent='';
@@ -12362,7 +12445,7 @@ for(const tab of document.querySelectorAll('[data-checklist-phase]')){
   const plane=tab.dataset.checklistPhase==='outbound'?'M2 12l4 2 15-6q2-2-1-2l-6 2-7-3-2 1 5 4-5 2-2-1Z':'M2 7l4 5 15 3q2 0 0-2l-6-2-4-7-2 1 2 5-5-1-2-3Z';
   tab.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="${plane}"/><path d="M2 20h20"/></svg>`);
 }
-for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView')]){
+for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView'),$('budgetView')]){
   const signature=document.createElement('div');
   signature.className='me-signature';
   signature.innerHTML='<div>Mediterranean Escape<em>Vola Vola</em></div>';

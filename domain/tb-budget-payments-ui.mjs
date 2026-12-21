@@ -28,6 +28,9 @@ const labels = {
   joint:['Compte comú','Cuenta común','Joint account','Compte commun','Conto comune'],
   unassigned:['Indistint','Indistinto','Unassigned','Non attribué','Non assegnato'],
   main:['Moneda principal del viatge','Moneda principal del viaje','Main trip currency','Devise principale du voyage','Valuta principale del viaggio'],
+  paymentsTitle:['Pagaments','Pagos','Payments','Paiements','Pagamenti'],
+  deadlinesTitle:['Propers venciments','Próximos vencimientos','Upcoming deadlines','Prochaines échéances','Prossime scadenze'],
+  deadlinesHint:['Consulta les reserves i els pagaments','Consulta las reservas y los pagos','View bookings and payments','Voir les réservations et les paiements','Consulta le prenotazioni e i pagamenti'],
   upcoming:['Propers pagaments','Próximos pagos','Upcoming payments','Prochains paiements','Prossimi pagamenti'],
   overdue:['Vençut','Vencido','Overdue','En retard','Scaduto'],
   imminent:['Venç en 7 dies o menys','Vence en 7 días o menos','Due within 7 days','Échéance sous 7 jours','Scade entro 7 giorni'],
@@ -221,15 +224,21 @@ export function renderBudgetPayments(root, options) {
   const missingList = unknown.length ? '<details class="budget-group"><summary>'+copy.missingService+' ('+unknown.length+')</summary>'+
     unknown.map(row=>'<p>'+esc(title(row))+' · '+copy.priceUnknown+'</p>').join('')+'</details>' : '';
   const alert = dueAlert(schedule,copy);
-  root.innerHTML = summary() + (schedule.length ? `
-    <section class="card budget-schedule"><h3>📅 ${copy.upcoming}</h3>
-      ${alert ? '<p role="status">'+alert+'</p>' : ''}
+  const consolidated = summary();
+  const records = totals.payments.length ? `
+    <details class="budget-group" data-payments><summary>${copy.records}</summary>
+      ${totals.payments.map(paymentCard).join('')}
+    </details>` : '';
+  const deadlines = schedule.length ? `
+    <details class="budget-schedule"${options.scheduleOpen || alert ? ' open' : ''}>
+      <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3ZM7 2v6m10-6v6M3 10h18"/></svg>
+        <span>${copy.deadlinesTitle}<small>${copy.deadlinesHint}</small>
+          ${alert ? '<small role="status">'+alert+'</small>' : ''}</span></summary>
       ${schedule.some(row => row.status === 'undated') ? '<p>'+copy.plan+'</p>' : ''}
       ${manager}${missingList}${['overdue','imminent','future','undated','completed'].map(section).join('')}
-    </section>` : '') + (totals.payments.length ? `
-    <details class="card budget-group" data-payments><summary>🧾 ${copy.records}</summary>
-      ${totals.payments.map(paymentCard).join('')}
-    </details>` : '');
+      ${records}
+    </details>` : records;
+  root.innerHTML = consolidated || deadlines ? `<h2>${copy.paymentsTitle}</h2>${consolidated}${deadlines}` : '';
 
   const prices = new WeakMap();
   for (const button of root.querySelectorAll('[data-price],[data-correct]')) {

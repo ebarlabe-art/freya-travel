@@ -18,7 +18,7 @@ test('shows an honest empty state and distinguishes a zero price from unknown am
   assert.equal(view.currencies[0].paid,'—');
   assert.deepEqual(view.notices,[text.unpriced]);
   assert.equal(view.objective[2][0],text.margin);
-  assert.deepEqual(view.categories[1],{label:text.car_rental,amounts:[],unknown:true});
+  assert.deepEqual(view.categories[1],{category:'car_rental',label:text.car_rental,amounts:[],unknown:true,share:null,lines:[]});
 });
 
 test('keeps projected, confirmed and paid currencies apart and omits an incomparable margin',()=>{
@@ -44,4 +44,21 @@ test('provides all budget and expense entry labels in the five supported languag
   for(const copy of copies)assert.ok(Object.values(copy).every(value=>typeof value==='string'&&value.length>0));
   assert.equal(new Set(copies.map(copy=>copy.add)).size,5);
   assert.equal(new Set(copies.map(copy=>copy.noBooking)).size,5);
+});
+
+test('progress only for complete comparable amounts and a positive denominator',()=>{
+  const data={...empty,settings:{currency:'EUR',target_amount:100},
+    currencies:[{currency:'EUR',projected:120}],categories:[{currency:'EUR',category:'flight',projected:30}]};
+  for(const lang of ['ca','es','en','fr','it']){
+    const view=budgetPresentation(data,lang);
+    assert.equal(view.targetRatio,1.2);
+    assert.equal(view.categories[0].share,.25);
+    for(const override of [{mixed_payment_currency:true},{unknown_categories:{activity:1}},
+      {currencies:[...data.currencies,{currency:'USD',projected:10}]},{settings:{currency:'USD',target_amount:100}}]){
+      const partial=budgetPresentation({...data,...override},lang);
+      assert.equal(partial.targetRatio,null);
+      assert.equal(partial.categories[0].share,null);
+    }
+    assert.equal(budgetPresentation({...data,settings:{currency:'EUR',target_amount:0}},lang).targetRatio,null);
+  }
 });
