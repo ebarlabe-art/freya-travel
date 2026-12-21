@@ -985,13 +985,7 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #sharedExpensesView button{min-height:44px}
 @media(max-width:620px){.shared-expense-inline{grid-template-columns:1fr}.shared-expense-participant{grid-template-columns:minmax(0,1fr) 100px}}
     .checklist-screen{display:grid;gap:.8rem}
-    .checklist-screen h2,.checklist-screen p{margin:0}
-    .checklist-tabs,.checklist-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:.45rem}
-    .checklist-tabs button{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.55rem .4rem;background:transparent;color:inherit;border:1px solid currentColor}
-    .checklist-tabs button[aria-selected="true"]{background:var(--purple);color:white;border-color:transparent}
-    .checklist-tabs small{font-variant-numeric:tabular-nums;font-weight:650}
-    .checklist-toolbar{margin:.65rem 0;grid-template-columns:minmax(0,1fr) auto}
-    .checklist-toolbar progress{width:100%;height:.65rem;accent-color:var(--purple)}
+    .checklist-screen p{margin:0}
     .checklist-editor{margin:.5rem 0;padding:.6rem;display:grid;gap:.5rem;border:1px solid var(--line);border-radius:12px}
     .checklist-editor label{display:grid;gap:.25rem;font-size:.88rem}
     .checklist-editor .checklist-return-toggle{display:flex;align-items:center;gap:.5rem;min-height:44px}
@@ -1341,19 +1335,64 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 #genericItineraryContent .agenda-route-compact-card button{margin:3px 4px 0 0}
 #genericItineraryContent .generic-itinerary-actions [data-trip-progress]{background:var(--me-salmon);color:var(--me-ink)}
 #genericItineraryContent :is(button,summary,a):focus-visible{outline:2px solid #0064ac;outline-offset:1px}
-/* ME-04 · Documents */
-html:has(#tripView:not(.hidden) #documentsView:not(.hidden)){background:var(--me-paper)}
-#tripView:has(#documentsView:not(.hidden))>.topbar{display:none}
-#tripView:has(#documentsView:not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
-#documentsView{--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
-#documentsView :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
-#documentsView :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
-#documentsView svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#documentsView .me-signature{padding-top:0}
+/* ME-05 · Checklist */
+.checklist-screen{--check-edge:1px solid #003d491f;--check-surface:#fffaf2;--check-shadow:0 3px 10px #5331100d}
+.checklist-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.checklist-tabs button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:10px 4px;background:var(--me-foam);color:var(--me-ink);font-weight:700;border-radius:14px}
+.checklist-tabs button[aria-selected=true]{background:var(--me-sea);color:white}
+#checklistReturnTab svg{transform:scaleX(-1)}
+.checklist-tabs small,#items h3 small{font:700 .83rem/1.3 Arial,sans-serif;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:20px;background:#ffffffa8;color:var(--me-ink);white-space:nowrap}
+.checklist-tabs [aria-selected=true] small{background:white}
+.checklist-toolbar,#items section,.checklist-suggestions,.checklist-editor{border:var(--check-edge);background:var(--check-surface);border-radius:17px;box-shadow:var(--check-shadow)}
+.checklist-toolbar{display:flex;align-items:center;gap:16px;padding:12px 16px}
+#checklistPercent{flex:none;display:grid;place-items:center;width:72px;aspect-ratio:1;border-radius:50%;font:700 21px var(--me-serif);background:radial-gradient(closest-side,var(--check-surface) 78%,transparent 80%),conic-gradient(var(--me-salmon) var(--completed),#eee6da 0)}
+.checklist-toolbar>div{flex:1;font:700 clamp(17px,4vw,22px)/1.2 var(--me-serif)}
+#checklistProgress{display:block;appearance:none;width:100%;height:9px;margin-top:9px;border:none;background:#e6e5d9;border-radius:10px;overflow:hidden;accent-color:var(--me-sea)}
+#checklistProgress::-webkit-progress-bar{background:#e6e5d9}
+#checklistProgress::-webkit-progress-value{background:var(--me-sea);border-radius:10px}
+#checklistAdd{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px 0;background:var(--me-salmon);color:var(--me-ink);font-size:1.04rem;font-weight:bold;border-radius:14px}
+#checklistAdd:before{content:'+';font:400 28px/.8 Arial}
+#items{display:grid;gap:14px}
+#items h3{display:flex;align-items:center;gap:8px;background:var(--me-foam);padding:10px 13px;margin:0;border-radius:16px 16px 0 0;color:inherit;font:700 19px/1.2 var(--me-serif)}
+#items section:nth-child(3n+2) h3{background:var(--me-coral)}
+#items section:nth-child(3n) h3{background:var(--me-sea);color:white}
+#items h3 small{margin-left:auto;background:var(--check-surface)}
+#items ul{margin:0;padding:0 5px 0 14px}
+.checklist-row{gap:0;line-height:1.32}
+.checklist-row:last-child{border:0}
+.checklist-row label{gap:11px;font-size:1rem;font-weight:500;color:var(--me-ink)}
+#checklistView .checklist-row input[type=checkbox]{width:24px;height:24px;min-height:24px;accent-color:var(--me-sea)}
+.checklist-row.done label span{color:#40605f}
+.checklist-row button.ghost{display:grid;place-items:center;color:var(--me-sea);background:transparent}
+#items [data-remove-checklist]{color:#99442f}
+#items button svg{width:18px;height:18px}
+.checklist-suggestions{padding:0 12px;margin:14px 0}
+.checklist-suggestions summary{font:700 18px/1.3 var(--me-serif);color:var(--me-sea)}
+.checklist-screen .secondary,#checklistSave{background:var(--me-sea);color:white}
+.checklist-screen button.ghost{color:var(--me-sea)}
+#checklistTripSources,#checklistCancel{background:var(--me-foam)}
+#checklistSuggestionItems .secondary{padding:9px;max-width:36%}
+#checklistView .checklist-row label{cursor:pointer}
+@media(max-width:370px){
+ .checklist-tabs button{gap:4px;font-size:.88rem}
+ .checklist-tabs small{padding-inline:5px}
+ .checklist-toolbar{padding:10px;gap:10px}
+ #items ul{padding:0 2px 0 9px}
+}
+
+/* ME-04 / ME-05 · Documents i Checklist */
+html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden)){background:var(--me-paper)}
+#tripView:has(:is(#documentsView,#checklistView):not(.hidden))>.topbar{display:none}
+#tripView:has(:is(#documentsView,#checklistView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
+:is(#documentsView,#checklistView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
+:is(#documentsView,#checklistView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
+:is(#documentsView,#checklistView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
+:is(#documentsView,#checklistView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:is(#documentsView,#checklistView) .me-signature{padding-top:0}
 .docs-heading,.docs-primary button,.docs-search,#docsFilters,#docsFilters button,#docsSettings summary,#docsPrivacy summary,#documentsView .doc-open{display:flex;align-items:center;gap:8px}
 .docs-heading{margin:6px 0 13px}
-#documentsBack.back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
-#documentsBack:after{content:'‹';font:38px/1 var(--me-serif)}
+:is(#documentsBack,#checklistBack).back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
+:is(#documentsBack,#checklistBack):after{content:'‹';font:38px/1 var(--me-serif)}
 .docs-heading h1,#documentsView h2{color:inherit;margin:0;font:700 clamp(28px,7vw,39px)/1.07 var(--me-serif);letter-spacing:-.025em}
 .docs-heading p{margin:2px 0 0;font:500 clamp(18px,4vw,25px)/1.1 var(--me-serif)}
 .docs-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -2473,18 +2512,23 @@ html:has(#tripView:not(.hidden) #documentsView:not(.hidden)){background:var(--me
     </div>
 
     <div id="checklistView" class="hidden">
-      <button class="ghost back" data-back><span aria-hidden="true">←</span> <span data-trip-text="checklistBack">Torna al tauler</span></button>
-      <section class="card checklist-screen" aria-labelledby="checklistTitle">
-        <h2 id="checklistTitle" data-trip-text="checklist">Llista de tasques</h2>
+      <header class="docs-heading">
+        <button id="checklistBack" class="ghost back" data-back data-trip-text="checklistBack">Torna al tauler</button>
+        <div><h1 id="checklistTitle">Checklist</h1><p id="checklistTrip"></p></div>
+      </header>
+      <section class="checklist-screen" aria-labelledby="checklistTitle">
         <div class="checklist-tabs" role="tablist" aria-labelledby="checklistTitle">
           <button type="button" id="checklistOutboundTab" role="tab" aria-selected="true" aria-controls="checklistPanel" data-checklist-phase="outbound"><span data-trip-text="checklistOutbound">Anada</span><small id="checklistOutboundCount"></small></button>
           <button type="button" id="checklistReturnTab" role="tab" aria-selected="false" aria-controls="checklistPanel" data-checklist-phase="return" tabindex="-1"><span data-trip-text="checklistReturn">Tornada</span><small id="checklistReturnCount"></small></button>
         </div>
         <div id="checklistPanel" role="tabpanel" aria-labelledby="checklistOutboundTab" tabindex="0">
-          <div class="checklist-toolbar">
-            <progress id="checklistProgress" max="1" value="0"></progress>
-            <button type="button" id="checklistAdd" class="secondary" data-trip-text="checklistAdd">Afegeix una tasca</button>
+          <div class="checklist-toolbar" hidden>
+            <strong id="checklistPercent" aria-hidden="true"></strong>
+            <div><span id="checklistCompleted" role="status"></span>
+              <progress id="checklistProgress" max="1" value="0"></progress>
+            </div>
           </div>
+          <button type="button" id="checklistAdd" data-trip-text="checklistAdd">Afegeix una tasca</button>
           <form id="itemForm" class="checklist-editor" hidden>
             <label><span data-trip-text="checklistTask">Tasca</span><input id="newItem" required></label>
             <label><span data-trip-text="checklistCategory">Categoria</span><select id="newItemCategory"></select></label>
@@ -2505,7 +2549,7 @@ html:has(#tripView:not(.hidden) #documentsView:not(.hidden)){background:var(--me
           <div id="items" class="checklist-list"></div>
           <p id="itemsEmpty" class="muted" data-trip-text="checklistEmpty">Cap tasca</p>
           <details id="checklistSuggestions" class="checklist-suggestions" open hidden>
-            <summary data-trip-text="checklistSuggestions">Tasques suggerides</summary>
+            <summary data-trip-text="checklistSuggestions">Tasques suggerides per Freia</summary>
             <button type="button" class="ghost" id="checklistTripSources" data-trip-text="checklistTripSources" hidden>Consulta les fonts del viatge</button>
             <ul id="checklistSuggestionItems" class="checklist-list"></ul>
           </details>
@@ -3940,7 +3984,7 @@ const tripDashboardCopy={
   checklistRemove:["Retira la tasca","Quitar tarea","Remove task","Retirer la tâche","Rimuovi attività"],
   checklistCancel:["Cancel·la","Cancelar","Cancel","Annuler","Annulla"],
   checklistDiscard:["Descarta el suggeriment","Descartar sugerencia","Dismiss suggestion","Écarter la suggestion","Ignora il suggerimento"],
-  checklistSuggestions:["Tasques suggerides","Tareas sugeridas","Suggested tasks","Tâches suggérées","Attività suggerite"],
+  checklistSuggestions:["Tasques suggerides per Freia","Tareas sugeridas por Freia","Tasks suggested by Freia","Tâches suggérées par Freia","Attività suggerite da Freia"],
   checklistTripSources:["Consulta les fonts del viatge","Consulta las fuentes del viaje","Check trip sources","Consultez les sources du voyage","Consulta le fonti del viaggio"],
   checklistOfficialSource:["Font oficial","Fuente oficial","Official source","Source officielle","Fonte ufficiale"],
   checklistProgress:["{done} de {total} tasques completades","{done} de {total} tareas completadas","{done} of {total} tasks complete","{done} tâches sur {total} terminées","{done} attività su {total} completate"],
@@ -8898,7 +8942,7 @@ function setAppView(id){
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
   APP_VIEWS.forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
-  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView'].includes(id)){
+  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView'].includes(id)){
     const dock=$('meNavHome').parentElement;
     if(dock.parentElement!==$(id))$(id).append(dock,$('meProfile'));
     for(const button of [$('meNavHome'),$('meNavTrips')]){
@@ -8923,7 +8967,11 @@ function setAppView(id){
   if(id!=='builderView'&&typeof coldStartNavigationPending!=='undefined'&&!coldStartNavigationPending)leaveBuilderPointer();
   persistNavigationState(id);
   updateTripHomeClock();updateHomeClock();
-  if(id==='checklistView')renderChecklist();
+  if(id==='checklistView'){
+    $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
+    $('checklistTrip').textContent=trip.name;
+    renderChecklist();
+  }
   if(id==='tripCurrencyView'){renderTripCurrency();$('currencyTitle').focus({preventScroll:true})}
   if(id==='tripDiningView'){renderTripDining();$('tripDiningTitle').focus({preventScroll:true})}
   if(id==='documentsView'){
@@ -12082,6 +12130,7 @@ function clearTripScopedState(){
     $('documentForm').reset();
     $('docsSearch').value='';
     $('docsTrip').textContent='';
+    $('checklistTrip').textContent='';
     $('docsFilters').replaceChildren();
     $('docsSettings').open=$('docsPrivacy').open=false;
     $('offlineDocumentsStatus').textContent='';
@@ -12297,7 +12346,10 @@ const tripHeaderObserver=new IntersectionObserver(entries=>{
     header.classList.toggle('is-scrolled',!entry.isIntersecting&&entry.boundingClientRect.bottom<80);
   }
 },{rootMargin:'-70px 0px 0px'});
-for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView')]){
+for(const tab of document.querySelectorAll('[data-checklist-phase]')){
+  tab.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${tripIconPaths.genericFlightsView}"/></svg>`);
+}
+for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView')]){
   const signature=document.createElement('div');
   signature.className='me-signature';
   signature.innerHTML='<div>Mediterranean Escape<em>Vola Vola</em></div>';
@@ -12922,6 +12974,17 @@ function deriveChecklistContext({trip,flights,activities,stays,rentals},now=new 
   return {templates,highlight};
 }
 // CHECKLIST_CONTEXT_END
+const checklistCategoryPaths={
+  documents:tripIconPaths.documentsView,
+  luggage:$('meNavTrips').querySelector('path').getAttribute('d'),
+  health:'M3 7h18v14H3ZM8 7V3h8v4M9 14h6m-3-3v6',
+  money:'M2 5h20v14H2ZM2 10h20M6 15h4',
+  technology:'M6 2h12v20H6ZM11 18h2',
+  transport:tripIconPaths.localTransportView,
+  reservations:tripIconPaths.itineraryView,
+  home:$('meNavHome').querySelector('path').getAttribute('d'),
+  other:tripIconPaths.insightsView
+};
 const CHECKLIST_CATEGORIES=[
   {id:'documents',icon:'📄',label:'checklistCatDocuments'},
   {id:'luggage',icon:'🧳',label:'checklistCatLuggage'},
@@ -13019,6 +13082,11 @@ function renderChecklist(){
   }
   $('checklistPanel').setAttribute('aria-labelledby',phase==='return'?'checklistReturnTab':'checklistOutboundTab');
   const {done,total}=counts[phase],progress=$('checklistProgress');
+  const percent=total?Math.round(done/total*100):0;
+  progress.closest('.checklist-toolbar').hidden=!rows;
+  $('checklistCompleted').textContent=progressLabel(counts[phase]);
+  $('checklistPercent').textContent=dashboardNumber.format(percent)+'%';
+  $('checklistPercent').style.setProperty('--completed',percent+'%');
   progress.max=Math.max(total,1);progress.value=done;progress.setAttribute('aria-label',progressLabel(counts[phase]));
   $('checklistAdd').disabled=disabled;
   for(const control of ['newItem','newItemCategory','newItemCarry','checklistSave'])$(control).disabled=disabled;
@@ -13039,10 +13107,12 @@ function renderChecklist(){
   list.innerHTML=CHECKLIST_CATEGORIES.map(category=>{
     const group=items.filter(row=>row.category===category.id);
     if(!group.length)return '';
-    return `<section><h3><span aria-hidden="true">${category.icon}</span> ${esc(dashboardText(category.label))}</h3><ul>${group.map(row=>`<li class="checklist-row${row.done?' done':''}">
+    const completed=group.filter(row=>row.done).length;
+    return `<section><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${checklistCategoryPaths[category.id]}"/></svg> ${esc(dashboardText(category.label))}
+      <small aria-label="${esc(progressLabel({done:completed,total:group.length}))}">${dashboardNumber.format(completed)}/${dashboardNumber.format(group.length)}</small></h3><ul>${group.map(row=>`<li class="checklist-row${row.done?' done':''}">
       <div class="checklist-task-label"><label><input type="checkbox" data-toggle="${esc(row.id)}"${row.done?' checked':''}${lock}><span>${esc(checklistRowText(row))}</span></label>${checklistOfficialLink(row.template_key)}</div>
-      <button type="button" class="ghost" data-edit-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistEdit'))}"${lock}>✎</button>
-      <button type="button" class="ghost" data-remove-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistRemove'))}"${lock}>×</button></li>`).join('')}</ul></section>`;
+      <button type="button" class="ghost" data-edit-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistEdit'))}"${lock}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4-13 13-5 1zM14 6l4 4"/></svg></button>
+      <button type="button" class="ghost" data-remove-checklist="${esc(row.id)}" aria-label="${esc(dashboardText('checklistRemove'))}"${lock}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></li>`).join('')}</ul></section>`;
   }).join('');
   if(focusedAction&&!disabled)Array.from(list.querySelectorAll('button,input')).find(control=>control.dataset[focusedAction]===focused.dataset[focusedAction])?.focus({preventScroll:true});
   const suggestions=checklistSuggestions();
