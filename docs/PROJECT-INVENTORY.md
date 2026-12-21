@@ -1,5 +1,11 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-03.1 · Mediterranean Escape definitiu.** [PR de la branca](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fmediterranean-escape-03-1) `feat/mediterranean-escape-03-1` sobre `63244ec` (ME-03 i #350 integrades). Pendent de fusió i publicació.
+
+- Referència per a les pantalles següents. Crema `--me-paper #F8F3E9`, targetes alternes turquesa `--me-foam #C5E5DF` i corall suau `--me-coral #F8C0AD`, botons petroli `--me-sea #006D73` amb blanc i salmó `--me-salmon #F48773` amb tinta `--me-ink #003D49` (contrast 4,84:1). El dia actiu també té contorn.
+- Portada del tauler amb fotografia, degradat i text en capes independents. Només el pseudoelement genera contingut. Es conserva la resolució compartida amb Inici.
+- Compilació, paritat index/404, 54 proves dirigides i Chromium mòbil/PWA i escriptori superats. CI compara captures amb i sense imatge a Tallinn i la Vall d’Aran en Chromium i WebKit. Següent pas: revisar les captures sintètiques de la PR i validar en iPhone físic.
+
 **ME-02 · Mediterranean Escape — El meu viatge.** [Branca de treball](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afeat%2Fmediterranean-escape-02) `feat/mediterranean-escape-02` des de `main` després de la fusió de ME-01.1, [PR #347](https://github.com/ebarlabe-art/freya-travel/pull/347), `99e7754`. Fusionada a `main` el 20/12/2026 amb [PR #348](https://github.com/ebarlabe-art/freya-travel/pull/348), `25df2c7`, [Pages completat](https://github.com/ebarlabe-art/freya-travel/actions/runs/50676777691). Eva confirma que li agrada la pantalla a l’iPhone; pendent el redisseny de Peces incorporat a ME-03.
 
 - El tauler reutilitza les portades locals per parada, la barra inferior de ME-01 i els permisos vigents. Prioritat a [preparatius](screenshots/me-02/mobile-riga.webp), [ARA/SEGÜENT](screenshots/me-02/mobile-eivissa.webp) o [records i mapes](screenshots/me-02/mobile-records.webp) segons les dates i el fus horari. [Eines i records](screenshots/me-02/mobile-tools.webp). Londres conserva els accessos específics.

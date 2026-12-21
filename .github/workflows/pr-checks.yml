@@ -143,6 +143,18 @@ jobs:
             await browser.close();
           }
           JS
+      - name: Trip dashboard and visible covers on mobile and desktop
+        timeout-minutes: 2
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+          TRIP_DASHBOARD_CAPTURES: ${{ runner.temp }}/trip-captures
+        run: node scripts/check-trip-dashboard-browser.mjs
+      - name: Preserve synthetic trip screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: trip-captures-${{ matrix.engine }}
+          path: ${{ runner.temp }}/trip-captures
+          retention-days: 7
       - name: PWA bootstrap WebKit real build
         if: matrix.engine == 'webkit'
         timeout-minutes: 5
@@ -323,10 +335,6 @@ jobs:
         if: matrix.engine == 'chromium'
         timeout-minutes: 2
         run: node scripts/check-trip-departure-browser.mjs
-      - name: Trip dashboard on mobile and desktop
-        if: matrix.engine == 'chromium'
-        timeout-minutes: 2
-        run: node scripts/check-trip-dashboard-browser.mjs
       - name: Currency converter mobile and offline
         if: matrix.engine == 'chromium'
         timeout-minutes: 2

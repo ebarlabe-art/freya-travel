@@ -4,7 +4,8 @@ import {createServer} from 'node:http';
 import {extname,resolve,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE
+const engine=process.env.BROWSER_ENGINE||'chromium';
+const playwright=await import(process.env.PLAYWRIGHT_MODULE
   ?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
 const dist=resolve('dist'),captures=process.env.TRIP_DASHBOARD_CAPTURES;
 if(captures)await mkdir(captures,{recursive:true});
@@ -19,9 +20,35 @@ const server=createServer(async(request,response)=>{
     response.end(body);
   }catch{response.writeHead(404).end()}
 });
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
+const browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
+// A valid src can still be occluded. Compare the painted hero with and without the photo.
+async function assertPaintedCover(dashboard,key,mode){
+  const hero=dashboard.locator('.me-trip-hero');
+  const frame={animations:'disabled',scale:'css'};
+  const visible=await hero.screenshot({...frame,path:captures?resolve(captures,mode+'-'+key+'-cover.png'):undefined});
+  const hidden=await hero.screenshot({...frame,style:'.me-trip-cover{visibility:hidden!important}'});
+  const ratio=await hero.evaluate(async(_,frames)=>{
+    const [a,b]=await Promise.all(frames.map(async frame=>{
+      const img=new Image(),canvas=document.createElement('canvas');
+      img.src='data:image/png;base64,'+frame;
+      await img.decode();
+      canvas.width=img.width;
+      canvas.height=img.height;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0);
+      return ctx.getImageData(0,0,img.width,img.height).data;
+    }));
+    let changed=0;
+    for(let i=0;i<a.length;i+=4){
+      if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>60)changed++;
+    }
+    return changed*4/a.length;
+  },[visible,hidden].map(buffer=>buffer.toString('base64')));
+  console.log(engine,mode,key,'photo contribution',Math.round(ratio*100)+'%');
+  assert.ok(ratio>0.25,'The photo must visibly contribute to the trip cover');
+}
 const user='00000000-0000-4000-8000-000000000001';
 const day=offset=>new Date(Date.now()+offset*86_400_000).toISOString().slice(0,10);
 const fixtures=[
@@ -121,6 +148,7 @@ try{
       await photo.evaluate(image=>image.decode());
       assert.equal(await photo.getAttribute('src'),await page.evaluate(id=>coverPath(trips.find(t=>t.id===id)),trip.id));
       assert.equal(await photo.getAttribute('src'),'./icons/me/'+({london:'london',riga:'baltic',eivissa:'eivissa',records:'valley'})[key]+'.webp');
+      if(key==='riga'||key==='records')await assertPaintedCover(dashboard,key,mode);
       if(generic)assert.equal(await dashboard.locator('.me-records:visible').count(),1);
       if(key==='riga'){
         assert.equal(await dashboard.locator('#tripHome').isVisible(),false);
