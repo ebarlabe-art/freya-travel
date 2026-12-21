@@ -20,7 +20,7 @@ const server=createServer(async(request,response)=>{
     response.end(body);
   }catch{response.writeHead(404).end()}
 });
-let browser;
+let browser,diagnosticPage,diagnosticMode,diagnosticStage;
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
 // A valid src can still be occluded. Compare the painted hero with and without the photo.
@@ -65,10 +65,14 @@ const fixtures=[
 const planning=fixtures[1].trip.id;
 
 try{
-  for(const [mode,viewport,locale] of [
+  const desktop=['desktop',{width:1280,height:900},'en-GB'];
+  const modes=process.env.TRIP_DASHBOARD_DESKTOP_ONLY==='1'?[desktop]:[
     ['mobile',{width:390,height:844},'ca-ES'],
-    engine==='webkit'?['tablet',{width:1024,height:768},'ca-ES']:['desktop',{width:1280,height:900},'en-GB']
-  ]){
+    engine==='webkit'?['tablet',{width:1024,height:768},'ca-ES']:desktop
+  ];
+  for(const [mode,viewport,locale] of modes){
+    diagnosticMode=mode;
+    diagnosticStage='browser launch';
     // Isolate each device's worker and navigation lifecycle.
     browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
     const context=await browser.newContext({viewport,locale,isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
@@ -81,6 +85,8 @@ try{
     });
     await context.routeWebSocket('**/*',socket=>socket.close());
     const page=await context.newPage(),errors=[];
+    diagnosticPage=page;
+    diagnosticStage='PWA startup';
     page.on('pageerror',error=>errors.push(error.message));
     page.setDefaultTimeout(12000);
     await page.goto(url);
@@ -115,6 +121,7 @@ try{
       db.removeChannel=async()=>{};
       await renderSession({user:{id:user,email:'fixture@example.invalid'}});
     },{fixtures,user,planning});
+    diagnosticStage='authenticated Home';
     const home=page.locator('#tripsHomeView');
     await home.waitFor({state:'visible'});
 
@@ -126,10 +133,12 @@ try{
     await page.locator('#meProfile [data-me-close]').click();
     for(const [index,category] of [[1,'upcomingTripsView'],[3,'pastTripsView'],[0,'pastTripsView'],[2,null]]){
       const {key,trip}=fixtures[index],generic=key!=='london';
+      diagnosticStage=`open ${key} from Home`;
       if(category)await home.locator(`[data-home-view="${category}"]`).click();
       await page.locator(`[data-select-trip="${trip.id}"]:visible`).click();
       const dashboard=page.locator(generic?'#genericDashboardView':'#dashboardView');
       await dashboard.waitFor({state:'visible'});
+      diagnosticStage=`dashboard ${key}`;
       if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(locale==='ca-ES'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
       const grid=dashboard.locator(generic?'#genericConfirmedSection .menu-grid':'.menu-grid');
       assert.equal(await grid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),
@@ -151,6 +160,7 @@ try{
       await photo.evaluate(image=>image.decode());
       assert.equal(await photo.getAttribute('src'),await page.evaluate(id=>coverPath(trips.find(t=>t.id===id)),trip.id));
       assert.equal(await photo.getAttribute('src'),'./icons/me/'+({london:'london',riga:'baltic',eivissa:'eivissa',records:'valley'})[key]+'.webp');
+      diagnosticStage=`painted cover ${key}`;
       if(key==='riga'||key==='records')await assertPaintedCover(dashboard,key,mode);
       if(generic)assert.equal(await dashboard.locator('.me-records:visible').count(),1);
       if(key==='riga'){
@@ -193,6 +203,7 @@ try{
       assert.equal(await page.locator('#meLegal [data-trip-text="affiliateTerms"]').isVisible(),true);
       await page.locator('#meLegal [data-me-close]').click();
       await dashboard.locator('#meProfile [data-me-close]').click();
+      diagnosticStage=`module navigation ${key}`;
       const entry=dashboard.locator(key==='riga'?'#genericItineraryModuleCard':
         key==='records'?'#genericPastRecordsSection [data-open="travelBookView"]':'[data-open="checklistView"]');
       await entry.click();
@@ -235,6 +246,10 @@ try{
     browser=null;
     console.log(`PASS ${mode} ${viewport.width}px: London, Riga/Tallinn, Eivissa active and Vall d’Aran past; headings, mosaic, access and return.`);
   }
+}catch(error){
+  console.error(`FAIL ${engine} ${diagnosticMode} at ${diagnosticStage}`);
+  if(captures&&diagnosticPage)await diagnosticPage.screenshot({path:resolve(captures,`${diagnosticMode}-failure.png`),timeout:5000}).catch(()=>{});
+  throw error;
 }finally{
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));
