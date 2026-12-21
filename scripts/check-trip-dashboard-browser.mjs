@@ -20,7 +20,7 @@ const server=createServer(async(request,response)=>{
     response.end(body);
   }catch{response.writeHead(404).end()}
 });
-const browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
+let browser;
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
 // A valid src can still be occluded. Compare the painted hero with and without the photo.
@@ -69,6 +69,8 @@ try{
     ['mobile',{width:390,height:844},'ca-ES'],
     ['desktop',{width:1280,height:900},'en-GB']
   ]){
+    // Isolate each device's worker and navigation lifecycle.
+    browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
     const context=await browser.newContext({viewport,locale,isMobile:mode==='mobile',hasTouch:mode==='mobile',reducedMotion:'reduce'});
     await context.route('**/*',route=>{
       const target=new URL(route.request().url());
@@ -83,6 +85,7 @@ try{
     page.setDefaultTimeout(12000);
     await page.goto(url);
     await page.waitForFunction(()=>typeof renderSession==='function'&&authInitializationResolved&&navigator.serviceWorker.controller!==null);
+    await page.locator('#loginCard').waitFor({state:'visible'});
     await page.evaluate(async({fixtures,user,planning})=>{
       db.rpc=async name=>({data:name==='get_my_trips'?fixtures.map(item=>item.trip):[],error:null});
       db.from=table=>{
@@ -126,7 +129,11 @@ try{
       if(category)await home.locator(`[data-home-view="${category}"]`).click();
       await page.locator(`[data-select-trip="${trip.id}"]:visible`).click();
       const dashboard=page.locator(generic?'#genericDashboardView':'#dashboardView');
-      await dashboard.waitFor({state:'visible'});
+      await dashboard.waitFor({state:'visible'}).catch(async error=>{
+        console.error(mode,key,errors,await page.evaluate(()=>[visibleAppView(),!!session,document.readyState]));
+        if(captures)await page.screenshot({path:resolve(captures,mode+'-navigation.png')});
+        throw error;
+      });
       if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(mode==='mobile'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
       const grid=dashboard.locator(generic?'#genericConfirmedSection .menu-grid':'.menu-grid');
       assert.equal(await grid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),
@@ -228,9 +235,11 @@ try{
     }
     assert.deepEqual(errors,[]);
     await context.close();
+    await browser.close();
+    browser=null;
     console.log(`PASS ${mode} ${viewport.width}px: London, Riga/Tallinn, Eivissa active and Vall d’Aran past; headings, mosaic, access and return.`);
   }
 }finally{
-  await browser.close();
+  await browser?.close();
   await new Promise(resolve=>server.close(resolve));
 }
