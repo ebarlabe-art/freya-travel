@@ -1,6 +1,6 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-**ME-09 · Transport local (primera iteració).** Branca `feat/mediterranean-escape-09`. Capçalera compartida, accions i targetes Mediterranean Escape, origen i destinació diferenciats. Es preserven agrupació, documents, edició, eliminació i mapes. Paritat index/404 per SHA. Pendent completar resum d’imports, durada, traduccions i revisió visual/CI abans de fusionar. Sense migracions ni dades reals.
+**ME-09 · Transport local (primera iteració).** Branca `feat/mediterranean-escape-09`. Capçalera compartida, accions i targetes Mediterranean Escape, origen i destinació diferenciats. Es preserven agrupació, documents, edició, eliminació i mapes. Paritat index/404 per SHA. Incorporats resum d’imports registrats per divisa, durada amb instants explícits i traduccions de les noves accions. CI anterior: tots els controls excepte PWA bootstrap WebKit, excepció acceptada per Eva si es manté el mateix error. Pendent CI final i comprovació visual. Sense migracions ni dades reals.
 
 **ME-08.1 · Allotjaments i fotografies.** [PR #357](https://github.com/ebarlabe-art/freya-travel/pull/357) en branca `feat/mediterranean-escape-08` sobre `main` 1c7ecba. Pendent d’integració i publicació.
 
