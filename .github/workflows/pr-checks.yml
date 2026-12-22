@@ -68,6 +68,8 @@ jobs:
         run: |
           node --test scripts/b4-checklist.test.mjs
           PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/check-b4-checklist-db.mjs
+      - name: ME-08.1 accommodation cover permissions
+        run: PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-accommodation-covers-db.mjs
       - name: V27 geography migration and permissions
         run: PGLITE_MODULE="$RUNNER_TEMP/v27-db/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-itinerary-location-db.mjs
       - name: Travel journal AI provider contracts
