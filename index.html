@@ -2469,11 +2469,11 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
 
     <div id="localTransportView" class="hidden">
       <header class="docs-heading"><button class="ghost back me-flight-back" data-source-back>← Torna al tauler</button><div><h1 data-trip-text="localTransport">Transport local</h1><p id="meTransportTrip"></p></div></header>
-      <div class="me-transport-actions"><button id="addLocalTransport" type="button">＋ Afegir transport</button><button type="button" class="secondary" data-import-reservation="local_transport">📎 Importa reserva</button></div>
+      <div class="me-transport-actions"><button id="addLocalTransport" type="button" data-trip-text="meTransportAdd">＋ Afegir transport</button><button type="button" class="secondary" data-import-reservation="local_transport" data-trip-text="meTransportImport">📎 Importa reserva</button></div>
       <p id="localTransportMsg" class="message accommodation-message hidden" role="status" aria-live="polite"></p>
       <div id="localTransportBrowse" class="local-transport-collection">
         <div class="local-transport-collection-head">
-          <div><small>Transports del viatge</small><h3>Trajectes planificats</h3></div>
+          <div><h3 data-trip-text="meTransportRoutes">Els teus trajectes</h3></div>
           <span id="localTransportCount" class="local-transport-count hidden"></span>
         </div>
         <div id="localTransportLoading" class="accommodation-loading hidden">Carregant transports…</div>
@@ -4124,6 +4124,9 @@ const tripDashboardCopy={
   stayPhotoError:["Revisa la imatge i torna a obrir els allotjaments.","Revisa la imagen y vuelve a abrir los alojamientos.","Check the image and reopen stays.","Vérifiez l’image et rouvrez les hébergements.","Controlla la foto e riapri gli alloggi."],
   stayPrice:["Import reserva","Importe reserva","Booking amount","Montant","Importo"],
   stayClose:["Tancar detalls","Cerrar detalles","Close details","Fermer les détails","Chiudi dettagli"],
+  meTransportAdd:["＋ Afegir transport","＋ Añadir transporte","＋ Add transport","＋ Ajouter un transport","＋ Aggiungi trasporto"],
+  meTransportImport:["Importar bitllet","Importar billete","Import ticket","Importer un billet","Importa biglietto"],
+  meTransportRoutes:["Els teus trajectes","Tus trayectos","Your journeys","Vos trajets","I tuoi tragitti"],
   stayNew:["+ Afegir","+ Añadir","+ Add","+ Ajouter","+ Aggiungi"],
   stayImport:["Importar","Importar","Import","Importer","Importa"],
   stayTitle:["Allotjaments","Alojamientos","Accommodation","Hébergements","Alloggi"],
@@ -10248,7 +10251,8 @@ function localTransportMapUrl(row,kind='origin'){
   const query=values.filter(Boolean).join(', ');
   return query?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query):'';
 }
-function localTransportDate(value,timeZone){return formatAccommodationDate(value,timeZone)}
+function localTransportDate(value,timeZone){if(!value)return "";try{return new Intl.DateTimeFormat(insightsLanguage,{timeZone,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value))}catch(_){return ""}}
+function meTransportDuration(row){const a=row.start_at,b=row.end_at;if(!a||!b||!/(Z|[+-]\d\d:\d\d)$/i.test(a)||!/(Z|[+-]\d\d:\d\d)$/i.test(b))return "";const minutes=Math.round((Date.parse(b)-Date.parse(a))/60000);return Number.isFinite(minutes)&&minutes>0?durationLabel(minutes):""}
 function renderLocalTransports(){
   const list=$('localTransportList'),empty=$('localTransportEmpty');if(!list||!empty)return;
   if(isLondonTrip()){list.innerHTML='';empty.classList.add('hidden');return}
@@ -10264,7 +10268,7 @@ function renderLocalTransports(){
   if(count){count.textContent=localTransportSummary(groups.map(g=>g.journey));count.classList.toggle('hidden',!groups.length);}
   const ticketMarkup=(ticket,index,group)=>`<section><h4>${esc(ticket.transport_passengers||copy.ticket+' '+(index+1))}</h4>
     <p>${[ticket.transport_seat&&copy.seat+' '+ticket.transport_seat,ticket.booking_reference&&copy.reference+' '+ticket.booking_reference,
-      ticket.transport_fare_included&&copy.includedCard,ticket.reservation_status==='cancelled'&&itineraryStatusLabel('cancelled')].filter(Boolean).map(esc).join(' · ')}</p>
+      ticket.transport_fare_included&&copy.includedCard,!ticket.transport_fare_included&&ticket.amount!=null&&ticket.amount!==""&&Number.isFinite(Number(ticket.amount))&&/^[A-Z]{3}$/.test(ticket.currency||"")?money(ticket.amount,ticket.currency,insightsLanguage):"",ticket.reservation_status==='cancelled'&&itineraryStatusLabel('cancelled')].filter(Boolean).map(esc).join(' · ')}</p>
     <div class="accommodation-actions">
       ${['booking','ticket'].filter(role=>activityDocumentId(ticket.id,role)).map(role=>`<button type="button" data-local-transport-document="${esc(ticket.id)}" data-local-transport-document-role="${role}">${esc(copy[role])}</button>`).join('')}
       <button type="button" data-edit-local-transport="${esc(ticket.id)}">${esc(index===0&&group.length===1?copy.edit:copy.edit+' · '+copy.ticket)}</button>
@@ -10285,8 +10289,8 @@ function renderLocalTransports(){
     return `<article class="accommodation-card" data-local-transport-id="${esc(row.id)}"><div class="accommodation-card-head"><div class="accommodation-identity">
       <div class="accommodation-icon">${mode.icon}</div><div><small class="muted">${esc(tickets.length>1?copy.journey:mode.label)}</small><h3>${esc(row.title)}</h3>
       </div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div>
-      <div class="me-transport-route"><div><strong>${esc(origin||'—')}</strong><small>${esc(departure||'')}</small></div><span aria-hidden="true">··· → ···</span><div><strong>${esc(destination||'—')}</strong><small>${esc(arrival||'')}</small></div></div>
-      ${facts.length?`<p>${[row.transport_service_number,row.transport_platform].filter(Boolean).map(esc).join(' · ')}</p>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}
+      <div class="me-transport-route"><div><strong>${esc(origin||'—')}</strong><small>${esc(departure||'')}</small></div><span>··· → ···<small>${esc(meTransportDuration(row))}</small></span><div><strong>${esc(destination||'—')}</strong><small>${esc(arrival||'')}</small></div></div>
+      ${facts.length?`<p>${facts.map(esc).join(' · ')}</p>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}
       <div class="accommodation-actions">${canAdd?`<button type="button" data-add-transport-ticket="${esc(row.id)}">${esc(copy.add)}</button>`:''}
       ${canGroup?`<button type="button" class="secondary" data-merge-transport-ticket="${esc(row.id)}">${esc(copy.group)}</button>`:''}
       ${originMap?`<a href="${esc(originMap)}" target="_blank" rel="noopener">📍 Origen</a>`:''}${destinationMap?`<a href="${esc(destinationMap)}" target="_blank" rel="noopener">🏁 Destinació</a>`:''}
