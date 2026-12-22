@@ -1099,6 +1099,8 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 
 /* ME-09: local transport, scoped to the generic trip view. */
 #localTransportView{color:var(--me-ink)}
+#localTransportView .me-transport-totals{--stay-mint:var(--me-foam);--stay-peach:var(--me-coral);margin:12px 0}
+#localTransportView .me-transport-totals strong{font-size:clamp(17px,4vw,25px);overflow-wrap:anywhere}
 #localTransportView .me-transport-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 #localTransportView .me-transport-actions button{background:var(--me-sea);color:white;min-height:44px;padding:8px;overflow-wrap:anywhere}
 #localTransportView .me-transport-actions .secondary{background:var(--me-salmon);color:var(--me-ink)}
@@ -2469,6 +2471,7 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
 
     <div id="localTransportView" class="hidden">
       <header class="docs-heading"><button class="ghost back me-flight-back" data-source-back>← Torna al tauler</button><div><h1 data-trip-text="localTransport">Transport local</h1><p id="meTransportTrip"></p></div></header>
+      <div class="me-stay-totals me-transport-totals"><div><strong id="meTransportCount">—</strong><small data-trip-text="meTransportCountLabel">Trajectes</small></div><div><strong id="meTransportTotal">—</strong><small data-trip-text="meTransportTotalLabel">Imports registrats</small></div></div>
       <div class="me-transport-actions"><button id="addLocalTransport" type="button" data-trip-text="meTransportAdd">＋ Afegir transport</button><button type="button" class="secondary" data-import-reservation="local_transport" data-trip-text="meTransportImport">📎 Importa reserva</button></div>
       <p id="localTransportMsg" class="message accommodation-message hidden" role="status" aria-live="polite"></p>
       <div id="localTransportBrowse" class="local-transport-collection">
@@ -4124,6 +4127,8 @@ const tripDashboardCopy={
   stayPhotoError:["Revisa la imatge i torna a obrir els allotjaments.","Revisa la imagen y vuelve a abrir los alojamientos.","Check the image and reopen stays.","Vérifiez l’image et rouvrez les hébergements.","Controlla la foto e riapri gli alloggi."],
   stayPrice:["Import reserva","Importe reserva","Booking amount","Montant","Importo"],
   stayClose:["Tancar detalls","Cerrar detalles","Close details","Fermer les détails","Chiudi dettagli"],
+  meTransportCountLabel:["Trajectes","Trayectos","Journeys","Trajets","Tragitti"],
+  meTransportTotalLabel:["Imports registrats","Importes registrados","Recorded amounts","Montants enregistrés","Importi registrati"],
   meTransportAdd:["＋ Afegir transport","＋ Añadir transporte","＋ Add transport","＋ Ajouter un transport","＋ Aggiungi trasporto"],
   meTransportImport:["Importar bitllet","Importar billete","Import ticket","Importer un billet","Importa biglietto"],
   meTransportRoutes:["Els teus trajectes","Tus trayectos","Your journeys","Vos trajets","I tuoi tragitti"],
@@ -10264,6 +10269,8 @@ function renderLocalTransports(){
   syncTransportLanguage();
   const copy=transportCopy(),rows=localTransportRows(),pending=rows.filter(isProposalPlaceholderActivity);
   const groups=transportJourneyApi.groupStoredTransportCards(rows.filter(row=>!isProposalPlaceholderActivity(row)));
+  const totals=new Map();for(const ticket of rows){if(isProposalPlaceholderActivity(ticket)||ticket.reservation_status==='cancelled'||ticket.transport_fare_included||ticket.amount==null||ticket.amount===''||!Number.isFinite(Number(ticket.amount))||!/^[A-Z]{3}$/.test(ticket.currency||''))continue;totals.set(ticket.currency,(totals.get(ticket.currency)||0)+Number(ticket.amount));}
+  $('meTransportCount').textContent=String(groups.length);$('meTransportTotal').textContent=[...totals].map(([currency,amount])=>money(amount,currency,insightsLanguage)).join(' · ')||'—';
   const count=$('localTransportCount');empty.classList.toggle('hidden',rows.length>0);
   if(count){count.textContent=localTransportSummary(groups.map(g=>g.journey));count.classList.toggle('hidden',!groups.length);}
   const ticketMarkup=(ticket,index,group)=>`<section><h4>${esc(ticket.transport_passengers||copy.ticket+' '+(index+1))}</h4>
