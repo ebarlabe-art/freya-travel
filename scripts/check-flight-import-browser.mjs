@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';import {readFile,mkdir} from 'node:fs/pr
 const pw=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href),engine=process.env.PLANNING_ENGINE||'chromium',dist=resolve('dist');
 const server=createServer(async(req,res)=>{const path=resolve(dist,new URL(req.url,'http://local').pathname.replace(/^\/freya-travel\//,'')||'index.html');if(!path.startsWith(dist+sep)){res.writeHead(404).end();return}try{res.setHeader('Content-Type',({'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css'})[extname(path)]||'application/octet-stream');res.end(await readFile(path))}catch{res.writeHead(404).end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
-const browser=await pw[engine].launch({headless:true});
+const browser=await pw[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 try{
  const ctx=await browser.newContext({viewport:process.env.RECONCILE_TABLET?{width:1024,height:768}:{width:390,height:844},isMobile:!process.env.RECONCILE_TABLET,hasTouch:true,serviceWorkers:'block'});
  await ctx.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await ctx.routeWebSocket('**/*',s=>s.close());
@@ -38,6 +38,16 @@ try{
   APP_VIEWS.forEach(id=>document.getElementById(id)?.classList.toggle('hidden',id!=='genericFlightsView'));
   let node=document.getElementById('genericFlightsView');while(node){node.classList.remove('hidden');node=node.parentElement}document.getElementById('loginCard').classList.add('hidden');renderFlights();
  });
+ // Opening the packaged search must work even before visiting the builder.
+ await page.locator('#buildOpenFlightSearch').tap();
+ await page.locator('#buildFlightSearch').waitFor({state:'visible'});
+ await page.locator('#buildFlightSearchClose').tap();
+ assert.deepEqual(await page.evaluate(()=>{
+  const departure=flightClock('2027-12-26T07:40:00Z','Europe/Madrid');
+  const arrival=flightClock('2027-12-26T11:15:00Z','Europe/Riga');
+  return [departure.time,arrival.time,flightDuration(departure,arrival),flightDuration(departure,null),
+    flightDuration(arrival,departure),flightClock('2027-12-26T08:40','Europe/Madrid')];
+ }),['08:40','13:15','3 h 35 min','','',null]);
  const importPdf=async()=>{
   await page.locator('[data-import-reservation="flight"]').tap();
   await page.locator('#reservationImportDocument').selectOption('24000000-0000-4000-8000-000000000003');
@@ -49,6 +59,22 @@ try{
  assert.deepEqual(await page.evaluate(()=>[flightFixture.rows.length,flightFixture.links.length]),[4,6]);
  await page.waitForFunction(()=>document.querySelectorAll('#flightList [data-flight-id]').length===2);
  assert.equal(await page.locator('[data-edit-flight]').count(),4);
+ const legs=page.locator('#flightList .me-ticket');
+ assert.deepEqual(await legs.locator('.me-airport b').allTextContents(),['TLL','HEL','HEL','BCN']);
+ assert.equal(await legs.first().locator('.me-flight-track').textContent(),'1 h');
+ assert.match(await legs.first().locator('.me-people summary').innerText(),/2/);
+ await legs.first().locator('.me-people summary').tap();
+ for(const seat of ['12A','12B'])assert.ok((await legs.first().innerText()).includes(seat));
+ await legs.first().locator('[data-fly-panel="booking"]').tap();
+ assert.equal(await legs.first().locator('[data-flight-document]:visible').count(),2);
+ const original=page.viewportSize();
+ await page.setViewportSize({width:320,height:740});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'narrow flight ticket fits');
+ await page.setViewportSize(original);
+ await legs.last().locator('.me-flight-toggle').tap();
+ assert.ok(await legs.last().locator('.me-flight-body').isVisible());
+ await legs.last().locator('.me-flight-toggle').tap();
+ assert.equal(await legs.last().locator('.me-flight-body').isVisible(),false);
  assert.equal(await page.locator('[data-flight-document-role="booking"]').count(),4);
  assert.equal(await page.locator('[data-flight-document][data-flight-document-role="boarding_pass"]').count(),2);
  assert.equal(await page.evaluate(()=>JSON.stringify(flightFixture.rows.slice(0,2))===flightFixture.original),true);
