@@ -1046,6 +1046,46 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 @media(max-width:319px){#homeTripDoors:not(.home-first-trip),#homeTripsEmpty .home-onboarding-options,#designTripView .builder-entry-options{grid-template-columns:minmax(0,1fr)}#homeTripDoors:not(.home-first-trip)>button[data-home-view],#homeTripsEmpty .builder-entry-options>button{aspect-ratio:auto}}
 #homeTripDoors:not(.home-first-trip){grid-auto-rows:auto}
 #homeTripDoors:not(.home-first-trip)>button[data-home-view]{align-self:stretch}
+
+/* ME-08 · Allotjaments */
+#accommodationView .me-stay-actions{margin-bottom:14px}
+#accommodationView .accommodation-collection{background:none;border:0;padding:0;box-shadow:none;margin:12px 0}
+.me-stay-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.me-stay-totals>div{background:var(--me-foam);color:var(--me-ink);padding:14px;border-radius:16px;text-align:center}
+.me-stay-totals>div+div{background:var(--me-coral)}
+.me-stay-totals strong,.me-stay-totals small{display:block}
+.me-stay-totals strong{font:700 29px/1.1 var(--me-serif)}
+.me-stay-totals small{margin-top:5px;font-weight:600}
+.me-stay-list-heading{font:700 23px/1.2 var(--me-serif);margin:14px 0 10px}
+#accommodationView .accommodation-items .me-stay-card{background:#fffcf7;border:1px solid #003d4929;border-radius:19px;padding:13px;box-shadow:var(--me-shadow);min-width:0}
+.me-stay-card .accommodation-card-head{align-items:flex-start;gap:8px;flex-wrap:wrap}
+.me-stay-card .accommodation-identity{flex:1 1 190px}
+.me-stay-card .accommodation-icon{background:var(--me-foam);width:64px;height:64px;border-radius:12px}
+.me-stay-card h3{font:700 21px/1.13 var(--me-serif)}
+.me-stay-card .accommodation-status{background:var(--me-foam);color:var(--me-ink);white-space:normal}
+.me-stay-card .accommodation-status.confirmed{background:#e7f5ec;color:#247642}
+.me-stay-card .accommodation-status.cancelled{background:#ffdad6;color:#8c1d18}
+.me-stay-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.me-stay-dates>div{padding:9px 10px;background:var(--me-foam);border-radius:11px;min-width:0}
+.me-stay-dates small,.me-stay-dates strong{display:block}
+.me-stay-dates strong{margin-top:4px;font-size:.95rem}
+.me-stay-duration{margin:8px 0 0;font-weight:700;color:var(--me-sea)}
+.me-stay-card details{margin-top:9px;border-top:1px solid #003d4929}
+.me-stay-card summary{display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--me-sea);cursor:pointer;list-style:none;padding:8px 2px}
+.me-stay-card summary::-webkit-details-marker{display:none}
+.me-stay-card summary:after{content:'⌄';font-size:20px}
+.me-stay-card details[open] summary:after{content:'⌃'}
+.me-stay-card .accommodation-facts{margin-top:4px}
+.me-stay-card .accommodation-fact{background:#f0f7f3}
+.me-stay-card .accommodation-actions{margin-top:10px}
+.me-stay-card .accommodation-actions a,.me-stay-card .accommodation-actions button{background:var(--me-foam);color:var(--me-ink);max-width:100%;overflow-wrap:anywhere}
+.me-stay-card .accommodation-actions .primary-action{background:var(--me-sea);color:white}
+.me-stay-card .accommodation-actions .danger-action{background:#ffdad6;color:#8c1d18}
+#accommodationView .accommodation-empty{border-color:var(--me-sea);background:#fffcf7}
+#accommodationView .accommodation-empty button,#accommodationView .accommodation-form-actions button:not(.secondary){background:var(--me-sea);color:white}
+#accommodationView #accommodationFormCard{background:#fffcf7;border-radius:19px}
+@media(max-width:370px){.me-stay-card .accommodation-icon{width:48px;height:48px}.me-stay-card h3{font-size:19px}.me-stay-totals>div{padding:10px 6px}}
+
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -1522,14 +1562,14 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 }
 
 /* ME-04 / ME-05 / ME-06 / ME-07 · Capçalera i controls compartits */
-html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView):not(.hidden)){background:var(--me-paper)}
-#tripView:has(:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView):not(.hidden))>.topbar{display:none}
-#tripView:has(:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
-:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
-:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
-:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
-:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView) .me-signature{padding-top:0}
+html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView):not(.hidden)){background:var(--me-paper)}
+#tripView:has(:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView):not(.hidden))>.topbar{display:none}
+#tripView:has(:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
+:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
+:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
+:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
+:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:is(#documentsView,#checklistView,#budgetView,#genericFlightsView,#flightsView,#accommodationView) .me-signature{padding-top:0}
 .docs-heading,.docs-primary button,.docs-search,#docsFilters,#docsFilters button,#docsSettings summary,#docsPrivacy summary,#documentsView .doc-open{display:flex;align-items:center;gap:8px}
 .docs-heading{margin:6px 0 13px}
 :is(#documentsBack,#checklistBack,#budgetBack,.me-flight-back).back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
@@ -2125,15 +2165,15 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
     </div>
 
     <div id="accommodationView" class="hidden">
-      <button class="ghost back" data-source-back>← Torna al tauler</button>
-      <section class="accommodation-hero">
-        <div><small>🏨 Allotjament</small><h2>On dormiràs?</h2><p>Busca, compara i organitza els allotjaments del viatge, amb les dades útils sempre a mà.</p></div>
-        <div class="build-flight-result-actions">
-          <button id="buildOpenAccommodationSearch" type="button">🔎 Buscar allotjament</button>
-          <button type="button" class="secondary" data-import-reservation="accommodation">📎 Importa reserva</button>
-          <button id="addAccommodation" type="button" class="secondary">Afegir allotjament</button>
-        </div>
-      </section>
+      <header class="docs-heading">
+        <button class="ghost back me-flight-back" data-source-back>← Torna al tauler</button>
+        <div><h1 data-trip-text="stayTitle">Allotjament</h1><p id="meAccommodationTrip"></p></div>
+      </header>
+      <div class="me-flight-actions me-stay-actions">
+        <button id="buildOpenAccommodationSearch" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><span data-trip-text="staySearch">Cerca allotjament</span></button>
+        <button type="button" class="secondary" data-import-reservation="accommodation"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2h16v20H4ZM8 7h8m-8 5h8m-8 5h4"/></svg><span data-trip-text="flyImport">Importa reserva</span></button>
+        <button id="addAccommodation" type="button" class="secondary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20"/></svg><span data-trip-text="stayAdd">Afegir allotjament</span></button>
+      </div>
 
       <section id="buildAccommodationSearch" class="card build-flight-search hidden" aria-label="Cerca d’allotjament">
         <h3>🔎 Buscar allotjament</h3>
@@ -2156,10 +2196,10 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
 
       <p id="accommodationMsg" class="message accommodation-message hidden" role="status" aria-live="polite"></p>
       <div id="accommodationBrowse">
-        <div id="accommodationLoading" class="accommodation-loading hidden">Carregant allotjaments…</div>
-        <div id="accommodationEmpty" class="accommodation-empty hidden"><strong>Encara no has afegit cap allotjament</strong>Pots començar amb només el tipus i el nom.<br><button id="addFirstAccommodation" type="button">Afegir allotjament</button></div>
+        <div id="accommodationLoading" class="accommodation-loading hidden" data-trip-text="stayLoading">Carregant allotjaments…</div>
+        <div id="accommodationEmpty" class="accommodation-empty hidden"><strong data-trip-text="stayEmpty">Encara no has afegit cap allotjament</strong><button id="addFirstAccommodation" type="button" data-trip-text="stayAdd">Afegir allotjament</button></div>
         <section id="accommodationCollection" class="accommodation-collection hidden" aria-label="Allotjaments del viatge">
-          <div class="accommodation-collection-head"><div><small>Allotjament del viatge</small><h3>Allotjaments afegits</h3></div><span id="accommodationCount" class="accommodation-count"></span></div>
+          <div class="me-stay-totals"><div><strong id="accommodationCount"></strong><small data-trip-text="stayCount">Allotjaments</small></div><div><strong id="accommodationNights"></strong><small data-trip-text="stayNights">Nits amb dates</small></div></div><h2 class="me-stay-list-heading" data-trip-text="stayList">Allotjaments del viatge</h2>
           <div id="accommodationList" class="accommodation-list accommodation-items"></div>
         </section>
         <section id="accommodationOffers" hidden></section>
@@ -4050,6 +4090,39 @@ const tripDashboardCopy={
   itineraryReady:["Itinerari consolidat","Itinerario consolidado","Combined itinerary","Itinéraire consolidé","Itinerario consolidato"],
   itineraryLondon:["Programa dia a dia","Programa día a día","Day-by-day schedule","Programme jour par jour","Programma giorno per giorno"],
   flySearchError:['No s’ha pogut obrir la cerca. Torna-ho a provar.','No se ha podido abrir la búsqueda. Vuelve a intentarlo.','Could not open search. Try again.','Recherche indisponible. Réessayez.','Ricerca non disponibile. Riprova.'],
+  stayTitle:["Allotjament","Alojamiento","Accommodation","Hébergement","Alloggio"],
+  staySearch:["Cerca allotjament","Buscar alojamiento","Search stays","Chercher un hébergement","Cerca alloggio"],
+  stayAdd:["Afegir allotjament","Añadir alojamiento","Add accommodation","Ajouter un hébergement","Aggiungi alloggio"],
+  stayList:["Allotjaments del viatge","Alojamientos del viaje","Trip accommodation","Hébergements du voyage","Alloggi del viaggio"],
+  stayCount:["Allotjaments actius","Alojamientos activos","Active stays","Hébergements actifs","Alloggi attivi"],
+  stayNights:["Nits amb dates","Noches con fechas","Nights with dates","Nuits avec dates","Notti con date"],
+  stayNight:["nit","noche","night","nuit","notte"],
+  stayNightPlural:["nits","noches","nights","nuits","notti"],
+  stayUnknown:["Dates pendents","Fechas pendientes","Dates pending","Dates à préciser","Date da definire"],
+  stayDetails:["Detalls de la reserva","Detalles de la reserva","Booking details","Détails de la réservation","Dettagli della prenotazione"],
+  stayIn:["Entrada","Entrada","Check-in","Arrivée","Arrivo"],
+  stayOut:["Sortida","Salida","Check-out","Départ","Partenza"],
+  stayReference:["Referència","Referencia","Reference","Référence","Riferimento"],
+  stayRoom:["Habitació","Habitación","Room","Chambre","Camera"],
+  stayProvider:["Reserva","Reserva","Booking provider","Réservation","Prenotazione"],
+  stayMap:["Com arribar-hi","Cómo llegar","Directions","Itinéraire","Indicazioni"],
+  stayCall:["Trucar","Llamar","Call","Appeler","Chiama"],
+  stayEdit:["Editar","Editar","Edit","Modifier","Modifica"],
+  stayDelete:["Eliminar","Eliminar","Delete","Supprimer","Elimina"],
+  stayVoucher:["Obrir voucher","Abrir bono","Open voucher","Ouvrir le bon","Apri voucher"],
+  stayPaid:["Pagaments i venciment","Pagos y vencimiento","Payments and due date","Paiements et échéance","Pagamenti e scadenza"],
+  stayPlanning:["En planificació","En planificación","Planning","En préparation","In pianificazione"],
+  stayReserved:["Reservat","Reservado","Reserved","Réservé","Prenotato"],
+  stayConfirmed:["Confirmat","Confirmado","Confirmed","Confirmé","Confermato"],
+  stayCancelled:["Cancel·lat","Cancelado","Cancelled","Annulé","Annullato"],
+  stayHotel:["Hotel","Hotel","Hotel","Hôtel","Hotel"],
+  stayApartment:["Apartament","Apartamento","Apartment","Appartement","Appartamento"],
+  stayHouse:["Casa","Casa","House","Maison","Casa"],
+  stayHostel:["Hostal","Hostal","Hostel","Auberge","Ostello"],
+  stayResort:["Resort","Resort","Resort","Complexe hôtelier","Resort"],
+  stayOther:["Allotjament","Alojamiento","Accommodation","Hébergement","Alloggio"],
+  stayEmpty:["Encara no has afegit cap allotjament","Aún no has añadido alojamiento","No accommodation added yet","Aucun hébergement ajouté","Nessun alloggio aggiunto"],
+  stayLoading:["Carregant allotjaments…","Cargando alojamientos…","Loading stays…","Chargement des hébergements…","Caricamento degli alloggi…"],
   flySearch:['Cerca vols','Buscar vuelos','Search flights','Chercher des vols','Cerca voli'],
   flyImport:['Importa reserva','Importar reserva','Import booking','Importer la réservation','Importa prenotazione'],
   flyAdd:['Afegeix vol','Añadir vuelo','Add flight','Ajouter un vol','Aggiungi volo'],
@@ -7990,16 +8063,28 @@ function renderAccommodationDocumentOptions(selectedDocumentId=''){
   select.value=selectedDocumentId||'';
   $('accommodationDocumentHelp').textContent=documentRows.length?'Selecciona un document ja existent d’aquest viatge.':'Primer pots afegir el comprovant al mòdul Documents.';
 }
+function accommodationNightCount(row){
+  const parse=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return NaN;const time=Date.parse(value+'T00:00:00Z');return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===value?time:NaN;};
+  const start=parse(row.check_in_date||(row.time_zone?isoToZonedLocal(row.check_in_at,row.time_zone).slice(0,10):'')),end=parse(row.check_out_date||(row.time_zone?isoToZonedLocal(row.check_out_at,row.time_zone).slice(0,10):''));
+  return Number.isFinite(start)&&Number.isFinite(end)&&end>start?(end-start)/86400000:null;
+}
+function stayDisplayDate(value,instant,zone){
+  const locale=({ca:'ca-ES',es:'es-ES',en:'en-GB',fr:'fr-FR',it:'it-IT'})[insightsLanguage]||'ca-ES';
+  try{if(instant&&zone)return new Intl.DateTimeFormat(locale,{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(instant));if(value)return new Intl.DateTimeFormat(locale,{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}).format(new Date(value+'T00:00:00Z'));}catch(_){}return '';
+}
 function renderAccommodations(){
   const currentCount=accommodationRows.length;syncGenericConfirmedModules();
   const list=$('accommodationList'),empty=$('accommodationEmpty'),collection=$('accommodationCollection'),count=$('accommodationCount');if(!list||!empty)return;
   const pendingRows=accommodationRows.filter(isProposalPlaceholderAccommodation),visibleRows=accommodationRows.filter(row=>!isProposalPlaceholderAccommodation(row));
-  empty.classList.toggle('hidden',currentCount!==0);collection?.classList.toggle('hidden',currentCount===0);if(count)count.textContent=visibleRows.length?visibleRows.length===1?'1 allotjament':visibleRows.length+' allotjaments':'Cap allotjament afegit';
+  const activeRows=visibleRows.filter(row=>row.reservation_status!=='cancelled'),nights=activeRows.map(accommodationNightCount).filter(value=>value!==null);
+  empty.classList.toggle('hidden',currentCount!==0);collection?.classList.toggle('hidden',currentCount===0);if(count)count.textContent=String(activeRows.length);$('accommodationNights').textContent=nights.length?String(nights.reduce((sum,n)=>sum+n,0)):'—';
+  const opened=new Set([...list.querySelectorAll('.me-stay-card details[open]')].map(node=>node.closest('[data-accommodation-id]').dataset.accommodationId));
+  const t=dashboardText;
   list.innerHTML=pendingRows.map(row=>proposalPendingHtml(row,'accommodation')).join('')+visibleRows.map(row=>{
-    const type=ACCOMMODATION_TYPES[row.accommodation_type]||ACCOMMODATION_TYPES.other,status=ACCOMMODATION_STATUSES[row.reservation_status]||row.reservation_status;
-    const locationLines=accommodationLocationLines(row),checkIn=formatAccommodationDate(row.check_in_at,row.time_zone),checkOut=formatAccommodationDate(row.check_out_at,row.time_zone),mapUrl=accommodationMapUrl(row),phone=safePhone(row.phone),website=safeWebsiteUrl(row.website_url),voucherDocumentId=accommodationVoucherDocumentId(row.id),voucher=accommodationDocumentFor(row.id),hasVoucher=!!voucherDocumentId;
-    const facts=[checkIn&&['Check-in',checkIn],checkOut&&['Check-out',checkOut],row.booking_reference&&['Referència',row.booking_reference],row.room_number&&['Habitació',row.room_number],row.booking_provider&&['Reserva',row.booking_provider]].filter(Boolean);
-    return `<article class="accommodation-card" data-accommodation-id="${esc(row.id)}"><div class="accommodation-card-head"><div class="accommodation-identity"><div class="accommodation-icon">${type.icon}</div><div><small class="muted">${esc(type.label)}</small><h3>${esc(row.name)}</h3>${locationLines.length?`<div class="accommodation-place">📍 ${locationLines.map(esc).join('<br>')}</div>`:''}</div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div>${facts.length?`<div class="accommodation-facts">${facts.map(fact=>`<div class="accommodation-fact"><small>${esc(fact[0])}</small><strong>${esc(fact[1])}</strong></div>`).join('')}</div>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}<div class="accommodation-actions">${mapUrl?`<a class="primary-action" href="${esc(mapUrl)}" target="_blank" rel="noopener">Com arribar-hi</a>`:''}${hasVoucher?`<button type="button" data-accommodation-voucher="${esc(row.id)}">${voucher?'Voucher':'Obrir voucher'}</button>`:''}${phone?`<a href="tel:${esc(phone)}">Trucar</a>`:''}${website?`<a href="${esc(website)}" target="_blank" rel="noopener">Web</a>`:''}${isLondonTrip()?'':`<button type="button" data-hotel-balance="${esc(row.id)}">📅 ${({ca:"Pagaments i venciment",es:"Pagos y vencimiento",en:"Payments and due date",fr:"Paiements et échéance",it:"Pagamenti e scadenza"})[insightsLanguage]||"Pagaments i venciment"}</button>`}<button type="button" data-edit-accommodation="${esc(row.id)}">Editar</button><button type="button" class="danger-action" data-delete-accommodation="${esc(row.id)}">Eliminar</button></div></article>`;
+    const type=ACCOMMODATION_TYPES[row.accommodation_type]||ACCOMMODATION_TYPES.other,typeKey=({hotel:'stayHotel',apartment:'stayApartment',house:'stayHouse',hostel:'stayHostel',resort:'stayResort'})[row.accommodation_type]||'stayOther',statusKey=({planning:'stayPlanning',reserved:'stayReserved',confirmed:'stayConfirmed',cancelled:'stayCancelled'})[row.reservation_status],status=statusKey?t(statusKey):row.reservation_status;
+    const locationLines=accommodationLocationLines(row),checkIn=stayDisplayDate(row.check_in_date,row.check_in_at,row.time_zone),checkOut=stayDisplayDate(row.check_out_date,row.check_out_at,row.time_zone),mapUrl=accommodationMapUrl(row),phone=safePhone(row.phone),website=safeWebsiteUrl(row.website_url),voucherDocumentId=accommodationVoucherDocumentId(row.id),voucher=accommodationDocumentFor(row.id),hasVoucher=!!voucherDocumentId;
+    const duration=accommodationNightCount(row),facts=[row.booking_reference&&[t('stayReference'),row.booking_reference],row.room_number&&[t('stayRoom'),row.room_number],row.booking_provider&&[t('stayProvider'),row.booking_provider],row.email&&['Email',row.email]].filter(Boolean);
+    return `<article class="accommodation-card me-stay-card" data-accommodation-id="${esc(row.id)}"><div class="accommodation-card-head"><div class="accommodation-identity"><div class="accommodation-icon" aria-hidden="true">${type.icon}</div><div><small>${esc(t(typeKey))}</small><h3>${esc(row.name)}</h3>${locationLines.length?`<div class="accommodation-place">📍 ${locationLines.map(esc).join('<br>')}</div>`:''}</div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div><div class="me-stay-dates"><div><small>${esc(t('stayIn'))}</small><strong>${esc(checkIn||'—')}</strong></div><div><small>${esc(t('stayOut'))}</small><strong>${esc(checkOut||'—')}</strong></div></div><p class="me-stay-duration">${esc(duration===null?t('stayUnknown'):duration+' '+t(duration===1?'stayNight':'stayNightPlural'))}</p><details ${opened.has(String(row.id))?'open':''}><summary>${esc(t('stayDetails'))}</summary>${facts.length?`<div class="accommodation-facts">${facts.map(fact=>`<div class="accommodation-fact"><small>${esc(fact[0])}</small><strong>${esc(fact[1])}</strong></div>`).join('')}</div>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}<div class="accommodation-actions">${mapUrl?`<a class="primary-action" href="${esc(mapUrl)}" target="_blank" rel="noopener">${esc(t('stayMap'))}</a>`:''}${hasVoucher?`<button type="button" data-accommodation-voucher="${esc(row.id)}">${esc(voucher?'Voucher':t('stayVoucher'))}</button>`:''}${phone?`<a href="tel:${esc(phone)}">${esc(t('stayCall'))}</a>`:''}${website?`<a href="${esc(website)}" target="_blank" rel="noopener">Web</a>`:''}${isLondonTrip()?'':`<button type="button" data-hotel-balance="${esc(row.id)}">📅 ${esc(t('stayPaid'))}</button>`}<button type="button" data-edit-accommodation="${esc(row.id)}">${esc(t('stayEdit'))}</button><button type="button" class="danger-action" data-delete-accommodation="${esc(row.id)}">${esc(t('stayDelete'))}</button></div></details></article>`;
   }).join('');
   list.querySelectorAll('[data-accommodation-voucher]').forEach(button=>button.onclick=()=>openAccommodationVoucher(button.dataset.accommodationVoucher));
   list.querySelectorAll('[data-hotel-balance]').forEach(button=>button.onclick=()=>{
@@ -9139,7 +9224,7 @@ function setAppView(id){
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
   APP_VIEWS.forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
-  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView','budgetView','genericFlightsView','flightsView'].includes(id)){
+  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView','budgetView','genericFlightsView','flightsView','accommodationView'].includes(id)){
     const dock=$('meNavHome').parentElement;
     if(dock.parentElement!==$(id))$(id).append(dock,$('meProfile'));
     for(const button of [$('meNavHome'),$('meNavTrips')]){
@@ -9168,6 +9253,7 @@ function setAppView(id){
     $(id==='flightsView'?'meLondonFlightTrip':'meFlightTrip').textContent=trip.name;
     $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
   }
+  if(id==='accommodationView'){$('meAccommodationTrip').textContent=trip.name;$('globalSearchFab').classList.add('hidden');}
   if(id==='checklistView'){
     $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
     $('checklistTrip').textContent=trip.name;
@@ -12623,7 +12709,7 @@ for(const tab of document.querySelectorAll('[data-checklist-phase]')){
   const plane=tab.dataset.checklistPhase==='outbound'?'M2 12l4 2 15-6q2-2-1-2l-6 2-7-3-2 1 5 4-5 2-2-1Z':'M2 7l4 5 15 3q2 0 0-2l-6-2-4-7-2 1 2 5-5-1-2-3Z';
   tab.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="${plane}"/><path d="M2 20h20"/></svg>`);
 }
-for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView'),$('budgetView'),$('genericFlightsView'),$('flightsView')]){
+for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView'),$('budgetView'),$('genericFlightsView'),$('flightsView'),$('accommodationView')]){
   const signature=document.createElement('div');
   signature.className='me-signature';
   signature.innerHTML='<div>Mediterranean Escape<em>Vola Vola</em></div>';

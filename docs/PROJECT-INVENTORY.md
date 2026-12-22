@@ -1,5 +1,12 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-08 · Allotjaments (branca `feat/mediterranean-escape-08`).** Proposta visual aprovada per l’Eva; adaptació de la vista genèrica sobre `main` (`1c7ecba`).
+
+- Capçalera i navegació Mediterranean Escape, resum d’allotjaments actius i nits amb dates, targetes amb entrada, sortida, estat i detalls desplegables. Es reutilitzen cerca, importació, formulari, comprovants, mapes, contacte i pagaments; no es canvia Londres ni els motors de dades. El contracte actual no conté fotografies d’allotjament; icona neutra, sense imatges atribuïdes ni serveis nous.
+- Les nits provenen de dates locals vàlides; les cancel·lades i les propostes provisionals no s’inclouen al resum. Textos nous en cinc idiomes. No es modifica Supabase ni dades reals.
+- Proves específiques de còmput i contracte; sintaxi dels scripts comprovada. Compilació, proves completes, regressió de navegació i revisió visual en navegador pendents de CI/revisió. Sense fusió ni publicació ME-08.
+- ME-07: la #356 consta integrada a `main` (`1c7ecba`); l’entrada històrica següent descriu l’estat anterior a la fusió.
+
 **ME-07 · Vols.** [PR #356](https://github.com/ebarlabe-art/freya-travel/pull/356) `feat/mediterranean-escape-07`, des de `main` (`18557847`), actualitzada amb main després de la #355. Pendent de CI, revisió visual, fusió i publicació.
 
 - Bitllets desplegables amb hores locals, durada entre instants, estat, menú de detalls i edició per bitllet. Mateixa agrupació per trajecte i tram, seients i passatgers. Comptadors per document únic i tipus, incloses les targetes assignades als viatgers. Sense fusos fiables s’indica UTC si es coneix l’instant. Les hores incompletes no produeixen cap durada.
