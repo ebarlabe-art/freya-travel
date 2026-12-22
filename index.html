@@ -1334,6 +1334,79 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 #genericItineraryContent .agenda-route-compact-card button{margin:3px 4px 0 0}
 #genericItineraryContent .generic-itinerary-actions [data-trip-progress]{background:var(--me-salmon);color:var(--me-ink)}
 #genericItineraryContent :is(button,summary,a):focus-visible{outline:2px solid #0064ac;outline-offset:1px}
+/* ME-07 · Vols */
+.me-flight-actions,.me-flight-docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.me-flight-actions button,.me-flight-docs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:54px;padding:8px 4px;color:var(--me-ink);background:var(--me-salmon);border-radius:12px;font:700 clamp(14px,3.8vw,20px)/1.08 var(--me-serif);text-align:left}
+.me-flight-actions button:first-child{background:var(--me-sea);color:white}
+.me-flight-docs button:first-child{background:var(--me-foam)}
+.me-flight-actions button:last-child,.me-flight-docs button:last-child{background:transparent;border:1.5px solid var(--me-sea)}
+.me-flight-actions span,.me-flight-docs span,.me-flight-head span{border-left:1px solid #003d4955;padding-left:6px}
+.me-flight-actions button:first-child span{border-color:#fffa}
+#flightBrowse h2{color:inherit;font:700 clamp(23px,6vw,32px)/1.1 var(--me-serif);margin:16px 0 12px}
+#flightList{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.me-ticket{min-width:0;background:var(--me-paper);border-radius:19px;border:1px solid #003d4929;box-shadow:0 3px 7px #54320e15}
+.me-ticket [hidden]{display:none}
+.me-flight-head{display:flex;align-items:center;background:var(--me-foam);border-radius:18px 18px 0 0;padding:0 4px}
+.me-ticket:nth-child(even) .me-flight-head{background:var(--me-coral)}
+.me-flight-head button{display:flex;align-items:center;justify-content:center;color:inherit;background:transparent;gap:7px;padding:6px;margin:0;font:700 clamp(16px,4.2vw,22px)/1.1 var(--me-serif);border-radius:9px}
+.me-flight-head button+button{flex:none;width:44px;background:linear-gradient(#003d4960,#003d4960) left center/1px 55% no-repeat}
+.me-flight-toggle{flex:1;text-align:left}
+.me-flight-head small{margin-left:auto;color:white;background:var(--me-sea);padding:5px 9px;border-radius:20px;font:bold .76rem/1.1 Arial,sans-serif}
+.me-flight-head:has([aria-expanded=false].me-flight-toggle) button+button{display:none}
+.me-flight-toggle[aria-expanded=false]:after,.me-people summary:after{content:'';border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);width:9px;height:9px;margin:0 6px 4px;flex:none}
+.me-flight-route{display:grid;grid-template-columns:1fr 1.22fr 1fr;align-items:center;text-align:center;padding:11px 6px;gap:4px}
+.me-airport{display:grid;gap:2px;font:500 clamp(14px,3.8vw,19px)/1.15 Arial,sans-serif}
+.me-airport b,.me-airport strong{font:700 clamp(25px,6.6vw,36px)/1.05 var(--me-serif)}
+.me-flight-track{position:relative;border-inline:1px solid #003d4955;padding:0 6px;font:600 clamp(15px,4vw,21px)/1.3 var(--me-serif)}
+#flightList .me-flight-track svg:first-child{display:block;width:100%;height:30px;stroke-dasharray:5 4;stroke-width:1.3}
+#flightList .me-flight-track svg+svg{position:absolute;top:-2px;left:50%;width:26px;height:26px;transform:translateX(-50%) rotate(35deg);background:var(--me-paper);fill:var(--me-salmon);stroke:var(--me-salmon)}
+.me-local{text-align:center;color:#455654;font-size:.81rem;padding-bottom:7px}
+.me-flight-body{padding:0 9px 10px}
+.me-local{position:relative;border-bottom:1px dashed #003d4960}
+.me-local:before,.me-local:after{content:'';position:absolute;bottom:-9px;width:9px;height:16px;border:1px solid #003d4929;background:var(--me-paper)}
+.me-local:before{left:-11px;border-left:0;border-radius:0 15px 15px 0}
+.me-local:after{right:-11px;border-right:0;border-radius:15px 0 0 15px}
+.me-people{border-bottom:1px solid #003d4933}
+.me-people summary{display:flex;align-items:center;padding:0 9px;gap:10px;font:700 17px var(--me-serif);cursor:pointer}
+.me-people summary::-webkit-details-marker{display:none}
+.me-people summary:after{transform:rotate(-45deg);margin-left:auto}
+.me-people[open] summary:after{transform:rotate(45deg)}
+#flightList .me-people summary svg{box-sizing:content-box;padding-right:10px;border-right:1px solid #003d4955}
+.me-flight-docs{margin-top:8px}
+.me-flight-docs small{display:block;font:500 .78rem/1.3 Arial,sans-serif;margin-top:3px}
+.me-flight-docs [aria-expanded=true]{outline:2px solid var(--me-sea)}
+.me-ticket [data-fly-body]{font-size:.92rem;line-height:1.45}
+.me-ticket [data-fly-body] section,.me-ticket .flight-traveler{margin:8px 0;padding:9px;background:#fffbf5;border:1px solid #003d4926;border-radius:12px}
+.me-ticket [data-fly-body] button,.me-ticket .flight-traveler button{margin:4px 3px 0 0}
+.me-ticket .secondary,.me-ticket .flight-document-group h4,.me-ticket .flight-unlink{background:transparent;color:var(--me-sea)}
+.me-ticket .secondary{border:1px solid var(--me-sea)}
+.me-ticket [data-edit-flight] svg{vertical-align:middle}
+.me-ticket .flight-traveler>span{display:inline-block;margin-left:8px}
+.me-ticket .flight-document-links{margin-top:5px}
+.me-ticket .flight-traveler strong{color:inherit}
+#flightsView .flight-hero,#flightsView .flight-primary{background:var(--me-sea)}
+#flightsView .flight-card{background:var(--me-paper)}
+#flightsView .flight-card-head{background:var(--me-foam);color:var(--me-ink)}
+#flightsView .flight-card:nth-child(even) .flight-card-head{background:var(--me-coral)}
+#flightsView .flight-card-head :is(strong,small),#flightsView .flight-airport b{color:var(--me-ink)}
+#flightsView .flight-path{color:var(--me-salmon)}
+#flightsView .flight-timeline{border-top:1px dashed #003d4960;padding-top:12px}
+@media(max-width:440px){
+ .me-flight-docs button{flex-direction:column;text-align:center;gap:3px}
+ .me-flight-docs span{padding:0;border:0}
+}
+@media(max-width:360px){
+ .me-flight-actions button{flex-direction:column;text-align:center}
+ .me-flight-actions span{padding:0;border:0}
+ .me-flight-head button{gap:4px;font-size:.9rem;padding-inline:3px}
+ .me-flight-head small{font-size:.7rem;padding:4px}
+ .me-flight-head .me-flight-toggle svg{display:none}
+ .me-flight-head span{border:0;padding:0}
+ .me-flight-body{padding-inline:5px}
+ .me-local:before{left:-7px}.me-local:after{right:-7px}
+ .me-flight-docs button{font-size:.81rem}
+}
+
 /* ME-05 · Checklist */
 .checklist-screen{--check-edge:1px solid #003d491f;--check-surface:var(--me-paper);--check-shadow:0 3px 10px #5331100d}
 .checklist-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1377,7 +1450,7 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 #checklistTripSources{font:500 15px/1.25 Arial,sans-serif;border:0;border-radius:0;box-shadow:none}
 #checklistSuggestions:not([hidden])+#checklistTripSources{border-top:var(--check-edge)}
 #checklistTripSources:after{content:'→';font-size:23px;margin-left:auto}
-#tripView #checklistView .me-dock [aria-current=page]{background:var(--me-sea);color:white}
+#tripView :is(#checklistView,#genericFlightsView,#flightsView) .me-dock [aria-current=page]{background:var(--me-sea);color:white}
 .checklist-screen .secondary,#checklistSave{background:var(--me-sea);color:white}
 .checklist-screen button.ghost{color:var(--me-sea)}
 #checklistCancel{background:var(--me-foam)}
@@ -1391,18 +1464,18 @@ html:has(#tripView:not(.hidden) #itineraryView:not(.hidden) #genericItineraryCon
 }
 
 /* ME-04 / ME-05 · Documents i Checklist */
-html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden)){background:var(--me-paper)}
-#tripView:has(:is(#documentsView,#checklistView):not(.hidden))>.topbar{display:none}
-#tripView:has(:is(#documentsView,#checklistView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
-:is(#documentsView,#checklistView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
-:is(#documentsView,#checklistView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
-:is(#documentsView,#checklistView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
-:is(#documentsView,#checklistView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-:is(#documentsView,#checklistView) .me-signature{padding-top:0}
+html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#genericFlightsView,#flightsView):not(.hidden)){background:var(--me-paper)}
+#tripView:has(:is(#documentsView,#checklistView,#genericFlightsView,#flightsView):not(.hidden))>.topbar{display:none}
+#tripView:has(:is(#documentsView,#checklistView,#genericFlightsView,#flightsView):not(.hidden)) #globalSearchFab{bottom:calc(95px + env(safe-area-inset-bottom));background:var(--me-sea);width:44px;height:44px;padding:0}
+:is(#documentsView,#checklistView,#genericFlightsView,#flightsView){--purple:var(--me-sea);--muted:var(--me-ink);color:var(--me-ink);padding:env(safe-area-inset-top) 0 calc(105px + env(safe-area-inset-bottom));overflow-wrap:anywhere;font-family:Arial,sans-serif}
+:is(#documentsView,#checklistView,#genericFlightsView,#flightsView) :is(button,input,select,summary){min-height:44px;min-width:0;scroll-margin-block:14px 108px}
+:is(#documentsView,#checklistView,#genericFlightsView,#flightsView) :is(button,input,select,summary):focus-visible{outline:3px solid #0056a6;outline-offset:1px}
+:is(#documentsView,#checklistView,#genericFlightsView,#flightsView) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:is(#documentsView,#checklistView,#genericFlightsView,#flightsView) .me-signature{padding-top:0}
 .docs-heading,.docs-primary button,.docs-search,#docsFilters,#docsFilters button,#docsSettings summary,#docsPrivacy summary,#documentsView .doc-open{display:flex;align-items:center;gap:8px}
 .docs-heading{margin:6px 0 13px}
-:is(#documentsBack,#checklistBack).back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
-:is(#documentsBack,#checklistBack):after{content:'‹';font:38px/1 var(--me-serif)}
+:is(#documentsBack,#checklistBack,.me-flight-back).back{padding:0;background:transparent;color:inherit;width:44px;margin:0 0 0 -12px;font-size:0;flex:none}
+:is(#documentsBack,#checklistBack,.me-flight-back):after{content:'‹';font:38px/1 var(--me-serif)}
 .docs-heading h1,#documentsView h2{color:inherit;margin:0;font:700 clamp(28px,7vw,39px)/1.07 var(--me-serif);letter-spacing:-.025em}
 .docs-heading p{margin:2px 0 0;font:500 clamp(18px,4vw,25px)/1.1 var(--me-serif)}
 .docs-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -2077,21 +2150,15 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden))
     </div>
 
     <div id="genericFlightsView" class="hidden">
-      <button class="ghost back" data-source-back>← Torna al tauler</button>
-
-      <section class="accommodation-hero">
-        <div>
-          <small>✈️ Vols</small>
-          <h2>Els teus vols</h2>
-          <p>Busca, selecciona i organitza cada tram del viatge, amb horaris, aeroports i documents sempre a mà.</p>
-        </div>
-        <div class="build-flight-result-actions">
-          <button id="buildOpenFlightSearch" type="button">🔎 Buscar vols</button>
-          <button type="button" class="secondary" data-import-reservation="flight">📎 Importa reserva</button>
-          <button id="addFlight" type="button" class="secondary">Afegir vol</button>
-        </div>
-      </section>
-
+      <header class="docs-heading">
+        <button class="ghost back me-flight-back" data-source-back>← Torna al tauler</button>
+        <div><h1 data-trip-text="flights">Vols</h1><p id="meFlightTrip"></p></div>
+      </header>
+      <div class="me-flight-actions">
+        <button id="buildOpenFlightSearch" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M2 12l4 2 15-6q2-2-1-2l-6 2-7-3-2 1 5 4-5 2-2-1Z"/><path d="M2 20h20"/></svg><span data-trip-text="flySearch">Cerca vols</span></button>
+        <button type="button" data-import-reservation="flight"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2h16v20H4ZM8 7h8m-8 5h8m-8 5h4"/></svg><span data-trip-text="flyImport">Importa reserva</span></button>
+        <button id="addFlight" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20"/></svg><span data-trip-text="flyAdd">Afegeix vol</span></button>
+      </div>
       <section id="buildFlightSearch" class="card build-flight-search hidden" aria-label="Cerca d’opcions de vol">
         <h3>🔎 Buscar opcions de vol</h3>
         <p id="buildFlightSearchIntro">Indica origen, destinació i data abans de buscar.</p>
@@ -2114,13 +2181,14 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden))
       <p id="flightMsg" class="message accommodation-message hidden" role="status" aria-live="polite"></p>
 
       <div id="flightBrowse">
-        <div id="flightLoading" class="accommodation-loading hidden">Carregant vols…</div>
+        <h2 data-trip-text="flyTitle">Els teus vols</h2>
+        <div id="flightLoading" data-trip-text="flyLoading" class="accommodation-loading hidden">Carregant vols…</div>
 
         <div id="flightEmpty" class="accommodation-empty">
-          <strong>Encara no has afegit cap vol</strong>
-          Pots començar afegint el primer tram del viatge.
+          <strong data-trip-text="flyEmpty">Encara no has afegit cap vol</strong>
+          <span data-trip-text="flyStart">Pots començar afegint el primer tram del viatge.</span>
           <br>
-          <button id="addFirstFlight" type="button">Afegir vol</button>
+          <button id="addFirstFlight" data-trip-text="flyAdd" type="button">Afegir vol</button>
         </div>
 
         <div id="flightList" class="accommodation-list"></div>
@@ -2571,7 +2639,10 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView):not(.hidden))
 
 
     <div id="flightsView" class="hidden">
-      <button class="ghost back" data-back>← Torna al tauler</button>
+      <header class="docs-heading">
+        <button class="ghost back me-flight-back" data-back data-trip-text="checklistBack">Torna al tauler</button>
+        <div><h1 data-trip-text="flights">Vols</h1><p id="meLondonFlightTrip"></p></div>
+      </header>
       <div class="flight-shell">
         <section class="flight-hero">
           <small>Vols · Londres 2026</small>
@@ -3918,6 +3989,33 @@ const tripDashboardCopy={
   itineraryCopy:["Crea o revisa l’itinerari","Crea o revisa el itinerario","Create or review your itinerary","Créez ou consultez votre itinéraire","Crea o rivedi l’itinerario"],
   itineraryReady:["Itinerari consolidat","Itinerario consolidado","Combined itinerary","Itinéraire consolidé","Itinerario consolidato"],
   itineraryLondon:["Programa dia a dia","Programa día a día","Day-by-day schedule","Programme jour par jour","Programma giorno per giorno"],
+  flySearchError:['No s’ha pogut obrir la cerca. Torna-ho a provar.','No se ha podido abrir la búsqueda. Vuelve a intentarlo.','Could not open search. Try again.','Recherche indisponible. Réessayez.','Ricerca non disponibile. Riprova.'],
+  flySearch:['Cerca vols','Buscar vuelos','Search flights','Chercher des vols','Cerca voli'],
+  flyImport:['Importa reserva','Importar reserva','Import booking','Importer la réservation','Importa prenotazione'],
+  flyAdd:['Afegeix vol','Añadir vuelo','Add flight','Ajouter un vol','Aggiungi volo'],
+  flyTitle:['Els teus vols','Tus vuelos','Your flights','Vos vols','I tuoi voli'],
+  flyEmpty:['Encara no has afegit cap vol','Todavía no has añadido vuelos','No flights added yet','Aucun vol ajouté','Nessun volo aggiunto'],
+  flyStart:['Pots començar afegint el primer tram del viatge.','Puedes empezar añadiendo el primer tramo.','Start by adding the first leg.','Ajoutez le premier trajet.','Aggiungi la prima tratta.'],
+  flyLoading:['Carregant vols…','Cargando vuelos…','Loading flights…','Chargement des vols…','Caricamento voli…'],
+  flyTime:['Hora local','Hora local','Local time','Heure locale','Ora locale'],
+  flyDate:['Data pendent','Fecha pendiente','Date pending','Date à préciser','Data da definire'],
+  flyPlanning:['En planificació','En planificación','Planning','En préparation','In pianificazione'],
+  flyConfirmed:['Confirmat','Confirmado','Confirmed','Confirmé','Confermato'],
+  flyReserved:['Reservat','Reservado','Reserved','Réservé','Prenotato'],
+  flyCancelled:['Cancel·lat','Cancelado','Cancelled','Annulé','Annullato'],
+  flyPeople:['passatger|passatgers','pasajero|pasajeros','passenger|passengers','passager|passagers','passeggero|passeggeri'],
+  flySeat:['Seient','Asiento','Seat','Siège','Posto'],
+  flyPass:['Embarcament','Embarque','Boarding','Embarquement','Imbarco'],
+  flyBag:['Equipatge','Equipaje','Baggage','Bagages','Bagagli'],
+  flyCard:['targeta|targetes','tarjeta|tarjetas','pass|passes','carte|cartes','carta|carte'],
+  flyFiles:['document|documents','documento|documentos','document|documents','document|documents','documento|documenti'],
+  flyEdit:['Edita','Editar','Edit','Modifier','Modifica'],
+  flyDelete:['Elimina','Eliminar','Delete','Supprimer','Elimina'],
+  flyOptions:['Detalls i opcions','Detalles y opciones','Details and options','Détails et options','Dettagli e opzioni'],
+  flyRef:['Localitzador','Localizador','Booking reference','Référence','Riferimento'],
+  flyAssign:['Assigna una targeta','Asignar tarjeta','Assign boarding pass','Associer une carte','Assegna carta'],
+  flyUnlink:['Desvincula','Desvincular','Unlink','Dissocier','Scollega'],
+  flyTicket:['Bitllet','Billete','Ticket','Billet','Biglietto'],
   flights:["Vols","Vuelos","Flights","Vols","Voli"],
   flightsCopy:["Afegeix vols","Añade vuelos","Add flights","Ajoutez des vols","Aggiungi voli"],
   flightsLondon:["Horaris, aeroports i documents","Horarios, aeropuertos y documentos","Times, airports and documents","Horaires, aéroports et documents","Orari, aeroporti e documenti"],
@@ -8516,9 +8614,12 @@ window.addEventListener('focus',()=>{if(proposalOpen&&visibleAppView()==='builde
 // TB04_PROPOSAL_UI_END
 // TRAVEL_BUILDER_UI_END
 
-let tbBuildApiPromise=null,travelSearchApiPromise=null,buildLoadSequence=0,buildCurrentData=null,buildSearchComponentId=null,buildFlightOffers=[];
+let tbBuildApiPromise=null,buildLoadSequence=0,buildCurrentData=null,buildSearchComponentId=null,buildFlightOffers=[];
 function tbBuildApi(){return tbBuildApiPromise??=import('./domain/tb-build.mjs').catch(error=>{tbBuildApiPromise=null;throw error})}
-function travelSearchApi(){return travelSearchApiPromise??=import('./domain/travel-search.mjs').catch(error=>{travelSearchApiPromise=null;throw error})}
+function travelSearchApi(){return loadTravelBookModule('travel-search.mjs')}
+async function flightSearchBrief(){
+  return buildCurrentData?.brief||(await loadTravelBookModule('trip-brief.mjs')).emptyBriefDocument();
+}
 function genericSearchCulture(){
   const raw=String(navigator.language||'ca-ES'),locale=/^[a-z]{2}-[A-Z]{2}$/.test(raw)?raw:'ca-ES';
   return {locale,market:locale.slice(-2),currency:tripDefaultCurrency()||'EUR'};
@@ -8637,9 +8738,11 @@ async function openBuildFlightSearch(componentId=null){
   }
   const component=componentId?buildCurrentData?.components?.find(item=>item.component_id===componentId&&item.kind==='flight'):null;
   if(componentId&&!component){msg('buildMessage','No puc recuperar aquesta peça de vol.',true);return}
-  if(!buildCurrentData?.brief){msg('buildMessage','Falta el resum del viatge per preparar la cerca de vols.',true);return}
+  const tripId=trip.id,generation=tripLoadGeneration;
+  const [api,brief]=await Promise.all([travelSearchApi(),flightSearchBrief()]);
+  if(!tripRequestIsCurrent(tripId,generation)||visibleAppView()!=='genericFlightsView')return;
   buildSearchComponentId=componentId||'adhoc';
-  const panel=$('buildFlightSearch'),seed=component?.search_seed||{},culture=buildSearchCulture(),api=await travelSearchApi(),defaults=api.flightSearchDefaultsFromBrief(buildCurrentData.brief);
+  const panel=$('buildFlightSearch'),seed=component?.search_seed||{},culture=buildSearchCulture(),defaults=api.flightSearchDefaultsFromBrief(brief);
   $('buildFlightOrigin').value=seed.origin||'';$('buildFlightDestination').value=seed.destination||'';$('buildFlightDate').value=buildFlightSeedDate(seed);
   $('buildFlightAdults').value=defaults.adults?String(defaults.adults):'';$('buildFlightChildrenCount').value=String(defaults.children_count||0);$('buildFlightChildren').value=(defaults.children_ages||[]).length===defaults.children_count?(defaults.children_ages||[]).join(', '):'';$('buildFlightCabin').value='economy';setCurrencyValue('buildFlightCurrency',component?.price?.currency||culture.currency||'',false);
   $('buildFlightSearchIntro').textContent=component?'Confirma el tram i la data abans de buscar. La cerca no modifica ni reserva la peça.':'Indica origen, destinació i data. Aquesta cerca és independent del transport local i no modifica el viatge fins que seleccionis una opció en una fase posterior.';
@@ -8719,13 +8822,13 @@ async function selectBuildFlightOffer(resultId){
 }
 
 async function runBuildFlightSearch(){
-  if(!trip||!buildSearchComponentId||!buildCurrentData?.brief)return;
+  if(!trip||!buildSearchComponentId)return;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,button=$('buildFlightSearchSubmit');button.disabled=true;$('buildFlightResults').innerHTML='';msg('buildFlightSearchMessage','Buscant opcions reals…');
   try{
     const api=await travelSearchApi(),culture=buildSearchCulture(),childrenAges=parseChildAges($('buildFlightChildren').value),childrenCount=Number($('buildFlightChildrenCount').value);
     if(!Number.isInteger(childrenCount)||childrenCount<0||childrenCount>8)throw new Error('Indica un nombre de menors entre 0 i 8.');
     if(childrenAges.length!==childrenCount)throw new Error(childrenCount?'Indica una edat per a cada menor.':'Si no viatgen menors, deixa les edats en blanc.');
-    const compiled=api.compileFlightLegSearch(buildCurrentData.brief,{origin:$('buildFlightOrigin').value,destination:$('buildFlightDestination').value,startDate:$('buildFlightDate').value,adults:Number($('buildFlightAdults').value),childrenAges,market:culture.market,locale:culture.locale,currency:$('buildFlightCurrency').value,cabin:$('buildFlightCabin').value});
+    const compiled=api.compileFlightLegSearch(await flightSearchBrief(),{origin:$('buildFlightOrigin').value,destination:$('buildFlightDestination').value,startDate:$('buildFlightDate').value,adults:Number($('buildFlightAdults').value),childrenAges,market:culture.market,locale:culture.locale,currency:$('buildFlightCurrency').value,cabin:$('buildFlightCabin').value});
     if(!compiled.ready)throw new Error('Completa origen, destinació, data, viatgers i moneda abans de buscar.');
     $('buildFlightSearchSummary').innerHTML=`Buscant <strong>${esc(compiled.query.origin)} → ${esc(compiled.query.destination)}</strong> · ${esc(compiled.query.start_date)} · ${compiled.query.adults} adult${compiled.query.adults===1?'':'s'}${compiled.query.children_ages.length?` · menors: ${esc(compiled.query.children_ages.join(', '))}`:''}`;
     const {data,error}=await db.functions.invoke('travel-search',{body:compiled.query});
@@ -8733,7 +8836,7 @@ async function runBuildFlightSearch(){
   }catch(error){if(tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId)msg('buildFlightSearchMessage',error?.message||'No s’ha pogut completar la cerca de vols.',true)}
   finally{if(tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId)button.disabled=false}
 }
-$('buildFlightSearchForm').onsubmit=event=>{event.preventDefault();runBuildFlightSearch()};$('buildFlightSearchClose').onclick=closeBuildFlightSearch;$('buildOpenFlightSearch').onclick=()=>openBuildFlightSearch();
+$('buildFlightSearchForm').onsubmit=event=>{event.preventDefault();runBuildFlightSearch()};$('buildFlightSearchClose').onclick=closeBuildFlightSearch;$('buildOpenFlightSearch').onclick=()=>openBuildFlightSearch().catch(()=>msg('flightMsg',dashboardText('flySearchError'),true));
 async function loadBuildView(){
   if(!trip||isLondonTrip()||!trip.tb_handoff||!$('buildView'))return;
   closeBuildFlightSearch();
@@ -8954,7 +9057,7 @@ function setAppView(id){
   if(id==='buildView'&&!trip?.tb_handoff)id='genericDashboardView';
   if(id==='itineraryView')configureItineraryContent();else clearPlannedDeparture();
   APP_VIEWS.forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
-  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView'].includes(id)){
+  if(['tripsHomeView','dashboardView','genericDashboardView','itineraryView','documentsView','checklistView','genericFlightsView','flightsView'].includes(id)){
     const dock=$('meNavHome').parentElement;
     if(dock.parentElement!==$(id))$(id).append(dock,$('meProfile'));
     for(const button of [$('meNavHome'),$('meNavTrips')]){
@@ -8979,6 +9082,10 @@ function setAppView(id){
   if(id!=='builderView'&&typeof coldStartNavigationPending!=='undefined'&&!coldStartNavigationPending)leaveBuilderPointer();
   persistNavigationState(id);
   updateTripHomeClock();updateHomeClock();
+  if(id==='genericFlightsView'||id==='flightsView'){
+    $(id==='flightsView'?'meLondonFlightTrip':'meFlightTrip').textContent=trip.name;
+    $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
+  }
   if(id==='checklistView'){
     $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
     $('checklistTrip').textContent=trip.name;
@@ -9078,14 +9185,6 @@ function subscribe(){
 function flightSummary(count=flightRows.length){
   return dashboardCount('unitFlight',count);
 }
-function formatFlightDate(value){
-  if(!value)return 'Data pendent';
-  const date=new Date(value);
-  return new Intl.DateTimeFormat('ca-ES',{
-    day:'2-digit',month:'short',year:'numeric',
-    hour:'2-digit',minute:'2-digit'
-  }).format(date);
-}
 let flightIdentityApi=null;
 function groupFlightRowsForDisplay(rows){
   if(!flightIdentityApi)return rows.map(row=>[row]);
@@ -9104,48 +9203,22 @@ function renderFlights(){
   const groupedFlights=groupFlightRowsForDisplay(flightRows);
   empty.classList.toggle('hidden',groupedFlights.length>0);
 
-  list.innerHTML=groupedFlights.map(group=>{
-    const row=group[0];
-    const departure=row.departure_airport_code||row.departure_city||'Origen pendent';
-    const arrival=row.arrival_airport_code||row.arrival_city||'Destinació pendent';
-    const airline=[row.airline,row.flight_number].filter(Boolean).join(' · ')||'Vol en planificació';
-    const status=row.flight_status==='confirmed'?'Confirmat':row.flight_status==='reserved'?'Reservat':row.flight_status==='cancelled'?'Cancel·lat':'En planificació';
-    const bookingDocuments=group.flatMap(flight=>flightDocumentLinksFor(flight.id,'booking').map(link=>({flight,link})));
-    const boardingDocuments=group.flatMap(flight=>flightDocumentLinksFor(flight.id,'boarding_pass').map(link=>({flight,link})));
-    const baggageDocuments=group.flatMap(flight=>flightDocumentLinksFor(flight.id,'baggage_tag').map(link=>({flight,link})));
-    const travelers=group.flatMap(flight=>flightTravelersFor(flight.id).map(person=>({flight,person})));
-    const travelerFallback=travelers.length?travelers:group.filter(flight=>flight.passengers).map(flight=>({flight,person:{traveler_id:'',display_name:flight.passengers,seat:flight.seat||null,_fallback:true}}));
-
-    return `<article class="accommodation-card" data-flight-id="${esc(row.id)}">
-      <div class="accommodation-card-head">
-        <div class="accommodation-identity">
-          <div class="accommodation-icon">✈️</div>
-          <div>
-            <h3>${esc(departure)} → ${esc(arrival)}</h3>
-            <div class="accommodation-place">${esc(airline)}</div>
-          </div>
-        </div>
-        <span class="accommodation-status ${row.flight_status==='confirmed'?'confirmed':row.flight_status==='cancelled'?'cancelled':''}">${esc(status)}</span>
-      </div>
-      <div class="accommodation-facts">
-        <div class="accommodation-fact"><small>Sortida</small><strong>${esc(formatFlightDate(row.departure_at))}</strong></div>
-        <div class="accommodation-fact"><small>Arribada</small><strong>${esc(formatFlightDate(row.arrival_at))}</strong></div>
-        ${group.map(flight=>flight.booking_reference?`<div class="accommodation-fact"><small>Localitzador</small><strong>${esc(flight.booking_reference)}</strong></div>`:'').join('')}
-        
-      </div>
-      ${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}
-      ${travelerFallback.length?`<section class="flight-document-group"><h4>👥 Passatgers</h4><div class="flight-travelers">${travelerFallback.map(({flight,person})=>person._fallback?`<div class="flight-traveler"><strong>${esc(person.display_name)}</strong>${person.seat?`<span>Seient ${esc(person.seat)}</span>`:''}</div>`:flightTravelerCard(flight,person)).join('')}</div></section>`:''}
-      ${(bookingDocuments.length||boardingDocuments.length||baggageDocuments.length)?`<div class="flight-document-groups">
-        ${group.map(flight=>flightCardDocumentGroup(flight,'booking','📄 Reserva',bookingDocuments.filter(item=>item.flight.id===flight.id).map(item=>item.link))).join('')}
-        ${group.map(flight=>flightCardDocumentGroup(flight,'boarding_pass','🎫 Targetes d’embarcament',boardingDocuments.filter(item=>item.flight.id===flight.id).map(item=>item.link))).join('')}
-        ${group.map(flight=>flightCardDocumentGroup(flight,'baggage_tag','🧳 Equipatge facturat',baggageDocuments.filter(item=>item.flight.id===flight.id).map(item=>item.link))).join('')}
-      </div>`:''}
-      <div class="accommodation-card-actions">
-        ${group.map((flight,index)=>`<button type="button" class="secondary" data-edit-flight="${esc(flight.id)}">Editar ${group.length>1?'bitllet '+(index+1):''}</button><button type="button" class="danger" data-delete-flight="${esc(flight.id)}">Eliminar ${group.length>1?'bitllet '+(index+1):''}</button>`).join('')}
-      </div>
-    </article>`;
-  }).join('');
-
+  const states=new Map([...list.querySelectorAll('.me-ticket')].map(card=>[card.dataset.flightId,!card.querySelector('.me-flight-body').hidden]));
+  list.innerHTML=groupedFlights.map((group,i)=>flightTicket(group,states.get(group[0].id)??i===0)).join('');
+  for(const card of list.querySelectorAll('.me-ticket')){
+    const toggle=card.querySelector('.me-flight-toggle'),body=card.querySelector('.me-flight-body');
+    toggle.onclick=()=>{
+      body.hidden=!body.hidden;
+      toggle.setAttribute('aria-expanded',String(!body.hidden));
+    };
+    const controls=card.querySelectorAll('[data-fly-panel]');
+    for(const button of controls)button.onclick=()=>{
+      const key=button.dataset.flyPanel,open=button.getAttribute('aria-expanded')!=='true';
+      for(const panel of card.querySelectorAll('[data-fly-body]'))panel.hidden=!open||panel.dataset.flyBody!==key;
+      for(const item of controls)item.setAttribute('aria-expanded',String(open&&item.dataset.flyPanel===key));
+    };
+  }
+  list.querySelectorAll('[data-fly-attach]').forEach(button=>button.onclick=()=>openFlightForm(button.dataset.flyAttach));
   list.querySelectorAll('[data-traveler-document]').forEach(button=>button.onclick=()=>openTravelerFlightDocument(button.dataset.travelerDocument));
   list.querySelectorAll('[data-assign-traveler-document]').forEach(button=>button.onclick=()=>assignTravelerBoardingPass(button.dataset.flightId,button.dataset.travelerId));
   list.querySelectorAll('[data-flight-document]').forEach(button=>{
@@ -9166,11 +9239,113 @@ function renderFlights(){
   });
 }
 
+function flightClock(value,zone){
+  if(!value||!/(Z|[+-]\d\d:\d\d)$/i.test(value)||!Number.isFinite(Date.parse(value)))return null;
+  const local=zone&&isoToZonedLocal(value,zone);
+  const timeZone=local?zone:'UTC';
+  const instant=new Date(value);
+  const format=options=>new Intl.DateTimeFormat(insightsLanguage,{timeZone,...options}).format(instant);
+  return {ms:instant.getTime(),day:format({day:'numeric',month:'long'}),zone:timeZone,
+    time:format({hourCycle:'h23',hour:'2-digit',minute:'2-digit'})+(local?'':' UTC'),
+    full:format({dateStyle:'medium',timeStyle:'short'})+' · '+timeZone};
+}
+function flightDuration(start,end){
+  if(!start||!end||end.ms<=start.ms)return '';
+  return durationLabel(Math.round((end.ms-start.ms)/60000));
+}
+function flightIcon(path){
+  return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+}
+function flightStatusText(flight){
+  return dashboardText(({confirmed:'flyConfirmed',reserved:'flyReserved',cancelled:'flyCancelled'})[flight.flight_status]||'flyPlanning');
+}
+function flightEndpoint(flight,side,clock){
+  const code=flight[side+'_airport_code'],city=flight[side+'_city']||flight[side+'_airport_name'];
+  return `<div class="me-airport"><b>${esc(code||'—')}</b><span>${esc(city||'')}</span><strong>${esc(clock?.time||'—')}</strong></div>`;
+}
+function flightTicketDetails(row,index,multiple){
+  const lines=[multiple?dashboardText('flyTicket')+' '+(index+1):'',row.airline,row.flight_number,flightStatusText(row),row.passengers,
+    row.booking_reference&&dashboardText('flyRef')+': '+row.booking_reference,row.seat&&dashboardText('flySeat')+': '+row.seat,
+    row.baggage&&dashboardText('flyBag')+': '+row.baggage].filter(Boolean);
+  return `<section><b>${esc(lines.join(' · '))}</b>
+    ${['departure','arrival'].map(side=>[row[side+'_airport_code'],row[side+'_airport_name'],row[side+'_terminal']&&'Terminal '+row[side+'_terminal'],
+      flightClock(row[side+'_at'],row[side+'_time_zone'])?.full].filter(Boolean).join(' · ')).map(line=>`<div>${esc(line)}</div>`).join('')}
+    ${row.notes?`<p>${esc(row.notes)}</p>`:''}
+    <button class="danger" type="button" data-delete-flight="${esc(row.id)}">${dashboardText('flyDelete')}${multiple?' '+(index+1):''}</button></section>`;
+}
+function flightEditButton(row,index){
+  const label=dashboardText('flyEdit')+(index==null?'':' '+(index+1));
+  return `<button type="button" data-edit-flight="${esc(row.id)}" aria-label="${label}">${flightIcon('M4 16 17 3l4 4-13 13-5 1zM14 6l4 4')}${index==null?'':label}</button>`;
+}
+function flightPeople(group){
+  return group.flatMap(flight=>{
+    const people=flightTravelersFor(flight.id);
+    if(people.length)return people.map(person=>({person,flight}));
+    const names=String(flight.passengers||'').split(' · ').map(name=>name.trim()).filter(Boolean);
+    return names.map(display_name=>({flight,person:{display_name,seat:names.length===1?flight.seat:null}}));
+  });
+}
+function flightAccess(group,role,key,path,people){
+  const label=dashboardText(key);
+  const ids=new Set();
+  const sections=group.map((flight,i)=>{
+    const links=flightDocumentLinksFor(flight.id,role);
+    links.forEach(link=>ids.add(link.document_id));
+    return flightCardDocumentGroup(flight,role,group.length===1?label:dashboardText('flyTicket')+' '+(i+1),links);
+  });
+  if(role==='boarding_pass')for(const {flight,person} of people){
+    if(!person.traveler_id)continue;
+    for(const link of travelerBoardingPasses(flight.id,person.traveler_id)){
+      if(ids.has(link.document_id))continue;
+      ids.add(link.document_id);
+      sections.push(`<button class="secondary" type="button" data-traveler-document="${esc(link.document_id)}">${esc(person.display_name)} · ${esc(flightDocumentTitle(link.document_id))}</button>`);
+    }
+  }
+  const count=dashboardCount(role==='boarding_pass'?'flyCard':'flyFiles',ids.size);
+  return {button:`<button type="button" data-fly-panel="${role}" aria-expanded="false">${flightIcon(path)}<span>${label}<small>${count}</small></span></button>`,
+    panel:`<div hidden data-fly-body="${role}">${ids.size?sections.join(''):group.map((flight,i)=>`<button class="secondary" type="button" data-fly-attach="${esc(flight.id)}">${dashboardText('flyEdit')} · ${group.length===1?label:dashboardText('flyTicket')+' '+(i+1)}</button>`).join('')}</div>`};
+}
+function flightTicket(group,expanded){
+  const row=group[0],multiple=group.length>1;
+  const start=flightClock(row.departure_at,row.departure_time_zone);
+  const end=flightClock(row.arrival_at,row.arrival_time_zone);
+  const people=flightPeople(group);
+  const status=[...new Set(group.map(flightStatusText))].join(' · ');
+  const access=[
+    flightAccess(group,'booking','docsBooking',tripIconPaths.documentsView,people),
+    flightAccess(group,'boarding_pass','flyPass','M2 13 16 3l2 3a2 2 0 0 0 3 3l1 2L8 21l-2-3a2 2 0 0 0-3-3ZM12 6l1 2m1 1 1 2m1 1 1 2',people),
+    flightAccess(group,'baggage_tag','flyBag',$('meNavTrips').querySelector('path').getAttribute('d'),people)
+  ];
+  return `<article class="me-ticket" data-flight-id="${esc(row.id)}">
+    <div class="me-flight-head">
+      <button type="button" class="me-flight-toggle" aria-expanded="${expanded}">
+        ${flightIcon(tripIconPaths.itineraryView)}<span>${esc(start?.day||dashboardText('flyDate'))}</span><small>${esc(status)}</small>
+      </button>
+      ${multiple?`<button type="button" data-fly-panel="edit" aria-label="${dashboardText('flyEdit')}" aria-expanded="false">${flightIcon('M4 16 17 3l4 4-13 13-5 1zM14 6l4 4')}</button>`:flightEditButton(row)}
+      <button type="button" data-fly-panel="more" aria-label="${dashboardText('flyOptions')}" aria-expanded="false">•••</button>
+    </div>
+    <div class="me-flight-route">
+      ${flightEndpoint(row,'departure',start)}
+      <div class="me-flight-track"><svg viewBox="0 0 120 30" aria-hidden="true"><path d="M2 27Q60 -12 118 27"/></svg>${flightIcon(tripIconPaths.genericFlightsView)}${flightDuration(start,end)}</div>
+      ${flightEndpoint(row,'arrival',end)}
+    </div>
+    <div class="me-flight-body"${expanded?'':' hidden'}>
+      <div class="me-local">${dashboardText('flyTime')}</div>
+      ${multiple?`<div hidden data-fly-body="edit">${group.map((flight,i)=>`<section>${flightEditButton(flight,i)} ${esc([flight.passengers||flightTravelersFor(flight.id).map(t=>t.display_name).join(', '),flight.booking_reference].filter(Boolean).join(' · '))}</section>`).join('')}</div>`:''}
+      <div hidden data-fly-body="more">${group.map((flight,i)=>flightTicketDetails(flight,i,multiple)).join('')}</div>
+      ${people.length?`<details class="me-people"><summary>${flightIcon(tripIconPaths.sharedExpensesView)}${dashboardCount('flyPeople',people.length)}</summary>
+        <div class="flight-travelers">${people.map(({person,flight})=>person.traveler_id?flightTravelerCard(flight,person):
+          `<div class="flight-traveler"><strong>${esc(person.display_name)}</strong>${person.seat?`<span>${dashboardText('flySeat')} ${esc(person.seat)}</span>`:''}</div>`).join('')}</div></details>`:''}
+      <div class="me-flight-docs">${access.map(item=>item.button).join('')}</div>
+      ${access.map(item=>item.panel).join('')}
+    </div>
+  </article>`;
+}
 function flightTravelersFor(flightId){return flightTravelerRows.filter(row=>row.flight_id===flightId).sort((a,b)=>a.display_name.localeCompare(b.display_name,'ca'))}
 function travelerBoardingPasses(flightId,travelerId){return flightTravelerDocumentLinks.filter(row=>row.flight_id===flightId&&row.traveler_id===travelerId&&row.document_role==='boarding_pass')}
 function flightTravelerCard(flight,traveler){
   const passes=travelerBoardingPasses(flight.id,traveler.traveler_id);
-  return `<div class="flight-traveler"><strong>${esc(traveler.display_name)}</strong>${traveler.seat?`<span>Seient ${esc(traveler.seat)}</span>`:''}<div class="flight-document-links">${passes.map(link=>`<button type="button" class="secondary" data-traveler-document="${esc(link.document_id)}">🎫 ${esc(flightDocumentTitle(link.document_id))}</button>`).join('')}<button type="button" class="secondary" data-assign-traveler-document data-flight-id="${esc(flight.id)}" data-traveler-id="${esc(traveler.traveler_id)}">${passes.length?'Canviar / afegir targeta':'Afegir targeta d’embarcament'}</button></div></div>`;
+  return `<div class="flight-traveler"><strong>${esc(traveler.display_name)}</strong>${traveler.seat?`<span>${dashboardText('flySeat')} ${esc(traveler.seat)}</span>`:''}<div class="flight-document-links">${passes.map(link=>`<button type="button" class="secondary" data-traveler-document="${esc(link.document_id)}">🎫 ${esc(flightDocumentTitle(link.document_id))}</button>`).join('')}<button type="button" class="secondary" data-assign-traveler-document data-flight-id="${esc(flight.id)}" data-traveler-id="${esc(traveler.traveler_id)}">${dashboardText('flyAssign')}</button></div></div>`;
 }
 async function ensureFlightTravelersFromText(flightId,passengersText){
   const names=[...new Set(String(passengersText||'').split(' · ').map(name=>name.trim()).filter(Boolean))];
@@ -9198,7 +9373,7 @@ function flightDocumentId(flightId,role){return flightDocumentIds(flightId,role)
 function flightDocumentTitle(documentId){const document=documentRows.find(item=>item.id===documentId);return document?.title||document?.file_name||'Document'}
 function flightCardDocumentGroup(row,role,label,links){
   if(!links.length)return '';
-  return `<section class="flight-document-group"><h4>${label}</h4><div class="flight-document-links">${links.map((link,index)=>`<button type="button" class="secondary" data-flight-document="${esc(row.id)}" data-flight-document-role="${esc(role)}" data-flight-document-id="${esc(link.document_id)}">${esc(flightDocumentTitle(link.document_id))}</button>${role!=='booking'?`<button type="button" class="flight-unlink" data-unlink-flight-document="${esc(row.id)}" data-flight-document-role="${esc(role)}" data-flight-document-id="${esc(link.document_id)}" aria-label="Desvincular ${esc(flightDocumentTitle(link.document_id))}">Desvincular${links.length>1?` ${index+1}`:''}</button>`:''}`).join('')}</div></section>`;
+  return `<section class="flight-document-group"><h4>${label}</h4><div class="flight-document-links">${links.map((link,index)=>`<button type="button" class="secondary" data-flight-document="${esc(row.id)}" data-flight-document-role="${esc(role)}" data-flight-document-id="${esc(link.document_id)}">${esc(flightDocumentTitle(link.document_id))}</button>${role!=='booking'?`<button type="button" class="flight-unlink" data-unlink-flight-document="${esc(row.id)}" data-flight-document-role="${esc(role)}" data-flight-document-id="${esc(link.document_id)}" aria-label="${dashboardText('flyUnlink')} ${esc(flightDocumentTitle(link.document_id))}">${dashboardText('flyUnlink')}${links.length>1?` ${index+1}`:''}</button>`:''}`).join('')}</div></section>`;
 }
 
 function setFlightFormMode(active){
@@ -12089,6 +12264,8 @@ function clearTripScopedState(){
   offlineSnapshotActive=false;offlineSnapshotSavedAt=null;updateConnectivityBanner();
   resetPhotoV2();
   clearActivityOffers();
+  buildCurrentData=null;closeBuildFlightSearch();
+  flightTravelerRows=[];flightTravelerDocumentLinks=[];
   budgetSettings=null;
   $('budgetPayments').replaceChildren();
   $('budgetPayments').onsubmit=null;
@@ -12143,6 +12320,7 @@ function clearTripScopedState(){
     $('docsSearch').value='';
     $('docsTrip').textContent='';
     $('checklistTrip').textContent='';
+    $('meFlightTrip').textContent=$('meLondonFlightTrip').textContent='';
     $('docsFilters').replaceChildren();
     $('docsSettings').open=$('docsPrivacy').open=false;
     $('offlineDocumentsStatus').textContent='';
@@ -12362,7 +12540,7 @@ for(const tab of document.querySelectorAll('[data-checklist-phase]')){
   const plane=tab.dataset.checklistPhase==='outbound'?'M2 12l4 2 15-6q2-2-1-2l-6 2-7-3-2 1 5 4-5 2-2-1Z':'M2 7l4 5 15 3q2 0 0-2l-6-2-4-7-2 1 2 5-5-1-2-3Z';
   tab.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="${plane}"/><path d="M2 20h20"/></svg>`);
 }
-for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView')]){
+for(const root of [$('dashboardView'),$('genericDashboardView'),$('itineraryView'),$('documentsView'),$('checklistView'),$('genericFlightsView'),$('flightsView')]){
   const signature=document.createElement('div');
   signature.className='me-signature';
   signature.innerHTML='<div>Mediterranean Escape<em>Vola Vola</em></div>';
