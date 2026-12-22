@@ -1096,6 +1096,27 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #accommodationView #accommodationFormCard{background:#fffcf7;border-radius:19px}
 @media(max-width:370px){.me-stay-card .accommodation-icon{width:48px;height:48px}.me-stay-card h3{font-size:19px}.me-stay-totals>div{padding:10px 6px}}
 
+
+/* ME-09: local transport, scoped to the generic trip view. */
+#localTransportView{color:var(--me-ink)}
+#localTransportView .me-transport-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#localTransportView .me-transport-actions button{background:var(--me-sea);color:white;min-height:44px;padding:8px;overflow-wrap:anywhere}
+#localTransportView .me-transport-actions .secondary{background:var(--me-salmon);color:var(--me-ink)}
+#localTransportView .local-transport-collection{background:none;border:0;padding:0;margin-top:12px}
+#localTransportView .local-transport-count{background:var(--me-foam);color:var(--me-ink)}
+#localTransportView .local-transport-items{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#localTransportView .local-transport-items .accommodation-card{background:#fffdfa;border:1px solid #c5dbd4;border-radius:18px;padding:12px;overflow-wrap:anywhere;box-shadow:none;color:var(--me-ink)}
+#localTransportView .accommodation-card-head{background:var(--me-foam);margin:-12px -12px 12px;padding:12px;border-radius:17px 17px 0 0;flex-wrap:wrap}
+#localTransportView .accommodation-card:nth-child(even) .accommodation-card-head{background:var(--me-coral)}
+#localTransportView .accommodation-icon{background:transparent;color:inherit}
+#localTransportView .accommodation-card h3{font:700 clamp(18px,4.5vw,24px)/1.15 var(--me-serif);color:inherit}
+#localTransportView .me-transport-route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #c5dbd4}
+#localTransportView .me-transport-route strong,#localTransportView .me-transport-route small{display:block;overflow-wrap:anywhere}
+#localTransportView .me-transport-route strong{font:700 clamp(16px,4vw,22px)/1.2 var(--me-serif)}
+#localTransportView .me-transport-route>div:last-child{text-align:right}
+#localTransportView .me-transport-route>span{color:var(--me-sea);font-weight:700}
+#localTransportView .accommodation-actions button:not(.danger-action),#localTransportView .accommodation-actions a{background:var(--me-foam);color:var(--me-ink);min-height:44px}
+#localTransportView .transport-ticket-list{border-color:#c5dbd4}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -2447,11 +2468,8 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
     </div>
 
     <div id="localTransportView" class="hidden">
-      <button class="ghost back" data-source-back>← Torna al tauler</button>
-      <section class="accommodation-hero">
-        <div><small>🚇 Transport intern / local</small><h2>Com et mouràs?</h2><p>Organitza trens, busos, ferris, trasllats, taxi/VTC i transport públic sense barrejar-los amb les activitats.</p></div>
-        <div class="build-flight-result-actions"><button type="button" class="secondary" data-import-reservation="local_transport">📎 Importa reserva</button><button id="addLocalTransport" type="button">Afegir transport</button></div>
-      </section>
+      <header class="docs-heading"><button class="ghost back me-flight-back" data-source-back>← Torna al tauler</button><div><h1 data-trip-text="localTransport">Transport local</h1><p id="meTransportTrip"></p></div></header>
+      <div class="me-transport-actions"><button id="addLocalTransport" type="button">＋ Afegir transport</button><button type="button" class="secondary" data-import-reservation="local_transport">📎 Importa reserva</button></div>
       <p id="localTransportMsg" class="message accommodation-message hidden" role="status" aria-live="polite"></p>
       <div id="localTransportBrowse" class="local-transport-collection">
         <div class="local-transport-collection-head">
@@ -9413,6 +9431,7 @@ function setAppView(id){
     $(id==='flightsView'?'meLondonFlightTrip':'meFlightTrip').textContent=trip.name;
     $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
   }
+  if(id==='localTransportView'){$('meTransportTrip').textContent=trip?.name||'';}
   if(id==='accommodationView'){$('meAccommodationTrip').textContent=trip.name;$('globalSearchFab').classList.add('hidden');}
   if(id==='checklistView'){
     $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
@@ -10258,15 +10277,16 @@ function renderLocalTransports(){
     const departure=localTransportDate(row.start_at,row.time_zone),arrival=localTransportDate(row.end_at,row.transport_arrival_time_zone||row.time_zone);
     const origin=[row.transport_origin_name||row.venue_name,row.transport_origin_city||row.city].filter(Boolean).join(' · ');
     const destination=[row.transport_destination_name,row.transport_destination_city].filter(Boolean).join(' · ');
-    const facts=[departure,arrival,row.transport_service_number,row.transport_platform].filter(Boolean);
+    const facts=[row.transport_service_number,row.transport_platform].filter(Boolean);
     const ordered=[row,...tickets.filter(ticket=>ticket!==row)];
     const originMap=localTransportMapUrl(row,'origin'),destinationMap=localTransportMapUrl(row,'destination'),phone=safePhone(row.contact_phone),website=safeWebsiteUrl(row.website_url);
     const canAdd=!connectionUnavailable()&&!row.transport_journey_id&&row.reservation_status!=='cancelled';
     const canGroup=canAdd&&tickets.length===1&&transportJourneyApi.transportCandidates(row,rows).length;
     return `<article class="accommodation-card" data-local-transport-id="${esc(row.id)}"><div class="accommodation-card-head"><div class="accommodation-identity">
       <div class="accommodation-icon">${mode.icon}</div><div><small class="muted">${esc(tickets.length>1?copy.journey:mode.label)}</small><h3>${esc(row.title)}</h3>
-      <div class="accommodation-place">${esc([origin,destination].filter(Boolean).join(' → '))}</div></div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div>
-      ${facts.length?`<p>${facts.map(esc).join(' · ')}</p>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}
+      </div></div><span class="accommodation-status ${esc(row.reservation_status)}">${esc(status)}</span></div>
+      <div class="me-transport-route"><div><strong>${esc(origin||'—')}</strong><small>${esc(departure||'')}</small></div><span aria-hidden="true">··· → ···</span><div><strong>${esc(destination||'—')}</strong><small>${esc(arrival||'')}</small></div></div>
+      ${facts.length?`<p>${[row.transport_service_number,row.transport_platform].filter(Boolean).map(esc).join(' · ')}</p>`:''}${row.notes?`<p class="accommodation-notes">${esc(row.notes)}</p>`:''}
       <div class="accommodation-actions">${canAdd?`<button type="button" data-add-transport-ticket="${esc(row.id)}">${esc(copy.add)}</button>`:''}
       ${canGroup?`<button type="button" class="secondary" data-merge-transport-ticket="${esc(row.id)}">${esc(copy.group)}</button>`:''}
       ${originMap?`<a href="${esc(originMap)}" target="_blank" rel="noopener">📍 Origen</a>`:''}${destinationMap?`<a href="${esc(destinationMap)}" target="_blank" rel="noopener">🏁 Destinació</a>`:''}
