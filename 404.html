@@ -1119,6 +1119,22 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #localTransportView .me-transport-route>span{color:var(--me-sea);font-weight:700}
 #localTransportView .accommodation-actions button:not(.danger-action),#localTransportView .accommodation-actions a{background:var(--me-foam);color:var(--me-ink);min-height:44px}
 #localTransportView .transport-ticket-list{border-color:#c5dbd4}
+#carRentalView .me-rental-hero{background:transparent;border:0;padding:12px 0;color:#254b47}
+#carRentalView .me-rental-hero h2{font:700 32px/1.1 var(--me-serif)}
+#carRentalView .me-rental-card{background:#fff;border-radius:20px;overflow:hidden;padding:0 0 14px;color:#254b47}
+#carRentalView .me-rental-card .accommodation-card-head{background:#c5e5df;padding:16px}
+#carRentalView .me-rental-card:nth-child(even) .accommodation-card-head{background:#f8c0ad}
+#carRentalView .me-rental-card .accommodation-facts,#carRentalView .me-rental-card .accommodation-actions{margin:12px}
+#carRentalView .me-rental-proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px}
+#carRentalView .me-rental-evidence{display:grid;gap:8px;white-space:normal;min-height:88px;background:#e0f0eb;color:#254b47;border:0;border-radius:14px;padding:12px}
+#carRentalView .me-rental-evidence+button{background:#fbe2d7;color:#784638}
+#carRentalView .me-rental-evidence strong{font-size:13px}
+#carRentalView .me-rental-conditions{margin:12px;padding:12px;background:#f8f3e9;border-radius:14px;display:grid;gap:8px}
+#carRentalView .me-rental-conditions>div{display:flex;justify-content:space-between;gap:12px;font-size:13px;overflow-wrap:anywhere}
+#carRentalView .me-rental-conditions strong{text-align:right;min-width:0}
+#carRentalView .me-rental-docs{margin:12px}
+#carRentalView .me-rental-docs button{width:100%}
+#carRentalView .me-rental-totals{margin-bottom:14px}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -2116,13 +2132,14 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
 
     <div id="carRentalView" class="hidden">
       <button class="ghost back" data-source-back>← Torna al tauler</button>
-      <section class="accommodation-hero">
-        <div><small>🚙 Cotxe de lloguer</small><h2>El cotxe del viatge</h2><p>Reserva, contracte, assegurança i proves d’entrega i devolució, vinculades al mateix lloguer.</p></div>
+      <section class="accommodation-hero me-rental-hero">
+        <div><small>MEDITERRANEAN ESCAPE</small><h2 data-trip-text="meRentalTitle">Cotxe de lloguer</h2><p id="meRentalTrip"></p></div>
         <div class="build-flight-result-actions"><button id="carRentalSearchInfo" type="button">🔎 Buscar cotxe</button><button type="button" class="secondary" data-import-reservation="car_rental">📎 Importa reserva</button><button id="addCarRental" type="button" class="secondary">Afegir lloguer</button></div>
       </section>
       <p id="carRentalSearchMessage" class="message hidden" role="status" aria-live="polite"></p>
       <p id="carRentalMsg" class="message accommodation-message hidden" role="status" aria-live="polite"></p>
       <div id="carRentalBrowse">
+        <div class="me-stay-totals me-rental-totals"><div><strong id="meRentalAmount">—</strong><small data-trip-text="meRentalAmountLabel">Import registrat</small></div><div><strong id="meRentalDays">—</strong><small data-trip-text="meRentalDaysLabel">Dies de lloguer</small></div></div>
         <div id="carRentalLoading" class="accommodation-loading hidden">Carregant lloguers…</div>
         <div id="carRentalEmpty" class="accommodation-empty hidden"><strong>Encara no hi ha cap cotxe de lloguer</strong>Pots afegir una reserva manualment. La cerca amb proveïdors es connectarà en una fase posterior.<br><button id="addFirstCarRental" type="button">Afegir lloguer</button></div>
         <div id="carRentalList" class="accommodation-list"></div>
@@ -4127,6 +4144,18 @@ const tripDashboardCopy={
   stayPhotoError:["Revisa la imatge i torna a obrir els allotjaments.","Revisa la imagen y vuelve a abrir los alojamientos.","Check the image and reopen stays.","Vérifiez l’image et rouvrez les hébergements.","Controlla la foto e riapri gli alloggi."],
   stayPrice:["Import reserva","Importe reserva","Booking amount","Montant","Importo"],
   stayClose:["Tancar detalls","Cerrar detalles","Close details","Fermer les détails","Chiudi dettagli"],
+  meRentalAmountLabel:["Import registrat","Importe registrado","Recorded cost","Montant enregistré","Importo registrato"],
+  meRentalCountLabel:["Vehicles","Vehículos","Vehicles","Véhicules","Veicoli"],
+  meRentalDaysLabel:["Dies de lloguer","Días de alquiler","Rental days","Jours de location","Giorni di noleggio"],
+  meRentalInsurance:["Assegurança","Seguro","Insurance","Assurance","Assicurazione"],
+  meRentalExcess:["Franquícia","Franquicia","Excess","Franchise","Franchigia"],
+  meRentalDeposit:["Dipòsit","Depósito","Deposit","Dépôt","Deposito"],
+  meRentalFuel:["Combustible","Combustible","Fuel","Carburant","Carburante"],
+  meRentalDocs:["Documents","Documentos","Documents","Documents","Documenti"],
+  meRentalTitle:["Cotxe de lloguer","Coche de alquiler","Car rental","Location de voiture","Auto a noleggio"],
+  meRentalPickup:["Recollida","Recogida","Pickup","Prise en charge","Ritiro"],
+  meRentalReturn:["Devolució","Devolución","Return","Retour","Restituzione"],
+  meRentalPhotos:["Fotografies","Fotos","Photos","Photos","Foto"],
   meTransportCountLabel:["Trajectes","Trayectos","Journeys","Trajets","Tragitti"],
   meTransportTotalLabel:["Imports registrats","Importes registrados","Recorded amounts","Montants enregistrés","Importi registrati"],
   meTransportAdd:["＋ Afegir transport","＋ Añadir transporte","＋ Add transport","＋ Ajouter un transport","＋ Aggiungi trasporto"],
@@ -7690,10 +7719,33 @@ function renderCarRentals(){
   syncGenericConfirmedModules();
   const list=$('carRentalList'),empty=$('carRentalEmpty');if(!list||!empty)return;
   empty.classList.toggle('hidden',carRentalRows.length>0);
+  const active=carRentalRows.filter(row=>row.reservation_status!=='cancelled');const durations=active.map(row=>(Date.parse(row.return_at)-Date.parse(row.pickup_at))/86400000).filter(n=>Number.isFinite(n)&&n>0);$('meRentalAmount').textContent='—';$('meRentalDays').textContent=durations.length?String(durations.reduce((sum,n)=>sum+Math.ceil(n),0)):'—';
   list.innerHTML=carRentalRows.map(row=>{
     const pickup=formatAccommodationDate(row.pickup_at,row.pickup_time_zone),ret=formatAccommodationDate(row.return_at,row.return_time_zone),vehicle=[row.vehicle_model,row.license_plate].filter(Boolean).join(' · '),status=CAR_RENTAL_STATUSES[row.reservation_status]||row.reservation_status,pickMap=carRentalMapUrl(row,'pickup'),returnMap=carRentalMapUrl(row,'return');
-    return '<article class="accommodation-card"><div class="accommodation-card-head"><div class="accommodation-identity"><div class="accommodation-icon">🚙</div><div><small class="muted">'+esc(row.provider||'Cotxe de lloguer')+'</small><h3>'+esc(vehicle||row.vehicle_class||'Cotxe per concretar')+'</h3>'+(row.booking_reference?'<div class="accommodation-place">Reserva · '+esc(row.booking_reference)+'</div>':'')+'</div></div><span class="accommodation-status '+esc(row.reservation_status)+'">'+esc(status)+'</span></div><div class="accommodation-facts">'+(pickup?'<div class="accommodation-fact"><small>Recollida</small><strong>'+esc(pickup)+'</strong></div>':'')+(ret?'<div class="accommodation-fact"><small>Devolució</small><strong>'+esc(ret)+'</strong></div>':'')+(row.pickup_location?'<div class="accommodation-fact"><small>Lloc</small><strong>'+esc([row.pickup_location,row.pickup_city].filter(Boolean).join(' · '))+'</strong></div>':'')+'</div><div class="accommodation-actions">'+(pickMap?'<a href="'+esc(pickMap)+'" target="_blank" rel="noopener">📍 Recollida</a>':'')+(returnMap?'<a href="'+esc(returnMap)+'" target="_blank" rel="noopener">📍 Devolució</a>':'')+'<button type="button" data-edit-car-rental="'+esc(row.id)+'">Editar</button><button type="button" class="danger-action" data-delete-car-rental="'+esc(row.id)+'">Eliminar</button></div></article>';
+    const money=(amount,currency)=>amount!=null&&amount!==''&&Number.isFinite(Number(amount))?String(amount)+' '+(currency||''):'';
+    const conditions=[['meRentalInsurance',row.insurance],['meRentalExcess',money(row.excess_amount,row.excess_currency)],['meRentalDeposit',money(row.deposit_amount,row.deposit_currency)],['meRentalFuel',row.fuel_policy]].filter(([,v])=>v);
+    const conditionHtml=conditions.length?'<div class="me-rental-conditions">'+conditions.map(([k,v])=>'<div><span>'+esc(dashboardText(k))+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div>':'';
+    const docCount=carRentalDocumentLinks.filter(link=>link.trip_id===trip?.id&&link.car_rental_id===row.id&&!['pickup_photo','return_photo'].includes(link.document_role)).length;
+    const evidence=(role,label)=>'<button type="button" class="me-rental-evidence" data-rental-evidence="'+esc(row.id)+'" data-evidence-role="'+role+'"><span>📷 '+esc(label)+'</span><strong>'+carRentalDocumentIds(row.id,role).length+' '+esc(dashboardText('meRentalPhotos'))+'</strong></button>';
+    return '<article class="accommodation-card me-rental-card"><div class="accommodation-card-head"><div class="accommodation-identity"><div class="accommodation-icon">🚙</div><div><small class="muted">'+esc(row.provider||'Cotxe de lloguer')+'</small><h3>'+esc(vehicle||row.vehicle_class||'Cotxe per concretar')+'</h3>'+(row.booking_reference?'<div class="accommodation-place">Reserva · '+esc(row.booking_reference)+'</div>':'')+'</div></div><span class="accommodation-status '+esc(row.reservation_status)+'">'+esc(status)+'</span></div><div class="accommodation-facts">'+(pickup?'<div class="accommodation-fact"><small>Recollida</small><strong>'+esc(pickup)+'</strong></div>':'')+(ret?'<div class="accommodation-fact"><small>Devolució</small><strong>'+esc(ret)+'</strong></div>':'')+(row.pickup_location?'<div class="accommodation-fact"><small>Lloc</small><strong>'+esc([row.pickup_location,row.pickup_city].filter(Boolean).join(' · '))+'</strong></div>':'')+(row.return_location?'<div class="accommodation-fact"><small>'+esc(dashboardText('meRentalReturn'))+'</small><strong>'+esc([row.return_location,row.return_city].filter(Boolean).join(' · '))+'</strong></div>':'')+'</div>'+conditionHtml+'<div class="me-rental-proof">'+evidence('pickup_photo',dashboardText('meRentalPickup'))+evidence('return_photo',dashboardText('meRentalReturn'))+'</div><div class="me-rental-docs"><button type="button" class="secondary" data-edit-car-rental="'+esc(row.id)+'">📄 '+esc(dashboardText('meRentalDocs'))+' · '+docCount+'</button></div><div class="accommodation-actions">'+(pickMap?'<a href="'+esc(pickMap)+'" target="_blank" rel="noopener">📍 Recollida</a>':'')+(returnMap?'<a href="'+esc(returnMap)+'" target="_blank" rel="noopener">📍 Devolució</a>':'')+'<button type="button" data-edit-car-rental="'+esc(row.id)+'">Editar</button><button type="button" class="danger-action" data-delete-car-rental="'+esc(row.id)+'">Eliminar</button></div></article>';
   }).join('');
+  const amount=$('meRentalAmount'),tripId=trip?.id,generation=tripLoadGeneration,userId=session?.user?.id;
+  if(active.length&&tripId&&userId&&!connectionUnavailable()&&!$('carRentalView').classList.contains('hidden')){
+    const first=list.firstElementChild;
+    db.from('trip_component_costs').select('source_id,confirmed_amount,expected_amount,currency').eq('trip_id',tripId).eq('source_kind','car_rental').then(({data,error})=>{
+      if(error||!first?.isConnected||!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;
+      const totals=new Map();let estimated=false,complete=true;
+      for(const row of active){
+        const matches=(data||[]).filter(c=>c.source_id===row.id);
+        const c=matches.length===1?matches[0]:null,v=c?.confirmed_amount??c?.expected_amount;
+        if(v==null||!Number.isFinite(Number(v))||!(/^[A-Z]{3}$/).test(c?.currency||'')){complete=false;continue;}
+        estimated ||= c.confirmed_amount==null;
+        totals.set(c.currency,(totals.get(c.currency)||0)+Number(v));
+      }
+      if(complete&&totals.size)amount.textContent=(estimated?'≈ ':'')+[...totals].map(([currency,value])=>new Intl.NumberFormat(insightsLanguage,{style:'currency',currency}).format(value)).join(' + ');
+    },()=>{});
+  }
+  list.querySelectorAll('[data-rental-evidence]').forEach(button=>button.onclick=async()=>{await openCarRentalForm(button.dataset.rentalEvidence);const input=$(button.dataset.evidenceRole==='pickup_photo'?'carRentalPickupPhotoFiles':'carRentalReturnPhotoFiles');input?.closest('section')?.scrollIntoView({block:'center',behavior:'smooth'});});
   list.querySelectorAll('[data-edit-car-rental]').forEach(button=>button.onclick=()=>openCarRentalForm(button.dataset.editCarRental));
   list.querySelectorAll('[data-delete-car-rental]').forEach(button=>button.onclick=()=>deleteCarRental(button.dataset.deleteCarRental,button));
 }
@@ -9439,6 +9491,7 @@ function setAppView(id){
     $(id==='flightsView'?'meLondonFlightTrip':'meFlightTrip').textContent=trip.name;
     $('globalSearchFab').classList.toggle('hidden',!isLondonTrip());
   }
+  if(id==='carRentalView'){$('meRentalTrip').textContent=trip?.name||'';}
   if(id==='localTransportView'){$('meTransportTrip').textContent=trip?.name||'';}
   if(id==='accommodationView'){$('meAccommodationTrip').textContent=trip.name;$('globalSearchFab').classList.add('hidden');}
   if(id==='checklistView'){
