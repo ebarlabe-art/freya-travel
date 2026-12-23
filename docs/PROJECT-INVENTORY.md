@@ -1332,3 +1332,8 @@ La #343 es va publicar des de 8bfdf79 amb travel-search v16. Branca `feat/partne
 ## Partner Engine 10 · Assegurances de viatge
 
 Base main #344 (09f1b59). PR de la branca `feat/partner-engine-10` pendent de fusió i publicació a Pages i travel-search. Nou marques bloquejades, derivació informativa opcional a Preparació, accés beta independent, avís legal en cinc idiomes i cap lectura de pòlisses, documents o telèfons. Es conserven els fluxos manuals. 25/25 proves de partners, TypeScript del pilot, compilació i paritat index/404 superades localment. Següent pas abans de qualsevol activació, acreditar les condicions comercials i jurídiques per marca segons [les verificacions pendents](travel-search-tb07.md#partner-engine-10--assegurances-de-viatge). Fonts bloquejades amb HTTP 403.
+
+
+## ME-11.1 · Harmonització visual transversal
+
+ME-11 (#362) publicada a ac224a4 i validada físicament per Eva. Maqueta ME-11.1 aprovada. CSS acotat a importació i alta d’itinerari, cerca/alta/importació de vols i allotjaments, alta/importació de transport, còpies offline i entrada de despesa des de pressupost (budget-expense-entry). Sense canvis de lògica, documents, dades ni backend. Paritat index/404 acreditada per SHA ffd780e. CI i validació visual pendents; no fusionar ni desplegar sense autorització. Següent ME-12: despeses compartides.
