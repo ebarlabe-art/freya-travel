@@ -1174,6 +1174,48 @@ body:has(#carRentalView:not(.hidden)) #reservationImportOverlay :is(input,select
 body:has(#carRentalView:not(.hidden)) #reservationImportOverlay button{background:#C5E5DF;color:#003d49;min-height:44px}
 body:has(#carRentalView:not(.hidden)) #reservationImportOverlay #reservationImportApply{background:#006D73;color:white}
 body:has(#carRentalView:not(.hidden)) #reservationImportOverlay #reservationImportCancel{background:#F8C0AD;color:#003d49}
+
+/* ME-11: activities, including existing form and import */
+body:has(#activitiesView:not(.hidden)){background:#F8F3E9;color:#003d49}
+#activitiesView{--stay-mint:#C5E5DF;--stay-peach:#F8C0AD;background:#F8F3E9;color:#003d49}
+#activitiesView>.back{background:#C5E5DF;color:#003d49}
+#activitiesView .accommodation-hero{background:none;border:0;box-shadow:none;padding:12px 0;color:#003d49}
+#activitiesView .accommodation-hero h2{font:700 clamp(28px,7vw,36px)/1.1 Georgia,serif;color:#003d49}
+#activitiesView .accommodation-hero :is(p,small){color:#254b47}
+#activitiesView .build-flight-result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+#activitiesView .build-flight-result-actions button{background:#F8C0AD;color:#003d49;min-height:44px;white-space:normal}
+#activitiesView #addActivity,#activitiesView #addFirstActivity{background:#006D73;color:white}
+#activitiesView .me-activity-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#activitiesView .me-activity-totals>div{background:#C5E5DF;color:#003d49;border-radius:16px;padding:12px 6px;text-align:center}
+#activitiesView .me-activity-totals>div+div{background:#F8C0AD}
+#activitiesView .me-activity-totals strong{display:block;font:700 28px/1.2 Georgia,serif}
+#activitiesView .activity-collection{background:none;border:0;padding:0;color:#003d49}
+#activitiesView .activity-count{background:#C5E5DF;color:#003d49}
+#activitiesView .accommodation-card{background:#fffdfa;border:1px solid #c5dbd4;border-radius:18px;padding:12px;box-shadow:none;color:#003d49;overflow-wrap:anywhere}
+#activitiesView .accommodation-card-head{background:#C5E5DF;margin:-12px -12px 10px;padding:12px;border-radius:17px 17px 0 0;flex-wrap:wrap}
+#activitiesView .accommodation-card:nth-child(even) .accommodation-card-head{background:#F8C0AD}
+#activitiesView .accommodation-icon{background:transparent;color:inherit}
+#activitiesView .accommodation-card h3{color:#003d49;font:700 20px/1.2 Georgia,serif}
+#activitiesView .activity-quick-section{background:#fffdfa;color:#003d49;border-color:#c5dbd4}
+#activitiesView .accommodation-actions :is(button,a):not(.danger-action){background:#C5E5DF;color:#003d49;min-height:44px}
+#activitiesView .accommodation-empty{background:#fffdfa;border:1px dashed #91b9b1;color:#254b47}
+#activityFormCard{background:#fffdfa;border:1px solid #c5dbd4;color:#003d49;box-shadow:none}
+#activityForm{min-width:0}
+#activityForm label{color:#254b47;min-width:0}
+#activityForm :is(input,select,textarea):not([type=hidden]){box-sizing:border-box;min-width:0;max-width:100%;width:100%;border-color:#a6c8c0;background:#fffdfa;color:#003d49;font-size:16px}
+#activityForm input[type=datetime-local]{display:block;-webkit-appearance:none}
+#activityForm :is(.inline-document-upload,.piece-status-panel,.tb-cost-panel){background:#edf5ef;border-color:#a6c8c0;color:#003d49;min-width:0}
+#activityForm :is(.piece-status-panel,.tb-cost-panel){background:#fbede2;border-color:#e9b9a5}
+#activityForm button:not(.danger-action){background:#C5E5DF;color:#003d49;min-height:44px}
+#activityForm #saveActivity{background:#006D73;color:white}
+#activityForm #cancelActivity{background:#F8C0AD;color:#003d49}
+#activitiesView .message:not(.error){background:#edf5ef;color:#254b47}
+body:has(#activitiesView:not(.hidden)) #reservationImportOverlay .import-reservation-head{color:#003d49}
+body:has(#activitiesView:not(.hidden)) #reservationImportOverlay :is(.message:not(.error),.import-reservation-warnings){background:#edf5ef;color:#254b47}
+body:has(#activitiesView:not(.hidden)) #reservationImportOverlay :is(input,select,textarea){box-sizing:border-box;max-width:100%;min-height:44px;background:#fffdfa;color:#003d49;border:1px solid #a6c8c0;font-size:16px}
+body:has(#activitiesView:not(.hidden)) #reservationImportOverlay button{background:#C5E5DF;color:#003d49;min-height:44px}
+body:has(#activitiesView:not(.hidden)) #reservationImportOverlay #reservationImportApply{background:#006D73;color:white}
+body:has(#activitiesView:not(.hidden)) #reservationImportOverlay #reservationImportCancel{background:#F8C0AD;color:#003d49}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
@@ -2623,7 +2665,7 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
         <div class="build-flight-result-actions"><button type="button" class="secondary" data-import-reservation="activity">📎 Importa reserva</button><button id="addActivity" type="button">Afegir activitat</button></div>
       </section>
       <p id="activityMsg" class="message accommodation-message hidden" role="status" aria-live="polite"></p>
-      <div id="activityBrowse">
+      <div id="activityBrowse"><div class="me-activity-totals"><div><strong id="meActivityTotal">—</strong><small data-trip-text="meActivityTotalLabel">Activitats</small></div><div><strong id="meActivityConfirmed">—</strong><small data-trip-text="meActivityConfirmedLabel">Confirmades</small></div></div>
         <p id="activitySourceStatus" class="message hidden" role="status" aria-live="polite"></p>
         <div id="activityLoading" class="accommodation-loading hidden">Carregant activitats…</div>
         <div id="activityEmpty" class="accommodation-empty hidden"><strong>Encara no hi ha cap reserva ni activitat</strong>Pots afegir plans amb data o deixar l’horari pendent.<br><button id="addFirstActivity" type="button">Afegir activitat</button></div>
@@ -2637,7 +2679,7 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
         <h3 id="activityFormTitle">Afegir activitat</h3>
         <form id="activityForm" class="accommodation-form">
           <label>Tipus<select id="activityType" required><option value="restaurant">Restaurant</option><option value="attraction">Atracció</option><option value="tour">Tour o visita</option><option value="excursion">Excursió</option><option value="museum">Museu</option><option value="show">Espectacle</option><option value="experience">Experiència</option><option value="beach">Platja</option><option value="other">Altres</option></select></label>
-          <label>Nom<input id="activityTitle" maxlength="200" required placeholder="Nom de l’activitat"></label>
+          <label>Nom<input id="activityTitle" autocomplete="off" maxlength="200" required placeholder="Nom de l’activitat"></label>
           <label>Inici (opcional)<input id="activityStartAt" type="datetime-local"></label>
           <label>Final (opcional)<input id="activityEndAt" type="datetime-local"></label>
           <label class="wide">Zona horària<input id="activityTimeZone" maxlength="100" placeholder="Europe/Madrid"><span class="muted">Necessària si indiques una data o hora.</span></label>
@@ -4195,6 +4237,8 @@ const tripDashboardCopy={
   meRentalPickup:["Recollida","Recogida","Pickup","Prise en charge","Ritiro"],
   meRentalReturn:["Devolució","Devolución","Return","Retour","Restituzione"],
   meRentalPhotos:["Fotografies","Fotos","Photos","Photos","Foto"],
+  meActivityTotalLabel:['Activitats','Actividades','Activities','Activités','Attività'],
+  meActivityConfirmedLabel:['Confirmades','Confirmadas','Confirmed','Confirmées','Confermate'],
   meTransportCountLabel:["Trajectes","Trayectos","Journeys","Trajets","Tragitti"],
   meTransportTotalLabel:["Imports registrats","Importes registrados","Recorded amounts","Montants enregistrés","Importi registrati"],
   meTransportAdd:["＋ Afegir transport","＋ Añadir transporte","＋ Add transport","＋ Ajouter un transport","＋ Aggiungi trasporto"],
@@ -10607,6 +10651,7 @@ function renderActivities(){
   const allRows=activityRowsForMode().filter(row=>byKey.has(`activity:${row.id}:start`)),pendingRows=allRows.filter(isProposalPlaceholderActivity),visibleRows=allRows.filter(row=>!isProposalPlaceholderActivity(row));
   if($('genericLocalTransportModuleStatus'))$('genericLocalTransportModuleStatus').textContent=localTransportSummary(localTransportRows().filter(row=>!isProposalPlaceholderActivity(row)));
   const manualItems=projected.filter(item=>item.sourceType==='manual'),total=visibleRows.length+manualItems.length;
+  $('meActivityTotal').textContent=String(total);$('meActivityConfirmed').textContent=String(visibleRows.filter(row=>row.reservation_status==='confirmed').length);
   empty.classList.toggle('hidden',projected.length>0);collection?.classList.toggle('hidden',!projected.length);
   const missing=['activity','manual'].filter(type=>itinerarySourceReady[type]!==itinerarySourceMarker(type,trip.id,tripLoadGeneration,session?.user?.id));
   const sourceStatus=$('activitySourceStatus');if(sourceStatus){sourceStatus.classList.toggle('hidden',!missing.length&&!connectionUnavailable());sourceStatus.textContent=connectionUnavailable()?'📵 Activitats desades per consultar. Per editar cal connexió.':missing.length?'Llista parcial: falten activitats o plans per actualitzar. Torna a obrir Activitats per reintentar.':''}
