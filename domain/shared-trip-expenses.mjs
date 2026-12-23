@@ -121,6 +121,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
   let members = [];
   let labels = [];
   let mode = 'equal';
+  let meTab = 'summary';
   let editingExpenseId = null;
   let currency = 'EUR';
   let request = 0;
@@ -288,6 +289,34 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
           (isExpense && editingExpenseId === r.id ? editSplitMarkup(r) : '') +
           '</div>';
       }).join('') || '<p class="muted">Encara no hi ha moviments.</p>') + '</section>';
+    if (!fromBudget) {
+      const words = ({ca:['Fem comptes?','Resum','Despesa','Liquidació','Participants'],es:['¿Hacemos cuentas?','Resumen','Gasto','Liquidación','Participantes'],en:['Let’s settle up','Summary','Expense','Settlement','Participants'],fr:['On fait les comptes ?','Résumé','Dépense','Règlement','Participants'],it:['Facciamo i conti?','Riepilogo','Spesa','Saldo','Partecipanti']})[language] || ['Fem comptes?','Resum','Despesa','Liquidació','Participants'];
+      const cards = [...root.querySelectorAll(':scope > section.card')];
+      const hero = cards[0];
+      const expense = root.querySelector('[data-expense-card]');
+      const payment = root.querySelector('[data-shared-payment]').closest('section.card');
+      hero.classList.add('me-shared-hero');
+      hero.querySelector('h2').textContent = words[0];
+      const nav = document.createElement('nav');
+      nav.className = 'me-shared-nav';
+      nav.setAttribute('aria-label', words[0]);
+      const tabs = ['summary','expense','payment'];
+      nav.innerHTML = tabs.map((key,i)=>'<button type="button" data-me-shared-tab="'+key+'">'+words[i+1]+'</button>').join('');
+      hero.after(nav);
+      const tiles = document.createElement('div');
+      tiles.className = 'me-shared-tiles';
+      tiles.innerHTML = '<div><small>'+words[4]+'</small><strong>'+members.length+'</strong></div><div><small>'+words[2]+'</small><strong>'+ (summaries.length ? summaries.map(g=>escapeHtml(money(g.expenseCents,g.currency))).join('<br>') : '0')+'</strong></div>';
+      nav.after(tiles);
+      const show = key => {
+        meTab = key;
+        for (const card of cards) card.hidden = card !== hero && (key === 'summary' ? card === expense || card === payment : card !== (key === 'expense' ? expense : payment));
+        tiles.hidden = key !== 'summary';
+        nav.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.meSharedTab===key)));
+      };
+      nav.addEventListener('click',event=>{const button=event.target.closest('[data-me-shared-tab]');if(button)show(button.dataset.meSharedTab);});
+      root.querySelectorAll('[data-propose-payment]').forEach(button=>button.addEventListener('click',()=>show('payment')));
+      show(meTab);
+    }
     renderParticipantChoices();
     if (focusOnOpen) {
       focusOnOpen = false;
@@ -449,7 +478,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     buttons.forEach(button => button.disabled = true);
     try {
       await run();
-      if (active()) { await load(); status(text); }
+      if (active()) { meTab = 'summary'; await load(); status(text); }
     } catch (error) {
       if (active()) status(fromBudget ? copy.expenseError : (error?.message || 'No s’ha pogut desar.') + ' Comprova els moviments abans de tornar-ho a intentar.',true);
     } finally {

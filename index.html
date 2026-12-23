@@ -1784,6 +1784,32 @@ html:has(#tripView:not(.hidden) :is(#documentsView,#checklistView,#budgetView,#g
 #itineraryImportPanel .itinerary-import-steps li[aria-current=step]{background:#006D73;color:white}
 #offlineDocManager .offline-manager-header{background:#C5E5DF;color:#003d49}
 #sharedExpensesView:has(#sharedExpensesRoot.budget-expense-entry){background:#F8F3E9;color:#003d49}
+
+/* ME-12: shared expenses only, budget entry preserved */
+body:has(#sharedExpensesView:not(.hidden) #sharedExpensesRoot:not(.budget-expense-entry)){background:#F8F3E9;color:#003d49}
+#sharedExpensesView:has(#sharedExpensesRoot:not(.budget-expense-entry)){background:#F8F3E9;color:#003d49}
+#sharedExpensesRoot:not(.budget-expense-entry){color:#003d49}
+#sharedExpensesRoot:not(.budget-expense-entry) .card{background:#fffdfa;color:#003d49;border:1px solid #d5e0d8;border-radius:20px;box-shadow:none;padding:18px;min-width:0}
+#sharedExpensesRoot:not(.budget-expense-entry) .me-shared-hero{background:transparent;border:0;padding:8px 0}
+#sharedExpensesRoot:not(.budget-expense-entry) :is(h2,h3,h4){font-family:Georgia,serif;color:#003d49}
+#sharedExpensesRoot:not(.budget-expense-entry) .muted{color:#54756e}
+#sharedExpensesRoot:not(.budget-expense-entry) [hidden]{display:none!important}
+#sharedExpensesRoot .me-shared-nav,#sharedExpensesRoot .me-shared-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#sharedExpensesRoot .me-shared-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sharedExpensesRoot .me-shared-tiles>div{background:#C5E5DF;border-radius:16px;padding:16px;display:grid;gap:8px;overflow-wrap:anywhere}
+#sharedExpensesRoot .me-shared-tiles>div+div{background:#F8C0AD}
+#sharedExpensesRoot .me-shared-tiles strong{font-size:24px}
+#sharedExpensesRoot:not(.budget-expense-entry) button{background:#C5E5DF;color:#003d49;border:1px solid #a6c8c0;min-height:44px;white-space:normal}
+#sharedExpensesRoot:not(.budget-expense-entry) :is(button[type=submit],button[aria-pressed=true]){background:#006D73;color:white}
+#sharedExpensesRoot:not(.budget-expense-entry) :is([data-shared-remove],[data-cancel-edit]){background:#F8C0AD;color:#003d49}
+#sharedExpensesRoot:not(.budget-expense-entry) :is(input,select,textarea):not([type=checkbox],[type=radio]){box-sizing:border-box;min-width:0;max-width:100%;width:100%;background:#fffdfa;color:#003d49;border:1px solid #a6c8c0;font-size:16px;min-height:44px}
+#sharedExpensesRoot:not(.budget-expense-entry) input[type=date]{display:block;-webkit-appearance:none}
+#sharedExpensesRoot:not(.budget-expense-entry) :is(label,form,.shared-expense-inline,.shared-expense-participant){min-width:0;max-width:100%}
+#sharedExpensesRoot:not(.budget-expense-entry) :is(fieldset,.shared-expense-currency){background:#C5E5DF;color:#003d49;border:1px solid #a6c8c0;border-radius:14px;min-width:0;padding:14px}
+#sharedExpensesRoot:not(.budget-expense-entry) .shared-expense-form>.shared-expense-inline:has(input[name=amount]){background:#F8C0AD;padding:12px;border-radius:14px}
+#sharedExpensesRoot:not(.budget-expense-entry) :is(input[type=checkbox],input[type=radio]){accent-color:#006D73}
+#sharedExpensesRoot:not(.budget-expense-entry) button:disabled{opacity:.55}
+#sharedExpensesRoot:not(.budget-expense-entry) :is(button,input,select):focus-visible{outline:2px solid #006D73;outline-offset:2px}
 </style>
 </head>
 <body>
