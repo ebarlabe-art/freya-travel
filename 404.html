@@ -1152,6 +1152,28 @@ body:has(#carRentalView:not(.hidden)){background:#F8F3E9;color:#003d49}
 #carRentalView .accommodation-empty strong{color:#003d49}
 #carRentalView .accommodation-empty button{background:#006D73;color:white}
 #carRentalView .back,#carRentalView .accommodation-actions button:not(.danger-action),#carRentalView .accommodation-actions a,#carRentalView .me-rental-docs button{background:#C5E5DF;color:#003d49}
+
+/* ME-10.2: rental form and import, scoped to the rental view */
+#carRentalFormCard{background:#fffdfa;border:1px solid #c5dbd4;color:#003d49;box-shadow:0 6px 16px #633d2610}
+#carRentalForm{min-width:0}
+#carRentalForm label{color:#254b47;min-width:0}
+#carRentalForm :is(input,select,textarea){box-sizing:border-box;min-width:0;max-width:100%;width:100%;border-color:#a6c8c0;background:#fffdfa;color:#003d49;font-size:16px}
+#carRentalForm input[type="datetime-local"]{display:block;-webkit-appearance:none}
+#carRentalForm :is(input,select,textarea):focus{outline:2px solid #006D73;outline-offset:1px}
+#carRentalForm :is(.flight-document-manager,.tb-cost-panel,.piece-status-panel){background:#edf5ef;border-color:#a6c8c0;color:#003d49;min-width:0}
+#carRentalForm .tb-cost-panel{background:#fbede2;border-color:#e9b9a5}
+#carRentalForm .piece-status-panel :is(strong,small,p,label){color:#254b47}
+#carRentalForm .piece-status-panel [class*="badge"]{background:#C5E5DF;color:#003d49}
+#carRentalForm button:not(.danger-action){background:#C5E5DF;color:#003d49;min-height:44px}
+#carRentalForm #saveCarRental{background:#006D73;color:white}
+#carRentalForm #cancelCarRental{background:#F8C0AD;color:#003d49}
+#carRentalView .message{background:#C5E5DF;color:#003d49}
+body:has(#carRentalView:not(.hidden)) #reservationImportOverlay .import-reservation-head{color:#003d49}
+body:has(#carRentalView:not(.hidden)) #reservationImportOverlay :is(.message,.import-reservation-warnings){background:#edf5ef;color:#254b47}
+body:has(#carRentalView:not(.hidden)) #reservationImportOverlay :is(input,select,textarea){box-sizing:border-box;width:100%;max-width:100%;min-height:44px;background:#fffdfa;color:#003d49;border:1px solid #a6c8c0;border-radius:12px;padding:8px;font-size:16px}
+body:has(#carRentalView:not(.hidden)) #reservationImportOverlay button{background:#C5E5DF;color:#003d49;min-height:44px}
+body:has(#carRentalView:not(.hidden)) #reservationImportOverlay #reservationImportApply{background:#006D73;color:white}
+body:has(#carRentalView:not(.hidden)) #reservationImportOverlay #reservationImportCancel{background:#F8C0AD;color:#003d49}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
