@@ -1337,3 +1337,8 @@ Base main #344 (09f1b59). PR de la branca `feat/partner-engine-10` pendent de fu
 ## ME-11.1 · Harmonització visual transversal
 
 ME-11 (#362) publicada a ac224a4 i validada físicament per Eva. Maqueta ME-11.1 aprovada. CSS acotat a importació i alta d’itinerari, cerca/alta/importació de vols i allotjaments, alta/importació de transport, còpies offline i entrada de despesa des de pressupost (budget-expense-entry). Sense canvis de lògica, documents, dades ni backend. Paritat index/404 acreditada per SHA ffd780e. CI i validació visual pendents; no fusionar ni desplegar sense autorització. Següent ME-12: despeses compartides.
+
+
+## ME-12 · Despeses compartides
+
+Maqueta aprovada per Eva. Navegació local resum/despesa/liquidació, targetes per moneda i participants, CSS Mediterranean Escape, formularis i motor existents preservats. Entrada des de Pressupost exclosa del redisseny. Paritat index/404 SHA 60dd808. CI i validació visual pendents. Sense migracions ni dades reals. Següent: revisar CI i obtenir autorització de fusió/publicació.
