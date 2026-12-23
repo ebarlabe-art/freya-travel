@@ -1135,6 +1135,23 @@ body:has(#itineraryImportPanel:not(.hidden)) .search-fab{display:none}
 #carRentalView .me-rental-docs{margin:12px}
 #carRentalView .me-rental-docs button{width:100%}
 #carRentalView .me-rental-totals{margin-bottom:14px}
+
+body:has(#carRentalView:not(.hidden)){background:#F8F3E9;color:#003d49}
+#carRentalView{--stay-mint:#C5E5DF;--stay-peach:#F8C0AD;color:#003d49;background:#F8F3E9}
+#carRentalView .me-rental-hero{background:none;box-shadow:none;border:0;border-radius:0;padding:12px 0}
+#carRentalView .me-rental-hero p{color:#254b47}
+#carRentalView .me-rental-hero .build-flight-result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+#carRentalView .me-rental-hero button{background:#C5E5DF;color:#003d49;min-height:44px;white-space:normal}
+#carRentalView .me-rental-hero #addCarRental{background:#006D73;color:white;grid-column:1/-1}
+#carRentalView .me-rental-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#carRentalView .me-rental-totals>div{background:#C5E5DF;color:#003d49;border-radius:16px;padding:14px 8px;text-align:center}
+#carRentalView .me-rental-totals>div:first-child{background:#F8C0AD}
+#carRentalView .me-rental-totals strong{display:block;font:700 clamp(17px,5vw,28px)/1.2 Georgia,serif;overflow-wrap:anywhere}
+#carRentalView .me-rental-totals small{display:block;color:#003d49;margin-top:5px}
+#carRentalView .accommodation-empty{background:#fffdfa;border:1px dashed #91b9b1;color:#254b47;border-radius:18px}
+#carRentalView .accommodation-empty strong{color:#003d49}
+#carRentalView .accommodation-empty button{background:#006D73;color:white}
+#carRentalView .back,#carRentalView .accommodation-actions button:not(.danger-action),#carRentalView .accommodation-actions a,#carRentalView .me-rental-docs button{background:#C5E5DF;color:#003d49}
 </style>
 <style>
 #memoryMapMode {padding:.6rem; margin:.4rem 0 .7rem; border-radius:.6rem}
