@@ -1365,3 +1365,5 @@ ME-13 publicada i validada visualment per Eva. Brúixola SVG bicolor aprovada, l
 
 
 **ON-01 · Benvinguda primer viatge (24/12/2026).** Branca `feat/on-01-first-user-experience`: reutilitza v121, quatre accessos i gate de compte existents, incorpora brúixola ME-14 i paleta Mediterranean Escape, una columna a 320 px. Sense canvis de JS, autenticació, dades ni migracions. Paritat per blob compartit. CI i validació física pendents. ME-14 validada per Eva. ON-02: revisar PR #335 existent abans de duplicar perfil.
+
+ON-01: CI inicial 6/8; Chromium falla contracte visual de quatre tons diferenciats. Corregida especificitat CSS i restaurats quatre tons mediterranis; test intacte. Nova CI pendent.
