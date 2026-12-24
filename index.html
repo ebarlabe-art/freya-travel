@@ -1810,6 +1810,12 @@ body:has(#sharedExpensesView:not(.hidden) #sharedExpensesRoot:not(.budget-expens
 #sharedExpensesRoot:not(.budget-expense-entry) :is(input[type=checkbox],input[type=radio]){accent-color:#006D73}
 #sharedExpensesRoot:not(.budget-expense-entry) button:disabled{opacity:.55}
 #sharedExpensesRoot:not(.budget-expense-entry) :is(button,input,select):focus-visible{outline:2px solid #006D73;outline-offset:2px}
+
+/* ME-12.1: shared navigation and logout controls */
+html body button.ghost.back[data-back],html body button.back[data-back]{background:#C5E5DF!important;color:#003d49!important;border-color:#a6c8c0!important;box-shadow:none}
+html body button.logout{background:#F8C0AD!important;color:#003d49!important;border-color:#e9b9a5!important;box-shadow:none}
+html body button:is(.back[data-back],.logout):focus-visible{outline:2px solid #006D73;outline-offset:2px}
+html body button:is(.back[data-back],.logout):disabled{opacity:.55}
 </style>
 </head>
 <body>
