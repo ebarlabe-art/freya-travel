@@ -1357,3 +1357,8 @@ Paleta neutral compartida i correccions acotades a participants, invitacions, im
 ## ME-13 · Pantalles interiors restants
 
 ME-12.2 validada per Eva a Safari. CSS acotat a gastronomia, meteorologia, divisa, aparcament, fotos, diari i portada Travel Book. Motor i dades preservats; mateix blob index/404. CI i validació visual pendents. ME-14 accés amb brúixola pendent.
+
+
+## ME-14 · Benvinguda i accés
+
+ME-13 publicada i validada visualment per Eva. Brúixola SVG bicolor aprovada, lema «El món t'espera», formularis existents amb paleta mediterrània. Sense canvis de lògica d'autenticació ni dades. CI i validació visual pendents.
