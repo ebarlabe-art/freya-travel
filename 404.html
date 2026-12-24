@@ -1810,6 +1810,12 @@ body:has(#sharedExpensesView:not(.hidden) #sharedExpensesRoot:not(.budget-expens
 #sharedExpensesRoot:not(.budget-expense-entry) :is(input[type=checkbox],input[type=radio]){accent-color:#006D73}
 #sharedExpensesRoot:not(.budget-expense-entry) button:disabled{opacity:.55}
 #sharedExpensesRoot:not(.budget-expense-entry) :is(button,input,select):focus-visible{outline:2px solid #006D73;outline-offset:2px}
+/* ME-12.1: global navigation controls, preserving compact back layouts */
+#tripView button.ghost.back,#noTrip button.ghost.back{background:var(--me-foam);color:var(--me-ink)}
+:is(#documentsBack,#checklistBack,#budgetBack,.me-flight-back).ghost.back{background:transparent;color:var(--me-ink)}
+#itineraryView:has(#genericItineraryContent:not(.hidden))>button.ghost.back{background:transparent;color:var(--me-ink)}
+:is(#tripView,#noTrip) button.ghost.logout,#meProfile button.logout{background:var(--me-paper);color:var(--me-sea);border:1px solid var(--me-sea)}
+:is(button.ghost.back,button.logout):focus-visible{outline:2px solid var(--me-sea);outline-offset:2px}
 </style>
 </head>
 <body>

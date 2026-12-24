@@ -1342,3 +1342,8 @@ ME-11 (#362) publicada a ac224a4 i validada físicament per Eva. Maqueta ME-11.1
 ## ME-12 · Despeses compartides
 
 Maqueta aprovada per Eva. Navegació local resum/despesa/liquidació, targetes per moneda i participants, CSS Mediterranean Escape, formularis i motor existents preservats. Entrada des de Pressupost exclosa del redisseny. Paritat index/404 SHA 60dd808. CI i validació visual pendents. Sense migracions ni dades reals. Següent: revisar CI i obtenir autorització de fusió/publicació.
+
+
+## ME-12.1 · Botons globals
+
+Branca `feat/me-12-1-global-buttons`: CSS dels botons de retorn i sessió amb paleta Mediterranean Escape; es preserven els retorns compactes i els gestors existents. Mateix blob generat per index/404. CI i validació visual pendents; cap fusió, desplegament o canvi de dades autoritzat. Següent: obrir PR i revisar CI.
