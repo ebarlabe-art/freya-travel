@@ -1833,6 +1833,63 @@ body:has(#sharedExpensesView:not(.hidden) #sharedExpensesRoot:not(.budget-expens
 #flightFormCard .flight-document-manager{background:var(--me-paper);border-color:#a6c8c0;color:var(--me-ink)}
 #flightFormCard .flight-existing-documents label{border-color:#c5dbd4;color:var(--me-ink)}
 #tripView button:is(#documentsBack,#checklistBack,#budgetBack,.me-flight-back).ghost.back{background:transparent;color:var(--me-ink)}
+
+/* ME-13: seven remaining interior screens; presentation only. */
+body:has(:is(#tripDiningView,#weatherView,#tripCurrencyView,#parkingView,#photosView,#journalView,#travelBookView):not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
+:is(#tripDiningView,#weatherView,#tripCurrencyView,#parkingView,#photosView,#journalView,#travelBookView){color:var(--me-ink);min-width:0}
+:is(#tripDiningTitle,#currencyTitle,#journalView>h2,#weatherPeriodTitle,#parkingView .parking-hero h2,#photosView .photo-hero h2){font:700 clamp(26px,7vw,36px)/1.15 var(--me-serif);overflow-wrap:anywhere}
+:is(#tripDiningView,#tripCurrencyView,#parkingView,#photosView,#journalView) :is(input:not([type=hidden]),select,textarea){box-sizing:border-box;min-width:0;max-width:100%;border:1px solid #a6c8c0;background:#fffdfa;color:var(--me-ink);font-size:16px}
+:is(#parkingView,#photosView) input:is([type=date],[type=datetime-local]){display:block;width:100%;-webkit-appearance:none}
+:is(#tripDiningView,#tripCurrencyView,#parkingView,#photosView,#journalView,#travelBookHome) :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--me-sea);outline-offset:2px}
+#tripDiningView .dining-choice{background:var(--me-foam);border-color:#a6c8c0;color:var(--me-ink)}
+#tripDiningView #diningNext .dining-choice{background:var(--me-coral);border-color:#e9b9a5}
+#tripDiningView :is(.dining-icon,.dining-arrow,.dining-map,.dining-choice small){color:var(--me-ink)}
+#tripDiningView .dining-icon{background:#fffdfa}
+#tripDiningView .dining-panel{background:#fffdfa;border-color:#a6c8c0}
+#tripDiningView .dining-panel>summary,#tripDiningView .dining-panel>summary::after{color:var(--me-ink)}
+#tripDiningView .dining-favorites li{border-color:#a6c8c0;color:var(--me-ink)}
+#weatherView .weather-panel{background:#fffdfa;color:var(--me-ink);box-shadow:none;border:1px solid #c5dbd4;padding:0;min-width:0}
+#weatherView .weather-hero{background:var(--me-sea);color:white;border:0;padding:20px;backdrop-filter:none}
+#weatherView .weather-hero>div{max-width:100%;min-width:0}
+#weatherView .refresh-button{background:var(--me-foam);color:var(--me-ink);box-shadow:none}
+#weatherView .weather-hero-card{color:var(--me-ink);border:0;min-width:0}
+#weatherView .weather-hero-hot{background:var(--me-coral)}
+#weatherView .weather-hero-rain{background:var(--me-foam)}
+#weatherView .weather-hero-card :is(span,small){color:var(--me-ink)}
+#weatherView :is(.weather-status,.weather-banner,.weather-card){background:var(--me-paper);color:var(--me-ink);border:1px solid #c5dbd4;box-shadow:none}
+#weatherView .weather-card.hottest{border-color:#d58e72}
+#weatherView .weather-card.rainiest{border-color:var(--me-sea)}
+#weatherView .weather-card:is(.hottest,.rainiest){box-shadow:none}
+#weatherView :is(.weather-icon,.weather-temp-large,.weather-temp-small,.weather-facts-grid div,.weather-advice){background:#fffdfa;color:var(--me-ink);border-color:#c5dbd4}
+#weatherView :is(.weather-top p,.weather-temp-large small,.weather-temp-small small,.weather-facts-grid small){color:var(--me-ink)}
+#tripCurrencyView .card{background:#fffdfa;border-color:#a6c8c0;box-shadow:none}
+#tripCurrencyView .card:first-child{background:var(--me-foam)}
+#tripCurrencyView p:has(>#currencyResult){background:var(--me-coral);padding:14px;border-radius:14px;color:var(--me-ink)}
+#tripCurrencyView select{width:100%;min-height:44px;border-radius:12px;padding:8px}
+#parkingView .parking-hero{background:var(--me-foam);color:var(--me-ink);box-shadow:none}
+#parkingView .parking-hero p{color:var(--me-ink)}
+#parkingView .parking-status{background:var(--me-coral);border-radius:14px;max-width:100%;overflow-wrap:anywhere}
+#parkingView .parking-panel{background:#fffdfa;border-color:#c5dbd4;box-shadow:none;min-width:0}
+#parkingView .parking-form label{color:var(--me-ink);min-width:0}
+#parkingView .parking-actions button:not(.secondary){background:var(--me-sea);color:white}
+#parkingView :is(.parking-actions .secondary,.parking-map-link){background:var(--me-foam);color:var(--me-ink)}
+#parkingView .parking-return{background:var(--me-coral);border-color:#e9b9a5}
+#photosView .photo-hero{background:var(--me-coral);color:var(--me-ink);box-shadow:none}
+#photosView .photo-hero p{color:var(--me-ink)}
+#photosView .photo-upload-card{background:#fffdfa;border:1px solid #c5dbd4;box-shadow:none}
+#photosView #photoUploadV2>p:first-of-type{background:var(--me-paper);border-radius:12px;padding:12px;line-height:1.5}
+#photosView .photo-upload-button,#photosView #photoQueueUpload{background:var(--me-sea);color:white}
+#photosView .photo-queue-item{border-color:#c5dbd4}
+#journalView .card{background:#fffdfa;border-color:#a6c8c0;box-shadow:none}
+#journalView #tripJournalContent textarea{background:var(--me-paper)}
+#journalView #tripJournalContent button[data-journal-record]{background:var(--me-coral);color:var(--me-ink)}
+#travelBookHome .travel-book-hero{background:var(--me-sea);color:white;box-shadow:none}
+#travelBookHome .travel-book-hero small,#travelBookHome #travelBookSummary{color:#fffdfa}
+#travelBookHome #travelBookEdit{background:var(--me-sea);color:white}
+#travelBookHome #travelBookDigital{background:var(--me-coral);color:var(--me-ink)}
+#travelBookHome #travelBookExport{background:var(--me-foam);color:var(--me-ink)}
+#travelBookHome .tb-actions button:disabled{opacity:.55}
+#travelBookHome .tb-actions .tb-action-icon{background:#ffffff40;color:inherit}
 </style>
 </head>
 <body>
