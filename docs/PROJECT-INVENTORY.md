@@ -1352,3 +1352,8 @@ Branca `feat/me-12-1-global-buttons`: CSS dels botons de retorn i sessió amb pa
 ## ME-12.2 · Harmonització cromàtica residual
 
 Paleta neutral compartida i correccions acotades a participants, invitacions, importació i documents de vol; estats semàntics explícits preservats. CSS exclusivament, mateix blob index/404. CI i validació visual pendents. Sense fusió ni desplegament autoritzats.
+
+
+## ME-13 · Pantalles interiors restants
+
+ME-12.2 validada per Eva a Safari. CSS acotat a gastronomia, meteorologia, divisa, aparcament, fotos, diari i portada Travel Book. Motor i dades preservats; mateix blob index/404. CI i validació visual pendents. ME-14 accés amb brúixola pendent.
