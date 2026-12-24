@@ -1816,6 +1816,23 @@ body:has(#sharedExpensesView:not(.hidden) #sharedExpensesRoot:not(.budget-expens
 #itineraryView:has(#genericItineraryContent:not(.hidden))>button.ghost.back{background:transparent;color:var(--me-ink)}
 :is(#tripView,#noTrip) button.ghost.logout,#meProfile button.logout{background:var(--me-paper);color:var(--me-sea);border:1px solid var(--me-sea)}
 :is(button.ghost.back,button.logout):focus-visible{outline:2px solid var(--me-sea);outline-offset:2px}
+
+/* ME-12.2: residual neutral palette; preserve semantic status colors */
+:root{--purple:var(--me-sea);--soft:var(--me-foam);--line:#c5dbd4}
+.secondary,.ghost{color:var(--me-ink)}
+
+.message:not(.error){background:var(--me-foam);color:var(--me-ink)}
+.code{background:var(--me-paper);color:var(--me-ink);border:1px solid #a6c8c0}
+#genericTravelersCard{border-color:#c5dbd4}
+#genericTravelersCard :is(#refreshGenericParticipants,#copyGenericCode){background:var(--me-foam);color:var(--me-ink)}
+#genericParticipantsRoster button.secondary{background:var(--me-coral);color:var(--me-ink)}
+#genericTravelersCard input{border-color:#a6c8c0}
+#genericTravelersCard hr{border:0;border-top:1px solid #c5dbd4}
+#reservationImportOverlay .import-reservation-head{border-radius:14px;padding:10px 12px}
+#reservationImportOverlay #reservationImportStatus:not(.error){background:var(--me-foam);color:var(--me-ink)}
+#flightFormCard .flight-document-manager{background:var(--me-paper);border-color:#a6c8c0;color:var(--me-ink)}
+#flightFormCard .flight-existing-documents label{border-color:#c5dbd4;color:var(--me-ink)}
+#tripView button:is(#documentsBack,#checklistBack,#budgetBack,.me-flight-back).ghost.back{background:transparent;color:var(--me-ink)}
 </style>
 </head>
 <body>

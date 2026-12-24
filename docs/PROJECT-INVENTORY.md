@@ -1347,3 +1347,8 @@ Maqueta aprovada per Eva. Navegació local resum/despesa/liquidació, targetes p
 ## ME-12.1 · Botons globals
 
 Branca `feat/me-12-1-global-buttons`: CSS dels botons de retorn i sessió amb paleta Mediterranean Escape; es preserven els retorns compactes i els gestors existents. Mateix blob generat per index/404. CI i validació visual pendents; cap fusió, desplegament o canvi de dades autoritzat. Següent: obrir PR i revisar CI.
+
+
+## ME-12.2 · Harmonització cromàtica residual
+
+Paleta neutral compartida i correccions acotades a participants, invitacions, importació i documents de vol; estats semàntics explícits preservats. CSS exclusivament, mateix blob index/404. CI i validació visual pendents. Sense fusió ni desplegament autoritzats.
