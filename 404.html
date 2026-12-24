@@ -1909,6 +1909,17 @@ body:has(#auth:not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
 #auth :is(button,input):focus-visible,#authContinue:focus-visible{outline:2px solid var(--me-sea);outline-offset:2px}
 #auth button:disabled{opacity:.55}
 @media(max-width:360px){#auth .me-auth-hero{padding:16px 8px 12px}#auth .card{padding:14px}}
+
+/* ON-01: first-trip welcome, existing routes and account gate preserved. */
+#tripsHomeView #homeTripsEmpty .trips-hero{text-align:center;background:var(--me-paper);color:var(--me-ink);padding:20px 12px}
+#homeTripsEmpty .on-welcome-compass{display:block;width:88px;height:88px;margin:0 auto 12px}
+#homeTripsEmpty .trips-hero h1,#homeTripsEmpty #homeWelcomeStart{font-family:var(--me-serif);color:var(--me-ink)}
+#homeTripsEmpty .trips-hero p{color:var(--me-sea)}
+#tripsHomeView #homeTripsEmpty .home-onboarding-options>button{--tile-bg:#C5E5DF;--tile-border:#a6c8c0;--tile-icon:#fffdfa;--tile-ink:#003d49;background:var(--tile-bg);border:1px solid var(--tile-border);color:var(--tile-ink);min-width:0;height:auto;min-height:148px}
+#tripsHomeView #homeTripsEmpty [data-first-trip-action="destination"],#tripsHomeView #homeTripsEmpty [data-first-trip-action="manual"]{--tile-bg:#F8C0AD;--tile-border:#e9b9a5}
+#tripsHomeView #homeTripsEmpty .builder-entry-icon{background:var(--tile-icon);color:var(--me-sea)}
+#tripsHomeView #homeTripsEmpty button:focus-visible{outline:2px solid var(--me-sea);outline-offset:2px}
+@media(max-width:360px){#tripsHomeView #homeTripsEmpty .home-onboarding-options{grid-template-columns:minmax(0,1fr)}#tripsHomeView #homeTripsEmpty .home-onboarding-options>button{min-height:88px}}
 </style>
 </head>
 <body>
@@ -1959,6 +1970,7 @@ body:has(#auth:not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
       </section>
       <section id="homeTripsEmpty" class="hidden home-welcome" aria-labelledby="homeWelcomeTitle">
         <div class="trips-hero">
+          <svg class="on-welcome-compass" viewBox="0 0 120 120" width="100" height="100" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="52" fill="#C5E5DF"/><circle cx="60" cy="60" r="43" fill="none" stroke="#006D73" stroke-width="1.5"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(0 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(45 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(90 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(135 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(180 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(225 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(270 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(315 60 60)"/><g transform="rotate(32 60 60)"><path d="M60 28 L72 60 L60 92 L48 60 Z" fill="#006D73"/><path d="M60 28 L72 60 L48 60 Z" fill="#F48773"/></g><circle cx="60" cy="60" r="3" fill="#F8F3E9"/></svg>
           <h1 id="homeWelcomeTitle" data-trip-text="firstTripWelcome">Benvingut a Vola Vola!</h1>
           <p data-trip-text="firstTripIntro">La teva companya de viatge. Des de la primera idea fins a l’últim record.</p>
         </div>

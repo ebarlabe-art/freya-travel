@@ -1362,3 +1362,6 @@ ME-12.2 validada per Eva a Safari. CSS acotat a gastronomia, meteorologia, divis
 ## ME-14 · Benvinguda i accés
 
 ME-13 publicada i validada visualment per Eva. Brúixola SVG bicolor aprovada, lema «El món t'espera», formularis existents amb paleta mediterrània. Sense canvis de lògica d'autenticació ni dades. CI i validació visual pendents.
+
+
+**ON-01 · Benvinguda primer viatge (24/12/2026).** Branca `feat/on-01-first-user-experience`: reutilitza v121, quatre accessos i gate de compte existents, incorpora brúixola ME-14 i paleta Mediterranean Escape, una columna a 320 px. Sense canvis de JS, autenticació, dades ni migracions. Paritat per blob compartit. CI i validació física pendents. ME-14 validada per Eva. ON-02: revisar PR #335 existent abans de duplicar perfil.
