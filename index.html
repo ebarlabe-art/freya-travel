@@ -1890,6 +1890,25 @@ body:has(:is(#tripDiningView,#weatherView,#tripCurrencyView,#parkingView,#photos
 #travelBookHome #travelBookExport{background:var(--me-foam);color:var(--me-ink)}
 #travelBookHome .tb-actions button:disabled{opacity:.55}
 #travelBookHome .tb-actions .tb-action-icon{background:#ffffff40;color:inherit}
+
+/* ME-14: welcome compass, existing authentication forms unchanged. */
+body:has(#auth:not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
+#auth{max-width:440px;margin-inline:auto;color:var(--me-ink)}
+#auth .me-auth-hero{padding:24px 12px 18px;text-align:center}
+#auth .me-auth-compass{display:block;width:100px;height:100px;margin:0 auto 12px}
+#auth .me-auth-hero h1{font:700 clamp(34px,9vw,44px)/1.1 var(--me-serif);color:var(--me-ink);margin:8px 0}
+#auth .me-auth-tagline{font:italic 20px/1.4 var(--me-serif);color:var(--me-sea);margin:6px 0}
+#auth .card,#authLinkNotice{background:#fffdfa;border:1px solid #c5dbd4;border-radius:22px;box-shadow:none;color:var(--me-ink)}
+#auth .card h2{font:700 23px/1.2 var(--me-serif);color:var(--me-ink)}
+#auth .stack{gap:12px}
+#auth input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;font-size:16px;background:#fffdfa;border:1px solid #a6c8c0;border-radius:12px;color:var(--me-ink)}
+#auth button,#authLinkNotice button{min-height:44px;border-radius:12px;white-space:normal}
+#auth :is(#login,#updatePassword),#authContinue{background:var(--me-sea);color:white}
+#auth :is(#signup,#requestAnotherRecovery){background:var(--me-coral);color:var(--me-ink);border:1px solid #e9b9a5}
+#auth :is(#forgotPassword,#resendConfirmation){background:transparent;color:var(--me-sea);border:0;text-decoration:underline;text-underline-offset:3px}
+#auth :is(button,input):focus-visible,#authContinue:focus-visible{outline:2px solid var(--me-sea);outline-offset:2px}
+#auth button:disabled{opacity:.55}
+@media(max-width:360px){#auth .me-auth-hero{padding:16px 8px 12px}#auth .card{padding:14px}}
 </style>
 </head>
 <body>
@@ -1899,7 +1918,7 @@ body:has(:is(#tripDiningView,#weatherView,#tripCurrencyView,#parkingView,#photos
 
   <aside id="authLinkNotice" class="card hidden"><p id="authLinkStatus" role="status"></p><button id="authContinue" type="button"></button></aside>
   <section id="auth" class="hidden">
-    <div class="hero"><div class="logo">✈️</div><h1>Vola Vola</h1></div>
+    <div class="hero me-auth-hero"><svg class="me-auth-compass" viewBox="0 0 120 120" width="100" height="100" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="52" fill="#C5E5DF"/><circle cx="60" cy="60" r="43" fill="none" stroke="#006D73" stroke-width="1.5"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(0 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(45 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(90 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(135 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(180 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(225 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(270 60 60)"/><path d="M60 19 L60 25" stroke="#006D73" stroke-width="1.5" transform="rotate(315 60 60)"/><g transform="rotate(32 60 60)"><path d="M60 28 L72 60 L60 92 L48 60 Z" fill="#006D73"/><path d="M60 28 L72 60 L48 60 Z" fill="#F48773"/></g><circle cx="60" cy="60" r="3" fill="#F8F3E9"/></svg><h1>Vola Vola</h1><p class="me-auth-tagline">El món t'espera.</p></div>
     <div id="loginCard" class="card"><h2>Entrar o crear un compte</h2><form id="authForm" class="stack"><input id="email" autocomplete="username" autocapitalize="none" type="email" placeholder="Correu electrònic" required><input id="password" autocomplete="current-password" type="password" placeholder="Contrasenya (mínim 6 caràcters)" minlength="6" required><button id="login" type="submit">Iniciar sessió</button><button id="signup" type="button" class="secondary">Crear compte</button><button id="resendConfirmation" type="button" class="ghost">Reenviar correu de confirmació</button><button id="forgotPassword" type="button" class="ghost">He oblidat la contrasenya</button></form><small id="authWait"></small><p role="status" id="authMsg" class="message hidden"></p></div>
     <div id="passwordRecoveryCard" class="card hidden"><h2>Canvia la contrasenya</h2><form id="passwordRecoveryForm" class="stack"><input id="newPassword" type="password" placeholder="Nova contrasenya (mínim 6 caràcters)" minlength="6" autocomplete="new-password" required><input id="confirmNewPassword" type="password" placeholder="Repeteix la contrasenya" minlength="6" autocomplete="new-password" required><button id="updatePassword" type="submit">Actualitza la contrasenya</button><button id="requestAnotherRecovery" type="button" class="secondary">Sol·licita un altre enllaç</button></form><p role="status" id="passwordRecoveryMsg" class="message hidden"></p></div>
   </section>
