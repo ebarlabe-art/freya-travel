@@ -10,6 +10,10 @@ export function routeBackend({url,anon,fetcher=fetch}){
   readTrip:async(auth,id)=>{const rows=await get('/rest/v1/trips',auth,{select:'id',id:'eq.'+id,limit:'1'});return Array.isArray(rows)&&rows.length===1},
   readStops:async(auth,id)=>{const rows=await get('/rest/v1/trip_stops',auth,{select:'canonical_name,country_code',trip_id:'eq.'+id,order:'position',limit:'20'});if(!Array.isArray(rows))throw Error('provider_unavailable');return rows},
   readItem:async(auth,tripId,ref)=>{
+   if(ref.type==='flight'){
+    const rows=await get('/rest/v1/trip_flights',auth,{select:'id,trip_id,updated_at,flight_status,departure_airport_code,departure_airport_name,departure_city',id:'eq.'+ref.id,trip_id:'eq.'+tripId,limit:'1'});
+    const row=rows?.[0];return row?{...row,status:row.flight_status}:null;
+   }
    if(ref.type==='stay'){
     const rows=await get('/rest/v1/trip_accommodations',auth,{select:'id,trip_id,updated_at,latitude,longitude,reservation_status',id:'eq.'+ref.id,trip_id:'eq.'+tripId,limit:'1'});
     return rows?.[0]||null;
