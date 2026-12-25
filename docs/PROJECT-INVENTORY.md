@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-07.3 (25/12/2026).** Panell d’embarcament només amb targetes vinculades a passatgers; comptador de documents individuals sense duplicats. Documents antics preservats. Sense migracions.
+
 **ME-07.2 (25/12/2026).** Vinculació directa al passatger i recuperació del document per ID i viatge. Sense migracions. Pendent CI i prova física.
 
 **ME-07.1 · Targetes d’embarcament per passatger (25/12/2026).** Pujada directa des de cada passatger reutilitzant uploadFlightFile i l’enllaç individual existent; cinc idiomes, sense migracions. Paritat index/404 per SHA. Pendent CI i validació física. No fusionar ni publicar sense autorització.

@@ -9941,7 +9941,7 @@ function flightPeople(group){
 function flightAccess(group,role,key,path,people){
   const label=dashboardText(key);
   const ids=new Set();
-  const sections=group.map((flight,i)=>{
+  const sections=role==='boarding_pass'?[]:group.map((flight,i)=>{
     const links=flightDocumentLinksFor(flight.id,role);
     links.forEach(link=>ids.add(link.document_id));
     return flightCardDocumentGroup(flight,role,group.length===1?label:dashboardText('flyTicket')+' '+(i+1),links);
@@ -9949,14 +9949,13 @@ function flightAccess(group,role,key,path,people){
   if(role==='boarding_pass')for(const {flight,person} of people){
     if(!person.traveler_id)continue;
     for(const link of travelerBoardingPasses(flight.id,person.traveler_id)){
-      if(ids.has(link.document_id))continue;
       ids.add(link.document_id);
       sections.push(`<button class="secondary" type="button" data-traveler-document="${esc(link.document_id)}">${esc(person.display_name)} · ${esc(flightDocumentTitle(link.document_id))}</button>`);
     }
   }
   const count=dashboardCount(role==='boarding_pass'?'flyCard':'flyFiles',ids.size);
   return {button:`<button type="button" data-fly-panel="${role}" aria-expanded="false">${flightIcon(path)}<span>${label}<small>${count}</small></span></button>`,
-    panel:`<div hidden data-fly-body="${role}">${ids.size?sections.join(''):group.map((flight,i)=>`<button class="secondary" type="button" data-fly-attach="${esc(flight.id)}">${dashboardText('flyEdit')} · ${group.length===1?label:dashboardText('flyTicket')+' '+(i+1)}</button>`).join('')}</div>`};
+    panel:`<div hidden data-fly-body="${role}">${role==='boarding_pass'?sections.join(''):ids.size?sections.join(''):group.map((flight,i)=>`<button class="secondary" type="button" data-fly-attach="${esc(flight.id)}">${dashboardText('flyEdit')} · ${group.length===1?label:dashboardText('flyTicket')+' '+(i+1)}</button>`).join('')}</div>`};
 }
 function flightTicket(group,expanded){
   const row=group[0],multiple=group.length>1;
