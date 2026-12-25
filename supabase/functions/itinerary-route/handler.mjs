@@ -23,7 +23,7 @@ export function createRouteHandler({authenticate,readTrip,readItem,readStops,pro
    const endpoint=r=>memory?(r&&['manual','activity','stay'].includes(r.type)&&uuid.test(r.id)&&typeof r.updated_at==='string'&&Number.isFinite(r.lat)&&Number.isFinite(r.lon)):ref(r)||(draft&&draftRef(r));
    if(!uuid.test(input?.trip_id)||!['walk','drive','transit'].includes(input.mode)||
       (internal?(!ref(input.item)||!Number.isInteger(input.from_index)||input.from_index<0||input.from_index>=11||input.to_index!==input.from_index+1):
-       ((!useCoordinates&&!endpoint(input.origin))||!endpoint(input.destination))))return reply({error:'invalid_request'},400);
+       ((!useCoordinates&&!endpoint(input.origin))||!(endpoint(input.destination)||(departure&&input.destination?.type==='flight'&&uuid.test(input.destination.id)&&typeof input.destination.updated_at==='string')))))return reply({error:'invalid_request'},400);
    // Revalidate membership even on cached routes. All reads use the caller's JWT/RLS.
    if(!await readTrip(auth,input.trip_id))return reply({error:'unavailable'},403);
    const read=r=>draft&&draftRef(r)?Promise.resolve({...r.draft,trip_id:input.trip_id}):readItem(auth,input.trip_id,r);
@@ -65,7 +65,7 @@ export function createRouteHandler({authenticate,readTrip,readItem,readStops,pro
    }else{
     origin=useCoordinates?{point:{id:input.origin.type,label:'',lat:input.origin.latitude,lon:input.origin.longitude}}:
      await provider.resolve(a,destinationContext(a,stops),input.choices?.origin,'last');
-    destination=await provider.resolve(b,destinationContext(b,stops),input.choices?.destination,'first');
+    destination=departure&&input.destination.type==='flight'?await provider.resolveAirport(b):await provider.resolve(b,destinationContext(b,stops),input.choices?.destination,'first');
    }
    if(departure){
     if(origin.point?.approximate)origin={error:'approximate_place'};
