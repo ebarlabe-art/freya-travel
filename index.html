@@ -4461,6 +4461,8 @@ const tripDashboardCopy={
   flyDelete:['Elimina','Eliminar','Delete','Supprimer','Elimina'],
   flyOptions:['Detalls i opcions','Detalles y opciones','Details and options','Détails et options','Dettagli e opzioni'],
   flyRef:['Localitzador','Localizador','Booking reference','Référence','Riferimento'],
+  flyUploadPass:['Puja una targeta','Subir tarjeta','Upload boarding pass','Ajouter une carte','Carica carta'],
+  flyUploadFailed:['No s’ha pogut pujar la targeta','No se pudo subir la tarjeta','Could not upload boarding pass','Impossible d’ajouter la carte','Impossibile caricare la carta'],
   flyAssign:['Assigna una targeta','Asignar tarjeta','Assign boarding pass','Associer une carte','Assegna carta'],
   flyUnlink:['Desvincula','Desvincular','Unlink','Dissocier','Scollega'],
   flyTicket:['Bitllet','Billete','Ticket','Billet','Biglietto'],
@@ -9870,6 +9872,7 @@ function renderFlights(){
   }
   list.querySelectorAll('[data-fly-attach]').forEach(button=>button.onclick=()=>openFlightForm(button.dataset.flyAttach));
   list.querySelectorAll('[data-traveler-document]').forEach(button=>button.onclick=()=>openTravelerFlightDocument(button.dataset.travelerDocument));
+  list.querySelectorAll('[data-upload-traveler-document]').forEach(button=>button.onclick=()=>pickTravelerBoardingPass(button));
   list.querySelectorAll('[data-assign-traveler-document]').forEach(button=>button.onclick=()=>assignTravelerBoardingPass(button.dataset.flightId,button.dataset.travelerId));
   list.querySelectorAll('[data-flight-document]').forEach(button=>{
     button.onclick=()=>openFlightDocument(
@@ -9995,7 +9998,7 @@ function flightTravelersFor(flightId){return flightTravelerRows.filter(row=>row.
 function travelerBoardingPasses(flightId,travelerId){return flightTravelerDocumentLinks.filter(row=>row.flight_id===flightId&&row.traveler_id===travelerId&&row.document_role==='boarding_pass')}
 function flightTravelerCard(flight,traveler){
   const passes=travelerBoardingPasses(flight.id,traveler.traveler_id);
-  return `<div class="flight-traveler"><strong>${esc(traveler.display_name)}</strong>${traveler.seat?`<span>${dashboardText('flySeat')} ${esc(traveler.seat)}</span>`:''}<div class="flight-document-links">${passes.map(link=>`<button type="button" class="secondary" data-traveler-document="${esc(link.document_id)}">🎫 ${esc(flightDocumentTitle(link.document_id))}</button>`).join('')}<button type="button" class="secondary" data-assign-traveler-document data-flight-id="${esc(flight.id)}" data-traveler-id="${esc(traveler.traveler_id)}">${dashboardText('flyAssign')}</button></div></div>`;
+  return `<div class="flight-traveler"><strong>${esc(traveler.display_name)}</strong>${traveler.seat?`<span>${dashboardText('flySeat')} ${esc(traveler.seat)}</span>`:''}<div class="flight-document-links">${passes.map(link=>`<button type="button" class="secondary" data-traveler-document="${esc(link.document_id)}">🎫 ${esc(flightDocumentTitle(link.document_id))}</button>`).join('')}<button type="button" class="secondary" data-assign-traveler-document data-flight-id="${esc(flight.id)}" data-traveler-id="${esc(traveler.traveler_id)}">${dashboardText('flyAssign')}</button><button type="button" class="secondary" data-upload-traveler-document data-flight-id="${esc(flight.id)}" data-traveler-id="${esc(traveler.traveler_id)}">${dashboardText('flyUploadPass')}</button></div></div>`;
 }
 async function ensureFlightTravelersFromText(flightId,passengersText){
   const names=[...new Set(String(passengersText||'').split(' · ').map(name=>name.trim()).filter(Boolean))];
@@ -10004,6 +10007,27 @@ async function ensureFlightTravelersFromText(flightId,passengersText){
   if(error)throw error;
 }
 async function openTravelerFlightDocument(documentId){if(documentId)await openDocument(documentId,documentRows)}
+function pickTravelerBoardingPass(button){
+  const flightId=button.dataset.flightId,travelerId=button.dataset.travelerId;
+  const tripId=trip?.id,generation=tripLoadGeneration,userId=session?.user?.id;
+  if(!tripId||!userId||isLondonTrip())return;
+  const input=document.createElement('input');input.type='file';input.accept='image/*,application/pdf,.pdf';
+  input.onchange=async()=>{
+    const file=input.files?.[0];if(!file||!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;
+    const flight=flightRows.find(row=>row.id===flightId);
+    if(!flight||!flightTravelerRows.some(row=>row.flight_id===flightId&&row.traveler_id===travelerId))return;
+    button.disabled=true;
+    try{
+      const result=await uploadFlightFile(file,'boarding_pass',flight,tripId,generation,userId,true);
+      if(!result.document||!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;
+      const {error}=await db.from('trip_flight_traveler_documents').upsert({trip_id:tripId,flight_id:flightId,traveler_id:travelerId,document_id:result.document.id,document_role:'boarding_pass',created_by:userId},{onConflict:'trip_id,flight_id,traveler_id,document_role,document_id'});
+      if(error)throw error;
+      if(tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId){await loadDocuments(true);await loadFlights(true)}
+    }catch(error){if(tripRequestIsCurrent(tripId,generation))msg('flightMsg',dashboardText('flyUploadFailed')+': '+(error?.message||''),true)}
+    finally{button.disabled=false}
+  };
+  input.click();
+}
 async function assignTravelerBoardingPass(flightId,travelerId){
   const traveler=flightTravelerRows.find(row=>row.flight_id===flightId&&row.traveler_id===travelerId);if(!traveler)return;
   const available=documentRows.filter(doc=>doc.category==='Vol'||/embarcament|boarding/i.test((doc.title||'')+' '+(doc.file_name||'')));
@@ -10252,10 +10276,10 @@ async function setFlightDocumentLink(flightId,role,documentId,linked,expectedUpd
   if(!tripRequestIsCurrent(tripId,generation))return false;if(error)throw error;return true;
 }
 async function flightFileDigest(file){const bytes=await file.arrayBuffer(),hash=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(hash)].map(value=>value.toString(16).padStart(2,'0')).join('')}
-async function uploadFlightFile(file,role,flight,tripId,generation,userId){
+async function uploadFlightFile(file,role,flight,tripId,generation,userId,returnExisting=false){
   if(file.size>15*1024*1024)throw new Error(`${file.name}: supera el límit de 15 MB.`);
   const digest=await flightFileDigest(file),uploadKey=`${role}:${digest}`,path=`${tripId}/flight-${flight.id}/${role}/${digest}-${safeFileName(file.name)}`;
-  if(flightCompletedUploadKeys.has(uploadKey))return {skipped:true};
+  if(!returnExisting&&flightCompletedUploadKeys.has(uploadKey))return {skipped:true};
   let document=null,uploaded=false;
   const upload=await db.storage.from(DOC_BUCKET).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
   if(!upload.error)uploaded=true;
@@ -10265,6 +10289,7 @@ async function uploadFlightFile(file,role,flight,tripId,generation,userId){
     const inserted=await db.from('travel_documents').insert({trip_id:tripId,title:`${prefix} · ${base}`,category:role==='boarding_pass'?'Vol':'baggage_tag',file_name:file.name,file_path:path,mime_type:file.type||null,created_by:userId}).select('id,title,category,file_name,file_path,mime_type,created_at,created_by').single();
     if(inserted.error){const existing=await db.from('travel_documents').select('id,title,category,file_name,file_path,mime_type,created_at,created_by').eq('trip_id',tripId).eq('file_path',path).maybeSingle();if(existing.error||!existing.data){if(uploaded)await db.storage.from(DOC_BUCKET).remove([path]);throw new Error(`${file.name}: ${inserted.error.message}`)}document=existing.data}else document=inserted.data;
   }
+  if(!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return {stale:true};
   const linked=await setFlightDocumentLink(flight.id,role,document.id,true,flight.updated_at,tripId,generation);
   if(!linked)return {stale:true};
   flightCompletedUploadKeys.add(uploadKey);return {document};
