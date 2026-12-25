@@ -53,7 +53,8 @@ async function newFixtureOrigin(){
 let url=await newFixtureOrigin();
 const browser=await pw[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const uid='13200000-0000-4000-8000-000000000001',tid='13200000-0000-4000-8000-000000000002';
-const trip={id:tid,name:'Synthetic Baltic trip',owner_id:uid,is_owner:true,start_date:'2026-12-26',end_date:'2027-01-02',time_zone:'Europe/Riga'};
+// Keep the synthetic trip upcoming regardless of the CI execution date.
+const trip={id:tid,name:'Synthetic Baltic trip',owner_id:uid,is_owner:true,start_date:'2099-12-26',end_date:'2100-01-02',time_zone:'Europe/Riga'};
 const guestTrip={...trip,name:'Synthetic shared trip',owner_id:'13200000-0000-4000-8000-000000000003',is_owner:false};
 const offlinePdf='%PDF-1.4\nSynthetic private document\n%%EOF';
 const guestDoc={id:'13200000-0000-4000-8000-000000000004',trip_id:tid,category:'Documents',title:'Synthetic private document',file_name:'fixture.pdf',file_path:'fixtures/private.pdf',mime_type:'application/pdf'};
@@ -64,7 +65,7 @@ function guestSession(seconds,refreshToken){
  return {access_token:'eyJhbGciOiJIUzI1NiJ9.'+claims+'.synthetic',refresh_token:refreshToken,expires_at:expires,
   expires_in:seconds,token_type:'bearer',user:{id:uid,email:'synthetic@example.invalid'}};
 }
-const rows=Array.from({length:13},(_,i)=>({id:`13200000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,trip_id:tid,title:'Synthetic plan '+i,timing_kind:'exact',starts_at:`2026-12-${i<7?'27':'28'}T07:00:00Z`,time_zone:'Europe/Riga',location_name:null,status:'planned',sort_order:i}));
+const rows=Array.from({length:13},(_,i)=>({id:`13200000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,trip_id:tid,title:'Synthetic plan '+i,timing_kind:'exact',starts_at:`2099-12-${i<7?'27':'28'}T07:00:00Z`,time_zone:'Europe/Riga',location_name:null,status:'planned',sort_order:i}));
 // Playwright's waitForFunction treats a returned Promise as truthy before its
 // boolean resolves. Poll the resolved browser result for asynchronous SW checks.
 async function waitForAsyncCondition(page,predicate,arg,{timeout=12000}={}){
@@ -328,7 +329,7 @@ try{
   // Wait for that real initialization, otherwise its final render races the first navigation click.
   await page.waitForFunction(uid=>authInitializationResolved&&!coldStartNavigationPending&&session?.user?.id===uid&&trips.length>0,uid);
   await page.locator('[data-home-view="upcomingTripsView"]').click();await page.locator('[data-select-trip]').click();await page.locator('#genericItineraryModuleCard').click();
-  for(const [day,count] of [['27',7],['28',6]]){await page.locator(`[data-generic-itinerary-day="2026-12-${day}"]`).click();await page.waitForFunction(count=>document.querySelectorAll('#genericItineraryDays [data-itinerary-key]').length===count,count)}
+  for(const [day,count] of [['27',7],['28',6]]){await page.locator(`[data-generic-itinerary-day="2099-12-${day}"]`).click();await page.waitForFunction(count=>document.querySelectorAll('#genericItineraryDays [data-itinerary-key]').length===count,count)}
   await page.waitForFunction(()=>!itineraryAutoPlaceContext||[...itineraryAutoPlaceContext.days.values()].every(day=>!day.running));
   await page.reload();await page.locator('#tripsHomeView').waitFor({state:'visible'});assert.equal(await page.locator('#loading').isVisible(),false);
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await ctx.close();console.log('PASS '+engine+' persisted auth/13 plans/reload '+(tablet?'tablet':'390px'));
