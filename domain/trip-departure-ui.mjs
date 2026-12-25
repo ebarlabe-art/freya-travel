@@ -205,8 +205,9 @@ export function mountTripDeparture(root,{language,tripId,userId,online,current,i
    origin.replaceChildren(...(planning?[]:[originOption(t('device'),'device')]));
    if(ready)ready.value='';
    group.replaceChildren();
+   if(!planning){const flight=plan?.destination.sourceType==='flight';margin.value=String(flight?120:initial);if(flight)mode.value='drive';}
    const later=plan&&!planning&&plan.destination.key!==next?.key;
-   target.textContent=plan&&!planning?plan.destination.title+(later?' · '+localTime(Date.parse(plan.destination.startsAt),plan.destination.timeZone):''):'';
+   target.textContent=plan&&!planning?(plan.destination.sourceType==='flight'?[readRow(plan.destination).departure_airport_name,readRow(plan.destination).departure_airport_code,readRow(plan.destination).departure_city].filter(Boolean).join(' · '):plan.destination.title)+(later?' · '+localTime(Date.parse(plan.destination.startsAt),plan.destination.timeZone):''):'';
    target.parentElement.hidden=planning;
    field('later').classList.toggle('hidden',!later);
    if(plan){
