@@ -37,6 +37,17 @@ export function routeProvider({key,fetcher=fetch,timeoutMs=8000,now=Date.now,spa
   catch(error){if(cache.get(id)?.pending===pending)cache.delete(id);throw error}
  }
  return {
+  async resolveAirport(row){
+   const code=String(row.departure_airport_code||'').trim().toUpperCase();
+   if(!/^[A-Z]{3}$/.test(code))return {error:'missing_place'};
+   const data=await memo(JSON.stringify(['airport',code,row.departure_airport_name,row.departure_city]),async()=>{
+    const url=new URL('https://api.geoapify.com/v1/geocode/search');
+    url.search=new URLSearchParams({text:[row.departure_airport_name||'Airport',code,row.departure_city].filter(Boolean).join(' '),limit:'10',format:'json'}).toString();return query(url);
+   });
+   const candidates=(data.results||[]).filter(p=>p.category?.startsWith('airport')&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&(String(p.rank?.match_type)==='full_match'||String(p.name||'').toUpperCase().includes(code)||clean(p.name)===clean(row.departure_airport_name)));
+   if(candidates.length!==1)return {error:'missing_place'};
+   const p=candidates[0];return {point:{id:p.place_id,label:p.formatted||p.name,lat:p.lat,lon:p.lon}};
+  },
   async resolve(row,context,choice,endpoint='first'){
    if(row.location_points!==null&&row.location_points!==undefined){
     const points=activityGeographicPoints(row),p=(endpoint==='last'?points?.at(-1):points?.[0])?.place;
