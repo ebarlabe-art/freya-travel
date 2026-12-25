@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-07.1 · Targetes d’embarcament per passatger (25/12/2026).** Pujada directa des de cada passatger reutilitzant uploadFlightFile i l’enllaç individual existent; cinc idiomes, sense migracions. Paritat index/404 per SHA. Pendent CI i validació física. No fusionar ni publicar sense autorització.
+
 **ME-11 · Activitats.** Maqueta aprovada per Eva. CSS de llista, alta/edició, documents i importació acotat a activitiesView; resum de total (reserves i planning) i confirmades (reserves amb estat confirmed), cinc idiomes per etiquetes noves. Camps de dates ajustats i autocomplete del nom desactivat. Sense canvis al desament, navegació ni dades. Paritat index/404 verificada per SHA. Pendent CI i validació física. Eva autoritza fusió i publicació. ME-10 (#359–361) publicada i validada per Eva.
 
 **ME-10 · Cotxe de lloguer (primera iteració).** Capçalera i targetes Mediterranean Escape, ubicació de devolució i accessos a proves fotogràfiques via formulari existent. Sense canvis al desament ni a dades. Paritat index/404 per SHA. Resum de dies i import del pressupost existent, condicions i documents incorporats. Imports previstos marcats amb ≈, monedes separades, dades incompletes sense total. Pendent CI final i revisió visual. ME-09 publicada (run 51133390886) i validada visualment per Eva.
