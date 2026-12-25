@@ -11865,7 +11865,7 @@ function flightItineraryMapUrl(row){
 function itineraryDocumentsFor(sourceType,sourceId){
   if(sourceType==='flight')return [
     ...flightDocumentIds(sourceId,'booking').map(documentId=>({role:'booking',documentId,label:'📄 Reserva'})),
-    ...flightDocumentIds(sourceId,'boarding_pass').map((documentId,index,items)=>({role:'boarding_pass',documentId,label:`🎫 Targeta d’embarcament${items.length>1?` ${index+1}`:''}`})),
+    ...flightTravelersFor(sourceId).flatMap(person=>travelerBoardingPasses(sourceId,person.traveler_id).map(link=>({role:'boarding_pass',documentId:link.document_id,label:`🎫 ${person.display_name}`}))),
     ...flightDocumentIds(sourceId,'baggage_tag').map((documentId,index,items)=>({role:'baggage_tag',documentId,label:`🧳 Etiqueta d’equipatge${items.length>1?` ${index+1}`:''}`}))
   ];
   if(sourceType==='accommodation')return [accommodationVoucherDocumentId(sourceId)&&{role:'voucher',label:'📄 Voucher'}].filter(Boolean);
@@ -12400,7 +12400,7 @@ function bindItineraryActions(container){
   bindContextPhotoActions(container,itineraryProjection);
   container.querySelectorAll('[data-itinerary-document]').forEach(button=>button.onclick=()=>{
     const type=button.dataset.itineraryDocument,id=button.dataset.itinerarySourceId,role=button.dataset.itineraryDocumentRole;
-    if(type==='flight')openFlightDocument(id,role,button.dataset.itineraryDocumentId||'');else if(type==='accommodation')openAccommodationVoucher(id);else openActivityDocument(id,role);
+    if(type==='flight'&&role==='boarding_pass'){const docId=button.dataset.itineraryDocumentId;if(itineraryDocumentsFor('flight',id).some(doc=>doc.role===role&&doc.documentId===docId))openTravelerFlightDocument(docId);}else if(type==='flight')openFlightDocument(id,role,button.dataset.itineraryDocumentId||'');else if(type==='accommodation')openAccommodationVoucher(id);else openActivityDocument(id,role);
   });
   container.querySelectorAll('[data-itinerary-source]').forEach(button=>button.onclick=()=>button.dataset.itinerarySource==='manual'?openManualItineraryForm(button.dataset.itinerarySourceId):openItinerarySource(button.dataset.itinerarySource,button.dataset.itinerarySourceId));
   container.querySelectorAll('[data-itinerary-find-place]').forEach(button=>button.onclick=()=>{void openQuickItineraryPlacePicker(button)});
