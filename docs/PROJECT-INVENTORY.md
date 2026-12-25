@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-07.4 (26/12/2026).** Targetes individuals al tauler i itinerari; prioritat del vol i ruta a aeroport de sortida amb marge inicial de 120 min. Canvis al servei itinerary-route amb lectures autoritzades existents. Pendent CI, validació del proveïdor i desplegament coordinat de frontend i Edge Function. Sense migracions.
+
 **ME-07.3 (25/12/2026).** Panell d’embarcament només amb targetes vinculades a passatgers; comptador de documents individuals sense duplicats. Documents antics preservats. Sense migracions.
 
 **ME-07.2 (25/12/2026).** Vinculació directa al passatger i recuperació del document per ID i viatge. Sense migracions. Pendent CI i prova física.
