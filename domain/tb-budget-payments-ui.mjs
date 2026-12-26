@@ -4,6 +4,11 @@ import {createCurrencyRateStore, exchangeRate} from './trip-currency.mjs';
 import {installmentPlan, budgetPurchases, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
 
 const labels = {
+  markPaid:['Marca com a pagat','Marcar como pagado','Mark as paid','Marquer comme payé','Segna come pagato'],
+  editPart:['Edita','Editar','Edit','Modifier','Modifica'],
+  deletePart:['Elimina','Eliminar','Delete','Supprimer','Elimina'],
+  basePrice:['Confirma el total anterior','Confirma el total anterior','Confirm previous total','Confirmer le total précédent','Conferma totale precedente'],
+  partialSave:['Revisa el preu i els terminis abans de tornar-ho a provar.','Revisa el precio y los plazos antes de repetir.','Review price and instalments before retrying.','Vérifiez le prix et les échéances avant de réessayer.','Controlla prezzo e rate prima di riprovare.'],
   partPaid:['Pagat parcialment','Pagado parcialmente','Partially paid','Partiellement payé','Pagato in parte'],
   settled:['Pagat íntegrament','Pagado íntegramente','Paid in full','Payé en totalité','Pagato per intero'],
   usePaid:['Utilitza el pagat com a total','Usar lo pagado como total','Use amount paid as total','Utiliser le montant payé comme total','Usa quanto pagato come totale'],
@@ -176,12 +181,14 @@ export function renderBudgetPayments(root, options) {
         ${(row.documents||[]).map((id,i)=>'<button type="button" class="ghost" data-budget-doc="'+esc(id)+'">📎 '+copy.document+' '+(i+1)+'</button>').join('')}
         ${row.total==null && row.paid>0 ? '<p>'+copy.reconcile+'</p>' : ''}
         <button type="button" class="secondary" data-price aria-expanded="false" ${readOnly}>${copy.editPrice}</button>
-        ${(row.parts||[]).map(part=>'<small>'+esc(part.label)+' · '+money(part.cents,row.currency)+' · '+
-          (part.remaining?copy.balance+' '+money(part.remaining,row.currency)+(part.due?' · '+date(part.due):''):copy.settled)+'</small>').join('')}
+        ${budget.planSupport?'<button type="button" data-pending '+readOnly+'>'+copy.addPending+'</button><div data-slot></div>':''}
+        ${(row.parts||[]).map((part,i)=>'<small>'+esc(part.label)+' · '+money(part.cents,row.currency)+' · '+
+          (part.remaining?copy.balance+' '+money(part.remaining,row.currency)+(part.due?' · '+date(part.due):''):copy.settled)+'</small>'+
+          (part.remaining?'<button type="button" class="secondary" data-edit-part="'+i+'" '+readOnly+'>'+copy.editPart+' · '+esc(part.label)+'</button>':'')).join('')}
         ${planEditor(row)}
         <form data-deadline ${row.installments?.length || review || row.status==='completed'?'hidden':''}><label>${copy.due}<input name="due" type="date" value="${esc(row.balanceDate || '')}" ${readOnly}></label>
           <button type="submit" class="secondary" ${readOnly}>${copy.save}</button></form>
-        <button type="button" data-record ${row.status==='completed'?'hidden':''} ${readOnly}>${copy.pay}</button>
+        <button type="button" data-record ${row.status==='completed'?'hidden':''} ${readOnly}>${row.parts?.some(p=>p.remaining)?copy.markPaid+" · "+esc(row.parts.find(p=>p.remaining).label):copy.pay}</button>
         <button type="button" class="ghost" data-source>${copy.open}</button>
       </div></details>`;
   }
@@ -294,8 +301,81 @@ export function renderBudgetPayments(root, options) {
        ${dueGroups}
     </details>` : '';
   const ledger=[section('review'),deadlines,section('estimate'),section('completed'),manager,records].join('');
-  root.innerHTML = consolidated || ledger ? `<h2>${copy.paymentsTitle}</h2>${consolidated}${ledger}` : '';
+  const access=budget.planSupport && schedule.length ? `<div class="pending-access">
+    <select aria-label="${copy.open}" data-select-booking>${schedule.map((row,i)=>'<option value="'+i+'">'+esc([title(row),row.booking_date,row.reference].filter(Boolean).join(' · '))+'</option>').join('')}</select>
+    <button type="button" data-quick-pending ${readOnly}>${copy.addPending}</button></div>`:'';
+  root.innerHTML = consolidated || ledger ? `<h2>${copy.paymentsTitle}</h2>${access}${consolidated}${ledger}` : '';
 
+  const quick=root.querySelector('[data-quick-pending]');
+  if(quick)quick.onclick=()=>root.querySelector('[data-booking="'+root.querySelector('[data-select-booking]').value+'"] [data-pending]').click();
+  const extras=new WeakMap();
+  function showExtra(card,row,index=-1){
+    if(!current()||offline())return;
+    for(let node=card;node!==root;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
+    if(row.invalidPlan || row.unknown_extras || (row.paid==null && row.entries.length) || row.paid>row.total && row.total!=null){
+      card.querySelector('[data-price]').scrollIntoView({block:'center'});
+      card.querySelector('[data-slot]').textContent=copy.review;
+      return;
+    }
+    const part=row.parts?.[index];
+    const form=document.createElement('form');
+    form.dataset.extra='';
+    card.querySelector('[data-slot]').replaceChildren(form);
+    form.innerHTML=`<strong>${esc(row.label||copy[row.category])}</strong>
+      ${!row.confirmed?'<label>'+copy.basePrice+'<input name="base" inputmode="decimal" required value="'+decimal(row.total??row.paid??0)+'"></label>':''}
+      <label>${copy.description}<input required maxlength="200" name="concept" value="${esc(part?.label||'')}"></label>
+      <label>${copy.amount}<input required inputmode="decimal" name="portion" value="${part?decimal(part.remaining):''}"></label>
+      <label>${copy.currency}<select name="iso" required ${row.currency?'disabled':''}>${options.currencyOptions}</select></label>
+      <label>${copy.termDate}<input type="date" name="when" value="${esc(part?.due||'')}"></label>
+      <output aria-live="polite"></output>
+      <button type="submit">${copy.save}</button>
+      ${part?'<button class="ghost" type="submit" name="removePart" formnovalidate>'+copy.deletePart+' · '+esc(part.label)+'</button>':''}
+      <button class="ghost" type="button" data-close>${copy.cancel}</button>`;
+    const f=form.elements;
+    f.iso.value=row.currency||primary||options.suggestedCurrency;
+    const calculate=(remove=false)=>{
+      const currency=f.iso.value, paid=row.paid??0;
+      const base=row.confirmed?row.total:/^0([.,]00?)?$/.test(f.base.value.trim())?0:amountToCents(f.base.value);
+      if(base<paid)throw Error();
+      const parts=structuredClone(row.installments||[]);
+      if(!parts.length && base)parts.push({label:(row.label||copy.total).slice(0,200),currency,cents:base,due:row.balanceDate||null});
+      const cents=(remove?0:amountToCents(f.portion.value))+(part?part.cents-part.remaining:0);
+      parts.splice(part?index:parts.length,part?1:0,...(cents?[{label:remove?part.label:f.concept.value.trim(),currency,cents,due:remove?part.due:f.when.value||null}]:[]));
+      const total=parts.reduce((sum,p)=>sum+p.cents,0);
+      return {total,paid,currency,parts};
+    };
+    extras.set(form,{calculate,row});
+    form.oninput=()=>{
+      const output=form.querySelector('output');
+      try{
+        const {total,paid,currency}=calculate();
+        output.textContent=[copy.total+' '+money(total,currency),copy.paid+' '+money(paid,currency),copy.balance+' '+money(total-paid,currency)].join(' · ');
+      }catch{output.textContent='';}
+    };
+    form.oninput();
+    form.querySelector('[data-close]').onclick=()=>form.remove();
+    form.scrollIntoView({block:'center'});
+    f.concept.focus({preventScroll:true});
+  }
+  // The published backend stores the plan and price under separate revisions.
+  async function savePlanPrice(row,parts,snapshot,total,currency){
+    const revision=await saveDeadline(db,tripId,row,null,parts);
+    if(!revision||!snapshot)return revision;
+    try{
+      await editBookingPrice(db,snapshot,total/100,currency,true);
+      return true;
+    }catch(error){
+      // Only compensate a definite rejection. A lost response could mean success.
+      if(/^[0-9A-Z]{5}$/.test(error.code||'')){
+        const before=row.installments?.length?row.installments:undefined;
+        try{
+          await saveDeadline(db,tripId,{...row,revision},row.balanceDate,before||[]);
+        }catch{/* Keep a concurrent revision intact and reload the authoritative values. */}
+      }
+      if(current()){await reload(row);globalThis.alert(copy.partialSave);}
+      return null;
+    }
+  }
   const prices = new WeakMap();
   for (const button of root.querySelectorAll('[data-price],[data-correct]')) {
     button.onclick=async()=>{
@@ -355,6 +435,9 @@ export function renderBudgetPayments(root, options) {
   }
   for (const card of root.querySelectorAll('[data-booking]')) {
     const row = schedule[card.dataset.booking];
+    const add=card.querySelector('[data-pending]');
+    if(add)add.onclick=()=>showExtra(card,row);
+    for(const button of card.querySelectorAll('[data-edit-part]'))button.onclick=()=>showExtra(card,row,Number(button.dataset.editPart));
     const plan=card.querySelector('[data-plan]');
     if (plan) plan.onclick=event=>{
       if (offline() || !current()) return;
@@ -381,14 +464,44 @@ export function renderBudgetPayments(root, options) {
     root.setAttribute('aria-busy','true');
     try {
       let saved;
-      if (prices.has(form)) {
+      if(extras.has(form)){
+        const {row,calculate}=extras.get(form);
+        const remove=event.submitter?.name==='removePart';
+        if(remove&&!globalThis.confirm(event.submitter.textContent+'?'))return;
+        let change;
+        try{change=calculate(remove);}catch{message.textContent=copy.review;return;}
+        const {total,paid,currency,parts}=change;
+        if(parts.length&&!installmentPlan(parts,total,currency,paid)){message.textContent=copy.termHint;return;}
+        const priceChange=!row.confirmed||total!==row.total;
+        const snapshot=priceChange?await readBookingPrice(db,tripId,row):null;
+        if(!current())return;
+        const stored=snapshot?.cost?.confirmed_amount??snapshot?.cost?.expected_amount;
+        if(stored!=null && (Math.round(stored*100)!==row.total || snapshot.cost.currency!==currency)){
+          message.textContent=copy.changed;return;
+        }
+        saved=await savePlanPrice(row,parts,snapshot,total,currency);
+        if(saved===null)return;
+        if(saved&&current()){await reload(row);return;}
+      } else if (prices.has(form)) {
         const {unknown,amount,currency}=form.elements;
         let price=null;
         if (!unknown.checked) {
           try { price=/^0(?:[.,]00?)?$/.test(amount.value.trim())?0:amountToCents(amount.value)/100; }
           catch { message.textContent=copy.review; return; }
         }
-        saved=await editBookingPrice(db,prices.get(form),price,currency.value,!!form.elements.confirmEstimate?.checked);
+        const row=schedule[form.closest('[data-booking]').dataset.booking];
+        if(row.parts){
+          // A total correction changes the base price and preserves all additions.
+          const parts=structuredClone(row.installments);
+          const total=Math.round(price*100);
+          parts[0].cents+=total-row.total;
+          if(price==null||currency.value!==row.currency||total<row.paid||!installmentPlan(parts,total,row.currency,row.paid)){
+            message.textContent=copy.termHint;return;
+          }
+          saved=await savePlanPrice(row,parts,prices.get(form),total,row.currency);
+          if(saved===null)return;
+          if(saved&&current()){await reload(row);return;}
+        }else saved=await editBookingPrice(db,prices.get(form),price,currency.value,!!form.elements.confirmEstimate?.checked);
       } else if (form.hasAttribute('data-payment')) {
         const payment=totals.payments[form.dataset.payment];
         const services=affected(payment);

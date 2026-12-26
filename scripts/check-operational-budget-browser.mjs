@@ -88,11 +88,13 @@ try{
       const filters=new Map();
       const query=new Proxy({}, {get(_,key){
         if(key==='then')return resolve=>{
-          if(action==='insert'&&table==='trip_budget_deadlines'){
+          if(['insert','update'].includes(action)&&table==='trip_budget_deadlines'){
+            if(action==='update')payload={...payload,...Object.fromEntries(filters)};
             const row=budgetFixture.current.bookings.find(item=>item.id===payload.booking_id&&item.kind===payload.kind);
             if(!row||payload.trip_id!==trip.id)throw Error('Incorrect booking');
-            Object.assign(row,{due_date:payload.due_date,installments:payload.installments,revision:1});
-            return resolve({data:[{revision:1}],error:null});
+            if(action==='update'&&row.revision!==payload.revision)throw Error('Stale plan');
+            Object.assign(row,{due_date:payload.due_date,installments:payload.installments,revision:(row.revision||0)+1});
+            return resolve({data:[{revision:row.revision}],error:null});
           }
           if(action==='delete'&&table==='travel_expenses'){
             const state=budgetFixture.current;
@@ -490,6 +492,84 @@ try{
   assert.deepEqual([updated[0].booking_id,updated[0].payer_user_id,updated[0].amount,updated[0].expense_date,updated[0].description],
     [stay.id,userId,150,'2027-03-19','Bestreta hotel']);
   console.log('PASS ME-06.1 linked payment, price reconciliation, installments and reload');
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(async()=>{
+    const b=budgetFixture.current;
+    Object.assign(b.bookings[0],{confirmed:515.70,projected:515.70,installments:[],revision:null,due_date:null});
+    Object.assign(b.payments[0],{amount:515.70,description:'Habitació'});
+    for(const row of [...b.currencies,...b.categories])Object.assign(row,{paid:515.70,confirmed:515.70,projected:515.70});
+    await loadBudgetView();
+  });
+  const snap=async (locator,name)=>{
+    await locator.evaluate(el=>{el.scrollIntoView({block:'start',behavior:'instant'});window.scrollBy({top:-28,behavior:'instant'})});
+    assert(await locator.isVisible());
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(captures)await page.screenshot({path:resolve(captures,name+'.png'),animations:'disabled'});
+  };
+  const quick=payments.getByRole('button',{name:'Afegir import pendent',exact:true}).first();
+  await snap(payments,'pressupost-pendent');
+  await quick.tap();
+  const extra=booking.locator('[data-extra]');
+  await extra.locator('[data-close]').tap();
+  await booking.locator('[data-source]').tap();
+  const source=page.locator('#accommodationForm [data-pending-source]');
+  await source.waitFor();
+  await snap(page.locator('#accommodationFormCard'),'reserva');
+  await source.tap();
+  const add=async(label,amount)=>{
+    await extra.locator('[name=concept]').fill(label);
+    await extra.locator('[name=portion]').fill(amount);
+    assert.equal(await extra.locator('[name=iso]').inputValue(),'EUR');
+    assert((await extra.locator('[name=portion]').boundingBox()).width>200);
+    if(label==='Taxa turística')await snap(extra,'afegir');
+    await extra.locator('[type=submit]').first().tap();
+    await extra.waitFor({state:'detached'});
+  };
+  await add('Taxa turística','6');
+  const checkTax=async()=>{
+    await booking.locator('[data-edit-part]').waitFor();
+    assert.deepEqual(await page.evaluate(()=>[budgetFixture.current.bookings[0].confirmed,...budgetFixture.current.payments.map(p=>p.amount)]),[521.7,515.7]);
+    const totals=await booking.locator('dl').first().innerText();
+    for(const amount of ['521,70','515,70','6,00'])assert(totals.includes(amount),totals);
+  };
+  await checkTax();
+  await snap(booking,'saldo');
+  await booking.locator('[data-pending]').tap();
+  await extra.locator('[name=when]').fill('2027-03-29');
+  await add('Extra','3');
+  await booking.locator('[data-edit-part]').last().tap();
+  await add('Extra','4');
+  assert.equal(await page.evaluate(()=>budgetFixture.current.bookings[0].confirmed),525.7);
+  for(const price of ['526.70','525.70']){
+    await booking.locator('[data-price]').tap();
+    const correction=booking.locator('[data-correction]');
+    await correction.locator('[name=amount]').fill(price);
+    await correction.locator('[type=submit]').tap();
+    await correction.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(()=>budgetFixture.current.bookings[0].confirmed),Number(price));
+    // Raising the base by one euro reopens one euro on the room itself.
+    const extraEuro=price==='526.70';
+    assert.deepEqual(await booking.locator('[data-edit-part]').allTextContents(),[
+      ...(extraEuro?['Edita · Hotel del centre']:[]),'Edita · Taxa turística','Edita · Extra'
+    ]);
+    assert.deepEqual(await page.evaluate(()=>budgetFixture.current.bookings[0].installments.map(p=>p.cents)),
+      [extraEuro?51670:51570,600,400]);
+    assert.match(await booking.locator('dl').first().innerText(),extraEuro?/11,00/:/10,00/);
+  }
+  await booking.locator('[data-edit-part]').last().tap();
+  await extra.locator('[name=removePart]').tap();
+  await extra.waitFor({state:'detached'});
+  await checkTax();
+  await booking.getByRole('button',{name:'Marca com a pagat · Taxa turística'}).tap();
+  assert.equal(await form.locator('[name=amount]').inputValue(),'6.00');
+  assert.equal(await form.locator('[name=description]').inputValue(),'Taxa turística');
+  await form.locator('[name=payer]').selectOption('unassigned');
+  await form.locator('[data-shared-save]').tap();
+  await page.waitForFunction(()=>document.querySelector('[data-shared-status]')?.textContent==='Despesa desada.');
+  await page.goBack();
+  await payments.locator('[data-booking].mint').waitFor({state:'attached'});
+  assert.deepEqual(await page.evaluate(()=>budgetFixture.current.payments.map(p=>Number(p.amount))),[515.7,6]);
+  console.log('PASS mobile pending amount from booking and budget, edit, delete, settle once');
   await page.locator('#budgetBack').click();
   await page.locator('#genericDashboardView').waitFor();
   await page.evaluate(id=>selectTrip(id,{open:true}),other.id);

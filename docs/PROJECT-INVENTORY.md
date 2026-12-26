@@ -1,5 +1,10 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-06.1 · [Imports pendents en branca](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afix%2Fme061-pending)** sobre main 1ce7d61. La PR #375 ja es va publicar amb la migració 20261226154446. El pla anterior només repartia el total existent. La nova acció del pressupost i de les fitxes suma conceptes i conserva els pagaments efectius. El pla usa la moneda de la reserva i s’amortitza per ordre. El preu i el pla tenen revisions separades. En cas de resposta incerta cal rellegir abans de repetir. Sense SQL nou.
+
+- [Captures](screenshots/me061) amb dades sintètiques. Chromium tàctil a 390 px, 515,70 pagats + 6 pendents, edició, correcció del total, eliminació i liquidació única. 29 proves de pagaments, despeses i allotjaments, build i paritat correctes.
+- Següent pas pendent de revisió i autorització de l’Eva. Confirmar a l’iPhone el recorregut de la taxa. Aquest seguiment encara no està publicat.
+
 **ME-06.1 · [PR #375](https://github.com/ebarlabe-art/freya-travel/pull/375), en branca.** [Publicació i reversió](ME-06.1-reversio.md) mantenint els plans al backend i retornant el venciment pendent al frontend anterior. Prova focalitzada i vuit comparacions sintètiques correctes. SQL pendent d’autorització. Següent pas: revisar i autoritzar el desplegament coordinat.
 
 **ME-06.1 · [Branca de revisió](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afix%2Fme-06-1-payments) sobre main 89cb4b4.** Sense fusió ni desplegament. Una despesa vinculada acredita diners desemborsats, però no estableix el preu final. La reserva sense preu surt a «Imports per determinar». Des d’«Edita l’import» es pot fer servir la suma pagada, afegir-hi taxes si escau i desar el preu sense duplicar despeses. Les estimacions i els imports sense confirmar queden separats dels venciments. La mateixa projecció calcula els saldos de les reserves, les categories i els avisos.
