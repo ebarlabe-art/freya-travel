@@ -17,6 +17,8 @@ try{
  await ctx.routeWebSocket('**/*',s=>s.close());
  await ctx.addInitScript(()=>{sessionStorage.testBoot=String(Number(sessionStorage.testBoot||0)+1)});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);
+ // Keep the synthetic trip upcoming throughout navigation and PWA reloads.
+ await page.clock.install({time:new Date('2026-12-20T12:00:00Z')});
  async function boot(failure=true){
   await page.goto(url);await page.waitForFunction(()=>typeof renderSession==='function'&&navigator.serviceWorker.controller);
   await page.locator('#loginCard').waitFor({state:'visible'});
@@ -145,7 +147,7 @@ try{
  await page.locator('#itineraryImportPanel').waitFor({state:'hidden'});
  // Real menus and browser Back/Forward preserve itinerary access.
  await page.evaluate(()=>setAppView('upcomingTripsView'));
- await page.locator('[data-select-trip]').first().click();await page.locator('#genericDashboardView').waitFor({state:'visible'});
+ await page.locator(`#upcomingTripsList [data-select-trip="${tripRow.id}"]`).click();await page.locator('#genericDashboardView').waitFor({state:'visible'});
  await page.locator('#genericItineraryModuleCard').click();await page.locator('#itineraryView').waitFor({state:'visible'});
  await page.locator('#itineraryView [data-back]').click();await page.locator('#genericDashboardView').waitFor({state:'visible'});
  await page.goBack();await page.locator('#upcomingTripsView').waitFor({state:'visible'});
