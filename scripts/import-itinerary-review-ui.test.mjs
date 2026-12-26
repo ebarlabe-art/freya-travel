@@ -107,7 +107,7 @@ test('A2.9: real async completion re-enables the imported itinerary save button'
  const state={tripId:'trip-1',userId:'user-1',generation:1,epoch:0,
   busy:false,review:null,api:null,saveApi:null,documentId:null};
  const renders=[];
- const scope={
+ const scope={AbortController,clearTimeout,setTimeout,DOMException,
   itineraryImportState:state,itineraryImportEpoch:0,$,
   itineraryImportStillCurrent:current=>current===state,itineraryImportContextIsCurrent:current=>current===state,
   itineraryImportMimeAllowed:()=>true,
@@ -195,4 +195,53 @@ test('import review renders existing evidence and excludes matches only on expli
  assert.match($('itineraryImportCandidates').innerHTML,/<details id="itineraryImportExcluded"><summary>Veure les activitats excloses \(1\)/);
  assert.equal($('itineraryImportRemaining').textContent,'1 activitat seleccionada per afegir');
  assert.equal($('itineraryImportWrite').disabled,false,'new item remains saveable');
+});
+
+test('A provider 503 explains recovery in the active language and keeps the file for retry',async()=>{
+ const extract=(a,b)=>script.slice(script.indexOf(a),script.indexOf(b,script.indexOf(a)));
+ const source=extract('const itineraryImportCopy=','function localizeItineraryImport(')
+  +extract('function itineraryImportErrorMessage(','const itineraryImportReviewLabels');
+ for(const insightsLanguage of ['ca','es','en','fr','it']){
+  const file={name:'itinerary.pdf'},state={file,tripId:'trip',busy:false,epoch:0};
+  const nodes={},$=id=>nodes[id]??={checked:true};
+  const context={AbortController,clearTimeout,setTimeout,DOMException,$,insightsLanguage,itineraryImportState:state,itineraryImportEpoch:0,
+   itineraryImportStillCurrent:()=>true,itineraryImportContextIsCurrent:()=>true,
+   itineraryImportMimeAllowed:()=>true,updateItineraryImportConsent:()=>{},
+   db:{functions:{invoke:async()=>({error:{context:Response.json({error:'provider_error'},{status:503})}})}}};
+  const run=vm.runInNewContext(source+';processItineraryImportDocument',context);
+  await run({id:'doc',mime_type:'application/pdf'});
+  const message=$('itineraryImportStatus').textContent;
+  assert.ok(message.includes(context.itineraryImportText('retry')));
+  assert.match(message,/HTTP 503/);
+  assert.equal(state.busy,false);
+  assert.equal(state.file,file);
+  assert.equal($('itineraryImportConsent').checked,true);
+ }
+});
+
+test('PDF fallback only handles transport failures and service outages, including a stalled SDK',async()=>{
+ const source=script.slice(script.indexOf('async function processItineraryImportDocument('),script.indexOf('const itineraryImportReviewLabels'));
+ for(const scenario of ['timeout','network',503,504,401,403,422,429]){
+  let invoked=0,signal;
+  const nodes={},$=id=>nodes[id]??={checked:true};
+  const state={file:{name:'example.pdf'},tripId:'trip'};
+  const scope={AbortController,DOMException,$,insightsLanguage:'ca',itineraryImportState:state,itineraryImportEpoch:0,
+   setTimeout:fn=>scenario==='timeout'?queueMicrotask(fn):0,clearTimeout(){},
+   itineraryImportStillCurrent:()=>true,itineraryImportContextIsCurrent:()=>true,itineraryImportMimeAllowed:()=>true,
+   updateItineraryImportConsent(){},itineraryImportErrorMessage:()=>'',itineraryImportText:k=>k,
+   db:{functions:{invoke:async(_,options)=>{
+    signal=options.signal;
+    if(scenario==='timeout')return new Promise(()=>{});
+    if(scenario==='network')return {error:{name:'FunctionsFetchError'}};
+    return {error:{context:Response.json({error:'error'},{status:scenario})}};
+   }}},
+   loadTravelBookModule:async()=>({readLocalPdf:async()=>{invoked++;throw Error('missing_text')}})};
+  const run=vm.runInNewContext(source+';processItineraryImportDocument',scope);
+  await run({id:'doc',mime_type:'application/pdf',transient:{}});
+  const fallback=['timeout','network',503,504].includes(scenario);
+  assert.equal(invoked,Number(fallback));
+  if(fallback)assert.equal($('itineraryImportStatus').textContent,'localFailed');
+  assert.equal(signal.aborted,scenario==='timeout');
+  assert.ok(state.readFailed&&!state.busy);
+ }
 });

@@ -18,3 +18,11 @@ for(const [source,target] of [['dist/leaflet-src.esm.js','leaflet.mjs'],['dist/l
   await copyFile(new URL('node_modules/leaflet/'+source,root),new URL(target,leafletDir));
 }
 await import('./memory-map-land.mjs');
+
+// Serve the PDF text reader and its worker from the same Pages build.
+const pdfDir=new URL('public/vendor/pdfjs/',root);
+await mkdir(pdfDir,{recursive:true});
+for(const file of ['pdf.min.mjs','pdf.worker.min.mjs','LICENSE']){
+  const path=file==='LICENSE'?file:'legacy/build/'+file;
+  await copyFile(new URL('node_modules/pdfjs-dist/'+path,root),new URL(file,pdfDir));
+}

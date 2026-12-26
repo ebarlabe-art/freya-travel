@@ -1409,3 +1409,14 @@ La PR #377 és a main. GitHub Pages confirma el SHA 97b1deccaccc8e655bd9b2204fc8
 METEO-01, branca meteo-01 pendent de revisió. El Temps usa les dates locals dels allotjaments, vols, transports, activitats i agenda manual. Les parades sense dates no es reparteixen arbitràriament. Els horaris indiquen la presència a cada ciutat i les dades d’Open-Meteo són diàries. Només s’utilitzen dates retornades pel proveïdor. Memòria cau de 30 minuts per viatge i ciutat. Els canvis d’agenda recalculen les targetes.
 
 Build Pages i 87 proves seleccionades correctes. Per reproduir el cas mòbil sobre dist amb Playwright, executeu TRIP_WEATHER_ONLY=1 node scripts/check-trip-dashboard-browser.mjs. Chromium 390×844, informació sintètica del 26/12/2026 al 02/01/2027. [Resum](meteo-01/viatge.png), [trasllat](meteo-01/trasllat.png), [excursió](meteo-01/excursio.png), [destinació única](meteo-01/unica.png). Moure Sigulda del 27 al 28 conserva el total de tres consultes meteorològiques. Següent pas de l’Eva, revisar la PR abans de publicar.
+
+### Importació PDF des de l’iPhone · fix/sigulda-pdf · esborrany parcial
+Base 9a69ffd. Tres POST de 37.157 bytes a import-itinerary v22 van retornar 503 entre 21.48.38 i 21.48.55 UTC del 26/12/2026. Les consultes a trips del mateix interval van retornar 200. No hi ha registre del motiu del proveïdor ni identificació del fitxer als logs. La funció desplegada coincideix amb el repositori. No s'ha canviat el motor.
+Canvis en branca: recuperació del 503 en cinc idiomes, passos i nom del fitxer. [Chromium mòbil amb 503 sintètic](import-pdf/reintent-503.png), dos intents sense escriptures i proves import-itinerary-review-ui. L’original s’ha rebut posteriorment. Els registres no determinen la causa interna del 503. No s’ha modificat el servei extern.
+
+### PR #379 · Lectura local alternativa de PDF · pendent de revisió
+La PWA pot continuar amb PDF.js empaquetat localment, l’extractor de text existent i la revisió guiada davant HTTP 502/503/504, error de xarxa o temps límit de la lectura. Els documents sense text suficient o sense dates fiables permeten reintentar. No hi ha OCR ni confirmació automàtica. La comparació amb l’agenda continua requerint accés a les dades del viatge.
+
+Build Pages i 85 comprovacions correctes. En Chromium mòbil 390 × 844 amb el PDF original de Sigulda, 503 simulat i agenda sintètica, s’han verificat deu activitats, l’abast exclusiu del 27, la retirada proposada del bobsleigh anterior, la conservació de la reserva protegida i del dia 28, la revisió manual i la cancel·lació del diàleg final sense escriptures. Per repetir la prova privada, establiu SIGULDA_PDF amb la ruta de l’original i PLAYWRIGHT_MODULE amb el mòdul de Playwright en executar scripts/check-import-flash-browser.mjs sobre el build. No incorporeu l’original al repositori.
+
+Següent pas de l’Eva, revisar la PR i decidir la publicació. La causa del 503 extern continua pendent.
