@@ -1420,3 +1420,7 @@ La PWA pot continuar amb PDF.js empaquetat localment, l’extractor de text exis
 Build Pages i 85 comprovacions correctes. En Chromium mòbil 390 × 844 amb el PDF original de Sigulda, 503 simulat i agenda sintètica, s’han verificat deu activitats, l’abast exclusiu del 27, la retirada proposada del bobsleigh anterior, la conservació de la reserva protegida i del dia 28, la revisió manual i la cancel·lació del diàleg final sense escriptures. Per repetir la prova privada, establiu SIGULDA_PDF amb la ruta de l’original i PLAYWRIGHT_MODULE amb el mòdul de Playwright en executar scripts/check-import-flash-browser.mjs sobre el build. No incorporeu l’original al repositori.
 
 Següent pas de l’Eva, revisar la PR i decidir la publicació. La causa del 503 extern continua pendent.
+
+
+### IMP-02 (pending validation)
+Local PDF fallback reuses the existing verified IANA timezone enrichment from PR #138 through `domain/import-itinerary-timezones.mjs`. No changes to reconciliation safeguards or production data.

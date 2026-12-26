@@ -235,7 +235,8 @@ test('PDF fallback only handles transport failures and service outages, includin
     if(scenario==='network')return {error:{name:'FunctionsFetchError'}};
     return {error:{context:Response.json({error:'error'},{status:scenario})}};
    }}},
-   loadTravelBookModule:async()=>({readLocalPdf:async()=>{invoked++;throw Error('missing_text')}})};
+   resolveImportedTimeZone:async()=>null,tripStopRows:[],
+   loadTravelBookModule:async()=>({readLocalPdf:async(_file,_source,options)=>{invoked++;assert.equal(typeof options.resolvePlace,'function');assert.deepEqual(options.tripStops,[]);throw Error('missing_text')}})};
   const run=vm.runInNewContext(source+';processItineraryImportDocument',scope);
   await run({id:'doc',mime_type:'application/pdf',transient:{}});
   const fallback=['timeout','network',503,504].includes(scenario);

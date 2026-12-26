@@ -1,3 +1,4 @@
+import {itineraryPdfEnrichTimeZones} from './import-itinerary-timezones.mjs';
 import {extractItineraryProposalFromPages} from './import-itinerary-text-extractor.mjs';
 
 export function localProposal(pages,source){
@@ -12,7 +13,7 @@ export function localProposal(pages,source){
   return {proposal,check};
 }
 
-export async function readLocalPdf(file,source){
+export async function readLocalPdf(file,source,options={}){
   if(!file?.size||file.size>10*1024*1024)throw Error('invalid_file_size');
   const pdf=await import('../vendor/pdfjs/pdf.min.mjs');
   pdf.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.min.mjs',import.meta.url).href;
@@ -40,7 +41,9 @@ export async function readLocalPdf(file,source){
       pages.push({page,text});
       sheet.cleanup();
     }
-    return localProposal(pages,source);
+    const result=localProposal(pages,source);
+    if(typeof options.resolvePlace==='function')result.proposal=await itineraryPdfEnrichTimeZones(result.proposal,{...options,source,transcript:{pages}});
+    return result;
   }finally{
     clearTimeout(timer);
     await task.destroy();
