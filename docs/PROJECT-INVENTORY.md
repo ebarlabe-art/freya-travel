@@ -1402,3 +1402,10 @@ ON-01: preservada també la graella original de dues columnes a 320 px, segons c
 Pendent de revisió, sense fusió ni desplegament. Al main, si invoke ignora la cancel·lació, la promesa compartida no es resol i Actualitza continua desactivat. Reproduït amb el temporitzador de 90 s disparat manualment. Ara la consulta expira independentment del transport i allibera el reintent. Es llegeixen també els errors HTTP del motor existent. No s’ha accedit a registres de producció per atribuir l’incident concret.
 
 Build Pages, 38 proves d’entrades i consells (inclou els cinc idiomes). scripts/check-trip-dashboard-browser.mjs en Chromium mòbil 390×844 amb viatge sintètic, gestor real i proveïdor simulat. [Càrrega](me-14/carrega.png), [error](me-14/error.png), [reintent amb dos consells i fonts](me-14/consells.png). Següent pas: revisió de la PR per l’Eva.
+
+### ME-14 publicada i METEO-01 en branca
+La PR #377 és a main. GitHub Pages confirma el SHA 97b1deccaccc8e655bd9b2204fc8d37438ec553c al [desplegament](https://github.com/ebarlabe-art/freya-travel/actions/runs/52010068420).
+
+METEO-01, branca meteo-01 pendent de revisió. El Temps usa les dates locals dels allotjaments, vols, transports, activitats i agenda manual. Les parades sense dates no es reparteixen arbitràriament. Els horaris indiquen la presència a cada ciutat i les dades d’Open-Meteo són diàries. Només s’utilitzen dates retornades pel proveïdor. Memòria cau de 30 minuts per viatge i ciutat. Els canvis d’agenda recalculen les targetes.
+
+Build Pages i 87 proves seleccionades correctes. Per reproduir el cas mòbil sobre dist amb Playwright, executeu TRIP_WEATHER_ONLY=1 node scripts/check-trip-dashboard-browser.mjs. Chromium 390×844, informació sintètica del 26/12/2026 al 02/01/2027. [Resum](meteo-01/viatge.png), [trasllat](meteo-01/trasllat.png), [excursió](meteo-01/excursio.png), [destinació única](meteo-01/unica.png). Moure Sigulda del 27 al 28 conserva el total de tres consultes meteorològiques. Següent pas de l’Eva, revisar la PR abans de publicar.

@@ -71,7 +71,7 @@ try{
     ['mobile',{width:390,height:844},'ca-ES'],
     engine==='webkit'?['tablet',{width:1024,height:768},'ca-ES']:desktop
   ];
-  for(const [mode,viewport,locale] of modes){
+  devices: for(const [mode,viewport,locale] of modes){
     diagnosticMode=mode;
     diagnosticStage='browser launch';
     // Isolate each device's worker and navigation lifecycle.
@@ -201,6 +201,11 @@ try{
       const dashboard=page.locator(generic?'#genericDashboardView':'#dashboardView');
       await dashboard.waitFor({state:'visible'});
       diagnosticStage=`dashboard ${key}`;
+      if(process.env.TRIP_WEATHER_ONLY==='1'){
+        await (await import('./check-trip-weather-browser.mjs')).checkTripWeather(page,captures);
+        assert.deepEqual(errors,[]);
+        break devices;
+      }
       if(generic)await dashboard.locator('#genericChecklistModuleStatus').getByText(locale==='ca-ES'?'1 tasca pendent':'1 task left',{exact:true}).waitFor();
       const grid=dashboard.locator(generic?'#genericConfirmedSection .menu-grid':'.menu-grid');
       assert.equal(await grid.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),
