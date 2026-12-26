@@ -1,11 +1,29 @@
 -- Proposal only. Requires v133.1. No backfill and no new ledger.
 begin;
+set local lock_timeout = '3s';
+
+-- The previous dashboard first filters the table by due_date, then reads
+-- get_trip_budget_v2 to issue alerts. Keep a conservative lower bound here
+-- (even a settled instalment can reopen after a reversal). No ledger triggers.
+create function public.valid_budget_plan_dates(parts jsonb, first_due date)
+returns boolean language sql immutable security invoker set search_path='' as $$
+  select coalesce(bool_and(
+    coalesce(jsonb_typeof(p->'cents')='number' and p->>'cents' ~ '^[1-9][0-9]{0,13}$'
+      and p->>'currency' ~ '^[A-Z]{3}$' and jsonb_typeof(p->'label')='string'
+      and length(btrim(p->>'label')) between 1 and 200
+      and (p->>'due' is null or p->>'due' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),false)
+  ),false) and min((p->>'due')::date) is not distinct from first_due
+  from jsonb_array_elements(parts) p
+$$;
+revoke all on function public.valid_budget_plan_dates(jsonb,date) from public,anon;
+grant execute on function public.valid_budget_plan_dates(jsonb,date) to authenticated;
+
 alter table public.trip_budget_deadlines
   add column installments jsonb not null default '[]'::jsonb,
   add constraint valid_installments check (
     jsonb_typeof(installments)='array' and jsonb_array_length(installments)<=36
     and pg_column_size(installments)<=65536
-    and (installments='[]'::jsonb or due_date is null)
+    and (installments='[]'::jsonb or public.valid_budget_plan_dates(installments,due_date))
   );
 grant insert (installments), update (installments) on public.trip_budget_deadlines to authenticated;
 
@@ -66,13 +84,41 @@ begin
       where e.trip_id = p_trip_id and e.amount is not null and e.currency ~ '^[A-Z]{3}$'
     ), allocations as (
       -- Only this projection is expanded. The ledger returned to clients is not.
-      select booking_id,booking_kind,booking_currency,category,currency,amount
+      select booking_id,booking_kind,booking_currency,category,currency,amount,
+        fx_currency,fx_date,fx_rate,0::numeric as offset_cents
       from expenses where budget_parts is null
       union all
-      select b.id,b.kind,b.currency,coalesce(b.category,e.category),e.currency,part.value::numeric/100
+      select b.id,b.kind,b.currency,coalesce(b.category,e.category),e.currency,part.value::numeric/100,
+        e.fx_currency,e.fx_date,e.fx_rate,
+        sum(part.value::numeric) over (partition by e.id order by part.key collate "C")-part.value::numeric
       from expenses e cross join lateral jsonb_each_text(e.budget_parts) part
       left join priced_bookings b on b.kind||'|'||b.id::text=part.key
       where part.value::numeric>0
+    ), plan_payments as (
+      -- Match shareIn: round the two cumulative endpoints of each FX split.
+      select booking_id,booking_kind,
+        case when count(rate)=count(*) then
+          sum(round((offset_cents+amount*100)*rate)-round(offset_cents*rate))
+        end as paid_cents
+      from (select a.*,case when currency=booking_currency then 1
+              when fx_currency=booking_currency and fx_date is not null then fx_rate end as rate
+            from allocations a) converted
+      group by booking_id,booking_kind
+    ), plan_dates as (
+      select d.booking_id,d.kind,
+        min(term.due) filter (where term.through_cents > coalesce(pp.paid_cents,0)) as next_due
+      from public.trip_budget_deadlines d
+      join priced_bookings b on b.id=d.booking_id and b.kind=d.kind
+      left join plan_payments pp on pp.booking_id=d.booking_id and pp.booking_kind=d.kind
+      cross join lateral (
+        select (p->>'due')::date as due, p->>'currency' as currency,
+          sum((p->>'cents')::numeric) over (order by n) as through_cents
+        from jsonb_array_elements(d.installments) with ordinality as terms(p,n)
+      ) term
+      where d.trip_id=p_trip_id and b.unknown_extras=0
+        and (pp.booking_id is null or pp.paid_cents is not null)
+      group by d.booking_id,d.kind,b.confirmed,b.currency
+      having max(term.through_cents)=b.confirmed*100 and bool_and(term.currency=b.currency)
     ), linked_payments as (
       select booking_id, booking_kind, sum(amount) as paid
       from allocations where booking_currency = currency group by booking_id, booking_kind
@@ -96,7 +142,8 @@ begin
         from public.trip_members m left join public.trip_expense_member_labels l
           on l.trip_id=m.trip_id and l.user_id=m.user_id where m.trip_id=p_trip_id),'[]'::jsonb),
       'bookings', coalesce((select jsonb_agg(to_jsonb(b) || jsonb_build_object(
-          'due_date',d.due_date,'revision',d.revision,'installments',coalesce(d.installments,'[]'::jsonb),
+          'due_date',case when d.installments<>'[]'::jsonb then pd.next_due else d.due_date end,
+          'revision',d.revision,'installments',coalesce(d.installments,'[]'::jsonb),
           'manual_purchase',g.booking_id is not null,'purchase_id',g.purchase_id,
           'reference',f.booking_reference,'airline',f.airline,
           'passengers',coalesce((select string_agg(concat_ws(' · ',t.display_name,x.seat),' / ' order by t.display_name)
@@ -108,6 +155,7 @@ begin
           ) doc)) order by b.booking_date, b.id)
         from priced_bookings b left join public.trip_budget_deadlines d
           on d.trip_id = p_trip_id and d.kind = b.kind and d.booking_id = b.id
+        left join plan_dates pd on pd.kind=b.kind and pd.booking_id=b.id
         left join public.trip_budget_purchases g on g.trip_id=p_trip_id and g.kind=b.kind and g.booking_id=b.id
         left join public.trip_flights f on b.kind='flight' and f.trip_id=p_trip_id and f.id=b.id), '[]'::jsonb),
       'payments', coalesce((select jsonb_agg(to_jsonb(e) order by e.expense_date desc, e.id)

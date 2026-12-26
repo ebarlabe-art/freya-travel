@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-06.1 · [PR #375](https://github.com/ebarlabe-art/freya-travel/pull/375), en branca.** [Publicació i reversió](ME-06.1-reversio.md) mantenint els plans al backend i retornant el venciment pendent al frontend anterior. Prova focalitzada i vuit comparacions sintètiques correctes. SQL pendent d’autorització. Següent pas: revisar i autoritzar el desplegament coordinat.
+
 **ME-06.1 · [Branca de revisió](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afix%2Fme-06-1-payments) sobre main 89cb4b4.** Sense fusió ni desplegament. Una despesa vinculada acredita diners desemborsats, però no estableix el preu final. La reserva sense preu surt a «Imports per determinar». Des d’«Edita l’import» es pot fer servir la suma pagada, afegir-hi taxes si escau i desar el preu sense duplicar despeses. Les estimacions i els imports sense confirmar queden separats dels venciments. La mateixa projecció calcula els saldos de les reserves, les categories i els avisos.
 
 - Es manté el registre de pagaments efectius a travel_expenses amb els repartiments i canvis de divisa existents. No es concilien despeses per coincidència de text.

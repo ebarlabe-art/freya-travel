@@ -153,7 +153,12 @@ export async function saveDeadline(db, tripId, booking, dueDate, installments) {
   const key = {trip_id:tripId, kind:booking.kind, booking_id:booking.id};
   const deadlines = db.from('trip_budget_deadlines');
   const patch={due_date:dueDate};
-  if (installments!==undefined) patch.installments=installments;
+  if (installments!==undefined) {
+    patch.installments=installments;
+    // The old dashboard prefilters this column before asking for the live
+    // balance. A correction can reopen even the earliest paid instalment.
+    patch.due_date=installments.map(part=>part.due).filter(Boolean).sort()[0]||null;
+  }
   const write = booking.revision == null
     ? deadlines.insert({...key,...patch})
     : deadlines.update(patch).match({...key, revision:booking.revision});

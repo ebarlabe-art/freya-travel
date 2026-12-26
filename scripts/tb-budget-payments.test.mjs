@@ -216,3 +216,34 @@ test('ME-06.1 linked hotel receipts without a price do not prove settlement or a
   assert.equal(totals(data).projected,53570);
   assert.equal(totals(data).bookings[0].status,'completed');
 });
+
+test('ME-06.1 rollback: prefilter survives reversals, only the live due date generates an alert',async()=>{
+  const {saveDeadline}=await import('../domain/tb-budget-payments.mjs');
+  const installments=[['Deposit',15000,'2027-03-01'],['Second',20000,'2027-03-27'],['Final',15000,'2027-04-20']]
+    .map(([label,cents,due])=>({label,cents,due,currency:'EUR'}));
+  const saved=[];
+  const db={from(table){
+    assert.equal(table,'trip_budget_deadlines');
+    return {insert(row){saved.push(structuredClone(row));return {select:()=>({data:[{revision:1}]})}}};
+  }};
+  await saveDeadline(db,'trip',stay,null,installments);
+  assert.equal(saved[0].due_date,'2027-03-01');
+  assert.deepEqual(saved[0].installments,installments);
+  const original=JSON.stringify(saved);
+  for(const [amount,due,alerts] of [[150,'2027-03-27',1],[160,'2027-03-27',1],[350,'2027-04-20',0],[500,null,0],[0,'2027-03-01',1]]) {
+    const row={...stay,projected:500,confirmed:500,installments:saved[0].installments,due_date:due};
+    const data=budget([row],amount?[{...payment,amount}]:[]);
+    const view=totals(data);
+    assert.deepEqual([view.paid,view.remaining,view.projected],[amount*100,50000-amount*100,50000]);
+    assert.equal(view.bookings[0].due_date,due);
+    const alert=dueAlert(view.bookings,paymentCopy('ca'));
+    assert.equal(alert,alerts?'🔔 '+paymentCopy('ca').alerts+' · 1':'');
+    if(alert)assert.ok(saved[0].due_date<='2027-04-02');
+  }
+  assert.equal(JSON.stringify(saved),original);
+  await saveDeadline(db,'trip',stay,today);
+  assert.equal(saved[1].due_date,today);
+  assert.equal(Object.hasOwn(saved[1],'installments'),false);
+  await saveDeadline(db,'trip',stay,null,installments.map(p=>({...p,due:null})));
+  assert.equal(saved[2].due_date,null);
+});
