@@ -1397,3 +1397,8 @@ ME-13 publicada i validada visualment per Eva. Brúixola SVG bicolor aprovada, l
 ON-01: CI inicial 6/8; Chromium falla contracte visual de quatre tons diferenciats. Corregida especificitat CSS i restaurats quatre tons mediterranis; test intacte. Nova CI pendent.
 
 ON-01: preservada també la graella original de dues columnes a 320 px, segons contracte de navegador; sense relaxar assertions.
+
+### ME-14 · Consells de Freia · branca me-14-consells sobre #376
+Pendent de revisió, sense fusió ni desplegament. Al main, si invoke ignora la cancel·lació, la promesa compartida no es resol i Actualitza continua desactivat. Reproduït amb el temporitzador de 90 s disparat manualment. Ara la consulta expira independentment del transport i allibera el reintent. Es llegeixen també els errors HTTP del motor existent. No s’ha accedit a registres de producció per atribuir l’incident concret.
+
+Build Pages, 38 proves d’entrades i consells (inclou els cinc idiomes). scripts/check-trip-dashboard-browser.mjs en Chromium mòbil 390×844 amb viatge sintètic, gestor real i proveïdor simulat. [Càrrega](me-14/carrega.png), [error](me-14/error.png), [reintent amb dos consells i fonts](me-14/consells.png). Següent pas: revisió de la PR per l’Eva.

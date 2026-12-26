@@ -1,3 +1,4 @@
+import {createTripInsightsHandler} from '../supabase/functions/trip-insights/handler.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -76,10 +77,28 @@ try{
     // Isolate each device's worker and navigation lifecycle.
     browser=await playwright[engine].launch({headless:true,executablePath:engine==='chromium'?process.env.CHROME_PATH:undefined});
     const context=await browser.newContext({viewport,locale,isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
+
+    const insights=createTripInsightsHandler({
+      authorize:async()=>user,readTrip:async()=>fixtures[1].trip,readStops:async()=>fixtures[1].stops,
+      generate:async({destinations})=>{
+        const items=destinations.map(({name})=>({
+          destination:name,topic:'transport',title:'Transport a '+name,
+          detail:'Consulta els horaris del tramvia de '+name+' abans de sortir.',
+          source_title:name,source_url:'https://example.org/'+name
+        }));
+        return {report:{items},sourceUrls:items.map(item=>item.source_url)};
+      }
+    });
+    // WebKit can bypass context.route on service-worker-controlled pages.
+    // Keep the SDK and the real handler, but isolate their transport in memory.
+    await context.exposeFunction('fixtureInsights',async body=>{
+      assert.equal(JSON.parse(body).trip_id,planning);
+      const response=await insights(new Request(new URL('trip-insights',url),{method:'POST',body}));
+      return {status:response.status,body:await response.text()};
+    });
     await context.route('**/*',route=>{
       const target=new URL(route.request().url());
       if(target.origin===new URL(url).origin)return route.continue();
-      if(target.pathname.endsWith('/trip-insights'))return route.fulfill({status:503,json:{error:'unavailable'}});
       if(target.hostname.endsWith('.supabase.co'))return route.fulfill({json:[]});
       return route.abort();
     });
@@ -119,6 +138,28 @@ try{
         return channel;
       };
       db.removeChannel=async()=>{};
+      // Simulate an SDK waiting for auth before fetch can observe the abort.
+      const functions=db.functions,invoke=functions.invoke.bind(functions);
+      const transport=functions.fetch.bind(functions);
+      functions.fetch=async(url,options)=>{
+        if(!new URL(url).pathname.endsWith('/trip-insights'))return transport(url,options);
+        if(JSON.parse(options.body).trip_id!==planning)return Response.json({error:'unavailable'},{status:503});
+        const {status,body}=await window.fixtureInsights(options.body);
+        return new Response(body,{status,headers:{'Content-Type':'application/json'}});
+      };
+      const schedule=window.setTimeout;
+      window.setTimeout=(fn,ms,...args)=>{
+        if(ms===90000){window.expireInsights=fn;window.setTimeout=schedule}
+        return schedule(fn,ms,...args);
+      };
+      functions.invoke=(name,options)=>{
+        if(name==='trip-insights'&&options.body.trip_id===planning){
+          functions.invoke=invoke;
+          return new Promise(()=>{});
+        }
+        return invoke(name,options);
+      };
+      Object.defineProperty(db,'functions',{value:functions,configurable:true});
       await renderSession({user:{id:user,email:'fixture@example.invalid'}});
     },{fixtures,user,planning});
     if(engine==='webkit'&&mode==='desktop'){
@@ -188,6 +229,24 @@ try{
         assert.equal(await dashboard.locator('#tripHome').isVisible(),false);
         assert.equal(await dashboard.locator('#genericBuildCard').isVisible(),true);
         assert.equal(await dashboard.locator('#genericInsightsOpen').isVisible(),true);
+        if(mode==='mobile'){
+          diagnosticStage='mobile insights retry';
+          await page.locator('#genericInsightsOpen').click();
+          await page.locator('#insightsStatus.is-loading').waitFor();
+          if(captures)await page.screenshot({path:resolve(captures,'carrega.png')});
+          await page.evaluate(()=>window.expireInsights());
+          await page.locator('#insightsStatus.is-error').waitFor({timeout:2000});
+          if(captures)await page.screenshot({path:resolve(captures,'error.png')});
+          await page.locator('#insightsRefresh').click();
+          await page.getByText(/horaris del tramvia de Tallinn/).waitFor();
+          await page.getByText(/horaris del tramvia de Riga/).waitFor();
+          await page.locator('#insightsStatus.is-success').waitFor();
+          assert.deepEqual(await page.locator('.generic-insights-item a').evaluateAll(links=>links.map(a=>a.href)),
+            ['https://example.org/Riga','https://example.org/Tallinn']);
+          console.log('PASS mobile insights: loading, timeout, retry, Riga + Tallinn and both sources');
+          if(captures)await page.screenshot({path:resolve(captures,'consells.png'),fullPage:true});
+          await page.locator('#insightsBack').click();
+        }
         assert.match(await dashboard.locator('#genericTripMeta').innerText(),/Riga → Tallinn/);
       }else if(key==='eivissa'){
         await dashboard.locator('#tripHome').waitFor({state:'visible'});
