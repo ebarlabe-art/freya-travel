@@ -93,11 +93,14 @@ try{
       const target=new URL(route.request().url());
       if(target.origin===new URL(url).origin)return route.continue();
       if(target.pathname.endsWith('/trip-insights')){
-        const body=route.request().postData();
-        if(!body||JSON.parse(body).trip_id!==planning)return route.fulfill({status:503,json:{error:'unavailable'}});
-
-        const response=await insights(new Request(target,{method:'POST',body}));
-        return route.fulfill({status:response.status,json:await response.json()});
+        // WebKit can intercept the CORS preflight too. Preserve the handler's
+        // headers and only match the synthetic trip on the actual POST.
+        const method=route.request().method(),body=route.request().postData();
+        console.log('trip-insights',method,body?'with body':'without body');
+        if(method==='POST'&&(!body||JSON.parse(body).trip_id!==planning))
+          return route.fulfill({status:503,json:{error:'unavailable'}});
+        const response=await insights(new Request(target,{method,body}));
+        return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
       }
       if(target.hostname.endsWith('.supabase.co'))return route.fulfill({json:[]});
       return route.abort();
@@ -223,6 +226,7 @@ try{
         assert.equal(await dashboard.locator('#genericBuildCard').isVisible(),true);
         assert.equal(await dashboard.locator('#genericInsightsOpen').isVisible(),true);
         if(mode==='mobile'){
+          diagnosticStage='mobile insights retry';
           await page.locator('#genericInsightsOpen').click();
           await page.locator('#insightsStatus.is-loading').waitFor();
           if(captures)await page.screenshot({path:resolve(captures,'carrega.png')});
