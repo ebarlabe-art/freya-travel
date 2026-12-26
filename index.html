@@ -117,6 +117,12 @@
     #budgetPayments .budget-due summary{min-height:44px}
     #budgetPayments .budget-due summary>span{display:block;font-size:.9rem;margin-top:4px}
     #budgetPayments .budget-due summary small{margin-top:0}
+    .booking-pending{grid-column:1/-1;width:100%}
+    .booking-pending[hidden],#budgetPayments [data-extra][hidden]{display:none}
+    #budgetPayments .pending-access,#budgetPayments [data-extra]{display:grid;gap:10px;padding:14px;background:var(--me-paper);border:1px solid var(--me-sea);border-radius:16px;margin:10px 0}
+    #budgetPayments .pending-access select{width:100%;min-width:0;font-size:1rem}
+    #budgetPayments [data-extra] select:disabled{opacity:1;color:var(--me-ink)}
+    #budgetPayments [data-extra] output{font-weight:700}
     #budgetPayments .budget-due-body{padding:0 12px 12px}
     #budgetPayments .budget-due dl{margin:0 0 12px;font-size:.92rem}
     #budgetPayments .budget-due dl div{border-top:1px solid #0002;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0}
@@ -126,7 +132,7 @@
     #budgetPayments article{padding:12px 0;border-top:1px solid var(--line)}
     #budgetPayments article small{display:block}
     #budgetPayments form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:10px 0}
-    #budgetPayments form[data-correction]{grid-template-columns:minmax(0,1fr)}
+    #budgetPayments form[data-extra],#budgetPayments form[data-correction]{grid-template-columns:minmax(0,1fr)}
     #budgetPayments form[data-correction] input[type=checkbox]{width:auto;justify-self:start}
     #budgetPayments [data-correct],#budgetPayments [data-price]{min-height:44px;margin:6px 0}
     #budgetPayments form label{display:grid;gap:4px;font-size:.9rem;min-width:0}
@@ -4429,6 +4435,7 @@ const tripDashboardCopy={
   stayEdit:["Editar allotjament","Editar","Edit","Modifier","Modifica"],
   stayDelete:["Eliminar allotjament","Eliminar","Delete","Supprimer","Elimina"],
   stayVoucher:["Veure reserva","Abrir bono","Open voucher","Ouvrir le bon","Apri voucher"],
+  addPending:["Afegir import pendent","Añadir importe pendiente","Add outstanding amount","Ajouter un montant à payer","Aggiungi importo da pagare"],
   stayPaid:["Pagaments i venciment","Pagos y vencimiento","Payments and due date","Paiements et échéance","Pagamenti e scadenza"],
   stayPlanning:["En planificació","En planificación","Planning","En préparation","In pianificazione"],
   stayReserved:["Reservat","Reservado","Reserved","Réservé","Prenotato"],
@@ -8274,10 +8281,30 @@ async function checkBudgetDeadlines(){
     if(alert)$('genericBudgetModuleStatus').textContent=alert;
   }catch{ /* The dashboard remains usable when the optional budget read fails. */ }
 }
-let pendingBudgetHotel=null;
+let pendingBudgetTarget=null;
+function openPendingAmount(kind,id){
+  if(!id||!trip||!session||isLondonTrip())return;
+  pendingBudgetTarget={kind,id,add:true,tripId:trip.id,userId:session.user.id};
+  setAppView('budgetView');
+}
+for(const [id,kind] of Object.entries({accommodationForm:'accommodation',flightForm:'flight',carRentalForm:'car_rental',activityForm:'activity',localTransportForm:'activity'})){
+  const form=$(id);
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='secondary booking-pending';
+  button.dataset.pendingSource=kind;
+  button.onclick=()=>openPendingAmount(kind,form.dataset.editId);
+  form.prepend(button);
+  const refresh=()=>{
+    button.hidden=!form.dataset.editId||!trip||isLondonTrip();
+    if(!button.hidden)button.textContent=dashboardText('addPending');
+  };
+  button.hidden=true;
+  new MutationObserver(refresh).observe(form,{attributes:true,attributeFilter:['data-edit-id']});
+}
 async function loadBudgetView(){
-  const hotel=pendingBudgetHotel;
-  pendingBudgetHotel=null;
+  const targetBooking=pendingBudgetTarget;
+  pendingBudgetTarget=null;
   if(!trip||isLondonTrip())return false;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session?.user?.id,sequence=++budgetReadSequence;
   const current=()=>visibleAppView()==='budgetView'&&tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId&&sequence===budgetReadSequence;
@@ -8309,7 +8336,7 @@ async function loadBudgetView(){
     const ui=payments?await loadTravelBookModule('tb-budget-payments-ui.mjs'):null;
     if(!current())return false;
     if(ui){
-      Object.assign(copy,ui.paymentCopy(insightsLanguage));
+      Object.assign(copy,ui.paymentCopy(insightsLanguage),{addPending:dashboardText('addPending')});
       document.querySelector('#budgetSettingsForm [data-budget-text="currency"]').textContent=copy.main;
     }
     budgetSettings={tripId,generation,userId,settings:budget.settings,copy,budget,
@@ -8372,15 +8399,16 @@ async function loadBudgetView(){
           if(!docs?.some(doc=>doc.id===id)){msg('budgetMsg',copy.unavailableBooking,true);return}
           await openDocument(id,docs,'budgetMsg');
         },
-        reload:async()=>{if(await loadBudgetView())msg('budgetMsg',copy.saved)}
+        reload:async row=>{if(row)pendingBudgetTarget={kind:row.kind,id:row.id,tripId,userId};if(await loadBudgetView())msg('budgetMsg',copy.saved)}
       });
-      if(hotel && hotel.tripId===tripId && hotel.userId===userId){
-        const card=Array.from($('budgetPayments').querySelectorAll('[data-kind="accommodation"]')).find(el=>el.dataset.sourceId===hotel.id);
+      if(targetBooking && targetBooking.tripId===tripId && targetBooking.userId===userId){
+        const card=Array.from($('budgetPayments').querySelectorAll('[data-booking]')).find(el=>el.dataset.sourceId===targetBooking.id && el.dataset.kind===(targetBooking.kind||'accommodation'));
         if(card){
           for(let parent=card.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
           card.open=true;
           card.querySelector('summary').focus({preventScroll:true});
           card.scrollIntoView({block:'center'});
+          if(targetBooking.add)card.querySelector('[data-pending]')?.click();
         }else msg('budgetMsg',copy.unavailableBooking,true);
       }
       if(alert)$('genericBudgetModuleStatus').textContent=alert;
@@ -8551,7 +8579,7 @@ function renderAccommodations(){
           <button type="button" data-edit-accommodation="${esc(row.id)}">${esc(t('stayEdit'))}</button>
           ${website?`<a href="${esc(website)}" target="_blank" rel="noopener noreferrer">Web</a>`:''}
           <div hidden data-price-row class="me-stay-price">${esc(t('stayPrice'))}<strong></strong></div>
-          ${isLondonTrip()?'':`<button type="button" class="primary-action" data-hotel-balance="${esc(row.id)}">${esc(t('stayPaid'))}</button>`}
+          ${isLondonTrip()?'':`<button type="button" class="primary-action" data-hotel-balance="${esc(row.id)}">${esc(t('stayPaid'))}</button><button type="button" data-stay-pending="${esc(row.id)}">${esc(dashboardText('addPending'))}</button>`}
           <button type="button" data-collapse>${esc(t('stayClose'))} ︿</button>
           <button type="button" hidden data-replace>${esc(t('stayReplace'))}</button>
           <button type="button" hidden data-remove>${esc(t('stayRemove'))}</button>
@@ -8572,8 +8600,9 @@ function renderAccommodations(){
     const details=button.closest('details');details.open=false;details.querySelector('summary').focus();
   });
   list.querySelectorAll('[data-accommodation-voucher]').forEach(button=>button.onclick=()=>openAccommodationVoucher(button.dataset.accommodationVoucher));
+  list.querySelectorAll('[data-stay-pending]').forEach(button=>button.onclick=()=>openPendingAmount('accommodation',button.dataset.stayPending));
   list.querySelectorAll('[data-hotel-balance]').forEach(button=>button.onclick=()=>{
-    pendingBudgetHotel={id:button.dataset.hotelBalance,tripId:trip.id,userId:session.user.id};
+    pendingBudgetTarget={id:button.dataset.hotelBalance,tripId:trip.id,userId:session.user.id};
     setAppView('budgetView');
   });
   list.querySelectorAll('[data-edit-accommodation]').forEach(button=>button.onclick=()=>openAccommodationForm(button.dataset.editAccommodation));
