@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-07.4 · Seguiment en branca fix/me-07-4-residual-pass.** #373 fusionada i publicada a e7ea963 amb itinerary-route v13. Una captura antiga podia conservar també una vinculació individual. Vols, itinerari i tauler ometen la vinculació doble si hi ha una targeta exclusivament individual posterior del mateix passatger i tram. Sense escriptures ni canvis al visor. Build, paritat i prova sintètica Chromium 390 px amb dos bitllets i comprovació de rutes correctes. Pendent de revisió i validació física.
+
 **ME-07.4 · CI 508726d (PR #373).** Reconciliació superada als dos motors. La prova de càrrega de l’itinerari depenia de la data real per trobar el viatge a Propers. Rellotge de prova situat abans de la sortida i selector acotat al viatge. Chromium 390 i 1024 px correctes. WebKit escriptori torna a fallar obrint Riga a check-trip-dashboard-browser.mjs:161 com a la #371 (job 160281096363). Control intacte, pendent de validació final.
 
 **ME-07.4 · Seguiment PR #373 (branca).** CI f13b599: Chromium i WebKit fallaven a la mateixa comprovació de bitllet duplicat. La prova ara distingeix identitats vinculades, reserva compartida i dades antigues sense vinculacions. Prova completa #208/#210/v131 superada en Chromium mòbil. WebKit local no disponible (403 del CDN). Següent pas: verificar els dos controls a Actions.
