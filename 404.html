@@ -16577,7 +16577,15 @@ async function processItineraryImportDocument(doc){
    try{
     const file=doc.transient?state.file:(await db.storage.from(DOC_BUCKET).download(doc.file_path,{}, {signal:AbortSignal.timeout(20000)})).data;
     const local=await loadTravelBookModule('import-itinerary-local.mjs');
-    const result=await local.readLocalPdf(file,{kind:'document',document_id:doc.id,file_name:file.name||doc.file_name,mime_type:doc.mime_type});
+    const result=await local.readLocalPdf(file,{kind:'document',document_id:doc.id,file_name:file.name||doc.file_name,mime_type:doc.mime_type},{resolvePlace:async city=>{
+     const {data,error}=await db.functions.invoke('place-resolution',{body:{action:'search',text:city,language:'ca'}});
+     if(error)return null;
+     const candidates=(data?.candidates||[]).filter(row=>row?.place?.timezone_status==='verified'&&typeof row.place.timezone==='string');
+     if(candidates.length===1)return candidates[0].place.timezone;
+     const canonical=name=>String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+     const exact=candidates.filter(row=>canonical(row.place.canonical_name)===canonical(city));
+     return exact.length===1?exact[0].place.timezone:null;
+    }});
     proposal=result.proposal;localCheck=result.check;
    }catch{
     throw Object.assign(Error('local_pdf'),{publicMessage:itineraryImportText('localFailed')});
