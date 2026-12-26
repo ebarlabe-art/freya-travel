@@ -203,7 +203,11 @@ export function applyGuidedZone(review,api,group,zone){
 export function guidedRetireCandidates(snapshot,state,guide,context={}){
  if(guide.mode!=='replace'||context.sourcesReady===false)return [];
  const linked=new Set(state.decisions.filter(d=>['update','keep'].includes(d.action)).map(d=>d.target_id));
- return state.existing.filter(row=>guide.days.includes(guideDay(row))&&!guideProtected(row)&&!linked.has(row.id)&&
+ const decided=new Set(state.decisions.map(d=>d.source_order));
+ const unresolved=snapshot.items.filter(item=>guideInScope(item,guide)&&!decided.has(item.source_order));
+ const pendingDays=new Set(unresolved.map(item=>item.values.local_date));
+ if(pendingDays.has(undefined)||pendingDays.has(null)||pendingDays.has(''))return [];
+ return state.existing.filter(row=>!pendingDays.has(guideDay(row))&&guide.days.includes(guideDay(row))&&!guideProtected(row)&&!linked.has(row.id)&&
   !snapshot.items.some(item=>matchingExistingImportItems(item.values,[row]).length));
 }
 function guideSameClock(item,row,{preserveNotes=false}={}){
