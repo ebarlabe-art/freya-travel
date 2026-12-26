@@ -196,3 +196,25 @@ test('import review renders existing evidence and excludes matches only on expli
  assert.equal($('itineraryImportRemaining').textContent,'1 activitat seleccionada per afegir');
  assert.equal($('itineraryImportWrite').disabled,false,'new item remains saveable');
 });
+
+test('A provider 503 explains recovery in the active language and keeps the file for retry',async()=>{
+ const extract=(a,b)=>script.slice(script.indexOf(a),script.indexOf(b,script.indexOf(a)));
+ const source=extract('const itineraryImportCopy=','function localizeItineraryImport(')
+  +extract('function itineraryImportErrorMessage(','const itineraryImportReviewLabels');
+ for(const insightsLanguage of ['ca','es','en','fr','it']){
+  const file={name:'itinerary.pdf'},state={file,tripId:'trip',busy:false,epoch:0};
+  const nodes={},$=id=>nodes[id]??={checked:true};
+  const context={$,insightsLanguage,itineraryImportState:state,itineraryImportEpoch:0,
+   itineraryImportStillCurrent:()=>true,itineraryImportContextIsCurrent:()=>true,
+   itineraryImportMimeAllowed:()=>true,updateItineraryImportConsent:()=>{},
+   db:{functions:{invoke:async()=>({error:{context:Response.json({error:'provider_error'},{status:503})}})}}};
+  const run=vm.runInNewContext(source+';processItineraryImportDocument',context);
+  await run({id:'doc',mime_type:'application/pdf'});
+  const message=$('itineraryImportStatus').textContent;
+  assert.ok(message.includes(context.itineraryImportText('retry')));
+  assert.match(message,/HTTP 503/);
+  assert.equal(state.busy,false);
+  assert.equal(state.file,file);
+  assert.equal($('itineraryImportConsent').checked,true);
+ }
+});
