@@ -370,6 +370,7 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
   const issue=importScheduleIssue(item,context);
   const pending=!decision&&inScope&&(item.included||item.source_warnings?.some(w=>w.startsWith('Evidència pendent:')));
   const identical=decision?.action==='keep'&&old&&guideSameClock(item,old,{preserveNotes:guide.mode==='complete'});
+  const needsDecision=state.manualReview?.has(item.source_order)&&!matched.length&&!reserved.length&&!issue;
   const editable=busy||!inScope?' disabled':'';
   const fields=[['title','titleField','text',200],['local_date','dateField','date',10],['start_local_time','startField','time',5],['end_local_time','endField','time',5],['location_name','placeField','text',200],['city','cityField','text',200],['address','addressField','text',500],['time_zone','zoneField','text',100],['notes','notesField','text',4000]];
   return '<article class="guided-item'+(pending?' guided-pending':'')+'" data-guided-row="'+item.source_order+'"><div class="guided-row"><div><small>'+esc(importReviewTime(v)||'')+'</small><strong>'+esc(v.title||text('missingTitle'))+'</strong><span class="guided-tag">'+t(status(item,decision))+'</span></div><label class="guided-check"><input type="checkbox" data-guide-include="'+item.index+'"'+(item.included?' checked':'')+editable+' aria-label="'+esc(text('include')+': '+v.title)+'"></label></div>'+
@@ -381,11 +382,12 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
    (pending&&reserved.length?'<p class="itinerary-import-warning">'+t('guideReservedMatch')+' '+esc(reserved.map(r=>r.title).join(', '))+'</p>':'')+
    (pending&&matched.length?'<p class="itinerary-import-warning">'+t('guideMatch')+'</p>':'')+
    (pending&&!item.included?'<button type="button" class="secondary" data-guide-skip="'+item.index+'"'+editable+'>'+t('skip')+'</button>':'')+
-   (item.included&&inScope&&(matched.length||reserved.length||decision?.action==='skip')?
+   (item.included&&inScope&&(needsDecision||matched.length||reserved.length||decision?.action==='skip')?
     '<details data-guide-choice="'+item.source_order+'"'+(pending&&!issue?' open':'')+'><summary>'+t('guideDecision')+'</summary>'+
     (identical?'<p>'+t('guideNoFieldDifference')+'</p>':guidedComparisonHtml(item,matched.length?matched:reserved,{text,dayLabel}))+
     '<select data-guide-choice-select="'+item.source_order+'" aria-label="'+t('guideDecision')+'"'+editable+'>'+
     '<option value="review"'+(!decision?' selected':'')+'>'+t('guidePending')+'</option>'+
+    (needsDecision?'<option value="add">'+t('guideNew')+'</option>':'')+
     (decision?.action==='add'&&!decision?.replace_target_id?'<option value="add" selected>'+t('guideNew')+'</option>':'')+
     matched.map(row=>'<option value="keep:'+esc(row.id)+'"'+(decision?.action==='keep'&&decision.target_id===row.id?' selected':'')+'>'+t('guideKept')+' · '+esc(dayLabel(guideDay(row))+' '+(row.timeLabel||'')+' · '+row.title)+'</option>'+
       (guidedCanUpdate(item,row,guide)&&!reserved.length&&!issue?'<option value="update:'+esc(row.id)+'"'+(decision?.action==='update'&&decision.target_id===row.id?' selected':'')+'>'+t('guideUpdated')+' · '+esc(row.title)+'</option>':'')+

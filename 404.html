@@ -3791,6 +3791,7 @@ body:has(#auth:not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
           <p id="itineraryImportStatus" class="message" role="status" aria-live="polite">Tria un document per començar.</p>
           <button id="itineraryImportPlanning" class="hidden" type="button">Torna-ho a provar</button>
           <section id="itineraryImportPreview" class="hidden" aria-labelledby="itineraryImportPreviewTitle">
+            <p id="itineraryLocalNotice" class="message hidden" role="status"></p>
             <h3 id="itineraryImportPreviewTitle">Revisa només els canvis</h3>
             <p id="itineraryImportSummary" class="muted"></p>
             <section id="itineraryImportNoChanges" class="itinerary-import-no-changes hidden" role="status" aria-live="polite"><h4 id="itineraryImportNoChangesTitle">No hi ha canvis per desar</h4><p id="itineraryImportNoChangesText">No hi ha canvis per incorporar.</p><button type="button" id="itineraryImportDone">Torna a l’agenda</button><button type="button" class="secondary hidden" id="itineraryImportReopenChanges">Revisa de nou les decisions</button></section>
@@ -16361,6 +16362,22 @@ const itineraryImportCopy={
  reading:['Llegint el document… Pot trigar una mica.','Leyendo el documento… Puede tardar un poco.','Reading the document… This can take a moment.','Lecture du document… Cela peut prendre un moment.','Lettura del documento… Potrebbe volerci un po’.'],
  comparing:['Preparant les activitats i comprovant l’agenda…','Preparando las actividades y comprobando la agenda…','Preparing activities and checking the itinerary…','Préparation des activités et vérification de l’itinéraire…','Preparazione delle attività e verifica dell’itinerario…'],
  ready:['Revisa la proposta abans d’incorporar-la.','Revisa la propuesta antes de incorporarla.','Review the proposal before adding it.','Vérifiez la proposition avant de l’ajouter.','Controlla la proposta prima di aggiungerla.'],
+ localReading:['El servei no respon. Llegint el PDF al dispositiu…','El servicio no responde. Leyendo el PDF en el dispositivo…','Service unavailable. Reading the PDF on this device…','Service indisponible. Lecture du PDF sur cet appareil…','Servizio non disponibile. Lettura del PDF sul dispositivo…'],
+ localReady:[
+  'Interpretació local del PDF. Compara les dates, els horaris i les possibles omissions amb l’original abans de confirmar.',
+  'Interpretación local del PDF. Comprueba las fechas, los horarios y las posibles omisiones antes de confirmar.',
+  'PDF read on this device. Check dates, times and missing items against the original before confirming.',
+  'PDF lu sur cet appareil. Vérifiez les dates, les horaires et les éventuels oublis avant de confirmer.',
+  'PDF letto sul dispositivo. Verifica date, orari ed eventuali omissioni prima di confermare.'
+ ],
+ localCheck:['Revisió manual','Revisión manual','Manual review','Vérification manuelle','Revisione manuale'],
+ localFailed:[
+  'El servei no respon i la lectura local no ha trobat prou text amb dates fiables. No s’ha modificat el viatge. Prem «Torna-ho a provar» o tria un PDF amb text seleccionable.',
+  'El servicio no responde y la lectura local no encontró suficiente texto con fechas fiables. El viaje no ha cambiado. Pulsa «Volver a intentarlo» o elige un PDF con texto seleccionable.',
+  'Service unavailable. Local reading found too little text with reliable dates. Your trip is unchanged. Tap “Try again” or choose a PDF with selectable text.',
+  'Service indisponible. La lecture locale manque de texte avec des dates fiables. Le voyage reste inchangé. Touchez « Réessayer » ou choisissez un PDF avec du texte sélectionnable.',
+  'Servizio non disponibile. La lettura locale non ha trovato abbastanza testo con date affidabili. Il viaggio non è cambiato. Tocca «Riprova» o scegli un PDF con testo selezionabile.'
+ ],
  providerFailed:[
   'El servei de lectura no ha pogut generar la proposta. No s’ha modificat el viatge. Prem «Torna-ho a provar» amb el mateix fitxer. Si es repeteix, comunica l’hora de l’intent.',
   'El servicio de lectura no ha podido generar la propuesta. El viaje no ha cambiado. Pulsa «Volver a intentarlo» con el mismo archivo. Si se repite, indica la hora del intento.',
@@ -16548,19 +16565,26 @@ async function processItineraryImportDocument(doc){
  try{
   const body={trip_id:state.tripId,document_id:doc.id,reader_version:3};
   if(doc.transient)body.file=doc.transient;
-  const {data,error}=await db.functions.invoke('import-itinerary',{body});
+  const {data,error,code}=await requestItineraryReading(body);
+  let proposal=data?.proposal,localCheck;
   if(!itineraryImportContextIsCurrent(state)||state.epoch!==requestEpoch)return;
   if(!itineraryImportStillCurrent(state))throw Error(itineraryImportText('readFailed'));
-  let code=data?.error||null;
-  if(error&&!code&&error.context&&typeof error.context.json==='function'){
-   try{code=(await error.context.clone().json())?.error||null}catch(_){}
-  }
-  if(error||code){
-   const failure=new Error(itineraryImportErrorMessage(code));
-   if(code==='provider_error'){
-    const status=error?.context?.status;
-    failure.publicMessage=failure.message+(status?' (HTTP '+status+')':'');
+  const status=error?.context?.status;
+  const unavailable=[502,503,504].includes(status)||(!status&&(
+   code==='provider_error'||['FunctionsFetchError','FunctionsRelayError','TimeoutError','AbortError','TypeError'].includes(error?.name)));
+  if(unavailable&&doc.mime_type==='application/pdf'&&(doc.transient||doc.file_path)){
+   $('itineraryImportStatus').textContent=itineraryImportText('localReading');
+   try{
+    const file=doc.transient?state.file:(await db.storage.from(DOC_BUCKET).download(doc.file_path,{}, {signal:AbortSignal.timeout(20000)})).data;
+    const local=await loadTravelBookModule('import-itinerary-local.mjs');
+    const result=await local.readLocalPdf(file,{kind:'document',document_id:doc.id,file_name:file.name||doc.file_name,mime_type:doc.mime_type});
+    proposal=result.proposal;localCheck=result.check;
+   }catch{
+    throw Object.assign(Error('local_pdf'),{publicMessage:itineraryImportText('localFailed')});
    }
+  }else if(error||code){
+   const failure=new Error(itineraryImportErrorMessage(code));
+   if(code==='provider_error')failure.publicMessage=failure.message+(status?' (HTTP '+status+')':'');
    throw failure;
   }
   const api=await loadTravelBookModule('import-itinerary-review.mjs');
@@ -16568,9 +16592,10 @@ async function processItineraryImportDocument(doc){
   if(!itineraryImportStillCurrent(state))throw Error(itineraryImportText('readFailed'));
   state.api=api;state.documentId=doc.id;state.reconciliation=null;
   state.exclusionCompleted=false;state.collapseExcluded=true;
-  state.review=api.createItineraryReview(data?.proposal,{
+  state.review=api.createItineraryReview(proposal,{
    tripId:state.tripId,userId:state.userId,documentId:doc.id
   });
+  if(localCheck)state.review.localCheck=localCheck;
   const saveApi=await loadTravelBookModule('import-itinerary-write.mjs');
   if(!itineraryImportContextIsCurrent(state)||state.epoch!==requestEpoch)return;
   if(!itineraryImportStillCurrent(state))throw Error(itineraryImportText('readFailed'));
@@ -16596,6 +16621,24 @@ async function processItineraryImportDocument(doc){
   }
  }
 }
+async function requestItineraryReading(body){
+ const controller=new AbortController();
+ let timer;
+ const deadline=new Promise((_,reject)=>{
+  timer=setTimeout(()=>{controller.abort();reject(new DOMException('timeout','TimeoutError'))},100000);
+ });
+ async function invoke(){
+  const {data,error}=await db.functions.invoke('import-itinerary',{body,signal:controller.signal});
+  let code=data?.error||null;
+  if(error&&!code&&error.context?.json){
+   try{code=(await error.context.clone().json())?.error||null}catch{}
+  }
+  return {data,error,code};
+ }
+ try{return await Promise.race([invoke(),deadline])}
+ catch(error){return {error}}
+ finally{clearTimeout(timer)}
+}
 const itineraryImportReviewLabels={
  invalid_title:'El títol només conté números o signes: no és una activitat',existing_date_conflict:'Possible duplicat amb un dia diferent: revisa la matinada',
  possible_existing_replanned:'Aquesta visita podria existir en un altre dia o amb un altre horari: cal revisar-la abans d’afegir-la',
@@ -16612,6 +16655,12 @@ const itineraryImportReviewLabels={
 function renderItineraryImportPreview(){
  const state=itineraryImportState;if(!itineraryImportContextIsCurrent(state)||!state.review||!state.api)return;
  showItineraryImportStep(2);
+ const notice=$('itineraryLocalNotice'),checks=state.review.localCheck;
+ notice.classList.toggle('hidden',!checks);
+ if(checks){
+  const rows=state.review.items.filter(i=>checks.includes(i.source_order)&&i.included&&(!state.reconciliation?.manualReview||state.reconciliation.manualReview.has(i.source_order)));
+  notice.textContent=itineraryImportText('localReady')+(rows.length?' '+itineraryImportText('localCheck')+' · '+rows.map(i=>i.original.title.split('.')[0]).join(' · '):'');
+ }
  if(state.guidedMode&&state.reconciliation){renderGuidedItineraryImport(state);return}
  $('itineraryImportSaveProposalWrap').classList?.toggle?.('hidden',!state.review||!!state.saveCompleted);
  const pendingSave=!!state.reconciliation?.pendingRequest;
@@ -17032,6 +17081,8 @@ async function prepareUnifiedItineraryImport(s){
   s.flash={deferred:[],history:[],targets:{}};
   $('itineraryImportAdvanced').open=false;$('itineraryImportDecisionDetails').open=false;
   const snapshot=s.api.summarizeItineraryReview(s.review,s.reconciliation.existing);
+  if(s.review.localCheck&&!s.reconciliation.manualReview)
+   s.reconciliation.manualReview=new Set(s.review.localCheck);
   // The guided review prepares decisions from the canonical snapshot on render.
   s.guided??=s.reconciliation.api.createGuidedImport(snapshot,s.reconciliation.existing,planningContext(s));
   $('itineraryImportPdfDetails').open=false;

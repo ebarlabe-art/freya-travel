@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';import {readFile,mkdir} from 'node:fs/pr
 const pw=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href),engine=process.env.PLANNING_ENGINE||'chromium',dist=resolve('dist');
 const server=createServer(async(req,res)=>{const path=resolve(dist,new URL(req.url,'http://local').pathname.replace(/^\/freya-travel\//,'')||'index.html');if(!path.startsWith(dist+sep)){res.writeHead(404).end();return}try{res.setHeader('Content-Type',({'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css'})[extname(path)]||'application/octet-stream');res.end(await readFile(path))}catch{res.writeHead(404).end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${server.address().port}/freya-travel/`;
-const browser=await pw[engine].launch({headless:true});
+const browser=await pw[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 try{
  const ctx=await browser.newContext({viewport:process.env.RECONCILE_TABLET?{width:1024,height:768}:{width:390,height:844},isMobile:!process.env.RECONCILE_TABLET,hasTouch:true,locale:'ca-ES',serviceWorkers:'block'});
  await ctx.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());await ctx.routeWebSocket('**/*',s=>s.close());
@@ -37,6 +37,11 @@ try{
   for(const id of ['itineraryView','itineraryImportPanel','itineraryImportPreview']){let n=document.getElementById(id);while(n){n.classList.remove('hidden');n=n.parentElement}}document.getElementById('loginCard').classList.add('hidden');document.getElementById('itineraryImportSource').classList.add('hidden');renderItineraryImportPreview();
  };
  const capture=process.env.FLASH_SCREENSHOTS;if(capture)await mkdir(capture,{recursive:true});
+ if(process.env.SIGULDA_PDF){
+  await page.evaluate(installFixture,'existing');
+  await (await import('./check-local-itinerary-pdf.mjs')).checkLocalPdf(page,process.env.SIGULDA_PDF,capture);
+  assert.deepEqual(errors,[]);
+ }else{
  for(const mode of ['existing','new','protected']){
   await page.evaluate(installFixture,mode);
   // Each scenario starts without a saved import. The resume path is tested
@@ -215,4 +220,5 @@ try{
  if(capture){await page.locator('#agendaConflictSummary').screenshot({path:capture+'/'+engine+'-agenda-conflicts.png'});await page.locator('#genericItineraryDays').screenshot({path:capture+'/'+engine+'-agenda-cards.png'});}
  assert.equal(await page.evaluate(()=>fixture.writes),0);
  assert.deepEqual(errors,[]);console.log('PASS #196/#198 '+engine+': guided review, explicit and revisitable choices, pending guard, protected visit, empty-trip fast path, encrypted resume, cancellation, conflict gate/review/invalidation/solution, agenda badges, zero writes.');
+ }
 }finally{await browser.close();server.close()}

@@ -1412,4 +1412,11 @@ Build Pages i 87 proves seleccionades correctes. Per reproduir el cas mòbil sob
 
 ### Importació PDF des de l’iPhone · fix/sigulda-pdf · esborrany parcial
 Base 9a69ffd. Tres POST de 37.157 bytes a import-itinerary v22 van retornar 503 entre 21.48.38 i 21.48.55 UTC del 26/12/2026. Les consultes a trips del mateix interval van retornar 200. No hi ha registre del motiu del proveïdor ni identificació del fitxer als logs. La funció desplegada coincideix amb el repositori. No s'ha canviat el motor.
-Canvis en branca: recuperació del 503 en cinc idiomes, passos i nom del fitxer. [Chromium mòbil amb 503 sintètic](import-pdf/reintent-503.png), dos intents sense escriptures i proves import-itinerary-review-ui. Pendent de rebre l’original i reproduir amb sessió autoritzada i servei real, determinar la causa i validar la proposta limitada al dia 27, les coincidències de bobsleigh i la protecció de reserves i despeses. No confirmar la proposta.
+Canvis en branca: recuperació del 503 en cinc idiomes, passos i nom del fitxer. [Chromium mòbil amb 503 sintètic](import-pdf/reintent-503.png), dos intents sense escriptures i proves import-itinerary-review-ui. L’original s’ha rebut posteriorment. Els registres no determinen la causa interna del 503. No s’ha modificat el servei extern.
+
+### PR #379 · Lectura local alternativa de PDF · pendent de revisió
+La PWA pot continuar amb PDF.js empaquetat localment, l’extractor de text existent i la revisió guiada davant HTTP 502/503/504, error de xarxa o temps límit de la lectura. Els documents sense text suficient o sense dates fiables permeten reintentar. No hi ha OCR ni confirmació automàtica. La comparació amb l’agenda continua requerint accés a les dades del viatge.
+
+Build Pages i 85 comprovacions correctes. En Chromium mòbil 390 × 844 amb el PDF original de Sigulda, 503 simulat i agenda sintètica, s’han verificat deu activitats, l’abast exclusiu del 27, la retirada proposada del bobsleigh anterior, la conservació de la reserva protegida i del dia 28, la revisió manual i la cancel·lació del diàleg final sense escriptures. Per repetir la prova privada, establiu SIGULDA_PDF amb la ruta de l’original i PLAYWRIGHT_MODULE amb el mòdul de Playwright en executar scripts/check-import-flash-browser.mjs sobre el build. No incorporeu l’original al repositori.
+
+Següent pas de l’Eva, revisar la PR i decidir la publicació. La causa del 503 extern continua pendent.
