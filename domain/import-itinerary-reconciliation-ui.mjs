@@ -179,7 +179,7 @@ export function guidedZoneGroups(snapshot,existing,stops=[],tripZone='',projecti
   const sameDay=guideZones([...existing.filter(row=>guideDay(row)===day&&row.status!=='cancelled').map(row=>row.time_zone),
    ...projection.filter(row=>row.localDate===day&&!['flight','local_transport','transport'].includes(row.sourceType)&&row.status!=='cancelled'&&!row.isCancelled).map(row=>row.timeZone)]);
   const crossBorder=guideTransport(item)&&(all.length>1||namedZones.length>1||item.classification_hint==='flight');
-  const unknownCity=!!city&&!namedZones.length&&all.length!==1;
+  const unknownCity=!!city&&!namedZones.length&&!(all.length===1&&(!pdfDay.length||pdfDay.every(z=>z===all[0]))&&(!sameDay.length||sameDay.every(z=>z===all[0])));
   const automatic=!crossBorder&&!unknownCity&&(namedZones.length===1?namedZones[0]:namedZones.length>1?'':pdfDay.length===1?pdfDay[0]:pdfDay.length>1?'':sameDay.length===1?sameDay[0]:
    !sameDay.length&&all.length===1?all[0]:!sameDay.length&&!all.length&&stops.length<=1&&guideZoneValid(tripZone)?tripZone:'');
   const key=(automatic?day+'|'+automatic:!crossBorder&&city?'city|'+normalizeGuide(city):day+'|pending')+(crossBorder?'|'+item.source_order:'');
