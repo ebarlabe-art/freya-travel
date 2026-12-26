@@ -9994,7 +9994,16 @@ function flightTicket(group,expanded){
   </article>`;
 }
 function flightTravelersFor(flightId){return flightTravelerRows.filter(row=>row.flight_id===flightId).sort((a,b)=>a.display_name.localeCompare(b.display_name,'ca'))}
-function travelerBoardingPasses(flightId,travelerId){return flightTravelerDocumentLinks.filter(row=>row.flight_id===flightId&&row.traveler_id===travelerId&&row.document_role==='boarding_pass')}
+function travelerBoardingPasses(flightId,travelerId){
+  const links=flightTravelerDocumentLinks.filter(row=>row.flight_id===flightId&&row.traveler_id===travelerId&&row.document_role==='boarding_pass'&&row.document_id);
+  if(links.length<2)return links;
+  // A legacy flight attachment can also have a passenger link. Only hide it
+  // when a newer individual pass supersedes it for this passenger and leg.
+  const legacy=new Set(flightDocumentIds(flightId,'boarding_pass'));
+  const individual=links.filter(link=>!legacy.has(link.document_id));
+  return links.filter(link=>!legacy.has(link.document_id)||
+    !individual.some(newer=>Date.parse(newer.created_at)>Date.parse(link.created_at)));
+}
 function flightTravelerCard(flight,traveler){
   const passes=travelerBoardingPasses(flight.id,traveler.traveler_id);
   return `<div class="flight-traveler"><strong>${esc(traveler.display_name)}</strong>${traveler.seat?`<span>${dashboardText('flySeat')} ${esc(traveler.seat)}</span>`:''}<div class="flight-document-links">${passes.map(link=>`<button type="button" class="secondary" data-traveler-document="${esc(link.document_id)}">🎫 ${esc(flightDocumentTitle(link.document_id))}</button>`).join('')}<button type="button" class="secondary" data-assign-traveler-document data-flight-id="${esc(flight.id)}" data-traveler-id="${esc(traveler.traveler_id)}">${dashboardText('flyAssign')}</button><button type="button" class="secondary" data-upload-traveler-document data-flight-id="${esc(flight.id)}" data-traveler-id="${esc(traveler.traveler_id)}">${dashboardText('flyUploadPass')}</button></div></div>`;

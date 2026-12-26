@@ -227,6 +227,34 @@ try{
   assert.equal(await page.evaluate(()=>window.b1OpenedTicket),doc);
  }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ // Same departure, separate ticket rows. The old capture was linked both ways.
+ await page.evaluate(()=>{
+  const [first]=flightRows;
+  first.flight_number='AB123';
+  const other={...first,id:'10000000-0000-4000-8000-000000000072'};
+  flightRows.push(other);
+  flightTravelerRows.find(row=>row.traveler_id==='two').flight_id=other.id;
+  const current={trip_id:trip.id,flight_id:other.id,traveler_id:'two',document_role:'boarding_pass',
+   document_id:'other',created_at:'2026-01-01T10:15:00Z'};
+  const old={...current,document_id:'capture',created_at:'2026-01-01T10:00:00Z'};
+  flightDocumentLinks=[{trip_id:trip.id,flight_id:other.id,document_role:old.document_role,document_id:old.document_id}];
+  flightTravelerDocumentLinks=[...flightTravelerDocumentLinks.filter(l=>l.traveler_id!=='two'),old,current];
+  documentRows.push({id:'capture',file_name:'IMG_0250.png',trip_id:trip.id});
+  for(const doc of documentRows)doc.file_path=trip.id+'/'+doc.id;
+  openDocument=async(id,docs)=>{window.b1OpenedTicket=[id,docs.find(d=>d.id===id).file_path]};
+  renderTripHome();renderFlights();
+ });
+ assert.equal(await page.locator('#flightList [data-traveler-document="capture"]').count(),0);
+ assert.equal(await passes.count(),2);
+ for(const [name,id] of [['Eva','first'],['Francesc','other']]){
+  const button=passes.filter({hasText:name});
+  assert.equal(await button.getAttribute('data-home-document'),id);
+  await button.tap();
+  assert.deepEqual(await page.evaluate(()=>window.b1OpenedTicket),[id,trip.id+'/'+id]);
+  await page.evaluate(()=>window.b1OpenedTicket=null);
+  await page.locator('#flightList [data-traveler-document="'+id+'"]').first().dispatchEvent('click');
+  assert.deepEqual(await page.evaluate(()=>window.b1OpenedTicket),[id,trip.id+'/'+id]);
+ }
  await page.evaluate(id=>selectTrip(id,{open:true}),plannedTrip.id);
  await page.locator('#genericItineraryModuleCard').tap();
  const planner=page.locator('#plannedDepartureSlot');
