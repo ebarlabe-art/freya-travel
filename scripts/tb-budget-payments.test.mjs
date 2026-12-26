@@ -173,3 +173,77 @@ test('budget correction actions and confirmations in all five languages',()=>{
  for(const key of ['editPrice','correct','unknownPrice','confirmVoid','voidPayment','proportional','unavailableEdit'])
    assert.equal(new Set(copies.map(c=>c[key])).size,5,key);
 });
+
+test('ME-06.1 prepaid room, outstanding tax, second payment and shared balances',()=>{
+  const users=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
+  const entry=(id,amount,payer_user_id)=>({...payment,id,amount,payer_user_id,split_shares:equalShares(amount*100,users)});
+  const data=budget([{...stay,confirmed:506,projected:506}],[entry('room',500,users[0])]);
+  const first=totals(data);
+  assert.deepEqual([first.projected,first.paid,first.remaining,first.bookings[0].state],[50600,50000,600,'partPaid']);
+  assert.equal(summarizeSharedExpenses(data.payments,[],users)[0].expenseCents,50000);
+  data.payments.push(entry('tax',6,users[1]));
+  const final=totals(data);
+  assert.deepEqual([final.projected,final.paid,final.remaining,final.bookings[0].state],[50600,50600,0,'completed']);
+  assert.equal(dueAlert(final.bookings,paymentCopy('ca')),'');
+  assert.equal(summarizeSharedExpenses(data.payments,[],users)[0].expenseCents,50600);
+});
+
+test('ME-06.1 a 150 deposit on 500 covers the first term, only the next unpaid date alerts',()=>{
+  const installments=[['Deposit',15000,'2027-03-01'],['Second',20000,today],['At desk',15000,null]]
+    .map(([label,cents,due])=>({label,cents,due,currency:'EUR'}));
+  const data=budget([{...stay,confirmed:500,projected:500,installments,due_date:null}],[{...payment,amount:150}]);
+  const read=()=>budgetSchedule(JSON.parse(JSON.stringify(data)),today)[0];
+  assert.deepEqual([read().total,read().paid,read().remaining,read().due_date,read().status],[50000,15000,35000,today,'imminent']);
+  data.payments.push({...payment,id:'second',amount:200});
+  assert.deepEqual(read().parts.map(p=>p.remaining),[0,0,15000]);
+  assert.equal(read().status,'undated');
+  data.payments[1].amount=180;
+  assert.equal(read().parts[1].remaining,2000);
+  assert.equal(read().due_date,today);
+  installments[0].currency='USD';
+  assert.equal(read().status,'review');
+  assert.equal(read().parts,null);
+});
+
+test('ME-06.1 linked hotel receipts without a price do not prove settlement or a debt',()=>{
+  const data=budget([{...stay,currency:null,confirmed:null,projected:null,category:'accommodation'}],
+    [{...payment,amount:515.70},{id:'independent',description:'stay',amount:20,currency:'EUR'}]);
+  const first=totals(data);
+  assert.deepEqual([first.paid,first.subtotal,first.remaining,first.bookings[0].paid],[53570,53570,null,51570]);
+  assert.equal(first.bookings[0].status,'review');
+  assert.equal(dueAlert(first.bookings,paymentCopy('ca')),'');
+  Object.assign(data.bookings[0],{currency:'EUR',confirmed:515.70,projected:515.70});
+  assert.equal(totals(data).projected,53570);
+  assert.equal(totals(data).bookings[0].status,'completed');
+});
+
+test('ME-06.1 rollback: prefilter survives reversals, only the live due date generates an alert',async()=>{
+  const {saveDeadline}=await import('../domain/tb-budget-payments.mjs');
+  const installments=[['Deposit',15000,'2027-03-01'],['Second',20000,'2027-03-27'],['Final',15000,'2027-04-20']]
+    .map(([label,cents,due])=>({label,cents,due,currency:'EUR'}));
+  const saved=[];
+  const db={from(table){
+    assert.equal(table,'trip_budget_deadlines');
+    return {insert(row){saved.push(structuredClone(row));return {select:()=>({data:[{revision:1}]})}}};
+  }};
+  await saveDeadline(db,'trip',stay,null,installments);
+  assert.equal(saved[0].due_date,'2027-03-01');
+  assert.deepEqual(saved[0].installments,installments);
+  const original=JSON.stringify(saved);
+  for(const [amount,due,alerts] of [[150,'2027-03-27',1],[160,'2027-03-27',1],[350,'2027-04-20',0],[500,null,0],[0,'2027-03-01',1]]) {
+    const row={...stay,projected:500,confirmed:500,installments:saved[0].installments,due_date:due};
+    const data=budget([row],amount?[{...payment,amount}]:[]);
+    const view=totals(data);
+    assert.deepEqual([view.paid,view.remaining,view.projected],[amount*100,50000-amount*100,50000]);
+    assert.equal(view.bookings[0].due_date,due);
+    const alert=dueAlert(view.bookings,paymentCopy('ca'));
+    assert.equal(alert,alerts?'🔔 '+paymentCopy('ca').alerts+' · 1':'');
+    if(alert)assert.ok(saved[0].due_date<='2027-04-02');
+  }
+  assert.equal(JSON.stringify(saved),original);
+  await saveDeadline(db,'trip',stay,today);
+  assert.equal(saved[1].due_date,today);
+  assert.equal(Object.hasOwn(saved[1],'installments'),false);
+  await saveDeadline(db,'trip',stay,null,installments.map(p=>({...p,due:null})));
+  assert.equal(saved[2].due_date,null);
+});

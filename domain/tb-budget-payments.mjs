@@ -63,6 +63,28 @@ function paymentParts(payment) {
   }).filter(([,entry])=>entry.part>0);
 }
 
+// The plan describes the full booking, including deposits. Only ledger entries
+// move money. Reapply them in plan order after every correction or reversal.
+export function installmentPlan(parts, total, currency, paid) {
+  if (!Array.isArray(parts) || !parts.length || parts.length>36 || total==null || paid==null) return null;
+  let covered=paid;
+  const rows=[];
+  for(const part of parts) {
+    if (!part || typeof part.label!=='string' || !part.label.trim() || part.label.length>200 ||
+        !Number.isSafeInteger(part.cents) || part.cents<=0 || part.currency!==currency ||
+        (part.due && (!/^\d{4}-\d{2}-\d{2}$/.test(part.due) || !Number.isFinite(Date.parse(part.due)) ||
+          new Date(part.due).toISOString().slice(0,10)!==part.due))) return null;
+    const applied=Math.min(covered,part.cents);
+    rows.push({...part,remaining:part.cents-applied});
+    covered-=applied;
+  }
+  return sum(rows.map(row=>row.cents))===total ? rows : null;
+}
+
+function scheduleOrder(row) {
+  return ({undated:1,review:2,estimate:3,completed:4})[row.status]||0;
+}
+
 export function budgetSchedule({bookings, payments}, today) {
   const linked = new Map();
   for (const [key,payment] of payments.flatMap(paymentParts)) {
@@ -78,14 +100,22 @@ export function budgetSchedule({bookings, payments}, today) {
     const remaining = total == null || paid == null ? null : Math.max(0, total - paid);
     const confirmed = booking.confirmed != null;
     const complete = confirmed && remaining === 0 && !booking.unknown_extras;
-    let status = 'undated';
-    if (complete) status = 'completed';
-    else if (booking.due_date) {
-      const days = (Date.parse(booking.due_date) - Date.parse(today)) / 86400000;
+    const parts=installmentPlan(booking.installments,total,currency,paid);
+    const invalidPlan=!!booking.installments?.length && !parts;
+    const due_date=parts ? parts.filter(p=>p.remaining && p.due).map(p=>p.due).sort()[0]||null : booking.due_date;
+    let state;
+    if (complete) state='completed';
+    else if (remaining==null || booking.unknown_extras || invalidPlan) state='review';
+    else if (!confirmed) state='estimate';
+    else state=paid>0?'partPaid':'unpaid';
+    let status=state==='completed'||state==='review'||state==='estimate'?state:'undated';
+    if (status==='undated' && due_date) {
+      const days = (Date.parse(due_date) - Date.parse(today)) / 86400000;
       status = days < 0 ? 'overdue' : days <= 7 ? 'imminent' : 'future';
     }
-    return {...booking, currency, key, total, paid, remaining, confirmed, status, entries};
-  }).sort((a,b) => Number(a.status === 'completed') - Number(b.status === 'completed') ||
+    return {...booking, currency, key, total, paid, remaining, confirmed, status, state, entries,
+      parts, invalidPlan, balanceDate:booking.due_date, due_date:complete?null:due_date};
+  }).sort((a,b) => scheduleOrder(a) - scheduleOrder(b) ||
     (a.due_date || '9999-12-31').localeCompare(b.due_date || '9999-12-31'));
 }
 
@@ -119,12 +149,19 @@ export function budgetEquivalents(budget, schedule, snapshot) {
   return {primary, payments, bookings, paid, subtotal, remaining:incomplete ? null : remaining, projected};
 }
 
-export async function saveDeadline(db, tripId, booking, dueDate) {
+export async function saveDeadline(db, tripId, booking, dueDate, installments) {
   const key = {trip_id:tripId, kind:booking.kind, booking_id:booking.id};
   const deadlines = db.from('trip_budget_deadlines');
+  const patch={due_date:dueDate};
+  if (installments!==undefined) {
+    patch.installments=installments;
+    // The old dashboard prefilters this column before asking for the live
+    // balance. A correction can reopen even the earliest paid instalment.
+    patch.due_date=installments.map(part=>part.due).filter(Boolean).sort()[0]||null;
+  }
   const write = booking.revision == null
-    ? deadlines.insert({...key, due_date:dueDate})
-    : deadlines.update({due_date:dueDate}).match({...key, revision:booking.revision});
+    ? deadlines.insert({...key,...patch})
+    : deadlines.update(patch).match({...key, revision:booking.revision});
   const {data, error} = await write.select('revision');
   if (error) throw error;
   return data?.length === 1;

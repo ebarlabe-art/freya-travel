@@ -105,11 +105,11 @@ export async function readBookingPrice(client,tripId,row) {
   return {source,componentId,cost};
 }
 
-export async function editBookingPrice(client,{source,componentId,cost},amount,currency) {
+export async function editBookingPrice(client,{source,componentId,cost},amount,currency,confirmEstimate=false) {
   if (!componentId) componentId=(await ensureStandaloneBudgetComponent(client,source)).component_id;
   if (!componentId) throw Error('Missing component');
   // Keep the original estimate alongside a confirmed cost only in the same currency.
-  const estimated=cost?.confirmed_amount==null && cost?.expected_amount!=null;
+  const estimated=!confirmEstimate && cost?.confirmed_amount==null && cost?.expected_amount!=null;
   const retain=amount!=null && !estimated && cost?.currency===currency;
   return saveComponentCost(client,{
     tripId:source.tripId,componentId,expectedRevision:cost?.revision??0,
