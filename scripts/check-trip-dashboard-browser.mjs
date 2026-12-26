@@ -89,27 +89,22 @@ try{
         return {report:{items},sourceUrls:items.map(item=>item.source_url)};
       }
     });
-    await context.route('**/*',async route=>{
+    // WebKit can bypass context.route on service-worker-controlled pages.
+    // Keep the SDK and the real handler, but isolate their transport in memory.
+    await context.exposeFunction('fixtureInsights',async body=>{
+      assert.equal(JSON.parse(body).trip_id,planning);
+      const response=await insights(new Request(new URL('trip-insights',url),{method:'POST',body}));
+      return {status:response.status,body:await response.text()};
+    });
+    await context.route('**/*',route=>{
       const target=new URL(route.request().url());
       if(target.origin===new URL(url).origin)return route.continue();
-      if(target.pathname.endsWith('/trip-insights')){
-        // WebKit can intercept the CORS preflight too. Preserve the handler's
-        // headers and only match the synthetic trip on the actual POST.
-        const method=route.request().method(),body=route.request().postData();
-        console.log('trip-insights',method,body?'with body':'without body');
-        if(method==='POST'&&(!body||JSON.parse(body).trip_id!==planning))
-          return route.fulfill({status:503,json:{error:'unavailable'}});
-        const response=await insights(new Request(target,{method,body}));
-        return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
-      }
       if(target.hostname.endsWith('.supabase.co'))return route.fulfill({json:[]});
       return route.abort();
     });
     await context.routeWebSocket('**/*',socket=>socket.close());
     const page=await context.newPage(),errors=[];
     diagnosticPage=page;
-    page.on('console',msg=>{if(msg.text().startsWith('[insights]'))console.log(msg.text())});
-    page.on('requestfailed',req=>{if(req.url().endsWith('/trip-insights'))console.log('insights failed',req.failure())});
     diagnosticStage='PWA startup';
     page.on('pageerror',error=>errors.push(error.message));
     page.setDefaultTimeout(12000);
@@ -145,6 +140,13 @@ try{
       db.removeChannel=async()=>{};
       // Simulate an SDK waiting for auth before fetch can observe the abort.
       const functions=db.functions,invoke=functions.invoke.bind(functions);
+      const transport=functions.fetch.bind(functions);
+      functions.fetch=async(url,options)=>{
+        if(!new URL(url).pathname.endsWith('/trip-insights'))return transport(url,options);
+        if(JSON.parse(options.body).trip_id!==planning)return Response.json({error:'unavailable'},{status:503});
+        const {status,body}=await window.fixtureInsights(options.body);
+        return new Response(body,{status,headers:{'Content-Type':'application/json'}});
+      };
       const schedule=window.setTimeout;
       window.setTimeout=(fn,ms,...args)=>{
         if(ms===90000){window.expireInsights=fn;window.setTimeout=schedule}
@@ -152,12 +154,7 @@ try{
       };
       functions.invoke=(name,options)=>{
         if(name==='trip-insights'&&options.body.trip_id===planning){
-          functions.invoke=async(...args)=>{
-            console.log('[insights] retry invoked');
-            const result=await invoke(...args);
-            console.log('[insights] response',result.error?.message,result.error?.context?.message);
-            return result;
-          };
+          functions.invoke=invoke;
           return new Promise(()=>{});
         }
         return invoke(name,options);
@@ -240,15 +237,13 @@ try{
           await page.evaluate(()=>window.expireInsights());
           await page.locator('#insightsStatus.is-error').waitFor({timeout:2000});
           if(captures)await page.screenshot({path:resolve(captures,'error.png')});
-          await page.evaluate(()=>{
-            document.addEventListener('click',e=>console.log('[insights] click',e.target.closest('button')?.id),{once:true});
-            new MutationObserver(()=>console.log('[insights] status',document.querySelector('#insightsStatus').textContent))
-              .observe(document.querySelector('#insightsStatus'),{childList:true});
-          });
           await page.locator('#insightsRefresh').click();
           await page.getByText(/horaris del tramvia de Tallinn/).waitFor();
           await page.getByText(/horaris del tramvia de Riga/).waitFor();
-          assert.equal(await page.locator('.generic-insights-item a').count(),2);
+          await page.locator('#insightsStatus.is-success').waitFor();
+          assert.deepEqual(await page.locator('.generic-insights-item a').evaluateAll(links=>links.map(a=>a.href)),
+            ['https://example.org/Riga','https://example.org/Tallinn']);
+          console.log('PASS mobile insights: loading, timeout, retry, Riga + Tallinn and both sources');
           if(captures)await page.screenshot({path:resolve(captures,'consells.png'),fullPage:true});
           await page.locator('#insightsBack').click();
         }
