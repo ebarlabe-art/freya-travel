@@ -37,6 +37,28 @@ export function routeProvider({key,fetcher=fetch,timeoutMs=8000,now=Date.now,spa
   catch(error){if(cache.get(id)?.pending===pending)cache.delete(id);throw error}
  }
  return {
+  async resolveAirport(row){
+   const code=String(row.departure_airport_code||'').trim().toUpperCase();
+   const name=String(row.departure_airport_name||'').trim();
+   const terminal=clean(row.departure_terminal).replace(/^(?:terminal|t)\s*(?=\d)/,'');
+   if(!name&&!/^[A-Z]{3}$/.test(code))return {error:'missing_place'};
+   const text=[name||'Airport',code,row.departure_city,terminal&&'Terminal '+terminal].filter(Boolean).join(' ');
+   const data=await memo(JSON.stringify(['airport',text]),async()=>{
+    const url=new URL('https://api.geoapify.com/v1/geocode/search');
+    url.search=new URLSearchParams({text,limit:'10',format:'json'}).toString();return query(url);
+   });
+   const candidates=(data.results||[]).filter(p=>{
+    if(!p.category?.startsWith('airport')||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return false;
+    const label=' '+clean([p.name,p.formatted].join(' '))+' ';
+    if(terminal&&!['terminal ','terminal','t','t '].some(prefix=>label.includes(' '+prefix+terminal+' ')))return false;
+    const iata=p.datasource?.raw?.iata||p.iata;
+    if(iata&&code)return iata.toUpperCase()===code;
+    return p.rank?.match_type==='full_match'||(code&&label.includes(' '+clean(code)+' '))||
+      (clean(name)&&label.includes(' '+clean(name)+' '));
+   });
+   if(candidates.length!==1)return {error:'missing_place'};
+   const p=candidates[0];return {point:{id:p.place_id,label:p.formatted||p.name,lat:p.lat,lon:p.lon}};
+  },
   async resolve(row,context,choice,endpoint='first'){
    if(row.location_points!==null&&row.location_points!==undefined){
     const points=activityGeographicPoints(row),p=(endpoint==='last'?points?.at(-1):points?.[0])?.place;

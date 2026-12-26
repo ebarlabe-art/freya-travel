@@ -20,6 +20,8 @@ try{
   flightFixture.proposal={schema_version:1,source:{kind:'document',document_id:doc.id,mime_type:'application/pdf'},target_type:'flight',fields:{flight_number:field('AY1020'),passengers:field('Xesc'),booking_reference:field('DEF')},missing_required:[],warnings:[],flight_segments:rows.map(r=>({flight_number:r.flight_number,departure_at:r.departure_at.slice(0,16),arrival_at:r.arrival_at.slice(0,16),departure_city:'Ciutat sintètica',arrival_city:'Ciutat sintètica',passengers:'Xesc',seat:'12B'}))};
   tripStopRows=[{label:'Ciutat sintètica',canonical_name:'Ciutat sintètica',time_zone:'UTC'}];
   documentRows=[doc,{...doc,id:id(4),title:'Reserva Eva'},...rows.map((r,i)=>({...doc,id:id(20+i),title:'Targeta Eva '+i}))];flightRows=structuredClone(rows);flightDocumentLinks=structuredClone(links);
+  flightTravelerRows=rows.map(r=>({trip_id:trip.id,flight_id:r.id,traveler_id:id(30),display_name:'Eva',seat:'12A'}));
+  flightTravelerDocumentLinks=rows.map((r,i)=>({trip_id:trip.id,flight_id:r.id,traveler_id:id(30),document_id:id(20+i),document_role:'boarding_pass'}));
   loadDocuments=async()=>documentRows;renderDocuments=()=>{};
   loadFlights=async()=>{flightRows=structuredClone(rows);flightDocumentLinks=structuredClone(links);renderFlights();return flightRows};
   db.from=table=>{
@@ -57,7 +59,7 @@ try{
  assert.equal(await page.evaluate(()=>flightFixture.writes),0);
  await importPdf();await page.locator('#reservationImportOverlay').waitFor({state:'hidden'});
  assert.deepEqual(await page.evaluate(()=>[flightFixture.rows.length,flightFixture.links.length]),[4,6]);
- await page.waitForFunction(()=>document.querySelectorAll('#flightList [data-flight-id]').length===2);
+ await page.waitForFunction(()=>document.querySelectorAll('#flightList .me-ticket[data-flight-id]').length===2);
  assert.equal(await page.locator('[data-edit-flight]').count(),4);
  const legs=page.locator('#flightList .me-ticket');
  assert.deepEqual(await legs.locator('.me-airport b').allTextContents(),['TLL','HEL','HEL','BCN']);
@@ -76,7 +78,8 @@ try{
  await legs.last().locator('.me-flight-toggle').tap();
  assert.equal(await legs.last().locator('.me-flight-body').isVisible(),false);
  assert.equal(await page.locator('[data-flight-document-role="booking"]').count(),4);
- assert.equal(await page.locator('[data-flight-document][data-flight-document-role="boarding_pass"]').count(),2);
+ assert.equal(await page.locator('[data-flight-document][data-flight-document-role="boarding_pass"]').count(),0);
+ assert.deepEqual(await page.locator('[data-fly-body="boarding_pass"] [data-traveler-document]').evaluateAll(nodes=>nodes.map(n=>n.dataset.travelerDocument).sort()),['24000000-0000-4000-8000-000000000020','24000000-0000-4000-8000-000000000021']);
  assert.equal(await page.evaluate(()=>JSON.stringify(flightFixture.rows.slice(0,2))===flightFixture.original),true);
  assert.ok(await page.evaluate(()=>flightFixture.assignments.every(a=>a.p_flight_ids.length===1&&a.p_names.join()==='Xesc')));
  await importPdf();await page.locator('#reservationImportOverlay').waitFor({state:'hidden'});

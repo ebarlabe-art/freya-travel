@@ -190,6 +190,43 @@ try{
  assert.equal(await field('route').isVisible(),false);
  assert.equal(calls.length,4);
  await context.setOffline(false);
+ await page.evaluate(({flight,second})=>{
+  flightRows=[flight,second];
+  const eva={flight_id:flight.id,traveler_id:'one',display_name:'Eva'};
+  const pass={flight_id:flight.id,traveler_id:'one',document_role:'boarding_pass',document_id:'first'};
+  flightTravelerRows=[eva,{...eva,flight_id:second.id}];
+  flightDocumentLinks=[{...pass,document_id:'IMG_0250'}];
+  flightTravelerDocumentLinks=[pass,{...pass,flight_id:second.id,document_id:'connection'}];
+  documentRows=['first','other','connection'].map(id=>({id,title:id,trip_id:trip.id}));
+  renderTripHome();
+ },{flight:{id:id(70),trip_id:trip.id,flight_status:'confirmed',departure_at:stamp(12),departure_time_zone:zone,
+  departure_airport_code:'BCN',departure_terminal:'T1',arrival_airport_code:'FRA',updated_at:stamp(-30)},
+ second:{id:id(71),trip_id:trip.id,flight_status:'confirmed',departure_at:stamp(200),departure_time_zone:zone,
+  departure_airport_code:'FRA',arrival_airport_code:'RIX',updated_at:stamp(-30)}});
+ const passes=page.locator('#tripHomeContent [data-home-document][data-home-key^="flight:"]');
+ assert.deepEqual(await passes.allTextContents(),['🎫 Eva']);
+ await expectText(field('target'),/BCN.*T1/);
+ assert.equal(await field('margin').inputValue(),'120');
+ assert.deepEqual(await page.evaluate(()=>{
+  flightTravelerRows.push({...flightTravelerRows[0],traveler_id:'two',display_name:'Francesc'});
+  renderTripHome();
+  return tripHomeDocuments({sourceType:'flight',sourceId:flightRows[1].id}).map(d=>d.documentId);
+ }),['connection']);
+ assert.deepEqual(await passes.allTextContents(),['🎫 Eva']);
+ await page.evaluate(()=>{
+  const link={...flightTravelerDocumentLinks[0],traveler_id:'two',document_id:'other'};
+  flightTravelerDocumentLinks.push(link,link);
+  renderTripHome();renderFlights();
+ });
+ assert.deepEqual(await passes.allTextContents(),['🎫 Eva','🎫 Francesc']);
+ for(const [i,doc] of ['first','other'].entries()){
+  await passes.nth(i).tap();
+  assert.equal(await page.evaluate(()=>window.b1OpenedTicket),doc);
+  await page.evaluate(()=>window.b1OpenedTicket=null);
+  await page.locator('#flightList [data-traveler-document="'+doc+'"]').first().dispatchEvent('click');
+  assert.equal(await page.evaluate(()=>window.b1OpenedTicket),doc);
+ }
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.evaluate(id=>selectTrip(id,{open:true}),plannedTrip.id);
  await page.locator('#genericItineraryModuleCard').tap();
  const planner=page.locator('#plannedDepartureSlot');

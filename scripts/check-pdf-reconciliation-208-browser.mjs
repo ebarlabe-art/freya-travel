@@ -66,8 +66,10 @@ try{
   renderAgendaRoutes=()=>{};proposeItineraryAutoPlaces=()=>{};proposeActivityPoints=async()=>{};generateItineraryDayContext=async()=>{};renderItineraryDayWeather=()=>{};
   flightRows=flightRows.slice(0,2).map((r,i)=>({...r,flight_number:'IB7848',airline:'IBERIA',departure_airport_code:'BCN',arrival_airport_code:'RIX',departure_at:'2026-12-26T16:00Z',arrival_at:'2026-12-26T19:40Z',departure_time_zone:'Europe/Madrid',arrival_time_zone:'Europe/Riga'}));
   flightDocumentLinks=flightRows.flatMap((r,i)=>['booking','boarding_pass'].map((role,n)=>({trip_id:trip.id,flight_id:r.id,document_role:role,document_id:'21000000-0000-4000-8000-'+String(i*2+n).padStart(12,'0')})));
+  flightTravelerRows=flightRows.map((r,i)=>({trip_id:trip.id,flight_id:r.id,traveler_id:r.id,display_name:r.passengers,seat:r.seat}));
+  flightTravelerDocumentLinks=flightDocumentLinks.filter(l=>l.document_role==='boarding_pass').map(l=>({...l,traveler_id:l.flight_id}));
   fixture.flights=JSON.stringify(flightRows);fixture.documents=JSON.stringify(flightDocumentLinks);fixture.opened=[];
-  openFlightDocument=async(...args)=>{fixture.opened.push(args)};openItinerarySource=(...args)=>{fixture.opened.push(args)};
+  openTravelerFlightDocument=async(id)=>{fixture.opened.push(['traveler','boarding_pass',id])};openFlightDocument=async(...args)=>{fixture.opened.push(args)};openItinerarySource=(...args)=>{fixture.opened.push(args)};
   itineraryProjection=normalizedItineraryProjection(trip.id,tripLoadGeneration,session.user.id);
   document.getElementById('itineraryImportPanel').classList.add('hidden');genericItinerarySelectedTripId=trip.id;genericItinerarySelectedDay='2026-12-26';
   flightIdentityApi=null;renderGenericItinerary();
@@ -106,16 +108,32 @@ try{
     }};
    return q;
   };
-  const original=flightRows;
+  const original=flightRows,travelers=flightTravelerRows,links=flightTravelerDocumentLinks;
+  const journeyText=()=>{
+   rebuildGenericItinerary();
+   return document.querySelector('[data-flight-journey]').innerText;
+  };
+  // Linked identity takes precedence over the free-text passenger field.
   flightRows=original.map(row=>({...row,booking_reference:'SYNTH',passengers:'Test'}));
-  rebuildGenericItinerary();
-  fixture.duplicate=document.querySelector('[data-flight-journey]').innerText;
+  fixture.sharedBooking=journeyText();
+  const sameTraveler=row=>({...row,traveler_id:travelers[0].traveler_id});
+  flightTravelerRows=travelers.map(row=>({...sameTraveler(row),display_name:travelers[0].display_name}));
+  flightTravelerDocumentLinks=links.map(sameTraveler);
+  fixture.duplicate=journeyText();
+  // Older bookings without linked travelers still use the text fallback.
+  flightTravelerRows=[];
+  flightTravelerDocumentLinks=[];
+  fixture.legacyDuplicate=journeyText();
+  flightTravelerRows=travelers;
+  flightTravelerDocumentLinks=links;
   flightRows=original;
   accommodationRows=[{id:'33100000-0000-4000-8000-000000000001',trip_id:trip.id,name:'Hotel Riga',time_zone:'Europe/Riga',check_in_at:'2026-12-26T17:00Z',reservation_status:'confirmed'}];
   fixture.hotel=JSON.stringify(accommodationRows);
   await ensureAccommodationArrivalEstimates();
   rebuildGenericItinerary();
  });
+ assert.doesNotMatch(await page.evaluate(()=>fixture.sharedBooking),/Possible bitllet duplicat/);
+ assert.match(await page.evaluate(()=>fixture.legacyDuplicate),/Possible bitllet duplicat/);
  assert.match(await page.evaluate(()=>fixture.duplicate),/Possible bitllet duplicat/);
  assert.doesNotMatch(await page.locator('[data-flight-journey]').innerText(),/Possible bitllet duplicat/);
  const hotel=page.locator('[data-itinerary-key="accommodation:33100000-0000-4000-8000-000000000001:check_in"]');

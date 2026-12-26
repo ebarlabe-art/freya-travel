@@ -42,7 +42,9 @@ export function scheduledVisits(items,readRow){
 export function departurePlan(items,readRow,now){
  const visits=departureVisits(items,readRow);
  const scheduled=orderedScheduledVisits(visits);
- const destination=scheduled.find(({item,row})=>!item.isCompleted&&instant(item.startsAt)>now&&hasPlace(row,'first'))?.item;
+ const visit=scheduled.find(({item,row})=>!item.isCompleted&&instant(item.startsAt)>now&&hasPlace(row,'first'))?.item;
+ const flight=items.filter(item=>item.sourceType==='flight'&&!item.isCompleted&&!item.isCancelled&&item.status!=='cancelled'&&instant(item.startsAt)>now).sort((a,b)=>instant(a.startsAt)-instant(b.startsAt))[0];
+ const destination=flight&&(!visit||instant(flight.startsAt)<=instant(visit.startsAt))?flight:visit;
  if(!destination)return null;
  const options=visits.filter(({item,row})=>item.key!==destination.key&&hasPlace(row,'last')).map(({item})=>item);
  const lastVisit=scheduled.filter(({item})=>instant(item.startsAt)<=now).at(-1)?.item;

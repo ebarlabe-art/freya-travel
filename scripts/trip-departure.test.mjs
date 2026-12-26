@@ -163,3 +163,24 @@ test('the provider bypasses its memo for device coordinates while keeping the ex
  await p.route(from,to,'walk');await p.route(from,to,'walk');
  assert.equal(calls,3);
 });
+
+test('flight before a visit routes to its departure terminal and subtracts both travel and buffer',async()=>{
+ const flight=visit(b,180,{sourceType:'flight'});
+ const museum=visit(a,240);
+ assert.equal(departurePlan([museum,flight],row,now).destination,flight);
+ assert.equal(departurePlan([museum,{...flight,isCancelled:true}],row,now).destination,museum);
+ const record={trip_id:trip,updated_at:flight.sourceUpdatedAt,departure_airport_code:'BCN',
+  departure_city:'Barcelona',departure_terminal:'T1',arrival_city:'Riga'};
+ const provider=routeProvider({key:'fixture',spacingMs:0,fetcher:async url=>{
+  assert.equal(url.searchParams.get('text'),'Airport BCN Barcelona Terminal 1');
+  return Response.json({results:['T2','T1'].map(name=>({name,category:'airport.terminal',iata:'BCN',lat:41,lon:2,place_id:name}))});
+ }});
+ assert.equal((await provider.resolveAirport({})).error,'missing_place');
+ let routed;
+ const f=fixture({readItem:async()=>record,provider:{...provider,route:async(origin,target,mode)=>{
+  routed=target.id;return route(mode,{duration_seconds:1800}).route;
+ }}});
+ const result=await (await f.invoke({destination:{...ref(b),type:'flight'},mode:'drive'})).json();
+ assert.equal(routed,'T1');
+ assert.equal(departureEstimate(flight,result,'drive',120,now).leaveBy,now+30*60000);
+});

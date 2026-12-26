@@ -10005,12 +10005,12 @@ async function ensureFlightTravelersFromText(flightId,passengersText){
   const {error}=await db.rpc('ensure_trip_flight_travelers',{p_trip_id:trip.id,p_flight_ids:[flightId],p_names:names});
   if(error)throw error;
 }
-async function openTravelerFlightDocument(documentId){
+async function openTravelerFlightDocument(documentId,messageId='flightMsg',current=()=>true){
   if(!documentId||!trip||!session)return;
   const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
   let doc=documentRows.find(row=>row.id===documentId);
-  if(!doc){const result=await db.from('travel_documents').select('id,title,category,file_name,file_path,mime_type,created_at,created_by').eq('trip_id',tripId).eq('id',documentId).maybeSingle();if(!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;if(result.error||!result.data){msg('flightMsg',dashboardText('docsFailed'),true);return}doc=result.data}
-  if(tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId)await openDocument(documentId,[doc],'flightMsg');
+  if(!doc){const result=await db.from('travel_documents').select('id,title,category,file_name,file_path,mime_type,created_at,created_by').eq('trip_id',tripId).eq('id',documentId).maybeSingle();if(!tripRequestIsCurrent(tripId,generation)||session?.user?.id!==userId)return;if(result.error||!result.data){if(current())msg(messageId,dashboardText('docsFailed'),true);return}doc=result.data}
+  if(current()&&tripRequestIsCurrent(tripId,generation)&&session?.user?.id===userId)await openDocument(documentId,[doc],messageId);
 }
 function pickTravelerBoardingPass(button){
   const flightId=button.dataset.flightId,travelerId=button.dataset.travelerId;
@@ -11799,9 +11799,10 @@ function renderTripHome(){
 }
 async function openTripHomeDocument(item,id,current){
   if(!current()||!id)return;
-  const associated=tripHomeDocuments(item).some(link=>link.documentId===id);
+  const associated=tripHomeDocuments(item).find(link=>link.documentId===id);
   if(!associated){msg('tripHomeMessage','El document associat ha canviat. Torna a obrir l’element.',true);return}
   try{
+    if(item.sourceType==='flight'&&associated.role==='boarding_pass')return await openTravelerFlightDocument(id,'tripHomeMessage',current);
     let docs=documentRows;if(!docs.some(doc=>doc.id===id))docs=await loadDocuments(true);
     if(!current())return;if(!(docs||[]).some(doc=>doc.id===id)){msg('tripHomeMessage','El document associat ja no està disponible.',true);return}
     await openDocument(id,docs,'tripHomeMessage');
@@ -11865,7 +11866,9 @@ function flightItineraryMapUrl(row){
 function itineraryDocumentsFor(sourceType,sourceId){
   if(sourceType==='flight')return [
     ...flightDocumentIds(sourceId,'booking').map(documentId=>({role:'booking',documentId,label:'📄 Reserva'})),
-    ...flightDocumentIds(sourceId,'boarding_pass').map((documentId,index,items)=>({role:'boarding_pass',documentId,label:`🎫 Targeta d’embarcament${items.length>1?` ${index+1}`:''}`})),
+    ...flightTravelersFor(sourceId).flatMap(person=>[
+      ...new Set(travelerBoardingPasses(sourceId,person.traveler_id).map(link=>link.document_id).filter(Boolean))
+    ].map(documentId=>({role:'boarding_pass',documentId,label:`🎫 ${person.display_name}`}))),
     ...flightDocumentIds(sourceId,'baggage_tag').map((documentId,index,items)=>({role:'baggage_tag',documentId,label:`🧳 Etiqueta d’equipatge${items.length>1?` ${index+1}`:''}`}))
   ];
   if(sourceType==='accommodation')return [accommodationVoucherDocumentId(sourceId)&&{role:'voucher',label:'📄 Voucher'}].filter(Boolean);
@@ -12400,7 +12403,7 @@ function bindItineraryActions(container){
   bindContextPhotoActions(container,itineraryProjection);
   container.querySelectorAll('[data-itinerary-document]').forEach(button=>button.onclick=()=>{
     const type=button.dataset.itineraryDocument,id=button.dataset.itinerarySourceId,role=button.dataset.itineraryDocumentRole;
-    if(type==='flight')openFlightDocument(id,role,button.dataset.itineraryDocumentId||'');else if(type==='accommodation')openAccommodationVoucher(id);else openActivityDocument(id,role);
+    if(type==='flight'&&role==='boarding_pass'){const docId=button.dataset.itineraryDocumentId;if(itineraryDocumentsFor('flight',id).some(doc=>doc.role===role&&doc.documentId===docId))openTravelerFlightDocument(docId);}else if(type==='flight')openFlightDocument(id,role,button.dataset.itineraryDocumentId||'');else if(type==='accommodation')openAccommodationVoucher(id);else openActivityDocument(id,role);
   });
   container.querySelectorAll('[data-itinerary-source]').forEach(button=>button.onclick=()=>button.dataset.itinerarySource==='manual'?openManualItineraryForm(button.dataset.itinerarySourceId):openItinerarySource(button.dataset.itinerarySource,button.dataset.itinerarySourceId));
   container.querySelectorAll('[data-itinerary-find-place]').forEach(button=>button.onclick=()=>{void openQuickItineraryPlacePicker(button)});
