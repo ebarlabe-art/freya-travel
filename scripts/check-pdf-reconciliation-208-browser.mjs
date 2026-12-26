@@ -108,16 +108,32 @@ try{
     }};
    return q;
   };
-  const original=flightRows;
+  const original=flightRows,travelers=flightTravelerRows,links=flightTravelerDocumentLinks;
+  const journeyText=()=>{
+   rebuildGenericItinerary();
+   return document.querySelector('[data-flight-journey]').innerText;
+  };
+  // Linked identity takes precedence over the free-text passenger field.
   flightRows=original.map(row=>({...row,booking_reference:'SYNTH',passengers:'Test'}));
-  rebuildGenericItinerary();
-  fixture.duplicate=document.querySelector('[data-flight-journey]').innerText;
+  fixture.sharedBooking=journeyText();
+  const sameTraveler=row=>({...row,traveler_id:travelers[0].traveler_id});
+  flightTravelerRows=travelers.map(row=>({...sameTraveler(row),display_name:travelers[0].display_name}));
+  flightTravelerDocumentLinks=links.map(sameTraveler);
+  fixture.duplicate=journeyText();
+  // Older bookings without linked travelers still use the text fallback.
+  flightTravelerRows=[];
+  flightTravelerDocumentLinks=[];
+  fixture.legacyDuplicate=journeyText();
+  flightTravelerRows=travelers;
+  flightTravelerDocumentLinks=links;
   flightRows=original;
   accommodationRows=[{id:'33100000-0000-4000-8000-000000000001',trip_id:trip.id,name:'Hotel Riga',time_zone:'Europe/Riga',check_in_at:'2026-12-26T17:00Z',reservation_status:'confirmed'}];
   fixture.hotel=JSON.stringify(accommodationRows);
   await ensureAccommodationArrivalEstimates();
   rebuildGenericItinerary();
  });
+ assert.doesNotMatch(await page.evaluate(()=>fixture.sharedBooking),/Possible bitllet duplicat/);
+ assert.match(await page.evaluate(()=>fixture.legacyDuplicate),/Possible bitllet duplicat/);
  assert.match(await page.evaluate(()=>fixture.duplicate),/Possible bitllet duplicat/);
  assert.doesNotMatch(await page.locator('[data-flight-journey]').innerText(),/Possible bitllet duplicat/);
  const hotel=page.locator('[data-itinerary-key="accommodation:33100000-0000-4000-8000-000000000001:check_in"]');

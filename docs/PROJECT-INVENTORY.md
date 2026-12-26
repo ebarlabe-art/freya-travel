@@ -1,5 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+**ME-07.4 · Seguiment PR #373 (branca).** CI f13b599: Chromium i WebKit fallaven a la mateixa comprovació de bitllet duplicat. La prova ara distingeix identitats vinculades, reserva compartida i dades antigues sense vinculacions. Prova completa #208/#210/v131 superada en Chromium mòbil. WebKit local no disponible (403 del CDN). Següent pas: verificar els dos controls a Actions.
+
 **ME-07.4 · [PR #373](https://github.com/ebarlabe-art/freya-travel/pull/373) en branca, pendent de fusió.** Obertura compartida amb Vols i deduplicació per passatger i tram. Ruta a la terminal indicada només si es pot verificar. Marge del vol separat del de les visites. Build, paritat, 81 proves de tauler i rutes i Chromium mòbil a 390 px correctes amb dades sintètiques. Següent pas: verificar la resposta real del proveïdor i validar en iPhone abans de publicar amb autorització de l’Eva.
 
 **ME-07.4 (26/12/2026).** Targetes individuals al tauler i itinerari; prioritat del vol i ruta a aeroport de sortida amb marge inicial de 120 min. Canvis al servei itinerary-route amb lectures autoritzades existents. Pendent CI, validació del proveïdor i desplegament coordinat de frontend i Edge Function. Sense migracions.
