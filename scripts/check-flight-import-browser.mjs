@@ -59,7 +59,7 @@ try{
  assert.equal(await page.evaluate(()=>flightFixture.writes),0);
  await importPdf();await page.locator('#reservationImportOverlay').waitFor({state:'hidden'});
  assert.deepEqual(await page.evaluate(()=>[flightFixture.rows.length,flightFixture.links.length]),[4,6]);
- await page.waitForFunction(()=>document.querySelectorAll('#flightList [data-flight-id]').length===2);
+ await page.waitForFunction(()=>document.querySelectorAll('#flightList .me-ticket[data-flight-id]').length===2);
  assert.equal(await page.locator('[data-edit-flight]').count(),4);
  const legs=page.locator('#flightList .me-ticket');
  assert.deepEqual(await legs.locator('.me-airport b').allTextContents(),['TLL','HEL','HEL','BCN']);
