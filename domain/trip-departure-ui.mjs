@@ -205,9 +205,13 @@ export function mountTripDeparture(root,{language,tripId,userId,online,current,i
    origin.replaceChildren(...(planning?[]:[originOption(t('device'),'device')]));
    if(ready)ready.value='';
    group.replaceChildren();
-   if(!planning){const flight=plan?.destination.sourceType==='flight';margin.value=String(flight?120:initial);if(flight)mode.value='drive';}
+   const flight=!planning&&plan?.destination.sourceType==='flight'?readRow(plan.destination):null;
+   if(!planning){
+    margin.value=String(flight?120:initial);
+    if(!mode.dataset.selected)mode.value=flight?'drive':'walk';
+   }
    const later=plan&&!planning&&plan.destination.key!==next?.key;
-   target.textContent=plan&&!planning?(plan.destination.sourceType==='flight'?[readRow(plan.destination).departure_airport_name,readRow(plan.destination).departure_airport_code,readRow(plan.destination).departure_city].filter(Boolean).join(' · '):plan.destination.title)+(later?' · '+localTime(Date.parse(plan.destination.startsAt),plan.destination.timeZone):''):'';
+   target.textContent=plan&&!planning?(flight?[flight.departure_airport_name,flight.departure_airport_code,flight.departure_city,flight.departure_terminal].filter(Boolean).join(' · '):plan.destination.title)+(later?' · '+localTime(Date.parse(plan.destination.startsAt),plan.destination.timeZone):''):'';
    target.parentElement.hidden=planning;
    field('later').classList.toggle('hidden',!later);
    if(plan){
@@ -221,7 +225,7 @@ export function mountTripDeparture(root,{language,tripId,userId,online,current,i
     if(later||planning){
      for(const document of getDocuments(plan.destination)){
       const action=doc.createElement('button');action.type='button';
-      action.textContent=t(document.role==='ticket'?'ticket':'document');
+      action.textContent=document.role==='boarding_pass'?document.label:t(document.role==='ticket'?'ticket':'document');
       action.onclick=()=>openDocument(plan.destination,document.documentId,current);
       group.append(action);
      }
@@ -257,7 +261,7 @@ export function mountTripDeparture(root,{language,tripId,userId,online,current,i
   }
   refresh();
  };
- mode.onchange=()=>{invalidate();refresh()};
+ mode.onchange=()=>{mode.dataset.selected='yes';invalidate();refresh()};
  query.oninput=()=>{selectedPlace=null;matches.replaceChildren();invalidate();refresh()};
  search.onclick=async()=>{
   if(search.disabled||!current()||!online())return;
@@ -285,7 +289,7 @@ export function mountTripDeparture(root,{language,tripId,userId,online,current,i
  margin.oninput=refresh;
  margin.onchange=()=>{
   const value=marginValue();
-  if(validMargin(value))try{getStorage().setItem(pref,String(value))}catch{}
+  if(validMargin(value)&&plan?.destination.sourceType!=='flight')try{initial=value;getStorage().setItem(pref,String(value))}catch{}
   refresh();
  };
  form.onsubmit=async event=>{
