@@ -367,7 +367,12 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       } else {
         newExpenseForm.elements.booking.value = key;
         newExpenseForm.elements.description.value = (selected.label || copy[selected.category]).slice(0,200);
-        newExpenseForm.elements.currency.value = selected.currency || '';
+        newExpenseForm.elements.currency.value = selected.currency || primary || currency;
+        const next=selected.parts?.find(part=>part.remaining>0);
+        if (next) {
+          newExpenseForm.elements.description.value=next.label;
+          newExpenseForm.elements.amount.value=(next.remaining/100).toFixed(2);
+        }
         newExpenseForm.querySelector('[data-expense-category]').classList.add('hidden');
       }
       selected = null;
@@ -666,9 +671,9 @@ async function voidExpense(db,tripId,userId,payment) {
 export async function correctPayment(db,tripId,userId,payment,change) {
   if (!payment.editable || !userId || !Number.isInteger(payment.split_revision)) return false;
   if (change===null) return voidExpense(db,tripId,userId,payment);
-  const {data,error}=await db.rpc('correct_trip_payment_v1',{
+  const {data,error}=await db.rpc(change.details?'correct_trip_payment_v2':'correct_trip_payment_v1',{
     p_trip_id:tripId,p_id:payment.id,p_revision:payment.split_revision,
-    p_cents:change.cents,p_parts:change.parts
+    p_cents:change.cents,p_parts:change.parts,...(change.details?{p_details:change.details}:{})
   });
   if (error) throw error;
   return data===payment.id;

@@ -59,12 +59,19 @@ try{
         const state=budgetFixture.current;
         const amount=args.p_confirmed_amount,currency=args.p_currency;
         Object.assign(state.bookings[0],{currency,confirmed:amount,projected:amount});
-        state.currencies=[{currency,confirmed:amount,projected:amount,paid:null}];
+        const paid=state.payments.reduce((sum,p)=>sum+Number(p.amount),0);
+        state.currencies=[{currency,confirmed:amount,projected:amount,paid:paid||null}];
+        state.categories=state.currencies.map(row=>({...row,category:'accommodation'}));
+        state.unknown_categories=amount==null?{accommodation:1}:{};
         return {data:{revision:1}};
       }
-      if(name==='correct_trip_payment_v1'){
+      if(name==='correct_trip_payment_v1'||name==='correct_trip_payment_v2'){
         const row=budgetFixture.current.payments.find(p=>p.id===args.p_id);
         if(!row||args.p_trip_id!==trip.id||args.p_revision!==row.split_revision)throw Error('Stale correction');
+        if(name==='correct_trip_payment_v2'){
+          const {description,currency,date,payer}=args.p_details;
+          Object.assign(row,{description,currency,expense_date:date,payer_user_id:payer});
+        }
         const delta=args.p_cents/100-Number(row.amount);
         Object.assign(row,{amount:args.p_cents/100,budget_parts:args.p_parts,split_revision:row.split_revision+1});
         budgetFixture.current.currencies[0].paid+=delta;
@@ -84,7 +91,7 @@ try{
           if(action==='insert'&&table==='trip_budget_deadlines'){
             const row=budgetFixture.current.bookings.find(item=>item.id===payload.booking_id&&item.kind===payload.kind);
             if(!row||payload.trip_id!==trip.id)throw Error('Incorrect booking');
-            Object.assign(row,{due_date:payload.due_date,revision:1});
+            Object.assign(row,{due_date:payload.due_date,installments:payload.installments,revision:1});
             return resolve({data:[{revision:1}],error:null});
           }
           if(action==='delete'&&table==='travel_expenses'){
@@ -152,7 +159,7 @@ try{
   assert.match(await page.locator('.budget-tile.sky dl').innerText(),/576/);
   await page.locator('.budget-tile.sky summary').click();
   assert.match(await page.locator('#budgetObjective').innerText(),/Marge fins a l’objectiu\s+166/);
-  assert.match(await page.locator('#budgetCategories').innerText(),/Lloguer de cotxes\s+Import pendent/);
+  assert.match(await page.locator('#budgetCategories').innerText(),/Lloguer de cotxes\s+Import per determinar/);
   assert.match(await page.locator('#budgetNotices').innerText(),/provisionals/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.equal(await page.locator('#budgetObjective progress,#budgetCategories i').count(),0);
@@ -408,6 +415,81 @@ try{
   await page.waitForFunction(()=>document.querySelector('#budgetTotals .peach strong')?.innerText.includes('121,50'));
   assert.match(await booking.locator('summary').innerText(),/121,50\s*USD/);
   assert.deepEqual(await page.evaluate(()=>budgetFixture.current.bookings[0]),{...hotel,confirmed:121.5,projected:121.5,currency:'USD'});
+  // Linked receipt, unknown reservation price. Confirm once without posting a second expense.
+  await page.evaluate(async({stay,userId})=>{
+    budgetFixture.current={
+      planSupport:true,payers:[{id:userId,label:'Viatgera'}],settings:{currency:'EUR'},
+      unknown_categories:{accommodation:1},mixed_payment_currency:false,
+      categories:[{category:'accommodation',currency:'EUR',projected:150,paid:150,confirmed:null}],
+      currencies:[{currency:'EUR',projected:150,paid:150,confirmed:null}],
+      bookings:[{...stay,confirmed:null,projected:null,currency:null,due_date:null,revision:null}],
+      payments:[{id:'advance',currency:'EUR',amount:150,description:'Bestreta',booking_id:stay.id,
+        booking_kind:stay.kind,expense_date:'2027-03-20',payer_user_id:userId,paid_by:'Viatgera',editable:true,split_revision:0}]
+    };
+    await loadBudgetView();
+  },{stay,userId});
+  assert.equal(await payments.locator('.budget-schedule').count(),0);
+  assert.equal(await page.locator('#budgetTotals .peach strong').innerText(),'—');
+  const category=page.locator('#budgetCategories strong').first();
+  assert.equal(await category.innerText(),'Allotjaments');
+  assert.equal(await category.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length}),1);
+  await payments.locator('details:has(> [data-booking])>summary').tap();
+  await booking.locator(':scope > summary').tap();
+  await booking.locator('[data-price]').tap();
+  await booking.locator('[data-use-paid]').tap();
+  assert.equal(await booking.locator('[name=amount]').inputValue(),'150.00');
+  await booking.locator('[data-correction] [type=submit]').tap();
+  await payments.locator('[data-booking].mint').waitFor({state:'attached'});
+  assert.equal(await payments.locator('.budget-schedule').count(),0);
+  assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),1);
+  assert.match(await page.locator('#budgetTotals .mint strong').innerText(),/150,00/);
+  await payments.locator('details:has(> [data-booking])>summary').tap();
+  await booking.locator(':scope > summary').tap();
+  await booking.locator('[data-price]').tap();
+  await booking.locator('[name=amount]').fill('500');
+  await booking.locator('[data-correction] [type=submit]').tap();
+  await page.locator('.budget-schedule>summary').tap();
+  assert.match(await booking.innerText(),/Pagat parcialment/);
+  assert.match(await booking.innerText(),/350,00/);
+  await booking.locator(':scope > summary').tap();
+  await booking.locator('details:has(> form[data-plan])>summary').tap();
+  const plan=booking.locator('[data-plan]');
+  for(const [label,value,due] of [['Bestreta','150','2027-03-20'],['Segon','200','2027-03-27'],['Final','150','']]){
+    await plan.locator('[data-add-term]').tap();
+    const term=plan.locator('fieldset').last();
+    await term.locator('[name=concept]').fill(label);
+    await term.locator('[name=portion]').fill(value);
+    if(due)await term.locator('[name=when]').fill(due);
+  }
+  await plan.locator('[type=submit]').tap();
+  await payments.locator('[data-booking].peach').waitFor();
+  const savedPlan=await page.evaluate(()=>budgetFixture.current);
+  assert.equal(savedPlan.bookings[0].installments.length,3);
+  assert.equal(savedPlan.payments.length,1);
+  await page.evaluate(()=>{clearOfflineSessionGrant();history.replaceState(null,'',location.pathname)});
+  await page.reload();
+  await page.locator('#loginCard').waitFor();
+  await page.evaluate(installFixture,{trip,other,stay,fixtures:savedPlan,userId});
+  await page.locator('[data-open="budgetView"]').click();
+  await payments.locator('[data-booking].peach').waitFor();
+  assert.match(await booking.innerText(),/350,00/);
+  await booking.locator(':scope > summary').tap();
+  await booking.locator('[data-record]').tap();
+  assert.equal(await form.locator('[name=amount]').inputValue(),'200.00');
+  assert.equal(await form.locator('[name=description]').inputValue(),'Segon');
+  await page.goBack();
+  await payments.locator('[data-booking].peach').waitFor();
+  await booking.locator(':scope > summary').tap();
+  await booking.locator('[data-correct]').tap();
+  await editor.locator('[name=concept]').fill('Bestreta hotel');
+  await editor.locator('[name=paidOn]').fill('2027-03-19');
+  await editor.locator('[type=submit]').first().tap();
+  await page.waitForFunction(()=>budgetFixture.current.payments[0].split_revision===1);
+  const updated=await page.evaluate(()=>budgetFixture.current.payments);
+  assert.equal(updated.length,1);
+  assert.deepEqual([updated[0].booking_id,updated[0].payer_user_id,updated[0].amount,updated[0].expense_date,updated[0].description],
+    [stay.id,userId,150,'2027-03-19','Bestreta hotel']);
+  console.log('PASS ME-06.1 linked payment, price reconciliation, installments and reload');
   await page.locator('#budgetBack').click();
   await page.locator('#genericDashboardView').waitFor();
   await page.evaluate(id=>selectTrip(id,{open:true}),other.id);

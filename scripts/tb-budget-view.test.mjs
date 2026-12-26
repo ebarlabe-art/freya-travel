@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {budgetCopy,budgetPresentation} from '../domain/tb-budget-view.mjs';
+import {budgetCopy,budgetPresentation,budgetTiles} from '../domain/tb-budget-view.mjs';
 
 const empty={currencies:[],categories:[],unknown_categories:{},mixed_payment_currency:false,settings:null};
 
@@ -61,4 +61,27 @@ test('progress only for complete comparable amounts and a positive denominator',
     }
     assert.equal(budgetPresentation({...data,settings:{currency:'EUR',target_amount:0}},lang).targetRatio,null);
   }
+});
+
+test('ME-06.1 category and balance tiles distinguish a linked receipt from a known price in all languages',()=>{
+  const booking={kind:'accommodation',category:'accommodation',id:'room',currency:null,projected:null,confirmed:null};
+  const receipt={id:'p',booking_kind:'accommodation',booking_id:'room',amount:150,currency:'EUR'};
+  const amounts={currency:'EUR',projected:150,paid:150,confirmed:null};
+  const data={...empty,unknown_categories:{accommodation:1},bookings:[booking],payments:[receipt],
+    currencies:[amounts],categories:[{category:'accommodation',...amounts}]};
+  for (const lang of ['ca','es','en','fr','it']) {
+    const view=budgetPresentation(data,lang);
+    assert.equal(view.categories[0].unknown,true);
+    assert.equal(view.schedule[0].state,'review');
+    assert.equal(budgetTiles(data,view,lang)[0].tiles[3].amount,'—');
+    assert.ok(view.notices[0].includes(budgetCopy(lang).accommodation));
+  }
+  Object.assign(booking,{currency:'EUR',projected:500,confirmed:500});
+  for (const row of [...data.currencies,...data.categories]) Object.assign(row,{projected:500,confirmed:500});
+  data.unknown_categories={};
+  const view=budgetPresentation(data,'ca');
+  assert.deepEqual(view.notices,[]);
+  assert.equal(view.categories[0].unknown,false);
+  assert.match(view.categories[0].lines.at(-1)[1],/^350,00/);
+  assert.match(budgetTiles(data,view,'ca')[0].tiles[3].amount,/^350,00/);
 });
