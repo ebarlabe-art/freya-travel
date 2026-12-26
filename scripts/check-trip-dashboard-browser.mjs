@@ -108,6 +108,8 @@ try{
     await context.routeWebSocket('**/*',socket=>socket.close());
     const page=await context.newPage(),errors=[];
     diagnosticPage=page;
+    page.on('console',msg=>{if(msg.text().startsWith('[insights]'))console.log(msg.text())});
+    page.on('requestfailed',req=>{if(req.url().endsWith('/trip-insights'))console.log('insights failed',req.failure())});
     diagnosticStage='PWA startup';
     page.on('pageerror',error=>errors.push(error.message));
     page.setDefaultTimeout(12000);
@@ -150,7 +152,12 @@ try{
       };
       functions.invoke=(name,options)=>{
         if(name==='trip-insights'&&options.body.trip_id===planning){
-          functions.invoke=invoke;
+          functions.invoke=async(...args)=>{
+            console.log('[insights] retry invoked');
+            const result=await invoke(...args);
+            console.log('[insights] response',result.error?.message,result.error?.context?.message);
+            return result;
+          };
           return new Promise(()=>{});
         }
         return invoke(name,options);
@@ -233,6 +240,11 @@ try{
           await page.evaluate(()=>window.expireInsights());
           await page.locator('#insightsStatus.is-error').waitFor({timeout:2000});
           if(captures)await page.screenshot({path:resolve(captures,'error.png')});
+          await page.evaluate(()=>{
+            document.addEventListener('click',e=>console.log('[insights] click',e.target.closest('button')?.id),{once:true});
+            new MutationObserver(()=>console.log('[insights] status',document.querySelector('#insightsStatus').textContent))
+              .observe(document.querySelector('#insightsStatus'),{childList:true});
+          });
           await page.locator('#insightsRefresh').click();
           await page.getByText(/horaris del tramvia de Tallinn/).waitFor();
           await page.getByText(/horaris del tramvia de Riga/).waitFor();
