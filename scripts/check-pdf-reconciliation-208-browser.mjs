@@ -66,8 +66,10 @@ try{
   renderAgendaRoutes=()=>{};proposeItineraryAutoPlaces=()=>{};proposeActivityPoints=async()=>{};generateItineraryDayContext=async()=>{};renderItineraryDayWeather=()=>{};
   flightRows=flightRows.slice(0,2).map((r,i)=>({...r,flight_number:'IB7848',airline:'IBERIA',departure_airport_code:'BCN',arrival_airport_code:'RIX',departure_at:'2026-12-26T16:00Z',arrival_at:'2026-12-26T19:40Z',departure_time_zone:'Europe/Madrid',arrival_time_zone:'Europe/Riga'}));
   flightDocumentLinks=flightRows.flatMap((r,i)=>['booking','boarding_pass'].map((role,n)=>({trip_id:trip.id,flight_id:r.id,document_role:role,document_id:'21000000-0000-4000-8000-'+String(i*2+n).padStart(12,'0')})));
+  flightTravelerRows=flightRows.map((r,i)=>({trip_id:trip.id,flight_id:r.id,traveler_id:r.id,display_name:r.passengers,seat:r.seat}));
+  flightTravelerDocumentLinks=flightDocumentLinks.filter(l=>l.document_role==='boarding_pass').map(l=>({...l,traveler_id:l.flight_id}));
   fixture.flights=JSON.stringify(flightRows);fixture.documents=JSON.stringify(flightDocumentLinks);fixture.opened=[];
-  openFlightDocument=async(...args)=>{fixture.opened.push(args)};openItinerarySource=(...args)=>{fixture.opened.push(args)};
+  openTravelerFlightDocument=async(id)=>{fixture.opened.push(['traveler','boarding_pass',id])};openFlightDocument=async(...args)=>{fixture.opened.push(args)};openItinerarySource=(...args)=>{fixture.opened.push(args)};
   itineraryProjection=normalizedItineraryProjection(trip.id,tripLoadGeneration,session.user.id);
   document.getElementById('itineraryImportPanel').classList.add('hidden');genericItinerarySelectedTripId=trip.id;genericItinerarySelectedDay='2026-12-26';
   flightIdentityApi=null;renderGenericItinerary();
