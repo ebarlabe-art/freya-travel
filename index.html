@@ -16836,7 +16836,7 @@ function renderGuidedItineraryImport(state){
  $('itineraryImportRemaining').textContent=p?itineraryImportText('counts',p):itineraryImportText('reviewIssue');
  $('itineraryImportWrite').textContent=itineraryImportText(pending?'retrySave':'incorporate');
  $('itineraryImportWrite').disabled=!!state.busy||!!state.preparing||!!state.saveCompleted||connectionUnavailable()||!!offlineReadOnlySession||
-  (!pending&&(state.comparisonStale||!state.planningApi||!r.plan?.can_commit||context.sourcesReady===false||conflicts.some(c=>!(state.reviewedConflicts||[]).includes(c.fingerprint))));
+  (!pending&&(state.comparisonStale||!state.planningApi||!r.plan?.can_commit||context.sourcesReady===false));
  const reviewStatus={text:itineraryImportText,language:insightsLanguage,context,zones:state.guidedZones,conflicts,reviewed:state.reviewedConflicts||[],busy:!!state.busy,preparing:!!state.preparing||!!state.planningBusy,completed:!!state.saveCompleted,offline:connectionUnavailable()||!!offlineReadOnlySession,stale:!!state.comparisonStale,planningReady:!!state.planningApi,error:problem,canSave:!$('itineraryImportWrite').disabled};
  host.insertAdjacentHTML('afterbegin',api.guidedSaveSummaryHtml(raw,r,state.guided,reviewStatus));
  // A resolved timezone must not leave the previous transient error on screen.
@@ -17048,7 +17048,8 @@ function guardImportConflicts(state){
  if(state.guidedMode){
   try{state.planning=state.planningApi.analyzePlanning(snapshot,state.reconciliation,planningContext(state),state.planning||{})}catch{state.planning=null;return true}
   if(relevantGuidedConflicts(state).every(c=>(state.reviewedConflicts||[]).includes(c.fingerprint)))return true;
-  $('itineraryImportSaveStatus').textContent=itineraryImportText('guideConflictsHelp');return false;
+  if(!window.confirm(itineraryImportText('guideConflictsHelp')+'\n\n'+itineraryImportText('incorporate')+'?'))return false;
+  state.reviewedConflicts=relevantGuidedConflicts(state).map(c=>c.fingerprint);return true;
  }
  state.planning=state.planningApi.analyzePlanning(snapshot,state.reconciliation,planningContext(state),state.planning||{});
  if(!state.planningApi.unreviewedConflicts(state.planning,state.reviewedConflicts).length)return true;
