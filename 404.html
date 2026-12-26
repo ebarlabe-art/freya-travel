@@ -63,11 +63,11 @@
     .generic-insights-item:first-of-type{border-top:0}
     .generic-insights-item strong{display:block}
     .generic-insights-item p{margin:5px 0 7px;line-height:1.4}
-    .generic-insights-item a{font-weight:700;color:#4f378b;overflow-wrap:anywhere}
+    .generic-insights-item a{font-weight:700;color:var(--me-sea);overflow-wrap:anywhere}
     .generic-insights-note{font-size:.88rem;color:var(--muted);margin:12px 0;line-height:1.5}
-    .insights-hero{background:linear-gradient(135deg,#52348c,#8562b5);color:#fff;border-radius:24px;padding:23px;margin:14px 0;box-shadow:0 14px 32px rgba(79,55,139,.15)}
-    .insights-hero h1{margin:9px 0;font-size:1.6rem}.insights-hero p{margin:0;line-height:1.5;color:#f8f0ff}
-    .insights-hero-kicker{text-transform:uppercase;font-size:.72rem;letter-spacing:.12em;font-weight:800;color:#e8ddf6}
+    .insights-hero{background:linear-gradient(135deg,var(--me-ink),var(--me-sea));color:#fff;border-radius:24px;padding:23px;margin:14px 0;box-shadow:0 14px 32px #003d4920}
+    .insights-hero h1{margin:9px 0;font-size:1.6rem}.insights-hero p{margin:0;line-height:1.5;color:white}
+    .insights-hero-kicker{text-transform:uppercase;font-size:.72rem;letter-spacing:.12em;font-weight:800;color:var(--me-foam)}
     .currency-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .currency-controls label,.currency-input label{display:block;font-weight:700;min-width:0}
     #tripCurrencyView input,#tripCurrencyView select,#tripCurrencyView button{min-height:44px;font-size:16px}
@@ -79,15 +79,23 @@
     .currency-destinations{padding-inline-start:20px;overflow-wrap:anywhere}
     .currency-quote{border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
     .currency-quote p{margin:0 0 6px}
-    .insights-status{margin:14px 0;background:#f2eaf8;color:#493765;border:1px solid #d8c8e9;padding:15px;border-radius:16px;line-height:1.5}
+    .insights-status{margin:14px 0;background:#edf8f6;color:var(--me-ink);border:1px solid var(--me-foam);padding:15px;border-radius:16px;line-height:1.5}
     .insights-status.is-loading{display:flex;align-items:center;gap:11px}
-    .insights-status.is-loading::before{content:'';width:17px;height:17px;flex:none;border:3px solid #b8a6ce;border-top-color:#684b9d;border-radius:50%;animation:insights-spin .9s linear infinite}
+    .insights-status.is-loading::before{content:'';width:17px;height:17px;flex:none;border:3px solid var(--me-foam);border-top-color:var(--me-sea);border-radius:50%;animation:insights-spin .9s linear infinite}
     .insights-status.is-error{background:#fff0ec;color:#803622;border-color:#e9c0b5}
     .insights-status.is-success{background:#edf8f0;color:#285d3c;border-color:#cee5d3}
     .insights-actions{margin:18px 0}.insights-actions button:disabled{opacity:.5}
     .insights-loading-topics{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-    .insights-loading-topics span{border-radius:999px;background:#eee6f6;color:#56426e;padding:9px 12px;font-size:.83rem;font-weight:600}
+    .insights-loading-topics span{border-radius:999px;background:var(--me-foam);color:var(--me-ink);padding:9px 12px;font-size:.83rem;font-weight:600}
     .generic-insights-item p{line-height:1.55}.generic-insights-group h3{font-size:1.14rem}
+    :is(html,body):has(#tripView:not(.hidden) #insightsView:not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
+    #insightsView{color:var(--me-ink);overflow-wrap:anywhere;--muted:#416265;--line:var(--me-foam)}
+    #insightsView :is(h1,h3){font-family:var(--me-serif)}
+    #insightsView .generic-insights-group{box-shadow:var(--me-shadow)}
+    #insightsView .is-success{background:var(--me-foam);color:var(--me-ink);border-color:transparent}
+    #insightsView :is(#insightsRefresh,#insightsBack){min-height:46px;color:var(--me-ink);background:var(--me-foam);border:0;border-radius:16px}
+    #insightsView #insightsRefresh{background:var(--me-salmon);width:100%}
+    #insightsView .generic-insights-item a{display:inline-block;padding:8px 0}
     @keyframes insights-spin{to{transform:rotate(360deg)}}
     @media(prefers-reduced-motion:reduce){.insights-status.is-loading::before{animation:none}}
     .generic-invite-card #genericInviteCode{max-width:100%;overflow-wrap:anywhere;white-space:normal;letter-spacing:.08em}.tb-cost-panel{grid-column:1/-1;background:#faf7fc;border:1px solid #dfd4ea;border-radius:18px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tb-cost-panel.hidden{display:none}.tb-cost-panel h4,.tb-cost-panel p{grid-column:1/-1;margin:0}.tb-cost-panel p{color:var(--muted);font-size:.86rem;line-height:1.4}.tb-cost-panel .wide{grid-column:1/-1}
@@ -13566,9 +13574,20 @@ function updateTripPresentation(){
        if(!pending){
          const controller=new AbortController();
          const timeout=setTimeout(()=>controller.abort(),90000);
-         pending=db.functions.invoke('trip-insights',{body:{trip_id:tripId},signal:controller.signal}).then(({data,error})=>{
-           if(controller.signal.aborted)throw Error('timeout');
-           if(error||data?.error)throw Error(data?.error||'research_unavailable');
+         // The SDK may still be awaiting auth before fetch sees the signal.
+         const expired=new Promise((_,reject)=>{
+           controller.signal.addEventListener('abort',()=>reject(Error('timeout')),{once:true});
+         });
+         const request=async()=>{
+           const {data,error}=await db.functions.invoke('trip-insights',{body:{trip_id:tripId},signal:controller.signal});
+           if(error||data?.error){
+             // Supabase exposes non-2xx bodies on FunctionsHttpError.context.
+             const failure=error?.context instanceof Response?await error.context.json().catch(()=>null):data;
+             throw Error(failure?.error||'research_unavailable');
+           }
+           return data;
+         };
+         pending=Promise.race([request(),expired]).then(data=>{
            const verified=api.validateInsightReport(data);
            api.saveInsightCache(localStorage,cacheKey,scope,verified);
            return verified;
@@ -13608,7 +13627,7 @@ function updateTripPresentation(){
      const reason=error?.message;
      const message=reason==='rate_limited'?'rateLimited':
        reason==='source_unavailable'||reason==='invalid_response'?'sourceUnavailable':
-       reason==='timeout'||reason?.includes('Abort')?'timeout':
+       reason==='timeout'||reason==='research_timeout'||reason?.includes('Abort')?'timeout':
        reason==='not_configured'?'notConfigured':'failed';
      setInsightStatus('error',insightText('errorSummary'),insightText(message));
      container.replaceChildren();
