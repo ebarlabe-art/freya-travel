@@ -1,8 +1,5 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-**EST-01:** Preserve the visible guided PDF review row during synchronous re-render. No focus or keyboard reset; no adjustment on initial display or if the row is no longer visible. Added synthetic 390px mobile banner/reflow browser regression. Real iPhone validation pending.
-EST-01 validation — regenerated the Pages fallback entry. Entry parity and all 34 shared-trip/home checks passed locally.
-
 **ME-06.1 · [Imports pendents en branca](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afix%2Fme061-pending)** sobre main 1ce7d61. La PR #375 ja es va publicar amb la migració 20261226154446. El pla anterior només repartia el total existent. La nova acció del pressupost i de les fitxes suma conceptes i conserva els pagaments efectius. El pla usa la moneda de la reserva i s’amortitza per ordre. El preu i el pla tenen revisions separades. En cas de resposta incerta cal rellegir abans de repetir. Sense SQL nou.
 
 - [Captures](screenshots/me061) amb dades sintètiques. Chromium tàctil a 390 px, 515,70 pagats + 6 pendents, edició, correcció del total, eliminació i liquidació única. 29 proves de pagaments, despeses i allotjaments, build i paritat correctes.
@@ -1423,3 +1420,7 @@ La PWA pot continuar amb PDF.js empaquetat localment, l’extractor de text exis
 Build Pages i 85 comprovacions correctes. En Chromium mòbil 390 × 844 amb el PDF original de Sigulda, 503 simulat i agenda sintètica, s’han verificat deu activitats, l’abast exclusiu del 27, la retirada proposada del bobsleigh anterior, la conservació de la reserva protegida i del dia 28, la revisió manual i la cancel·lació del diàleg final sense escriptures. Per repetir la prova privada, establiu SIGULDA_PDF amb la ruta de l’original i PLAYWRIGHT_MODULE amb el mòdul de Playwright en executar scripts/check-import-flash-browser.mjs sobre el build. No incorporeu l’original al repositori.
 
 Següent pas de l’Eva, revisar la PR i decidir la publicació. La causa del 503 extern continua pendent.
+
+**EST-01:** Preserve the visible guided PDF review row during synchronous re-render. No focus or keyboard reset; no adjustment on initial display or if the row is no longer visible. Added synthetic 390px mobile banner/reflow browser regression. Real iPhone validation pending.
+EST-01 validation — regenerated the Pages fallback entry. Entry parity and all 34 shared-trip/home checks passed locally.
+
