@@ -182,7 +182,7 @@ try{
   });
   assert.match(await page.locator('#budgetObjective').innerText(),/97\s*%/);
   assert.equal(await page.locator('#budgetCategories i').count(),4);
-  assert.match(await page.locator('#budgetTotals .sky summary').innerText(),/Confirmat.*1.?230/);
+  assert.match(await page.locator('#budgetTotals .sky summary').innerText(),/Preus confirmats.*1.?230/);
   if(captures){
     await page.screenshot({path:resolve(captures,'pressupost.png'),animations:'disabled'});
     await page.setViewportSize({width:1280,height:960});
@@ -437,8 +437,8 @@ try{
   assert.equal(await category.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length}),1);
   await payments.locator('details:has(> [data-booking])>summary').tap();
   await booking.locator(':scope > summary').tap();
-  await booking.locator('[data-price]').tap();
-  await booking.locator('[data-use-paid]').tap();
+  await booking.locator('[data-confirm-paid]').tap();
+  await booking.locator('[name=amount]').waitFor();
   assert.equal(await booking.locator('[name=amount]').inputValue(),'150.00');
   await booking.locator('[data-correction] [type=submit]').tap();
   await payments.locator('[data-booking].mint').waitFor({state:'attached'});
@@ -506,8 +506,10 @@ try{
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(captures)await page.screenshot({path:resolve(captures,name+'.png'),animations:'disabled'});
   };
-  const quick=payments.getByRole('button',{name:'Afegir import pendent',exact:true}).first();
+  const quick=payments.locator('[data-quick-pending]');
   await snap(payments,'pressupost-pendent');
+  assert.equal(await quick.isVisible(),false);
+  await payments.locator('details:has(> .pending-access) > summary').tap();
   await quick.tap();
   const extra=booking.locator('[data-extra]');
   await extra.locator('[data-close]').tap();

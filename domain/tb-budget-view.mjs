@@ -149,8 +149,11 @@ const remainingLabels = {
 export function budgetTiles(budget, view, language) {
   const copy = budgetCopy(language);
   const {settings, mixed_payment_currency:mixed} = budget;
-  const partial = Object.keys(budget.unknown_categories || {}).length || mixed;
+  const partial = Object.keys(budget.unknown_categories || {}).length || mixed ||
+    view.schedule?.some(item=>item.total==null || item.unknown_extras || item.remaining==null);
   const prefix = partial ? ({ca:'Parcial',es:'Parcial',en:'Partial',fr:'Partiel',it:'Parziale'}[language] || 'Parcial')+' · ' : '';
+  const subtotal = ({ca:'Subtotal conegut',es:'Subtotal conocido',en:'Known subtotal',fr:'Sous-total connu',it:'Subtotale noto'})[language] || 'Subtotal conegut';
+  const confirmedPrices = ({ca:'Preus confirmats',es:'Precios confirmados',en:'Confirmed prices',fr:'Prix confirmés',it:'Prezzi confermati'})[language] || 'Preus confirmats';
   const remaining = remainingLabels[language] || remainingLabels.ca;
   const money = (value, currency) => new Intl.NumberFormat(language, {
     style:'currency', currency, currencyDisplay:currency === 'EUR' ? 'symbol' : 'code',
@@ -179,8 +182,8 @@ export function budgetTiles(budget, view, language) {
         amount:limit == null?'—':money(limit,row.currency),
         lines:over ? [[copy.overMaximum,money(raw.projected-limit,row.currency)],...target] :
           settings?.currency === row.currency && target.length ? target : [[copy.currency,row.currency]]},
-      {tone:'sky', icon:'🧳', label:prefix+copy.projected, amount:row.projected,
-        lines:[[copy.confirmed,row.confirmed],...breakdown('projected')]},
+      {tone:'sky', icon:'🧳', label:partial?subtotal:copy.projected, amount:row.projected,
+        lines:[[view.schedule?confirmedPrices:copy.confirmed,row.confirmed],...breakdown('projected')]},
       {tone:'mint', icon:'✓', label:copy.paid, amount:row.paid,
         lines:breakdown('paid').length ? breakdown('paid') : [[copy.paid,row.paid]]},
       {tone:'peach', icon:'🧾', label:prefix+(estimated?remaining:balanceLabels[language] || balanceLabels.ca), amount:balance,

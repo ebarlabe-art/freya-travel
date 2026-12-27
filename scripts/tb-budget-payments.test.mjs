@@ -247,3 +247,47 @@ test('ME-06.1 rollback: prefilter survives reversals, only the live due date gen
   await saveDeadline(db,'trip',stay,null,installments.map(p=>({...p,due:null})));
   assert.equal(saved[2].due_date,null);
 });
+
+test('ME-06 Nordic: 653.01 payment is usable for explicit full-price confirmation, not evidence by itself',async()=>{
+  const {canConfirmPaidTotal,budgetPrimaryCurrency}=await import('../domain/tb-budget-payments.mjs');
+  const booking={...stay,currency:null,confirmed:null,projected:null,category:'accommodation'};
+  const data={bookings:[booking],payments:[{...payment,amount:653.01}],unknown_categories:{accommodation:1},
+    currencies:[{currency:'EUR',projected:653.01,paid:653.01}],settings:null};
+  const row=budgetSchedule(data,today)[0];
+  assert.equal(row.paid,65301);
+  assert.equal(row.state,'review');
+  assert.equal(row.remaining,null);
+  assert.equal(canConfirmPaidTotal(row),true);
+  assert.equal(canConfirmPaidTotal({...row,unknown_extras:1}),false);
+  assert.equal(canConfirmPaidTotal({...row,installments:[{}]}),false);
+  assert.equal(canConfirmPaidTotal({...row,paid:null}),false);
+  assert.equal(canConfirmPaidTotal({...row,total:65301}),true);
+  assert.equal(canConfirmPaidTotal({...row,total:70000}),false);
+  assert.equal(budgetPrimaryCurrency(data),'EUR');
+  assert.equal(totals(data).paid,65301);
+  assert.equal(totals(data).projected,null);
+  // Snapshot after user has confirmed the full price using the existing revision-aware cost RPC.
+  const settled={...data,bookings:[{...booking,currency:'EUR',confirmed:653.01,projected:653.01}],unknown_categories:{}};
+  const result=totals(settled);
+  assert.equal(result.bookings[0].state,'completed');
+  assert.equal(result.remaining,0);
+  assert.equal(result.projected,65301);
+  assert.equal(result.payments.length,1);
+  assert.equal(canConfirmPaidTotal(result.bookings[0]),false);
+  assert.equal(budgetPrimaryCurrency({...data,payments:[...data.payments,{id:'fx',currency:'USD',amount:10}]}),null);
+  assert.equal(budgetPrimaryCurrency({...data,settings:{currency:'GBP'}}),'GBP');
+});
+
+test('ME-06 Rio: confirmed grouped flight prices, payments and reversals stay separate',()=>{
+  const flights=['a','b'].map(id=>({...stay,kind:'flight',category:'flight',id,confirmed:300,projected:300,reference:'ABC123',airline:'Synthetic'}));
+  const joint={id:'f',currency:'EUR',amount:600,budget_parts:{'flight|a':30000,'flight|b':30000}};
+  const data=budget(flights,[joint]);
+  assert.equal(totals(data).bookings.every(row=>row.status==='completed'),true);
+  assert.equal(totals(data).paid,60000);
+  assert.equal(totals(data).remaining,0);
+  assert.equal(dueAlert(totals(data).bookings,paymentCopy('ca')),'');
+  const reversal=totals(budget(flights,[{...joint,amount:450,budget_parts:{'flight|a':30000,'flight|b':15000}}]));
+  assert.equal(reversal.remaining,15000);
+  assert.equal(reversal.bookings.find(row=>row.id==='a').status,'completed');
+  assert.equal(reversal.bookings.find(row=>row.id==='b').state,'partPaid');
+});

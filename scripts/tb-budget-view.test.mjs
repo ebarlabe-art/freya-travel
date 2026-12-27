@@ -85,3 +85,29 @@ test('ME-06.1 category and balance tiles distinguish a linked receipt from a kno
   assert.match(view.categories[0].lines.at(-1)[1],/^350,00/);
   assert.match(budgetTiles(data,view,'ca')[0].tiles[3].amount,/^350,00/);
 });
+
+test('ME-06 Riga and Tallinn: paid subtotal is not presented as the final trip total',()=>{
+  const data={...empty,settings:null,unknown_categories:{accommodation:1,flight:1},
+    bookings:[
+      {kind:'accommodation',category:'accommodation',id:'room',currency:null,confirmed:null,projected:null},
+      {kind:'flight',category:'flight',id:'flight',currency:null,confirmed:null,projected:null},
+      {kind:'activity',category:'activity',id:'activity',currency:'EUR',confirmed:571.58,projected:571.58},
+    ],
+    payments:[
+      {id:'p1',booking_kind:'accommodation',booking_id:'room',amount:653.01,currency:'EUR'},
+      {id:'p2',booking_kind:'flight',booking_id:'flight',amount:515.70,currency:'EUR'},
+      {id:'p3',booking_kind:'activity',booking_id:'activity',amount:571.58,currency:'EUR'},
+    ],
+    currencies:[{currency:'EUR',projected:1740.29,paid:1740.29,confirmed:571.58}]};
+  const view=budgetPresentation(data,'ca');
+  const tiles=budgetTiles(data,view,'ca')[0].tiles;
+  assert.equal(tiles[1].label,'Subtotal conegut');
+  assert.equal(tiles[1].lines[0][0],'Preus confirmats');
+  assert.equal(tiles[1].amount,tiles[2].amount);
+  assert.equal(tiles[3].amount,'—');
+  const full={...data,unknown_categories:{},bookings:data.bookings.map((row,i)=>({...row,currency:'EUR',confirmed:data.payments[i].amount,projected:data.payments[i].amount})),
+    currencies:[{currency:'EUR',projected:1740.29,paid:1740.29,confirmed:1740.29}]};
+  const complete=budgetTiles(full,budgetPresentation(full,'ca'),'ca')[0].tiles;
+  assert.equal(complete[1].label,'Total previst');
+  assert.match(complete[3].amount,/^0,00/);
+});

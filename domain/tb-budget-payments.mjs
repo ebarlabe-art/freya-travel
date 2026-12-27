@@ -119,8 +119,29 @@ export function budgetSchedule({bookings, payments}, today) {
     (a.due_date || '9999-12-31').localeCompare(b.due_date || '9999-12-31'));
 }
 
+// A single recorded currency needs no exchange-rate preference. Never persist
+// an inferred currency or substitute a preference for a mixed-currency trip.
+export function budgetPrimaryCurrency(budget) {
+  if (budget.settings?.currency) return budget.settings.currency;
+  const currencies = new Set((budget.currencies || []).map(row => row.currency)
+    .concat((budget.bookings || []).map(row => row.currency),
+      (budget.payments || []).map(row => row.currency)).filter(Boolean));
+  if (currencies.size !== 1) return null;
+  const [currency] = currencies;
+  return /^[A-Z]{3}$/.test(currency) ? currency : null;
+}
+
+// A receipt alone is not proof of settlement. Offer a shortcut only when the
+// existing ledger is usable and there is no conflicting total, plan or extra to erase.
+export function canConfirmPaidTotal(row) {
+  return !row.confirmed && (row.total == null || row.total === row.paid) &&
+    Number.isSafeInteger(row.paid) && row.paid > 0 &&
+    /^[A-Z]{3}$/.test(row.currency || '') && row.entries.length > 0 &&
+    !row.unknown_extras && !row.installments?.length;
+}
+
 export function budgetEquivalents(budget, schedule, snapshot) {
-  const primary = budget.settings?.currency;
+  const primary = budgetPrimaryCurrency(budget);
   const quote = (amount, currency) => convert(amount, exchangeRate(snapshot, currency, primary));
   const payments = budget.payments.map(payment => {
     const rate = appliedRate(payment, primary);
