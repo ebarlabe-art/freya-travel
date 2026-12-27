@@ -282,3 +282,79 @@ test('a translated square prefix is not part of the native square name',()=>{
  assert.equal(chooseAutomaticPoint('plaça Doma laukums',[p],context)?.provider_place_id,p.provider_place_id);
  assert.equal(chooseAutomaticPoint('plaça Doma laukums',[{...p,canonical_name:'Doma iela'}],context),null);
 });
+import {resolveGuidePoints,culturalLandmark} from '../domain/itinerary-place-points.mjs';
+import {extractItineraryProposalFromText} from '../domain/import-itinerary-text-extractor.mjs';
+import {culturalPlaces} from '../domain/cultural-guide.mjs';
+import {createCulturalGuideController} from '../domain/cultural-guide-ui.mjs';
+
+test('GC-01 PDF and legacy visits use one queue and yield provider-backed cultural identities',async()=>{
+ const context={canonical_name:'Riga',country_code:'LV',time_zone:'Europe/Riga'};
+ const {candidates}=extractItineraryProposalFromText('27/12/2026\n10:00 Visita al Castell de Turaida.\n12:00 Visita a la Catedral de Riga, plaça Doma laukums.');
+ assert.equal(candidates.length,2);
+ const calls=[];
+ const queue=new ActivityPointQueue(async(text,country)=>{
+  calls.push([text,country]);
+  const [canonical_name,locality]=text.split(', ');
+  return [{canonical_name,locality,country_code:'LV',provider:'geoapify',provider_place_id:'fixture-'+locality,coordinate_role:'exact_location',attribution:'test',latitude:57,longitude:24}];
+ });
+ for(const [i,c] of candidates.entries()){
+  const fresh=Object.fromEntries(Object.entries(c.fields).map(([k,v])=>[k,v.value]));
+  const old={title:i?'Catedral de R■ga':'Castell de Turadia',updated_at:'v1'};
+  old.location_points=pointSnapshot(old,extractActivityPoints(old));
+  for(const row of [fresh,old]){
+   const before=JSON.stringify(row);
+   const snapshot=await resolveGuidePoints(row,context,queue,()=>true);
+   assert.equal(JSON.stringify(row),before);
+   const places=culturalPlaces({...row,location_points:snapshot});
+   assert.equal(places.length,1);
+   assert.equal(places[0].canonical_name,i?'Rīgas Doms':'Turaidas pils');
+   assert.equal(await resolveGuidePoints({...row,location_points:snapshot},context,queue,()=>true),null);
+  }
+ }
+ assert.deepEqual(calls,[['Turaidas pils, Sigulda','LV'],['Rīgas Doms, Riga','LV']]);
+});
+test('GC-01 rejects distant homonyms, foreign contexts, stale visits and explicit removals',async()=>{
+ const row={title:'Turaida Castle'},context={canonical_name:'Riga',country_code:'LV'};
+ const hit={canonical_name:'Turaidas pils',locality:'Sigulda',country_code:'LV',provider:'geoapify',provider_place_id:'a',coordinate_role:'exact_location',attribution:'test',latitude:57,longitude:24};
+ assert.equal(chooseAutomaticPoint(row.title,[hit,{...hit,latitude:58,provider_place_id:'b'}],context),null);
+ assert.equal(chooseAutomaticPoint(row.title,[{...hit,locality:'Riga'}],context),null);
+ assert.equal(culturalLandmark(row.title,{canonical_name:'Riga',country_code:'EE'}),null);
+ assert.equal(culturalLandmark('Catedral de Sant Jaume de Riga',context),null);
+ let active=true;
+ const queue=new ActivityPointQueue(async()=>{active=false;return [hit]});
+ assert.equal(await resolveGuidePoints(row,context,queue,()=>active),null);
+ assert.equal(await resolveGuidePoints({...row,location_points:pointSnapshot(row,[])},context,queue,()=>true),null);
+});
+test('GC-01 opening an unlinked guide offers reading and manual search even when the lookup fails',async()=>{
+ for(const title of ['Castell de Turaida','Catedral de Riga']){
+  let calls=0;
+  const dialog={addEventListener(){},showModal(){this.open=true}};
+  const root={replaceChildren(){},querySelector(){return {addEventListener(){}}},querySelectorAll(){return []}};
+  const guide=createCulturalGuideController({dialog,root,narration:{stop(){}},scope:()=>({}),current:()=>true,
+   source:()=>({item:{title},row:{title}}),destination:()=>({canonical_name:'Riga',country_code:'LV'}),
+   offline:()=>false,verifyPlace(){},resolvePoints:async()=>{calls++;throw Error('offline')}});
+  await guide.open('manual:fixture');
+  assert.equal(calls,1);
+  assert.match(root.innerHTML,/121[14]/);
+  assert.match(root.innerHTML,/data-guide-verify/);
+ }
+});
+
+test('GC-01 recovers a partial inferred PDF location without overriding a different explicit venue',()=>{
+ for(const [title,expected] of [['Visita al Castell de Tura■da.','Turaidas pils'],['Visita a la Catedral de R■ga.','Rīgas Doms'],['Catedral de RÄ«ga','Rīgas Doms']]){
+  const c=extractItineraryProposalFromText('27/12/2026\n10:00 '+title).candidates[0];
+  const row={title:c.fields.title.value,location_name:c.fields.location_name.value};
+  const query=extractActivityPoints(row)[0].query;
+  assert.equal(culturalLandmark(query,{canonical_name:'Riga',country_code:'LV'}).name,expected);
+  assert.equal(extractActivityPoints({...row,location_name:'Hotel Central'})[0].query,'Hotel Central');
+ }
+});
+
+test('GC-01 translated landmark classes still require a matching locality and name',()=>{
+ const context={canonical_name:'Riga',country_code:'LV'};
+ const market={canonical_name:'Central Market',locality:'Rīga',country_code:'LV',provider:'geoapify',provider_place_id:'market',coordinate_role:'exact_location',attribution:'test',latitude:57,longitude:24};
+ for(const query of ['Mercat Central','Mercado Central','Marché Central','Mercato Centrale','Central Market']){
+  assert.equal(chooseAutomaticPoint(query,[market],context)?.provider_place_id,'market');
+  assert.equal(chooseAutomaticPoint(query,[{...market,locality:'Tallinn',country_code:'EE'}],context),null);
+ }
+});

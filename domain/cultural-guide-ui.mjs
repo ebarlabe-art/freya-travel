@@ -1,3 +1,4 @@
+import {culturalLandmark,guidePointQueries} from './itinerary-place-points.mjs';
 import {GUIDE_SECTIONS,culturalPlaces,guidePlaceKey,emptyCulturalGuide,validateCulturalGuide,culturalNarration} from './cultural-guide.mjs';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const errors={identity_mismatch:'La font no correspon exactament a aquest lloc. No s’ha creat cap fitxa.',place_changed:'La ubicació ha canviat. Torna a obrir la visita.',not_configured:'La generació encara no està configurada. Pots escriure la fitxa manualment.',rate_limited:'S’ha assolit el límit de consultes. Torna-ho a provar més tard.',source_unavailable:'La font no està disponible. No inventarem informació.',unauthorized:'Cal validar la sessió per consultar fonts.',unavailable:'No es pot accedir a aquesta visita.'};
@@ -90,10 +91,15 @@ export function createCulturalGuideController(api){
   }catch(error){if(placeCurrent(s)&&s.placeKey===placeKey&&token===s.requestSequence){status(error instanceof TypeError?sourceErrors.network_error:error?.message||sourceErrors.provider_error,true);toTop()}}
   finally{clearTimeout(timer);if(valid(s)&&token===s.requestSequence){s.busy=false;s.requestAbort=null;render()}}
  }
+ function landmarkSummary(s){
+  if(!s.landmarks?.length||s.editing||s.row||s.dirty)return '';
+  return s.landmarks.filter(entry=>!s.place||culturalLandmark(s.place.canonical_name,{country_code:s.place.country_code,canonical_name:s.place.locality})===entry)
+   .map(entry=>'<article class="guided-box"><h3>'+esc(entry.name)+'</h3><p>'+esc(entry.intro)+'</p><a target="_blank" rel="noopener noreferrer" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(entry.article)+'">Ampliar la informació a la Viquipèdia ↗</a></article>').join('');
+ }
  function render(){
   const s=state;if(!s||!api.current(s.scope))return;
   const offline=api.offline();
-  root.innerHTML=`<div class="cultural-guide-header"><div class="cultural-guide-top"><div><small>Guia cultural en català</small><h2 id="culturalGuideHeading">${esc(s.place?.canonical_name||s.title)}</h2><p>${esc(s.place?[s.place.locality,s.place.country_code].filter(Boolean).join(' · '):'Tria el lloc de la visita')}</p></div><button type="button" data-guide-close aria-label="Tanca la guia cultural">✕</button></div><p data-guide-status role="${s.error?'alert':'status'}" aria-live="polite" class="cultural-guide-status">${s.message?esc(s.message):offline?'📵 Consulta offline: les veus poden requerir una descàrrega prèvia al dispositiu.':s.loading?'Carregant la fitxa…':s.dirty?'Esborrany local, encara no compartit.':s.row?'Fitxa desada. Els textos i les fonts indiquen la seva procedència.':'Cap fitxa desada per a aquest lloc.'}</p></div><div data-guide-body class="cultural-guide-body" aria-busy="${!!(s.busy||s.loading)}"><div class="guide-actions">${(s.places.length>1?s.places:[]).map((p,i)=>`<button type="button" data-guide-place="${i}" aria-pressed="${s.placeKey===guidePlaceKey(p)}">📍 ${esc(p.canonical_name)}</button>`).join('')}</div>${!s.places.length?'<p>Tria o confirma el lloc des del planning: pot ser un poble, una ciutat, un bosc o un monument. Si hi ha diversos llocs amb el mateix nom, cal escollir el correcte.</p>'+(api.verifyPlace&&!offline?'<button type="button" data-guide-verify>Confirma el lloc al planning</button>':'')+'':''}${s.place?content(s,offline):''}</div>`;
+  root.innerHTML=`<div class="cultural-guide-header"><div class="cultural-guide-top"><div><small>Guia cultural en català</small><h2 id="culturalGuideHeading">${esc(s.place?.canonical_name||s.title)}</h2><p>${esc(s.place?[s.place.locality,s.place.country_code].filter(Boolean).join(' · '):'Tria el lloc de la visita')}</p></div><button type="button" data-guide-close aria-label="Tanca la guia cultural">✕</button></div><p data-guide-status role="${s.error?'alert':'status'}" aria-live="polite" class="cultural-guide-status">${s.message?esc(s.message):offline?'📵 Consulta offline: les veus poden requerir una descàrrega prèvia al dispositiu.':s.loading?'Carregant la fitxa…':s.dirty?'Esborrany local, encara no compartit.':s.row?'Fitxa desada. Els textos i les fonts indiquen la seva procedència.':'Cap fitxa desada per a aquest lloc.'}</p></div><div data-guide-body class="cultural-guide-body" aria-busy="${!!(s.busy||s.loading)}"><div class="guide-actions">${(s.places.length>1||s.pending?s.places:[]).map((p,i)=>`<button type="button" data-guide-place="${i}" aria-pressed="${s.placeKey===guidePlaceKey(p)}">📍 ${esc(p.canonical_name)}</button>`).join('')}</div>${landmarkSummary(s)}${s.resolving?'<p role="status">Identificant el lloc de la visita…</p>':!s.places.length||s.pending?'<p>Tria o confirma el lloc al planning per vincular-lo al mapa.</p>'+(api.verifyPlace&&!offline?'<button type="button" data-guide-verify>Cerca o tria el lloc</button>':''):''}${s.place?content(s,offline):''}</div>`;
   root.querySelector('[data-guide-close]').onclick=()=>requestClose();
   root.querySelectorAll('[data-guide-place]').forEach(b=>b.onclick=()=>{void selectPlace(s,Number(b.dataset.guidePlace))});
   root.querySelector('[data-guide-verify]')?.addEventListener('click',()=>{const key=s.key;if(requestClose(false))void api.verifyPlace(key)});
@@ -126,7 +132,26 @@ export function createCulturalGuideController(api){
   if(state?.key===key&&dialog.open)return;
   if(state?.dirty&&!confirm('Vols canviar de visita conservant l’esborrany local?'))return;
   reset();const scope=api.scope(),source=api.source(key);if(!api.current(scope)||!source)return;
-  state={scope,key,title:source.item.title,places:culturalPlaces(source.row),place:null,dirty:false,requestSequence:0};render();dialog.showModal();if(state.places.length===1)await selectPlace(state,0);
+  const destination=api.destination?.(source.row);
+  const points=guidePointQueries(source.row),queries=points.filter(p=>!p.place);
+  const verified=culturalPlaces(source.row);
+  const known=verified.map(p=>culturalLandmark(p.canonical_name,{country_code:p.country_code,canonical_name:p.locality}));
+  const landmarks=[...new Set([...known,...points.map(p=>culturalLandmark(p.query,destination))].filter(Boolean))];
+  const s=state={scope,key,title:source.item.title,places:verified,place:null,dirty:false,requestSequence:0,
+   landmarks,pending:queries.length>0,resolving:!!(queries.length&&api.resolvePoints&&!api.offline())};
+  render();dialog.showModal();
+  if(s.resolving){
+   try{await api.resolvePoints(source.item,()=>valid(s)&&!s.place)}catch{/* Keep the manual editor and independent reading available. */}
+   if(!valid(s))return;
+   s.resolving=false;
+   const latest=api.source(key);
+   if(!latest){reset();return}
+   s.places=culturalPlaces(latest.row);
+   s.pending=guidePointQueries(latest.row).some(p=>!p.place);
+   if(s.place){render();return}
+   render();
+  }
+  if(s.places.length===1&&!s.pending)await selectPlace(s,0);
  }
  function reconcile(){if(state?.place&&!placeCurrent(state)){stop();status('La ubicació de la visita ha canviat. Aquesta fitxa conserva el lloc original. Tanca-la i torna a obrir la visita abans de desar.');root.querySelectorAll('textarea,[data-guide-save],[data-guide-search],[data-guide-propose]').forEach(node=>node.disabled=true)}}
  return {open,reset,requestClose,reconcile,isOpen:()=>!!state&&dialog.open,key:()=>state?.key};

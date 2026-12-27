@@ -86,9 +86,16 @@ export function extractActivityPoints(row){
  if(row.address?.trim())return extractLegacyActivityPoints(row);
  const notes=explicitNotesPlace(row);
  if(notes&&(notes.address||googleMapsUrl(notes.query)))return [point(notes.query)];
+ // A PDF glyph can terminate the inferred location mid-word. Only recover
+ // from a known full title when the stored venue is precisely its broken prefix.
+ const broken=String(row.title||'').trim().match(/^(.+?)(?:[■�]|«)/u);
+ if(broken&&!freeTimeTitle(row.title)){
+  const explicit=String(row.location_name||row.venue_name||'').trim();
+  if((!explicit||broken[1].trim().endsWith(explicit))&&landmarks.some(l=>l.aliases.some(a=>landmarkKey(a)===landmarkKey(row.title))))
+   return [point(row.title.trim())];
+ }
  if(row.location_name?.trim()||row.venue_name?.trim())return extractLegacyActivityPoints(row);
  if(freeTimeTitle(row.title))return [];
- if(notes)return [point(notes.query)];
  const legacy=extractLegacyActivityPoints(row);
  if(legacy.length>1)return legacy;
  const venue=focusedActivityVenue(row.title);
@@ -190,7 +197,50 @@ function postalAddress(value){
 export function hasSelfContainedPostalAddress(value){
  return !!postalAddress(value)?.locality;
 }
+// GC-01: aliases are search evidence, never coordinates or provider IDs.
+// A day trip can be outside the overnight city. Require independent locality,
+// country and canonical-name agreement before accepting an exact provider hit.
+const landmarks=[
+ {name:'Rīgas Centrāltirgus',city:'Riga',areas:['riga'],article:'Riga_Central_Market',
+  aliases:['rigas centraltirgus','riga central market','mercat central riga','mercado central riga','marche central riga','mercato centrale riga'],
+  intro:'El Mercat Central de Riga va obrir el 1930. Els pavellons incorporen estructures de grans hangars de dirigibles i formen part del paisatge comercial de la ciutat.'},
+ {name:'Melngalvju nams',city:'Riga',areas:['riga','vecriga'],article:'House_of_the_Blackheads_(Riga)',
+  aliases:['melngalvju nams','casa dels caps negres','casa los cabezas negras','house of the blackheads','maison des tetes noires','casa delle teste nere'],
+  intro:'La Casa dels Caps Negres era un lloc de trobada de mercaders a Riga. La façana actual és una reconstrucció de la que es va perdre durant la Segona Guerra Mundial.'},
+ {name:'Brīvības piemineklis',city:'Riga',areas:['riga'],article:'Freedom_Monument',
+  aliases:['brivibas piemineklis','monument a llibertat','monumento a libertad','freedom monument','monument a liberte','monumento alla liberta'],
+  intro:'Inaugurat el 1935, el Monument a la Llibertat commemora la independència de Letònia. Les tres estrelles que sosté la figura femenina simbolitzen les regions històriques.'},
+ {name:'Turaidas pils',city:'Sigulda',areas:['sigulda','turaida','krimulda','siguldas novads'],
+  article:'Turaida_Castle',aliases:['castell turaida','castillo turaida','castello turaida','chateau turaida','turaida castle','turaida medieval castle','turaidas pils','turaidas viduslaiku pils','castell medieval turaida','castell turadia','castell turaid■','castell turaidia','castell turaiada','castell tura■da','castell turaida sigulda','turaida pils'],
+  intro:'El castell de Turaida domina la vall del Gauja. La construcció de la fortalesa de maó va començar el 1214 per iniciativa del bisbe Albert de Riga. La torre principal permet entendre la funció defensiva del conjunt.'},
+ {name:'Rīgas Doms',city:'Riga',areas:['riga','vecriga'],
+  article:'Riga_Cathedral',aliases:['catedral riga','cathedral riga','riga cathedral','riga dome cathedral','riga dom cathedral','cathedrale riga','cattedrale riga','rigas doms','riga doms','catedarl riga','catedral r■ga','r■gas doms','catedral riga doms','rigaer dom'],
+  intro:'La catedral de Riga es va començar a construir el 1211. Les ampliacions successives hi han deixat elements romànics, gòtics i barrocs. A l’interior destaca el gran orgue de finals del segle XIX.'}
+];
+const landmarkKey=value=>normalizePointName(String(value||'').replace(/RÄ«ga/gi,'Rīga').replace(/[■�]/gu,'X')).replace(/^(?:visita (?:a |al |alla )?|visit (?:to )?(?:the )?|visite (?:a )?)/,'');
+export function culturalLandmark(query,context){
+ const key=landmarkKey(query);
+ if(!key||context?.country_code&&context.country_code!=='LV')return null;
+ const match=landmarks.find(entry=>entry.aliases.some(alias=>landmarkKey(alias)===key));
+ if(!match)return null;
+ const city=normalizePointName(context?.canonical_name);
+ if(city&&!match.areas.includes(city)&&!(city==='riga'&&context.country_code==='LV'))return null;
+ if(!city&&context?.country_code!=='LV')return null;
+ if(!city&&match.city==='Riga'&&!/rig/.test(key))return null;
+ if(context?.time_zone&&context.time_zone!=='Europe/Riga')return null;
+ return match;
+}
+function landmarkHit(entry,place){
+ return place.country_code==='LV'&&place.coordinate_role==='exact_location'&&
+  entry.areas.includes(normalizePointName(place.locality))&&
+  (!place.timezone||place.timezone_status!=='verified'||place.timezone==='Europe/Riga')&&
+  culturalLandmark(place.canonical_name,{country_code:'LV',canonical_name:entry.city})===entry;
+}
 const geographicTerms={
+ esglesia:'church',iglesia:'church',eglise:'church',chiesa:'church',baznica:'church',
+ palau:'palace',palacio:'palace',palais:'palace',palazzo:'palace',
+ centrale:'central',torre:'tower',tour:'tower',tornis:'tower',mercat:'market',mercado:'market',marche:'market',mercato:'market',tirgus:'market',
+ castell:'castle',castello:'castle',castillo:'castle',chateau:'castle',pils:'castle',
  parlament:'parliament',parlement:'parliament',parlamento:'parliament',
  europeen:'european',europeu:'european',europeo:'european',
  catedral:'cathedral',cathedrale:'cathedral',cattedrale:'cathedral',doms:'cathedral',doma:'cathedral',
@@ -210,7 +260,7 @@ export function sameGeographicName(wanted,found,city){
  const needle=key(wanted);
  return needle.length>0&&needle===key(found);
 }
-const genericLandmarks=new Set(['parliament','cathedral','airport','museum']);
+const genericLandmarks=new Set(['parliament','cathedral','airport','museum','castle','church','palace','market','tower']);
 export function alternativeGeographicQuery(query){
  const parts=normalizePointName(query).split(' ');
  if(['placa','plaza','piazza','square','place'].includes(parts[0])&&parts.slice(1).join(' ').length>=5)return parts.slice(1).join(' ');
@@ -263,9 +313,11 @@ function matchesPostalAddress(address,place,context,venue){
 export function chooseAutomaticPoint(query,options,context,{address=false,venue=''}={}){
  if(context?.country_code&&!/^[A-Z]{2}$/.test(context.country_code))return null;
  const postal=address?postalAddress(query):null;
- if(!postal&&!context?.canonical_name)return null;
+ const landmark=!address&&culturalLandmark(query,context);
+ if(!postal&&!landmark&&!context?.canonical_name)return null;
  const candidates=options.filter(validPointPlace).filter(p=>(!context?.country_code||p.country_code===context.country_code)&&
-  (googleMapsUrl(query)?p.coordinate_role==='exact_location'&&p.map_reference===query&&!!context?.country_code&&placeInContext(p,context):
+  (landmark?landmarkHit(landmark,p):
+   googleMapsUrl(query)?p.coordinate_role==='exact_location'&&p.map_reference===query&&!!context?.country_code&&placeInContext(p,context):
    postal?matchesPostalAddress(postal,p,context,venue):
    placeInContext(p,context)&&(sameGeographicName(query,p.canonical_name,context.canonical_name)||
     (['street','square'].includes(p.kind)&&/^(?:placa|plaza|piazza|square|place) /.test(normalizePointName(query))&&samePointName(normalizePointName(query).replace(/^[^ ]+ /,''),p.canonical_name)))));
@@ -330,6 +382,8 @@ export function activityNavigationUrl(row,context){
 export class ActivityPointQueue{
  constructor(search,{timeoutMs=20000}={}){this.search=search;this.timeoutMs=timeoutMs;this.cache=new Map();this.count=0;this.blocked=false}
  async find(query,context){
+  const landmark=culturalLandmark(query,context);
+  if(landmark){query=landmark.name;context={...context,canonical_name:landmark.city,country_code:'LV'}}
   const city=context?.canonical_name;
   if(googleMapsUrl(query)&&!context?.country_code)return [];
   const text=query+(city&&!googleMapsUrl(query)&&!postalAddress(query)?.locality&&!(' '+normalizePointName(query)+' ').includes(' '+normalizePointName(city)+' ')?', '+city:'');
@@ -343,4 +397,31 @@ export class ActivityPointQueue{
   this.cache.set(key,promise);
   try{return await promise}catch(e){this.blocked=true;this.cache.delete(key);throw e}
  }
+}
+
+export function guidePointQueries(row){
+ if(!row||row.status==='cancelled'||row.reservation_status==='cancelled'||confirmedLegacyPlace(row))return [];
+ const points=row.location_points==null?extractActivityPoints(row):autoPendingPoints(row);
+ return points||[];
+}
+export async function resolveGuidePoints(row,context,queue,current){
+ if(row.latitude!=null||row.longitude!=null||!context?.canonical_name)return null;
+ const points=structuredClone(guidePointQueries(row));
+ let changed=false;
+ for(const p of points){
+  if(p.place||!current())continue;
+  const address=activityPointAddress(row,p.query);
+  const options=await queue.find(p.query,context);
+  if(!current())return null;
+  const identity={address,venue:activityPointVenue(row)};
+  let place=chooseAutomaticPoint(p.query,options,context,identity);
+  const alternate=!place&&!address&&!culturalLandmark(p.query,context)&&context.country_code&&alternativeGeographicQuery(p.query);
+  if(alternate&&queue.count<30){
+   const other=await queue.find(alternate,context);
+   if(!current())return null;
+   place=chooseAutomaticPoint(p.query,other,context,identity);
+  }
+  if(place){p.place=place;changed=true}
+ }
+ return changed&&current()?pointSnapshot(row,points,{automatic:true}):null;
 }
