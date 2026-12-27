@@ -1,7 +1,7 @@
 import {amountToCents, bookingParts, correctPayment} from './shared-trip-expenses.mjs';
 import {savePurchase, readBookingPrice, editBookingPrice} from './tb-budget.mjs';
 import {createCurrencyRateStore, exchangeRate} from './trip-currency.mjs';
-import {budgetPrimaryCurrency, canConfirmPaidTotal, installmentPlan, budgetPurchases, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
+import {budgetPrimaryCurrency, canConfirmPaidTotal, installmentPlan, budgetPurchases, budgetPurchaseOverview, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
 
 const labels = {
   markPaid:['Marca com a pagat','Marcar como pagado','Mark as paid','Marquer comme payé','Segna come pagato'],
@@ -85,7 +85,7 @@ const rateStore = createCurrencyRateStore({getStorage:() => localStorage});
 const tones = {overdue:'rose', imminent:'peach', future:'sky', completed:'mint', undated:'lilac', review:'lilac', estimate:'sky'};
 
 export function dueAlert(schedule, copy) {
-  const count = schedule.filter(row => row.status === 'overdue' || row.status === 'imminent').length;
+  const count=budgetPurchases(schedule).filter(group=>group.rows.some(row=>row.status==='overdue'||row.status==='imminent')).length;
   return count ? '🔔 ' + copy.alerts + ' · ' + count : '';
 }
 
@@ -248,39 +248,29 @@ export function renderBudgetPayments(root, options) {
       </div></details>`;
   }
 
-  // Preserve shared purchase actions for active services. A settled or unpriced
-  // ticket must never inherit a sibling's payment reminder.
-  const purchases = budgetPurchases(totals.bookings).flatMap(group=>{
-    const sections=new Map();
-    for (const row of group.rows) {
-      const key=['review','completed','estimate'].includes(row.status)?row.status:'due';
-      if (!sections.has(key)) sections.set(key,{...group,rows:[]});
-      sections.get(key).rows.push(row);
-    }
-    return [...sections.values()];
-  });
+  // Keep the entire reference together even if individual tickets have
+  // different states. A sibling's unknown price is not an outstanding debt.
+  const purchases=budgetPurchases(totals.bookings).map(budgetPurchaseOverview);
   const title = row => [row.label || copy[row.category],row.passengers].filter(Boolean).join(' · ');
-  function purchaseCard({reference,rows}, index) {
-    const cards = rows.map(row=>bookingCard(row,totals.bookings.indexOf(row))).join('');
-    if (rows.length === 1) return cards;
-    const next = rows.find(row=>['imminent','overdue','future'].includes(row.status));
-    const heading = [copy.purchase,reference || rows[0].label,'('+rows.length+')'].filter(Boolean).join(' · ');
-    const balances = new Map();
-    for (const row of rows) if (row.remaining!=null && row.currency)
-      balances.set(row.currency,(balances.get(row.currency)||0)+row.remaining);
-    const amounts = [...balances].map(([iso,value])=>money(value,iso)).join(' · ');
-    const missing = rows.filter(row=>row.remaining==null || row.unknown_extras).length;
+  function purchaseCard({reference,rows,status,paid,balances,missing,actionable,next}, index) {
+    const cards=rows.map(row=>bookingCard(row,totals.bookings.indexOf(row))).join('');
+    if(rows.length===1)return cards;
+    const heading=[copy.purchase,reference||rows[0].label,'('+rows.length+')'].filter(Boolean).join(' · ');
+    const paidText=paid.map(([iso,value])=>money(value,iso)).join(' · ');
+    const balanceText=balances.map(([iso,value])=>money(value,iso)).join(' · ');
+    const details=[paidText&&copy.paid+' '+paidText,balanceText&&copy.balance+' '+balanceText,
+      missing&&copy.missingService+' ('+missing+')'].filter(Boolean).join(' · ');
     return `<details class="budget-group budget-purchase" data-purchase="${index}">
       <summary>🧾 ${esc(heading)}
-        <small>${next?date(next.due_date)+' · ':''}${copy[rows[0].status]}</small>
-        <small>${amounts?copy.balance+' '+amounts:''} ${missing?copy.missingService+' ('+missing+')':''}</small></summary>
-      <button type="button" class="secondary" data-joint="${index}" ${rows[0].status==='completed'?'hidden':''} ${rows.some(row=>row.allocationIssue)?'disabled':readOnly}>${copy.jointPay}</button>
+        <small>${next?date(next.due_date)+' · ':''}${copy[status]}</small>
+        <small>${details}</small></summary>
+      ${actionable.length>1?`<button type="button" class="secondary" data-joint="${index}" ${readOnly}>${copy.jointPay}</button>`:''}
       ${cards}</details>`;
   }
   function section(status) {
-    const selected = purchases.map((purchase,index)=>purchase.rows[0].status===status ? purchaseCard(purchase,index) : '').join('');
+    const selected=purchases.map((purchase,index)=>purchase.status===status?purchaseCard(purchase,index):'').join('');
     const label=status==='review'?copy.missingService:status==='completed'?copy.settled:copy[status];
-    return selected ? '<details class="budget-group"'+(!['review','completed','estimate'].includes(status)?' open':'')+'><summary>'+label+'</summary>'+selected+'</details>' : '';
+    return selected?'<details class="budget-group"'+(!['review','completed','estimate'].includes(status)?' open':'')+'><summary>'+label+'</summary>'+selected+'</details>':'';
   }
   const manager = budget.purchase_support && schedule.length>1 ? `<details class="budget-group"><summary>${copy.manage}</summary>
     <form data-purchases>${schedule.map((row,i)=>`<label><input type="checkbox" name="service" value="${i}" ${readOnly}>
@@ -440,7 +430,7 @@ export function renderBudgetPayments(root, options) {
     };
   }
   for (const button of root.querySelectorAll('[data-joint]')) {
-    button.onclick=()=>{if(current()&&!offline())record(null,purchases[button.dataset.joint].rows)};
+    button.onclick=()=>{if(current()&&!offline())record(null,purchases[button.dataset.joint].actionable)};
   }
   for (const button of root.querySelectorAll('[data-budget-doc]')) {
     button.onclick=()=>{if(current())options.openDocument(button.dataset.budgetDoc)};

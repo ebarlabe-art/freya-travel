@@ -46,6 +46,26 @@ export function budgetPurchases(schedule) {
   return [...groups.values()];
 }
 
+// A reference groups tickets in the UI, not their prices. Show each group
+// once, with its linked ledger amount and the actual per-service uncertainty.
+export function budgetPurchaseOverview(group) {
+  const {rows}=group;
+  const statuses=['overdue','imminent','future','undated','review','estimate','completed'];
+  const status=statuses.find(value=>rows.some(row=>row.status===value))||'review';
+  const paid=new Map(),balances=new Map();
+  const add=(map,currency,amount)=>{
+    if(currency&&amount!=null)map.set(currency,(map.get(currency)||0)+amount);
+  };
+  for (const row of rows) {
+    for(const entry of row.entries||[])add(paid,entry.currency,cents(entry.amount));
+    if(row.remaining>0)add(balances,row.currency,row.remaining);
+  }
+  const missing=rows.filter(row=>row.remaining==null||row.unknown_extras||row.invalidPlan||row.allocationIssue).length;
+  const actionable=rows.filter(row=>row.state!=='completed'&&!row.allocationIssue&&!row.invalidPlan);
+  const next=rows.find(row=>['overdue','imminent','future'].includes(row.status));
+  return {...group,status,paid:[...paid],balances:[...balances],missing,actionable,next};
+}
+
 // Sum rounded cumulative conversions so the parts add up to exactly the ledger amount.
 function shareIn(payment, rate) {
   if (payment.offset == null) return convert(cents(payment.amount),rate);

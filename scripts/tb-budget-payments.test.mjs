@@ -278,7 +278,7 @@ test('ME-06 Nordic: 653.01 payment is usable for explicit full-price confirmatio
   assert.equal(budgetPrimaryCurrency({...data,settings:{currency:'GBP'}}),'GBP');
 });
 
-test('ME-06 Rio: confirmed grouped flight prices, payments and reversals stay separate',()=>{
+test('ME-06 shared flight: confirmed grouped prices, payments and reversals stay separate',()=>{
   const flights=['a','b'].map(id=>({...stay,kind:'flight',category:'flight',id,confirmed:300,projected:300,reference:'ABC123',airline:'Synthetic'}));
   const joint={id:'f',currency:'EUR',amount:600,budget_parts:{'flight|a':30000,'flight|b':30000}};
   const data=budget(flights,[joint]);
@@ -346,4 +346,35 @@ test('ME-06 stale payment form rejects a settled booking or changed advance and 
  const flight={label:'IB7848 BCN–RIX',passengers:'Passenger A',reference:'ABC123',booking_date:today};
  assert.notEqual(expenseBookingLabel(flight,{},x=>x),expenseBookingLabel({...flight,passengers:'Passenger B'},{},x=>x));
  assert.match(expenseBookingLabel(flight,{},x=>x),/IB7848.*Passenger A.*ABC123/);
+});
+
+test('ME-06 Riga IB7848: one purchase, two real travellers, one known price and one unknown',async()=>{
+ const {budgetPurchaseOverview}=await import('../domain/tb-budget-payments.mjs');
+ const rows=[
+  {...stay,id:'a',kind:'flight',category:'flight',airline:'Synthetic',reference:'ABC123',passengers:'A',confirmed:216,projected:216},
+  {...stay,id:'b',kind:'flight',category:'flight',airline:'Synthetic',reference:'ABC123',passengers:'B',confirmed:null,projected:null,currency:null},
+ ];
+ const data=budget(rows,[{id:'one',currency:'EUR',amount:216,booking_id:'a',booking_kind:'flight'}]);
+ const schedule=budgetSchedule(data,today);
+ const groups=budgetPurchases(schedule).map(budgetPurchaseOverview);
+ assert.equal(groups.length,1);
+ assert.equal(groups[0].rows.length,2);
+ assert.equal(groups[0].status,'review');
+ assert.deepEqual(groups[0].paid,[['EUR',21600]]);
+ assert.deepEqual(groups[0].balances,[]);
+ assert.equal(groups[0].missing,1);
+ assert.deepEqual(groups[0].actionable.map(row=>row.id),['b']);
+ assert.equal(dueAlert(schedule,paymentCopy('ca')),'');
+ assert.equal(totals(data).projected,null);
+ assert.equal(totals(data).paid,21600);
+});
+test('ME-06 a grouped deadline is one reminder, not one notification per passenger',async()=>{
+ const {budgetPurchaseOverview}=await import('../domain/tb-budget-payments.mjs');
+ const rows=['a','b'].map(id=>({...stay,id,kind:'flight',category:'flight',airline:'Synthetic',reference:'ABC123',confirmed:100,projected:100}));
+ const schedule=budgetSchedule(budget(rows,[]),today);
+ const result=budgetPurchases(schedule).map(budgetPurchaseOverview);
+ assert.equal(result.length,1);
+ assert.equal(result[0].actionable.length,2);
+ assert.deepEqual(result[0].balances,[['EUR',20000]]);
+ assert.match(dueAlert(schedule,paymentCopy('ca')),/ · 1$/);
 });

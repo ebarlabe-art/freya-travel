@@ -392,6 +392,24 @@ try{
   assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),1);
   assert.match(await page.locator('#budgetTotals .mint strong').innerText(),/80,00/);
 
+  // Two passenger records with a common purchase reference: one confirmed paid
+  // amount does not establish a second fare or a new debt.
+  await page.evaluate(async trip=>{
+    const a='13300000-0000-4000-8000-000000000050',b='13300000-0000-4000-8000-000000000051';
+    const common={kind:'flight',category:'flight',trip_id:trip.id,reference:'SYNTHETIC',airline:'Synthetic',
+      label:'IB7848 BCN → RIX',booking_date:'2027-03-26'};
+    budgetFixture.current={settings:null,purchase_support:true,unknown_categories:{flight:1},
+      currencies:[{currency:'EUR',projected:216,confirmed:216,paid:216}],categories:[],
+      bookings:[{...common,id:a,passengers:'A',currency:'EUR',confirmed:216,projected:216},{...common,id:b,passengers:'B',currency:null,confirmed:null,projected:null}],
+      payments:[{id:'one-216',amount:216,currency:'EUR',booking_id:a,booking_kind:'flight'}]};
+    await loadBudgetView();
+  },trip);
+  assert.equal(await payments.locator('[data-purchase]').count(),1);
+  assert.equal(await payments.locator('[data-purchase] [data-booking]').count(),2);
+  assert.match(await payments.locator('[data-purchase] > summary').textContent(),/216,00/);
+  assert.match(await payments.locator('[data-purchase] > summary').textContent(),/Imports per determinar/);
+  assert.equal(await payments.locator('[data-purchase] [data-joint]').count(),0);
+  assert.equal(await page.locator('#budgetTotals .peach strong').innerText(),'—');
   const hotel={...stay,label:'Ever Green Mount (synthetic)',documents:['doc-139'],due_date:'2027-03-27',
     projected:139,confirmed:139,currency:'EUR',revision:4};
   await page.evaluate(async({hotel,userId})=>{
