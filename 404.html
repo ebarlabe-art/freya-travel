@@ -8221,8 +8221,17 @@ function setCurrencyValue(id,value='',useTripDefault=false){
 }
 populateCurrencySelects();
 function costNumber(id){const value=$(id)?.value?.trim();return value===''?null:Number(value)}
-function costScope(text){const value=String(text||'').trim();return value?{description:value}:{}}
+const loadedCostScopes=new WeakMap();
+function costScope(form,text,confirmedAmount){
+  const original=loadedCostScopes.get(form);
+  const scope=original?.componentId===form.dataset.tbComponentId?{...original.scope}:{};
+  const value=String(text||'').trim();
+  if(value)scope.description=value;else delete scope.description;
+  if(confirmedAmount==null)delete scope.budget_purchase_v1;
+  return scope;
+}
 async function loadTbCostForm(form,sourceKind,sourceId,prefix){
+  loadedCostScopes.delete(form);
   form.dataset.tbComponentId='';form.dataset.budgetComponentKind='';form.dataset.costRevision='0';form.dataset.costVerifiedAt='';form.dataset.costOriginalQuality='unknown';form.dataset.costOriginalExpectedAmount='';form.dataset.costLoading=sourceId?'true':'';
   const panel=$(prefix+'CostPanel');if(panel)panel.classList.add('hidden');
   if(prefix==='activity'&&$('activityLegacyPriceFields'))$('activityLegacyPriceFields').style.display='contents';
@@ -8231,6 +8240,7 @@ async function loadTbCostForm(form,sourceKind,sourceId,prefix){
     const api=await tbBudgetApi(),budgetComponent=await api.findBudgetComponent(db,{tripId:trip.id,sourceKind,sourceId});
     if(!budgetComponent)return null;
     const componentId=budgetComponent.componentId,cost=await api.loadComponentCost(db,{tripId:trip.id,componentId});
+    loadedCostScopes.set(form,{componentId,scope:cost?.scope});
     form.dataset.tbComponentId=componentId;form.dataset.budgetComponentKind=budgetComponent.kind;form.dataset.costRevision=String(cost?.revision||0);form.dataset.costVerifiedAt=cost?.verified_at||'';form.dataset.costOriginalQuality=cost?.expected_quality||'unknown';form.dataset.costOriginalExpectedAmount=cost?.expected_amount==null?'':String(cost.expected_amount);
     if(panel)panel.classList.remove('hidden');if(prefix==='activity'&&$('activityLegacyPriceFields'))$('activityLegacyPriceFields').style.display='none';
     $(prefix+'ExpectedAmount').value=cost?.expected_amount??'';$(prefix+'ConfirmedAmount').value=cost?.confirmed_amount??'';setCurrencyValue(prefix+'CostCurrency',cost?.currency||'',true);$(prefix+'PriceQuality').value=cost?.expected_quality||'unknown';$(prefix+'PriceScope').value=cost?.scope?.description||'';$(prefix+'UnknownCosts').value=(cost?.unknown_required_costs||[]).join('\n');$(prefix+'ExcludedCosts').value=(cost?.excluded_costs||[]).join('\n');
@@ -8258,10 +8268,10 @@ function readTbCostForm(form,prefix){
   const expectedQuality=expectedAmount==null?'unknown':preservesVerified?'verified':'estimated';
   const verifiedAt=expectedQuality==='verified'&&form.dataset.costVerifiedAt?form.dataset.costVerifiedAt:null;
   $(prefix+'PriceQuality').value=expectedQuality;
-  return {componentId,expectedRevision:Number(form.dataset.costRevision||0),expectedAmount,confirmedAmount,currency,expectedQuality,verifiedAt,scope:costScope($(prefix+'PriceScope').value),unknownRequiredCosts:$(prefix+'UnknownCosts').value.split(/\n+/).map(x=>x.trim()).filter(Boolean),excludedCosts:$(prefix+'ExcludedCosts').value.split(/\n+/).map(x=>x.trim()).filter(Boolean)};
+  return {componentId,expectedRevision:Number(form.dataset.costRevision||0),expectedAmount,confirmedAmount,currency,expectedQuality,verifiedAt,scope:costScope(form,$(prefix+'PriceScope').value,confirmedAmount),unknownRequiredCosts:$(prefix+'UnknownCosts').value.split(/\n+/).map(x=>x.trim()).filter(Boolean),excludedCosts:$(prefix+'ExcludedCosts').value.split(/\n+/).map(x=>x.trim()).filter(Boolean)};
 }
 async function saveTbCostForForm(form,prefix,evidenceDocumentId=null){
-  const cost=readTbCostForm(form,prefix);if(!cost)return null;const api=await tbBudgetApi(),saved=await api.saveComponentCost(db,{tripId:trip.id,...cost,evidenceDocumentId});form.dataset.costRevision=String(saved?.revision||cost.expectedRevision);return saved;
+  const cost=readTbCostForm(form,prefix);if(!cost)return null;const api=await tbBudgetApi(),saved=await api.saveComponentCost(db,{tripId:trip.id,...cost,evidenceDocumentId});loadedCostScopes.set(form,cost);form.dataset.costRevision=String(saved?.revision||cost.expectedRevision);return saved;
 }
 let budgetReadSequence=0;
 let budgetSettings=null;

@@ -152,3 +152,14 @@ test('ME-06 purchase scope edits preserve price, evidence, uncertainty, revision
  await assert.rejects(savePurchasePriceScope(client,snapshot,['flight|b','flight|c']));
  assert.equal(calls.length,2);
 });
+
+test('reservation form preserves shared scope only on the loaded component with a confirmed price',async()=>{
+ const html=await (await import('node:fs/promises')).readFile(new URL('../index.html',import.meta.url),'utf8');
+ const {loadedCostScopes,costScope}=Function(html.slice(html.indexOf('const loadedCostScopes='),html.indexOf('async function loadTbCostForm'))+'return {loadedCostScopes,costScope}')();
+ const form={dataset:{tbComponentId:'A'}},scope={description:'old',nights:3,budget_purchase_v1:{members:['flight|a','flight|b']}};
+ loadedCostScopes.set(form,{componentId:'A',scope});
+ assert.deepEqual(costScope(form,' new ',216),{...scope,description:'new'});
+ assert.deepEqual(costScope(form,'',null),{nights:3});
+ form.dataset.tbComponentId='B';
+ assert.deepEqual(costScope(form,'',216),{});
+});

@@ -111,12 +111,14 @@ export async function editBookingPrice(client,{source,componentId,cost},amount,c
   // Keep the original estimate alongside a confirmed cost only in the same currency.
   const estimated=!confirmEstimate && cost?.confirmed_amount==null && cost?.expected_amount!=null;
   const retain=amount!=null && !estimated && cost?.currency===currency;
+  const scope={...cost?.scope};
+  if(amount==null||estimated)delete scope.budget_purchase_v1;
   return saveComponentCost(client,{
     tripId:source.tripId,componentId,expectedRevision:cost?.revision??0,
     expectedAmount:estimated?amount:retain?cost.expected_amount:null,
     expectedQuality:estimated && amount!=null?'estimated':retain?cost.expected_quality:'unknown',
     verifiedAt:retain?cost.verified_at:null,confirmedAmount:estimated?null:amount,
-    currency:amount==null?null:currency,scope:cost?.scope,
+    currency:amount==null?null:currency,scope,
     evidenceDocumentId:cost?.evidence_document_id,unknownRequiredCosts:cost?.unknown_required_costs,
     excludedCosts:cost?.excluded_costs
   });

@@ -440,3 +440,17 @@ test('ME-06 group FX balances are based on the actual payment rate, not market c
  delete data.payments[0].fx_rate;
  assert.equal(budgetSchedule(data,today).find(row=>row.id==='a').remaining,null);
 });
+
+test('two unpriced hotel payments and a priced flight do not settle the trip',()=>{
+ const hotels=['a','b'].map(id=>({kind:'accommodation',category:'accommodation',id,confirmed:null,projected:null,currency:null}));
+ const bookings=[...hotels,{kind:'flight',category:'flight',id:'c',confirmed:216,projected:216,currency:'EUR'}];
+ const entries=bookings.map(({id,kind},i)=>({id,booking_id:id,booking_kind:kind,currency:'EUR',amount:[653.01,515.70,216][i]}));
+ // Aggregate of the remaining movements for this fixture.
+ const data=budget(bookings,[...entries,{id:'other',currency:'EUR',amount:355.58}]);
+ const schedule=budgetSchedule(data,today);
+ assert.equal(totals(data).paid,174029);
+ assert.equal(totals(data).remaining,null);
+ assert.equal(totals(data).projected,null);
+ assert.equal(schedule.find(row=>row.id==='c').remaining,0);
+ for(const hotel of hotels)assert.equal(schedule.find(row=>row.id===hotel.id).remaining,null);
+});
