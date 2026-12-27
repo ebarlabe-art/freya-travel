@@ -146,7 +146,7 @@ function explicitPlaceField(line){
  if(!match)return null;
  const label=stripAccents(match[1]);
  const field=label==='adreca'||label==='address'?'address':label==='ciutat'||label==='city'?'city':'location_name';
- const value=match[2].trim();
+ const value=cleanPdfField(match[2]);
  return {field,value:value&&[...value].length<=(field==='address'?500:200)?value:null};
 }
 function canonicalTime(value){
@@ -169,8 +169,13 @@ function hintFromTitle(value){
  if(/^(?:visita\b|tour\b|excursio\b|museu\b|museo\b|museum\b|entrada\b)/.test(t))return 'activity';
  return 'manual';
 }
+// Only unambiguous Unicode repairs. The raw PDF excerpt is kept unchanged;
+// do not guess the letter represented by an unreadable glyph.
+function cleanPdfField(value){
+ return value.normalize('NFC').replace(/[ﬀﬁﬂﬃﬄﬅﬆ]/gu,c=>c.normalize('NFKC')).replace(/­/g,'').trim();
+}
 function cleanTitle(value){
- return value.replace(/^\s*[-*•]\s*/,'').replace(/^\s*[·:–—-]\s*/,'').trim();
+ return cleanPdfField(value.replace(/^\s*[-*•]\s*/,'').replace(/^\s*[·:–—-]\s*/,''));
 }
 function daypartValue(label){
  const mapping={mati:'morning',morning:'morning',manana:'morning',tarda:'afternoon',
@@ -317,7 +322,7 @@ export function extractItineraryProposalFromPages(rawPages,source={kind:'manual'
      if(!labelled.value)warnings.add('Camp de lloc explícit buit o massa llarg: comprova el PDF.');
      else if(!placeTarget.assigned.has(labelled.field)){
       const original=placeTarget.candidate.fields[ labelled.field ];
-      const inline=labelled.field==='location_name'&&original&&/[|｜]\s*(?:lloc|ubicaci[oó]|location|place|venue)\s*:/i.test(original.evidence?.[0]?.excerpt||'');
+      const inline=labelled.field==='location_name'&&original&&/[|｜]\s*(?:lloc|ubicaci[oó]|location|place|venue)\s*[:：]/i.test(original.evidence?.[0]?.excerpt||'');
       if(!inline)placeTarget.candidate.fields[labelled.field]=makeField(labelled.value,line,page);
       placeTarget.assigned.add(labelled.field);
      }
@@ -443,13 +448,30 @@ function mentionedPlace(title){
  return place;
 }
 function makeCandidate(item,line,page,date,zone,sourceOrder){
- // A literal "| Lloc:" is a cell delimiter, never part of the title.
- const inline=item.title.match(/\s*[|｜]\s*(?:lloc|ubicaci[oó]|location|place|venue)\s*:\s*/i);
- const title=inline?item.title.slice(0,inline.index).trim():item.title.replace(/\s*[|｜]\s*$/,'').trim();
- const explicit=inline?item.title.slice(inline.index+inline[0].length).trim():'';
- const fields={title:makeField(title,line,page,item.confidence)};
- const place=explicit&&[...explicit].length<=200?explicit:mentionedPlace(title);
- if(place)fields.location_name=makeField(place,line,page,explicit?'medium':'medium');
+ // Only explicitly labelled table cells are separated; never guess where a
+ // proper name ends or move arbitrary prose from a reservation into notes.
+ const marker=/\s*[|｜]\s*(lloc|ubicaci[oó]|location|place|venue|notes?|notas?|observacions?|observaciones?|remarques?|osservazioni|note)\s*[:：]\s*/gi;
+ const cells=[...item.title.matchAll(marker)];
+ const title=cleanPdfField(cells.length?item.title.slice(0,cells[0].index):item.title.replace(/\s*[|｜]\s*$/,''));
+ const fields={title:makeField(title,line,page,item.confidence)},warnings=[];
+ const seen=new Set();
+ for(let i=0;i<cells.length;i++){
+  const cell=cells[i],key=/^(?:lloc|ubicaci[oó]|location|place|venue)$/i.test(cell[1])?'location_name':'notes';
+  const value=cleanPdfField(item.title.slice(cell.index+cell[0].length,cells[i+1]?.index));
+  if(seen.has(key)){warnings.push('Camp repetit al PDF: comprova el text original.');continue;}
+  seen.add(key);
+  if(!value||[...value].length>(key==='notes'?4000:200)){
+   warnings.push(key==='location_name'?(!value?'Lloc explícit incomplet: revisa el PDF original.':'Lloc massa llarg: revisa el PDF original.'):'Nota explícita incompleta o massa llarga: revisa el PDF original.');
+   continue;
+  }
+  fields[key]=makeField(value,line,page,'medium');
+ }
+ if(!seen.has('location_name')){
+  const place=mentionedPlace(title);
+  if(place)fields.location_name=makeField(place,line,page,'medium');
+ }
+ if(Object.values(fields).some(field=>/[■�]|[\uE000-\uF8FF]/u.test(field.value)))
+  warnings.push('Caràcters il·legibles al PDF: contrasta’ls amb el document original.');
  if(date){fields.local_date=makeField(date.date,date.evidence,date.page,date.confidence||'high');
   if(date.context)fields.local_date.evidence.push({kind:'text',excerpt:date.context.evidence,page:date.context.page});
  }
@@ -458,13 +480,10 @@ function makeCandidate(item,line,page,date,zone,sourceOrder){
  if(item.daypart)fields.daypart=makeField(item.daypart,line,page);
  if(zone)fields.time_zone=makeField(zone.value,zone.evidence,zone.page);
  if(OPTIONAL_ACTIVITY.test(title))fields.optionality=makeField('optional',line,page);
- const warnings=[];
- if(inline&&!explicit)warnings.push('Lloc explícit incomplet: revisa el PDF original.');
- if(inline&&explicit&&[...explicit].length>200)warnings.push('Lloc massa llarg: revisa el PDF original.');
  if(item.confidence==='medium')warnings.push('Element sense hora explícita: revisa’n la classificació.');
  if(date?.confidence==='medium')warnings.push('Any agafat del títol general del document: comprova la data.');
  if(!date)warnings.push('Falta la data de l’activitat.');
- return {source_order:sourceOrder,classification_hint:hintFromTitle(item.title),fields,warnings};
+ return {source_order:sourceOrder,classification_hint:hintFromTitle(title),fields,warnings};
 }
 export function extractItineraryProposalFromText(rawText,source={kind:'manual'}){
  if(typeof rawText!=='string')fail('Text d’itinerari invàlid.');

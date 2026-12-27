@@ -211,7 +211,7 @@ function reviewConfidenceEntries(item){
 function candidateFlags(item,existing){
  const c=effective(item),issues=[];
  if(!c.title)issues.push('missing_title');
- else if(!/\p{L}/u.test(c.title))issues.push('invalid_title');
+ else if(!/\p{L}/u.test(c.title)||/[■�]|[\uE000-\uF8FF]/u.test(c.title))issues.push('invalid_title');
  if(c.local_date&&!validDate(c.local_date))issues.push('invalid_date');
  if(c.start_local_time&&!TIME.test(c.start_local_time))issues.push('invalid_start_time');
  if(c.end_local_time&&!TIME.test(c.end_local_time))issues.push('invalid_end_time');

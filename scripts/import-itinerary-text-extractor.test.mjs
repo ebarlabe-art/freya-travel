@@ -278,3 +278,37 @@ test('A2 explicit PDF labels respect inline place, retain first separate label a
  assert.equal(val(p.candidates[1],'location_name'),'Torre de Sant Pere');
  assert.ok(p.warnings.some(w=>/Camp de lloc explícit/.test(w)));
 });
+
+test('IMP-03: explicit notes and place cells are separate; PDF ligatures repaired, evidence unchanged',()=>{
+ const raw='09:00 Visita a l’oﬁcina | Lloc: Cafe\u0301 de Riga | Notes: Entrada amb reserva';
+ const p=parse('27/12/2026\n'+raw+'\n10:00 Passeig | Nota: Si hi ha temps | Lloc: Centre històric');
+ assert.equal(val(p.candidates[0],'title'),'Visita a l’oficina');
+ assert.equal(val(p.candidates[0],'location_name'),'Café de Riga');
+ assert.equal(val(p.candidates[0],'notes'),'Entrada amb reserva');
+ assert.equal(p.candidates[0].fields.title.evidence[0].excerpt,raw);
+ assert.equal(p.candidates[0].classification_hint,'activity');
+ assert.equal(val(p.candidates[1],'title'),'Passeig');
+ assert.equal(val(p.candidates[1],'location_name'),'Centre històric');
+ assert.equal(val(p.candidates[1],'notes'),'Si hi ha temps');
+});
+
+test('IMP-03: unreadable glyphs are never invented or silently erased',()=>{
+ const p=parse('27/12/2026\n09:00 Visita al museu ■ | Notes: Sala �\n10:00 Passeig | Lloc: Parc | Notes: A peu');
+ assert.equal(val(p.candidates[0],'title'),'Visita al museu ■');
+ assert.equal(val(p.candidates[0],'notes'),'Sala �');
+ assert.ok(p.candidates[0].warnings.some(w=>w.includes('Caràcters il·legibles')));
+ assert.equal(p.candidates[1].warnings.length,0);
+ assert.equal(p.candidates[1].fields.location_name.evidence[0].kind,'text');
+});
+
+test('IMP-03: a corrupted title cannot pass automatic scheduling, but a corrected title can',async()=>{
+ const reviewApi=await import('../domain/import-itinerary-review.mjs');
+ const {importScheduleIssue}=await import('../domain/import-itinerary-reconciliation.mjs');
+ const p=parse('27/12/2026 · Zona horària: Europe/Riga\n09:00 Visita al museu �');
+ const review=reviewApi.createItineraryReview(p,{tripId:'synthetic',userId:'user',documentId:source.document_id});
+ let item=reviewApi.summarizeItineraryReview(review).items[0];
+ assert.equal(importScheduleIssue(item),'invalid_title');
+ reviewApi.changeItineraryReviewItem(review,0,'title','Visita al museu');
+ item=reviewApi.summarizeItineraryReview(review).items[0];
+ assert.equal(importScheduleIssue(item),null);
+});
