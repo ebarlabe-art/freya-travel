@@ -237,7 +237,18 @@ export function guidedCanReplace(item,row,state,guide,context={}){
 export function prepareGuidedImport(raw,state,guide,context={},reservationMatches=()=>[]){
  const snapshot=guidedScopeSnapshot(raw,guide);
  const explicit=state.decisions.filter(d=>!d.guided&&!d.automatic&&!d.suggested&&snapshot.items.some(i=>i.source_order===d.source_order&&i.included||i.source_order===d.source_order&&d.action==='skip'));
- const decisions=explicit.filter(d=>{const item=raw.items.find(i=>i.source_order===d.source_order);return item&&guideInScope(item,guide)&&(d.action!=='update'||guidedCanUpdate(item,state.existing.find(r=>r.id===d.target_id),guide,context)&&!reservationMatches(item).some(row=>row.reservation))&&(!d.replace_target_id||guidedCanReplace(item,state.existing.find(r=>r.id===d.replace_target_id),state,guide,context)&&!reservationMatches(item).some(row=>row.reservation))});
+ const decisions=explicit.filter(d=>{
+  const item=raw.items.find(i=>i.source_order===d.source_order);
+  if(!item||!guideInScope(item,guide))return false;
+  const reserved=reservationMatches(item).some(row=>row.reservation);
+  // A previously accepted new activity must be rechecked after loading fresher
+  // operational sources. It cannot create a duplicate of a new reservation.
+  if(d.action==='add'&&!d.replace_target_id&&(reserved||state.existing.some(row=>
+    row.status!=='cancelled'&&matchingExistingImportItems(item.values,[row]).length)))return false;
+  if(d.action==='update'&&(!guidedCanUpdate(item,state.existing.find(r=>r.id===d.target_id),guide,context)||reserved))return false;
+  if(d.replace_target_id&&(!guidedCanReplace(item,state.existing.find(r=>r.id===d.replace_target_id),state,guide,context)||reserved))return false;
+  return true;
+ });
  const used=new Set(decisions.map(d=>d.target_id));
  const matches=new Map(snapshot.items.map(item=>[item.source_order,state.existing.filter(row=>matchingExistingImportItems(item.values,[row]).length)]));
  // In complete mode an identical scheduled visit is already present. PDF notes
@@ -416,7 +427,7 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
   (guide.mode==='replace'?'<section class="guided-box" data-guide-days><strong>'+t('guideDays')+'</strong><p>'+t('guideDaysHelp')+'</p>'+knownDays.map(day=>'<label class="guided-checkline"><input type="checkbox" data-guide-day="'+esc(day)+'"'+(guide.days.includes(day)?' checked':'')+disabled+'>'+esc(dayLabel(day))+'</label>').join('')+'</section>':'')+
   '<p class="guided-protection">'+t('guideProtected')+'</p>'+
   (error?'<p role="alert" class="itinerary-import-warning">'+esc(error)+'</p>':'')+
-  zones.filter(g=>!g.automatic).map((g,i)=>'<section class="guided-box"><strong>'+t('guideWhere')+'</strong><p>'+esc((g.days||[g.day]).map(dayLabel).join(' · '))+' · '+t('guideLocalHours',{count:g.items.length})+'</p><p>'+t('guideZoneHelp')+'</p><label><span>'+t('guideChoosePlace')+'</span><input type="text" list="guide-zones-'+i+'" data-guide-zone-input="'+i+'" value="'+esc(g.city||'')+'" autocomplete="off"'+disabled+'><datalist id="guide-zones-'+i+'">'+(g.places||[]).map(p=>'<option value="'+esc(p.name)+'">'+esc(p.country||'')+'</option>').join('')+'</datalist></label><button type="button" class="secondary" data-guide-zone="'+i+'"'+disabled+'>'+t('guideApplyZone')+'</button></section>').join('')+
+  zones.map((g,i)=>g.automatic?'':'<section class="guided-box"><strong>'+t('guideWhere')+'</strong><p>'+esc((g.days||[g.day]).map(dayLabel).join(' · '))+' · '+t('guideLocalHours',{count:g.items.length})+'</p><p>'+t('guideZoneHelp')+'</p><label><span>'+t('guideChoosePlace')+'</span><input type="text" list="guide-zones-'+i+'" data-guide-zone-input="'+i+'" value="'+esc(g.city||'')+'" autocomplete="off"'+disabled+'><datalist id="guide-zones-'+i+'">'+(g.places||[]).map(p=>'<option value="'+esc(p.name)+'">'+esc(p.country||'')+'</option>').join('')+'</datalist></label><button type="button" class="secondary" data-guide-zone="'+i+'"'+disabled+'>'+t('guideApplyZone')+'</button></section>').join('')+
   groups.map(day=>{
    const rows=items.filter(i=>(i.values.local_date||'')===day).sort((a,b)=>(a.values.start_local_time||'99:99').localeCompare(b.values.start_local_time||'99:99'));
    const retiring=retirement.filter(r=>guideDay(r)===day);

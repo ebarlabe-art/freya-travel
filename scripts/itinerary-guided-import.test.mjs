@@ -152,3 +152,24 @@ test('IMP-03 a fresh operational reservation invalidates a prior manual update e
  assert.ok(!result.decisions.some(d=>d.action==='update'));
  assert.deepEqual(result.retire,[]);
 });
+
+test('IMP-03 a fresh reservation or manual visit invalidates a previously accepted add',()=>{
+ const raw=snap([item(0,date,{title:'Visita al museu',start_local_time:'11:00'})]);
+ const guide=createGuidedImport(raw,[]);
+ const state={existing:[],decisions:[{source_order:0,action:'add'}],retire:[]};
+ const context={sourcesReady:true};
+ assert.equal(prepareGuidedImport(raw,state,guide,context).decisions[0].action,'add');
+ const reserve={sourceType:'activity',reservation:true,title:'Visita al museu',localDate:date,timeLabel:'12:00'};
+ assert.ok(!prepareGuidedImport(raw,state,guide,context,()=>[reserve]).decisions.some(d=>d.action==='add'));
+ const existing=row('newly-added',date,{title:'Visita al museu',timeLabel:'12:00'});
+ assert.ok(!prepareGuidedImport(raw,{...state,existing:[existing]},guide,context).decisions.some(d=>d.action==='add'));
+});
+
+test('IMP-03 timezone controls and blocker links use the same group indexes',()=>{
+ const raw=snap([item(0,date),item(1,next,{time_zone:''})]),guide=createGuidedImport(raw,[]);
+ const state={existing:[],decisions:[],retire:[],plan:{can_commit:false,summary:{pending:1},conflicts:[{source_order:1,reason:'decision_required'}]}};
+ const zones=[{automatic:'Europe/Riga',day:date,items:[0]},{automatic:'',day:next,items:[1]}];
+ const html=guidedImportHtml(raw,state,guide,{text:key=>key,zones});
+ assert.match(html,/data-guide-zone-input="1"/);
+ assert.doesNotMatch(html,/data-guide-zone-input="0"/);
+});
