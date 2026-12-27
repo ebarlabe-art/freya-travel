@@ -13,7 +13,7 @@ test('name change preserves existing nested preferences, excluding unrelated met
 });
 test('verified own account receives only the intended change',async()=>{
  const user={id:'a',user_metadata:{vola:{currency:'EUR'}}};let writes=[];
- const auth={getUser:async()=>({data:{user}}),updateUser:async(attrs,opts)=>{writes.push([attrs,opts]);return {data:{user}}}};
+ const auth={getUser:async()=>({data:{user}}),updateUser:async(attrs,opts)=>{writes.push([attrs,opts]);return {data:{user:{...user,user_metadata:attrs.data||user.user_metadata}}}}};
  const options={auth,owner:'a',current:()=>true,offline:()=>false,redirect:'https://fixture.invalid/'};
  await updateOwnProfile({...options,change:u=>namePatch(u,'A','B')});
  await updateOwnProfile({...options,change:{email:'a@example.invalid'}});
@@ -34,4 +34,18 @@ test('a late response from another account or error is not accepted',async()=>{
  await assert.rejects(updateOwnProfile(options));
  auth.updateUser=async()=>({error:{message:'failure'}});
  await assert.rejects(updateOwnProfile(options));
+});
+test('rejects invalid changes before writing, preserving Unicode names and optional fields',async()=>{
+ const user={id:'a'};
+ assert.equal(namePatch(user," Éva ","D’Àngel").data.vola.last,"D’Àngel");
+ assert.equal(namePatch(user,'Éva','').data.vola.last,'');
+ for(const name of ['   ','123','A\u202eB','A\nB'])assert.throws(()=>namePatch(user,name,''));
+ let writes=0;
+ const auth={getUser:async()=>({data:{user}}),updateUser:async()=>{writes++;return {data:{user}}}};
+ const options={auth,owner:'a',current:()=>true,offline:()=>false};
+ for(const change of [{email:'foo@@bar'},{email:'a b@c'},{password:'12345'},{password:'      '},{email:'a@b',password:'123456'},{role:'admin'}])
+  await assert.rejects(updateOwnProfile({...options,change}));
+ assert.equal(writes,0);
+ await assert.rejects(updateOwnProfile({...options,change:u=>namePatch(u,'Eva','')}),/unsaved/);
+ assert.equal(writes,1);
 });

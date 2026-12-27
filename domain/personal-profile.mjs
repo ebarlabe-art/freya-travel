@@ -17,17 +17,30 @@ const words={
 };
 export const profileCopy=lang=>Object.fromEntries(Object.entries(words).map(([k,v])=>[k,v[Math.max(0,languages.indexOf(lang))]]));
 export function namePatch(user,first,last){
- if(typeof first!=='string'||typeof last!=='string'||first.trim().length>70||last.trim().length>100)throw Error('invalid names');
+ if(typeof first!=='string'||typeof last!=='string'||first.trim().length>70||last.trim().length>100||/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(first+last)||[first,last].some(v=>v.length&&!/\p{L}/u.test(v)))throw Error('invalid names');
  const existing=user.user_metadata?.vola;
  return {data:{vola:{...(existing&&typeof existing==='object'&&!Array.isArray(existing)?existing:{}),first:first.trim(),last:last.trim()}}};
 }
 export async function updateOwnProfile({auth,owner,current,offline,redirect,change}){
- if(!current()||offline())throw Error('inactive');
+ if(!owner||!current()||offline())throw Error('inactive');
  const verified=await auth.getUser();
  if(verified.error||verified.data?.user?.id!==owner||!current()||offline())throw Error('inactive');
- const attrs=typeof change==='function'?change(verified.data.user):change;
+ let attrs=typeof change==='function'?change(verified.data.user):change;
+ const keys=Object.keys(attrs||{});
+ if(keys.length!==1)throw Error('invalid change');
+ if(keys[0]==='email'){
+  if(typeof attrs.email!=='string'||attrs.email.length>254||!/^[^\s@]+@[^\s@]+$/u.test(attrs.email))throw Error('invalid email');
+ }else if(keys[0]==='password'){
+  if(typeof attrs.password!=='string'||attrs.password.length<6||!attrs.password.trim())throw Error('invalid password');
+ }else if(keys[0]==='data'&&typeof change==='function'){
+  attrs=namePatch(verified.data.user,attrs.data?.vola?.first,attrs.data?.vola?.last);
+ }else throw Error('invalid change');
  const response=await auth.updateUser(attrs,{emailRedirectTo:redirect});
  if(response.error||response.data?.user?.id!==owner||!current())throw Error('unverified');
+ if(attrs.data){
+  const saved=response.data.user.user_metadata?.vola;
+  if(saved?.first!==attrs.data.vola.first||saved?.last!==attrs.data.vola.last)throw Error('unsaved names');
+ }
  return response.data.user;
 }
 export function mountProfile(root,{auth,user,lang,current,offline,redirect,apply}){
@@ -60,7 +73,15 @@ export function mountProfile(root,{auth,user,lang,current,offline,redirect,apply
   busy=true;lock(true);status.textContent=t.loading;
   try{
    const next=await updateOwnProfile({auth,owner,current:alive,offline,redirect,change});
-   if(alive()){user=next;apply(next);email.elements.email.value=next.email||'';status.textContent=message}
+   if(alive()){
+    user=next;apply(next);
+    if(typeof change==='function'){
+     names.elements.first.value=next.user_metadata.vola.first;
+     names.elements.last.value=next.user_metadata.vola.last;
+    }
+    if(change.email)email.elements.email.value=next.email||'';
+    status.textContent=change.email===next.email&&change.email?t.saved:message;
+   }
   }catch{if(alive())status.textContent=t.failed}
   finally{busy=false;if(alive())lock(false)}
  }

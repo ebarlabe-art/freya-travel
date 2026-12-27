@@ -1,6 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
 **ON-02 · PR #383, correcció d’empaquetament.** La CI 52124266752 va superar build i quatre controls, però el test de contracte de mòduls (1220/1221) va identificar que personal-profile.mjs no estava a la llista de runtime. Els dos navegadors es van aturar carregant el perfil. S’afegeix el mòdul al paquet Pages i a la llista estàtica offline (només codi, no dades del compte). Nova CI pendent. No publicar.
+ON-02 — Validate one Auth change at a time, verify returned name metadata and check the profile on reopen. Optional names and existing password policy retained.
 
 **ON-02 · Perfil personal (27/12/2026), branca independent sobre main 03a2a80.** Reutilitza el diàleg Mediterrani i les API d’Auth. Nom i cognoms en metadata pròpia, preservant preferències; sol·licitud de canvi de correu i contrasenya segons les polítiques vigents. Cinc idiomes, verificació d’identitat i tancament en canvi de compte, sense foto, cartera, migracions ni taules de viatge. Cinc proves unitàries i comprovació de sintaxi superades; prova sintètica de perfil afegida al recorregut del tauler, pendent de CI i validació física. No s’ha modificat cap compte real.
 

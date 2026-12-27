@@ -204,6 +204,10 @@ try{
     await profile.locator('[data-profile-names] button').click();
     await page.waitForFunction(()=>session.user.user_metadata?.vola?.first==='Synthetic');
     assert.equal(await profile.locator('[name=last]').inputValue(),'Traveller');
+    await profile.locator('[data-me-close]').click();
+    await home.locator('#meNavProfile').click();
+    assert.equal(await profile.locator('[name=first]').inputValue(),'Synthetic');
+    assert.equal(await profile.locator('[name=last]').inputValue(),'Traveller');
     await profile.locator('details summary').click();
     await profile.locator('[name=secret]').fill('synthetic-123');
     await profile.locator('[name=repeat]').fill('different-123');
