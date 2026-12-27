@@ -1,6 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
 **EST-01:** Preserve the visible guided PDF review row during synchronous re-render. No focus or keyboard reset; no adjustment on initial display or if the row is no longer visible. Added synthetic 390px mobile banner/reflow browser regression. Real iPhone validation pending.
+EST-01 validation — regenerated the Pages fallback entry. Entry parity and all 34 shared-trip/home checks passed locally.
 
 **ME-06.1 · [Imports pendents en branca](https://github.com/ebarlabe-art/freya-travel/pulls?q=head%3Afix%2Fme061-pending)** sobre main 1ce7d61. La PR #375 ja es va publicar amb la migració 20261226154446. El pla anterior només repartia el total existent. La nova acció del pressupost i de les fitxes suma conceptes i conserva els pagaments efectius. El pla usa la moneda de la reserva i s’amortitza per ordre. El preu i el pla tenen revisions separades. En cas de resposta incerta cal rellegir abans de repetir. Sense SQL nou.
 
