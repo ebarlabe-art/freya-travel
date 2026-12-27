@@ -16331,9 +16331,9 @@ const itineraryImportCopy={
  guideVerification:["Comprovant els canvis efectivament desats…","Comprobando los cambios guardados…","Verifying the saved changes…","Vérification des modifications enregistrées…","Verifica delle modifiche salvate…"],
  guideVerifyFailed:["El servidor ha respost, però no hem pogut verificar els canvis a l’agenda. Reintenta la mateixa operació; no es duplicarà.","El servidor ha respondido, pero no hemos podido verificar los cambios en la agenda. Reintenta la misma operación; no se duplicará.","The server responded, but we could not verify the itinerary changes. Retry the same operation; it will not be duplicated.","Le serveur a répondu, mais les modifications n’ont pas pu être vérifiées. Réessayez la même opération sans doublons.","Il server ha risposto, ma non abbiamo potuto verificare le modifiche. Riprova la stessa operazione senza duplicati."],
  guideResetConfirm:["Vols recomençar les decisions del document? Es conserva el PDF i no es modifica el viatge.","¿Quieres reiniciar las decisiones del documento? Se conserva el PDF y no se modifica el viaje.","Reset the document decisions? The PDF is kept and the trip is unchanged.","Réinitialiser les décisions du document ? Le PDF est conservé et le voyage reste inchangé.","Reimpostare le decisioni del documento? Il PDF viene conservato e il viaggio resta invariato."],
- guideStep1:["1 · Document","1 · Documento","1 · Document","1 · Document","1 · Documento"],
+ guideStep1:["1 · Selecció","1 · Selección","1 · Selection","1 · Sélection","1 · Selezione"],
  guideStep2:["2 · Revisió","2 · Revisión","2 · Review","2 · Révision","2 · Revisione"],
- guideStep3:["3 · Confirmació","3 · Confirmación","3 · Confirmation","3 · Confirmation","3 · Conferma"],
+ guideStep3:["3 · Incorporació","3 · Incorporación","3 · Import","3 · Importation","3 · Importazione"],
  guidePlanUnavailable:["La viabilitat no s’ha pogut comprovar del tot. Revisa el programa; no s’han inventat horaris.","No se ha podido comprobar del todo la viabilidad. Revisa el programa; no se han inventado horarios.","Feasibility could not be fully checked. Review the programme; no times have been invented.","La faisabilité n’a pas pu être entièrement vérifiée. Vérifiez le programme ; aucun horaire n’a été inventé.","Non è stato possibile verificare completamente la fattibilità. Controlla il programma; non sono stati inventati orari."],
  guideAlreadyPresent:["{count} visites ja conservades","{count} visitas ya conservadas","{count} visits already kept","{count} visites déjà conservées","{count} visite già conservate"],
  guideUpToDate:["El teu itinerari ja està al dia!","¡Tu itinerario ya está al día!","Your itinerary is up to date!","Votre itinéraire est à jour !","Il tuo itinerario è aggiornato!"],
@@ -16370,7 +16370,7 @@ const itineraryImportCopy={
   'PDF lu sur cet appareil. Vérifiez les dates, les horaires et les éventuels oublis avant de confirmer.',
   'PDF letto sul dispositivo. Verifica date, orari ed eventuali omissioni prima di confermare.'
  ],
- localCheck:['Revisió manual','Revisión manual','Manual review','Vérification manuelle','Revisione manuale'],
+ localCheck:['Avisos informatius','Avisos informativos','Information only','Pour information','Solo per informazione'],
  localFailed:[
   'El servei no respon i la lectura local no ha trobat prou text amb dates fiables. No s’ha modificat el viatge. Prem «Torna-ho a provar» o tria un PDF amb text seleccionable.',
   'El servicio no responde y la lectura local no encontró suficiente texto con fechas fiables. El viaje no ha cambiado. Pulsa «Volver a intentarlo» o elige un PDF con texto seleccionable.',
@@ -16658,7 +16658,7 @@ function renderItineraryImportPreview(){
  const notice=$('itineraryLocalNotice'),checks=state.review.localCheck;
  notice.classList.toggle('hidden',!checks);
  if(checks){
-  const rows=state.review.items.filter(i=>checks.includes(i.source_order)&&i.included&&(!state.reconciliation?.manualReview||state.reconciliation.manualReview.has(i.source_order)));
+  const rows=state.review.items.filter(i=>checks.includes(i.source_order)&&i.included&&!state.reconciliation?.decisions?.some(d=>d.source_order===i.source_order&&d.action==='skip'));
   notice.textContent=itineraryImportText('localReady')+(rows.length?' '+itineraryImportText('localCheck')+' · '+rows.map(i=>i.original.title.split('.')[0]).join(' · '):'');
  }
  if(state.guidedMode&&state.reconciliation){renderGuidedItineraryImport(state);return}
@@ -17081,8 +17081,10 @@ async function prepareUnifiedItineraryImport(s){
   s.flash={deferred:[],history:[],targets:{}};
   $('itineraryImportAdvanced').open=false;$('itineraryImportDecisionDetails').open=false;
   const snapshot=s.api.summarizeItineraryReview(s.review,s.reconciliation.existing);
+  // Tentative wording alone is advisory. Keep unreadable or conflicting fields explicit.
   if(s.review.localCheck&&!s.reconciliation.manualReview)
-   s.reconciliation.manualReview=new Set(s.review.localCheck);
+   s.reconciliation.manualReview=new Set(snapshot.items.filter(i=>s.review.localCheck.includes(i.source_order)&&
+    (/[■�]/.test(i.values.title)||i.source_warnings.some(w=>/^(?:Caràcters il·legibles|Camp repetit|Franja horària partida)/.test(w)))).map(i=>i.source_order));
   // The guided review prepares decisions from the canonical snapshot on render.
   s.guided??=s.reconciliation.api.createGuidedImport(snapshot,s.reconciliation.existing,planningContext(s));
   $('itineraryImportPdfDetails').open=false;

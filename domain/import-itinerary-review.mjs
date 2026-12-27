@@ -146,6 +146,11 @@ function contextualPlaceMatch(a,b){
  const x=tokens(a.title),y=tokens(b.title),shared=[...x].filter(t=>y.has(t));
  return shared.length>=2&&shared.length/Math.min(x.size,y.size)>=0.6;
 }
+// Only explicit, ordered station pairs. Do not infer direction from a shared place.
+export function railPair(title){
+ const match=/^(?:tren|train|treno)\s+([\p{L} '’]+?)\s+[-–—→]\s+([\p{L} '’]+?)(?=\s*(?:[.(;]|$))/iu.exec(String(title||'').trim());
+ return match?match.slice(1).map(v=>v.normalize('NFC').trim().toLowerCase()).join('|'):'';
+}
 // Conservative matches are review suggestions, never permission to update an existing row.
 export function matchingExistingImportItems(candidate,existing=[]){
  const normalize=value=>text(value).replace(/[’']/g,"'").replace(/[.,;:!?]+$/g,'');
@@ -155,7 +160,9 @@ export function matchingExistingImportItems(candidate,existing=[]){
   if(placeScope(candidate)&&placeScope(row)&&placeScope(candidate)!==placeScope(row))return [];
   const title=normalize(row.title),day=String(row.localDate||row.local_date||'');
   const at=String(row.approximate_start_time||row.start_local_time||row.timeLabel||'').match(/^(?:[~≈]\s*)?(\d{2}:\d{2})/)?.[1]||'';
-  const exact=title===wanted;
+  const route=railPair(candidate.title),other=railPair(row.title);
+  if(route&&other&&route!==other&&route===other.split('|').reverse().join('|'))return [];
+  const exact=title===wanted||!!route&&route===other&&day===date;
   const truncated=title.split(' ').length>=6&&wanted.split(' ').length>=6&&
    (wanted.startsWith(title+' ')||title.startsWith(wanted+' '));
   const landmark=contextualPlaceMatch(candidate,row)||equivalentItineraryPlace(candidate,row)||(!exact&&!truncated&&sameNamedLandmark(candidate.title,row.title));
@@ -211,7 +218,7 @@ function reviewConfidenceEntries(item){
 function candidateFlags(item,existing){
  const c=effective(item),issues=[];
  if(!c.title)issues.push('missing_title');
- else if(!/\p{L}/u.test(c.title))issues.push('invalid_title');
+ else if(!/\p{L}/u.test(c.title)||/[■�]|[\uE000-\uF8FF]/u.test(c.title))issues.push('invalid_title');
  if(c.local_date&&!validDate(c.local_date))issues.push('invalid_date');
  if(c.start_local_time&&!TIME.test(c.start_local_time))issues.push('invalid_start_time');
  if(c.end_local_time&&!TIME.test(c.end_local_time))issues.push('invalid_end_time');

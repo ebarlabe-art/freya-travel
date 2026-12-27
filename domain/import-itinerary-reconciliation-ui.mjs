@@ -1,6 +1,6 @@
 import {planItineraryReconciliation,classifyReconciliationTiming,proposeUnmatchedReconciliationDecisions,suggestedReconciliationTarget,importScheduleIssue} from './import-itinerary-reconciliation.mjs';
 import {prepareItineraryImportRows} from './import-itinerary-write.mjs';
-import {matchingExistingImportItems,importReviewTime,compareImportActivity,existingReviewValues} from './import-itinerary-review.mjs';
+import {railPair,matchingExistingImportItems,importReviewTime,compareImportActivity,existingReviewValues} from './import-itinerary-review.mjs';
 // Preserve the existing public export for callers and cached frontend versions.
 export {importScheduleIssue,classifyReconciliationTiming,proposeUnmatchedReconciliationDecisions,suggestedReconciliationTarget} from './import-itinerary-reconciliation.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -122,6 +122,16 @@ const uniqueGuide=values=>[...new Set(values.filter(Boolean))];
 const guideDay=row=>row.localDate||row.local_date||'';
 const guideProtected=row=>row.reservation||row.status!=='planned'||row.is_fixed||row.photo_count>0||row.link_count>0||
  /\b(?:reservad[ao]s?|reservat[sa]?|reserva|confirmed|confirmad[ao]s?|confirmat[sa]?|booked|bitllets?|tickets?|boarding pass|entrada comprada|vols?|flights?|hotels?|allotjaments?)\b/i.test(normalizeGuide(row.title+' '+(row.notes||'')));
+// A manually-entered reminder may correspond to a real reservation whose
+// source is a different table. Do not retire or move it on text flags alone.
+const guideOperationalMatch=(row,context={})=>{
+ if(!row)return false;
+ const values=existingReviewValues(row);
+ return (context.projection||[]).some(source=>source.sourceType&&source.sourceType!=='manual'&&
+  source.status!=='cancelled'&&!source.isCancelled&&
+  matchingExistingImportItems(values,[source]).length>0);
+};
+const guideRowProtected=(row,context={})=>guideProtected(row)||guideOperationalMatch(row,context);
 const guideZoneValid=z=>{try{if(!z)return false;new Intl.DateTimeFormat('en',{timeZone:z});return true}catch{return false}};
 const guideZones=values=>uniqueGuide(values).filter(guideZoneValid);
 const guideAlternatives=item=>(item.source_warnings||[]).some(w=>w.startsWith('Alternativa opcional:'));
@@ -180,7 +190,11 @@ export function guidedZoneGroups(snapshot,existing,stops=[],tripZone='',projecti
    ...projection.filter(row=>row.localDate===day&&!['flight','local_transport','transport'].includes(row.sourceType)&&row.status!=='cancelled'&&!row.isCancelled).map(row=>row.timeZone)]);
   const crossBorder=guideTransport(item)&&(all.length>1||namedZones.length>1||item.classification_hint==='flight');
   const unknownCity=!!city&&!namedZones.length;
-  const automatic=!crossBorder&&!unknownCity&&(namedZones.length===1?namedZones[0]:namedZones.length>1?'':pdfDay.length===1?pdfDay[0]:pdfDay.length>1?'':sameDay.length===1?sameDay[0]:
+  const route=railPair(v.title);
+  const trains=route?existing.filter(r=>guideDay(r)===day&&r.status!=='cancelled'&&railPair(r.title)===route):[];
+  const knownZone=trains.length===1&&item.classification_hint==='local_transport'&&guideZoneValid(trains[0].time_zone)&&
+   !unknownCity&&namedZones.every(z=>z===trains[0].time_zone)&&trains[0].time_zone;
+  const automatic=knownZone||!crossBorder&&!unknownCity&&(namedZones.length===1?namedZones[0]:namedZones.length>1?'':pdfDay.length===1?pdfDay[0]:pdfDay.length>1?'':sameDay.length===1?sameDay[0]:
    !sameDay.length&&all.length===1?all[0]:!sameDay.length&&!all.length&&stops.length<=1&&guideZoneValid(tripZone)?tripZone:'');
   const key=(automatic?day+'|'+automatic:!crossBorder&&city?'city|'+normalizeGuide(city):day+'|pending')+(crossBorder?'|'+item.source_order:'');
   const choices=places.filter((p,i)=>places.findIndex(q=>normalizeGuide(q.name)===normalizeGuide(p.name)&&q.zone===p.zone)===i);
@@ -203,7 +217,7 @@ export function applyGuidedZone(review,api,group,zone){
 export function guidedRetireCandidates(snapshot,state,guide,context={}){
  if(guide.mode!=='replace'||context.sourcesReady===false)return [];
  const linked=new Set(state.decisions.filter(d=>['update','keep'].includes(d.action)).map(d=>d.target_id));
- return state.existing.filter(row=>guide.days.includes(guideDay(row))&&!guideProtected(row)&&!linked.has(row.id)&&
+ return state.existing.filter(row=>guide.days.includes(guideDay(row))&&!guideRowProtected(row,context)&&!linked.has(row.id)&&
   !snapshot.items.some(item=>matchingExistingImportItems(item.values,[row]).length));
 }
 function guideSameClock(item,row,{preserveNotes=false}={}){
@@ -219,15 +233,26 @@ function guideSafePartialEnd(item,row){
  return v.start_local_time<b.end_local_time&&
   !(classifyReconciliationTiming(v).is_tentative&&row.timing_kind==='exact');
 }
-export function guidedCanUpdate(item,row,guide){return !!row&&!guideProtected(row)&&guideSafePartialEnd(item,row)&&(guide.mode!=='replace'||guide.days.includes(guideDay(row)))}
-export function guidedCanReplace(item,row,state,guide){
- return guide.mode==='replace'&&!!row&&!guideProtected(row)&&guide.days.includes(guideDay(row))&&guideInScope(item,guide)&&
+export function guidedCanUpdate(item,row,guide,context={}){return !!row&&!guideRowProtected(row,context)&&guideSafePartialEnd(item,row)&&(guide.mode!=='replace'||guide.days.includes(guideDay(row)))}
+export function guidedCanReplace(item,row,state,guide,context={}){
+ return guide.mode==='replace'&&!!row&&!guideRowProtected(row,context)&&guide.days.includes(guideDay(row))&&guideInScope(item,guide)&&
   state.existing.filter(r=>r.status!=='cancelled'&&matchingExistingImportItems(item.values,[r]).length).every(r=>r.id===row.id)&&matchingExistingImportItems(item.values,[row]).length>0;
 }
 export function prepareGuidedImport(raw,state,guide,context={},reservationMatches=()=>[]){
  const snapshot=guidedScopeSnapshot(raw,guide);
  const explicit=state.decisions.filter(d=>!d.guided&&!d.automatic&&!d.suggested&&snapshot.items.some(i=>i.source_order===d.source_order&&i.included||i.source_order===d.source_order&&d.action==='skip'));
- const decisions=explicit.filter(d=>{const item=raw.items.find(i=>i.source_order===d.source_order);return item&&guideInScope(item,guide)&&(d.action!=='update'||guidedCanUpdate(item,state.existing.find(r=>r.id===d.target_id),guide))&&(!d.replace_target_id||guidedCanReplace(item,state.existing.find(r=>r.id===d.replace_target_id),state,guide)&&!reservationMatches(item).some(row=>row.reservation))});
+ const decisions=explicit.filter(d=>{
+  const item=raw.items.find(i=>i.source_order===d.source_order);
+  if(!item||!guideInScope(item,guide))return false;
+  const reserved=reservationMatches(item).some(row=>row.reservation);
+  // A previously accepted new activity must be rechecked after loading fresher
+  // operational sources. It cannot create a duplicate of a new reservation.
+  if(d.action==='add'&&!d.replace_target_id&&(reserved||state.existing.some(row=>
+    row.status!=='cancelled'&&matchingExistingImportItems(item.values,[row]).length)))return false;
+  if(d.action==='update'&&(!guidedCanUpdate(item,state.existing.find(r=>r.id===d.target_id),guide,context)||reserved))return false;
+  if(d.replace_target_id&&(!guidedCanReplace(item,state.existing.find(r=>r.id===d.replace_target_id),state,guide,context)||reserved))return false;
+  return true;
+ });
  const used=new Set(decisions.map(d=>d.target_id));
  const matches=new Map(snapshot.items.map(item=>[item.source_order,state.existing.filter(row=>matchingExistingImportItems(item.values,[row]).length)]));
  // In complete mode an identical scheduled visit is already present. PDF notes
@@ -259,8 +284,11 @@ export function prepareGuidedImport(raw,state,guide,context={},reservationMatche
   if(shared.length!==1&&!(exact.length===1&&shared.filter(i=>same(i,found)).length===1))continue;
   const comparison=compareImportActivity(item.values,[found]);
   if(found.status!=='cancelled'&&(same(item,found)||comparison.kind==='unchanged')){add(item,'keep',found.id);continue}
-  if(guide.mode==='replace'&&guide.days.includes(guideDay(found))&&!guideProtected(found)&&
-   comparison.kind==='modified'&&guideSafePartialEnd(item,found)&&['manual','activity'].includes(item.classification_hint)&&
+  if(guide.mode==='replace'&&guide.days.includes(guideDay(found))&&!guideRowProtected(found,context)&&
+   comparison.kind==='modified'&&guideSafePartialEnd(item,found)&&
+   (['manual','activity'].includes(item.classification_hint)||
+    (item.classification_hint==='local_transport'&&railPair(item.values.title)&&railPair(item.values.title)===railPair(found.title)&&
+     guideDay(found)===item.values.local_date&&found.time_zone===item.values.time_zone&&candidates.length===1))&&
    (!item.values.notes||normalizeGuide(item.values.notes)===normalizeGuide(found.notes)) /* SQL preserves original notes on UPDATE */)add(item,'update',found.id);
  }
  const retire=uniqueGuide([...guidedRetireCandidates(raw,{...state,decisions},guide,context).filter(row=>!guide.preserved.includes(row.id)).map(row=>row.id),...decisions.map(d=>d.replace_target_id)]);
@@ -390,8 +418,8 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
     (needsDecision?'<option value="add">'+t('guideNew')+'</option>':'')+
     (decision?.action==='add'&&!decision?.replace_target_id?'<option value="add" selected>'+t('guideNew')+'</option>':'')+
     matched.map(row=>'<option value="keep:'+esc(row.id)+'"'+(decision?.action==='keep'&&decision.target_id===row.id?' selected':'')+'>'+t('guideKept')+' · '+esc(dayLabel(guideDay(row))+' '+(row.timeLabel||'')+' · '+row.title)+'</option>'+
-      (guidedCanUpdate(item,row,guide)&&!reserved.length&&!issue?'<option value="update:'+esc(row.id)+'"'+(decision?.action==='update'&&decision.target_id===row.id?' selected':'')+'>'+t('guideUpdated')+' · '+esc(row.title)+'</option>':'')+
-      (guidedCanReplace(item,row,state,guide)&&!reserved.length&&!issue?'<option value="replace:'+esc(row.id)+'"'+(decision?.replace_target_id===row.id?' selected':'')+'>'+t('guideReplaceVisit')+' · '+esc(row.title)+'</option>':'')).join('')+
+      (guidedCanUpdate(item,row,guide,context)&&!reserved.length&&!issue?'<option value="update:'+esc(row.id)+'"'+(decision?.action==='update'&&decision.target_id===row.id?' selected':'')+'>'+t('guideUpdated')+' · '+esc(row.title)+'</option>':'')+
+      (guidedCanReplace(item,row,state,guide,context)&&!reserved.length&&!issue?'<option value="replace:'+esc(row.id)+'"'+(decision?.replace_target_id===row.id?' selected':'')+'>'+t('guideReplaceVisit')+' · '+esc(row.title)+'</option>':'')).join('')+
     '<option value="skip"'+(decision?.action==='skip'?' selected':'')+'>'+t('guideSkipped')+'</option></select>'+
     (v.notes&&matched.length?'<small>'+t('guideNotesPreserved')+'</small>':'')+'</details>':'')+
    '<details data-guide-editor="'+item.index+'"><summary>'+t('edit')+'</summary><div class="guided-fields">'+fields.map(([key,label,type,max])=>
@@ -406,7 +434,7 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
   (guide.mode==='replace'?'<section class="guided-box" data-guide-days><strong>'+t('guideDays')+'</strong><p>'+t('guideDaysHelp')+'</p>'+knownDays.map(day=>'<label class="guided-checkline"><input type="checkbox" data-guide-day="'+esc(day)+'"'+(guide.days.includes(day)?' checked':'')+disabled+'>'+esc(dayLabel(day))+'</label>').join('')+'</section>':'')+
   '<p class="guided-protection">'+t('guideProtected')+'</p>'+
   (error?'<p role="alert" class="itinerary-import-warning">'+esc(error)+'</p>':'')+
-  zones.filter(g=>!g.automatic).map((g,i)=>'<section class="guided-box"><strong>'+t('guideWhere')+'</strong><p>'+esc((g.days||[g.day]).map(dayLabel).join(' · '))+' · '+t('guideLocalHours',{count:g.items.length})+'</p><p>'+t('guideZoneHelp')+'</p><label><span>'+t('guideChoosePlace')+'</span><input type="text" list="guide-zones-'+i+'" data-guide-zone-input="'+i+'" value="'+esc(g.city||'')+'" autocomplete="off"'+disabled+'><datalist id="guide-zones-'+i+'">'+(g.places||[]).map(p=>'<option value="'+esc(p.name)+'">'+esc(p.country||'')+'</option>').join('')+'</datalist></label><button type="button" class="secondary" data-guide-zone="'+i+'"'+disabled+'>'+t('guideApplyZone')+'</button></section>').join('')+
+  zones.map((g,i)=>g.automatic?'':'<section class="guided-box"><strong>'+t('guideWhere')+'</strong><p>'+esc((g.days||[g.day]).map(dayLabel).join(' · '))+' · '+t('guideLocalHours',{count:g.items.length})+'</p><p>'+t('guideZoneHelp')+'</p><label><span>'+t('guideChoosePlace')+'</span><input type="text" list="guide-zones-'+i+'" data-guide-zone-input="'+i+'" value="'+esc(g.city||'')+'" autocomplete="off"'+disabled+'><datalist id="guide-zones-'+i+'">'+(g.places||[]).map(p=>'<option value="'+esc(p.name)+'">'+esc(p.country||'')+'</option>').join('')+'</datalist></label><button type="button" class="secondary" data-guide-zone="'+i+'"'+disabled+'>'+t('guideApplyZone')+'</button></section>').join('')+
   groups.map(day=>{
    const rows=items.filter(i=>(i.values.local_date||'')===day).sort((a,b)=>(a.values.start_local_time||'99:99').localeCompare(b.values.start_local_time||'99:99'));
    const retiring=retirement.filter(r=>guideDay(r)===day);
@@ -416,7 +444,7 @@ export function guidedImportHtml(raw,state,guide,{text,language='ca',context={},
     (kept.length?'<details class="guided-box" data-guide-kept="'+esc(day)+'"><summary>'+t('guideAlreadyPresent',{count:kept.length})+'</summary>'+kept.map(renderItem).join('')+'</details>':'')+
     (retiring.length?'<details class="guided-box" open><summary>'+t('guideRetiring',{count:retiring.filter(r=>!guide.preserved.includes(r.id)).length})+'</summary>'+retiring.map(row=>'<label class="guided-checkline"><input type="checkbox" data-guide-retire="'+esc(row.id)+'"'+(!guide.preserved.includes(row.id)?' checked':'')+disabled+'><span>'+esc((row.timeLabel?row.timeLabel+' · ':'')+row.title)+'</span></label>').join('')+'</details>':'')+
     (explicitRetirement.filter(row=>guideDay(row)===day).length?'<section class="guided-box"><strong>'+t('guideRetiring',{count:explicitRetirement.filter(row=>guideDay(row)===day).length})+'</strong>'+explicitRetirement.filter(row=>guideDay(row)===day).map(row=>'<p>'+esc(row.title)+'</p>').join('')+'</section>':'')+
-    (oldRows.length?'<details class="guided-box"><summary>'+t('guideExisting',{count:oldRows.length})+'</summary>'+oldRows.map(row=>'<p>'+esc((row.timeLabel?row.timeLabel+' · ':'')+row.title)+(guideProtected(row)?' · '+t('guideLocked'):'')+'</p>').join('')+'</details>':'')+'</section>';
+    (oldRows.length?'<details class="guided-box"><summary>'+t('guideExisting',{count:oldRows.length})+'</summary>'+oldRows.map(row=>'<p>'+esc((row.timeLabel?row.timeLabel+' · ':'')+row.title)+(guideRowProtected(row,context)?' · '+t('guideLocked'):'')+'</p>').join('')+'</details>':'')+'</section>';
   }).join('')+
   (conflicts.length?'<section class="guided-box guided-pending" data-guide-conflicts><h4>'+t('guideConflicts',{count:conflicts.length})+'</h4><p>'+t('guideConflictsHelp')+'</p>'+conflicts.map(c=>'<p>'+esc(c.items.map(i=>i.title).join(' / '))+'</p>').join('')+
     (solutions.length?'<details><summary>'+t('guideSuggestions')+'</summary>'+solutions.map(p=>'<p>'+esc(p.label)+'</p><button type="button" class="secondary" data-planning-accept="'+p.id+'"'+disabled+'>'+t('guideApplySuggestion')+'</button>').join('')+'</details>':'')+
