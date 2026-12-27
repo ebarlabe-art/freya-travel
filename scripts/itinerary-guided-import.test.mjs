@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGuidedImport,guidedScopeSnapshot,guidedZoneGroups,prepareGuidedImport,guidedReceiptPersisted,guidedSaveSummaryHtml,guidedImportHtml,guidedNoChanges} from '../domain/import-itinerary-reconciliation-ui.mjs';
+import {createGuidedImport,guidedScopeSnapshot,guidedZoneGroups,prepareGuidedImport,guidedReceiptPersisted,guidedSaveSummaryHtml,guidedImportHtml,guidedNoChanges,guidedCanUpdate,guidedCanReplace,guidedRetireCandidates} from '../domain/import-itinerary-reconciliation-ui.mjs';
 const date='2026-12-27',next='2026-12-28';
 const row=(id,day,extra={})=>({id,title:'Visita antiga '+id,localDate:day,timeLabel:'09:00',time_zone:'Europe/Riga',status:'planned',photo_count:0,link_count:0,...extra});
 const item=(index,day,extra={})=>({index,source_order:index,classification_hint:'manual',included:true,review_flags:[],source_warnings:[],values:{title:'Activitat nova '+index,local_date:day,start_local_time:'10:00',time_zone:'Europe/Riga',...extra}});
@@ -124,4 +124,31 @@ test('no-change review is a completion, never a fake blocker or a write; incompl
  }
  assert.equal(guidedNoChanges({...state,pendingRequest:{}},guide),false);
  assert.equal(guidedNoChanges(state,{...guide,mode:'replace',days:[]}),false);
+});
+
+test('IMP-03 protects existing manual reminders that match actual reservations, including replacement scope',()=>{
+ const old=row('visit',date,{title:'Circuit de bobsleigh',timeLabel:'10:00'});
+ const reserved={sourceType:'activity',key:'activity:reservation',title:old.title,localDate:date,timeLabel:'10:00',status:'confirmed'};
+ const raw=snap([item(0,date,{title:'Visita al castell'})]);
+ const guide=createGuidedImport(raw,[old]);guide.mode='replace';guide.days=[date];
+ const state={existing:[old],decisions:[],retire:[]};
+ const context={sourcesReady:true,projection:[reserved]};
+ assert.deepEqual(guidedRetireCandidates(raw,state,guide,context),[]);
+ assert.deepEqual(prepareGuidedImport(raw,state,guide,context).retire,[]);
+ assert.equal(guidedCanUpdate(raw.items[0],old,guide,context),false);
+ const proposal=snap([item(0,date,{title:old.title,start_local_time:'11:00'})]);
+ const stale={...state,decisions:[{source_order:0,action:'update',target_id:old.id}]};
+ assert.equal(guidedCanReplace(proposal.items[0],old,stale,guide,context),false);
+ assert.ok(!prepareGuidedImport(proposal,stale,guide,context,()=>[{...reserved,reservation:true}]).decisions.some(d=>d.action==='update'));
+ const html=guidedImportHtml(raw,state,guide,{text:k=>k,context});
+ assert.match(html,/guideLocked/);
+});
+test('IMP-03 a fresh operational reservation invalidates a prior manual update even if the old reminder has no match',()=>{
+ const old=row('visit',date,{title:'Activitat especial',timeLabel:'10:00'});
+ const raw=snap([item(0,date,{title:old.title,start_local_time:'11:00'})]);
+ const guide=createGuidedImport(raw,[old]);guide.mode='replace';guide.days=[date];
+ const state={existing:[old],decisions:[{source_order:0,action:'update',target_id:old.id}],retire:[]};
+ const result=prepareGuidedImport(raw,state,guide,{sourcesReady:true},()=>[{reservation:true,title:old.title}]);
+ assert.ok(!result.decisions.some(d=>d.action==='update'));
+ assert.deepEqual(result.retire,[]);
 });
