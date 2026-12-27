@@ -86,13 +86,16 @@ export function extractActivityPoints(row){
  if(row.address?.trim())return extractLegacyActivityPoints(row);
  const notes=explicitNotesPlace(row);
  if(notes&&(notes.address||googleMapsUrl(notes.query)))return [point(notes.query)];
+ // A PDF glyph can terminate the inferred location mid-word. Only recover
+ // from a known full title when the stored venue is precisely its broken prefix.
+ const broken=String(row.title||'').trim().match(/^(.+?)(?:[■�]|«)/u);
+ if(broken&&!freeTimeTitle(row.title)){
+  const explicit=String(row.location_name||row.venue_name||'').trim();
+  if((!explicit||broken[1].trim().endsWith(explicit))&&landmarks.some(l=>l.aliases.some(a=>landmarkKey(a)===landmarkKey(row.title))))
+   return [point(row.title.trim())];
+ }
  if(row.location_name?.trim()||row.venue_name?.trim())return extractLegacyActivityPoints(row);
  if(freeTimeTitle(row.title))return [];
- // Preserve broken glyphs until alias matching. The generic title parser
- // would truncate e.g. “Catedral de R■ga” at the first unreadable character.
- if(/[■�]/u.test(row.title)&&landmarks.some(l=>l.aliases.some(a=>landmarkKey(a)===landmarkKey(row.title))))
-  return [point(row.title.trim())];
- if(notes)return [point(notes.query)];
  const legacy=extractLegacyActivityPoints(row);
  if(legacy.length>1)return legacy;
  const venue=focusedActivityVenue(row.title);
@@ -198,6 +201,9 @@ export function hasSelfContainedPostalAddress(value){
 // A day trip can be outside the overnight city. Require independent locality,
 // country and canonical-name agreement before accepting an exact provider hit.
 const landmarks=[
+ {name:'Rīgas Centrāltirgus',city:'Riga',areas:['riga'],article:'Riga_Central_Market',
+  aliases:['rigas centraltirgus','riga central market','mercat central riga','mercado central riga','marche central riga','mercato centrale riga'],
+  intro:'El Mercat Central de Riga va obrir el 1930. Els pavellons incorporen estructures de grans hangars de dirigibles i formen part del paisatge comercial de la ciutat.'},
  {name:'Melngalvju nams',city:'Riga',areas:['riga','vecriga'],article:'House_of_the_Blackheads_(Riga)',
   aliases:['melngalvju nams','casa dels caps negres','casa los cabezas negras','house of the blackheads','maison des tetes noires','casa delle teste nere'],
   intro:'La Casa dels Caps Negres era un lloc de trobada de mercaders a Riga. La façana actual és una reconstrucció de la que es va perdre durant la Segona Guerra Mundial.'},
@@ -211,7 +217,7 @@ const landmarks=[
   article:'Riga_Cathedral',aliases:['catedral riga','cathedral riga','riga cathedral','riga dome cathedral','riga dom cathedral','cathedrale riga','cattedrale riga','rigas doms','riga doms','catedarl riga','catedral r■ga','r■gas doms','catedral riga doms','rigaer dom'],
   intro:'La catedral de Riga es va començar a construir el 1211. Les ampliacions successives hi han deixat elements romànics, gòtics i barrocs. A l’interior destaca el gran orgue de finals del segle XIX.'}
 ];
-const landmarkKey=value=>normalizePointName(String(value||'').replace(/RÄ«ga/gi,'Rīga').replace(/[■�]/gu,'X')).replace(/^(?:visita (?:a |al )?|visit (?:to )?(?:the )?|visite (?:a )?|visita alla )/,'');
+const landmarkKey=value=>normalizePointName(String(value||'').replace(/RÄ«ga/gi,'Rīga').replace(/[■�]/gu,'X')).replace(/^(?:visita (?:a |al |alla )?|visit (?:to )?(?:the )?|visite (?:a )?)/,'');
 export function culturalLandmark(query,context){
  const key=landmarkKey(query);
  if(!key||context?.country_code&&context.country_code!=='LV')return null;
@@ -231,6 +237,9 @@ function landmarkHit(entry,place){
   culturalLandmark(place.canonical_name,{country_code:'LV',canonical_name:entry.city})===entry;
 }
 const geographicTerms={
+ esglesia:'church',iglesia:'church',eglise:'church',chiesa:'church',baznica:'church',
+ palau:'palace',palacio:'palace',palais:'palace',palazzo:'palace',
+ centrale:'central',torre:'tower',tour:'tower',tornis:'tower',mercat:'market',mercado:'market',marche:'market',mercato:'market',tirgus:'market',
  castell:'castle',castello:'castle',castillo:'castle',chateau:'castle',pils:'castle',
  parlament:'parliament',parlement:'parliament',parlamento:'parliament',
  europeen:'european',europeu:'european',europeo:'european',
@@ -251,7 +260,7 @@ export function sameGeographicName(wanted,found,city){
  const needle=key(wanted);
  return needle.length>0&&needle===key(found);
 }
-const genericLandmarks=new Set(['parliament','cathedral','airport','museum','castle']);
+const genericLandmarks=new Set(['parliament','cathedral','airport','museum','castle','church','palace','market','tower']);
 export function alternativeGeographicQuery(query){
  const parts=normalizePointName(query).split(' ');
  if(['placa','plaza','piazza','square','place'].includes(parts[0])&&parts.slice(1).join(' ').length>=5)return parts.slice(1).join(' ');
@@ -404,7 +413,14 @@ export async function resolveGuidePoints(row,context,queue,current){
   const address=activityPointAddress(row,p.query);
   const options=await queue.find(p.query,context);
   if(!current())return null;
-  const place=chooseAutomaticPoint(p.query,options,context,{address,venue:activityPointVenue(row)});
+  const identity={address,venue:activityPointVenue(row)};
+  let place=chooseAutomaticPoint(p.query,options,context,identity);
+  const alternate=!place&&!address&&!culturalLandmark(p.query,context)&&context.country_code&&alternativeGeographicQuery(p.query);
+  if(alternate&&queue.count<30){
+   const other=await queue.find(alternate,context);
+   if(!current())return null;
+   place=chooseAutomaticPoint(p.query,other,context,identity);
+  }
   if(place){p.place=place;changed=true}
  }
  return changed&&current()?pointSnapshot(row,points,{automatic:true}):null;

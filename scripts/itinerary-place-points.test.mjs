@@ -339,3 +339,22 @@ test('GC-01 opening an unlinked guide offers reading and manual search even when
   assert.match(root.innerHTML,/data-guide-verify/);
  }
 });
+
+test('GC-01 recovers a partial inferred PDF location without overriding a different explicit venue',()=>{
+ for(const [title,expected] of [['Visita al Castell de Tura■da.','Turaidas pils'],['Visita a la Catedral de R■ga.','Rīgas Doms'],['Catedral de RÄ«ga','Rīgas Doms']]){
+  const c=extractItineraryProposalFromText('27/12/2026\n10:00 '+title).candidates[0];
+  const row={title:c.fields.title.value,location_name:c.fields.location_name.value};
+  const query=extractActivityPoints(row)[0].query;
+  assert.equal(culturalLandmark(query,{canonical_name:'Riga',country_code:'LV'}).name,expected);
+  assert.equal(extractActivityPoints({...row,location_name:'Hotel Central'})[0].query,'Hotel Central');
+ }
+});
+
+test('GC-01 translated landmark classes still require a matching locality and name',()=>{
+ const context={canonical_name:'Riga',country_code:'LV'};
+ const market={canonical_name:'Central Market',locality:'Rīga',country_code:'LV',provider:'geoapify',provider_place_id:'market',coordinate_role:'exact_location',attribution:'test',latitude:57,longitude:24};
+ for(const query of ['Mercat Central','Mercado Central','Marché Central','Mercato Centrale','Central Market']){
+  assert.equal(chooseAutomaticPoint(query,[market],context)?.provider_place_id,'market');
+  assert.equal(chooseAutomaticPoint(query,[{...market,locality:'Tallinn',country_code:'EE'}],context),null);
+ }
+});
