@@ -291,3 +291,59 @@ test('ME-06 Rio: confirmed grouped flight prices, payments and reversals stay se
   assert.equal(reversal.bookings.find(row=>row.id==='a').status,'completed');
   assert.equal(reversal.bookings.find(row=>row.id==='b').state,'partPaid');
 });
+
+test('ME-06 a repeated ledger identity is counted once, while two independent receipts of equal amount stay distinct',()=>{
+ const data=budget([stay],[payment,{...payment},{...payment,id:'second'}]);
+ const schedule=budgetSchedule(data,today);
+ assert.equal(schedule[0].paid,8000);
+ const result=budgetEquivalents(data,schedule,rates);
+ assert.equal(result.payments.length,2);
+ assert.equal(result.paid,8000);
+ assert.equal(result.remaining,4000);
+ assert.equal(result.projected,12000);
+});
+
+test('ME-06 a discrepant joint split never settles the individual tickets or invents a second receipt',()=>{
+ const flights=['a','b'].map(id=>({...stay,id,kind:'flight',category:'flight',confirmed:60,projected:60}));
+ const data=budget(flights,[{id:'one',currency:'EUR',amount:100,budget_parts:{'flight|a':6000,'flight|b':6000}}]);
+ const rows=budgetSchedule(data,today);
+ assert.ok(rows.every(row=>row.allocationIssue&&row.paid===null&&row.remaining===null&&row.status==='review'));
+ const result=budgetEquivalents(data,rows,rates);
+ assert.equal(result.paid,10000);
+ assert.equal(result.subtotal,10000);
+ assert.equal(result.projected,null);
+ assert.equal(dueAlert(rows,paymentCopy('ca')),'');
+});
+
+test('ME-06 an orphan allocation keeps the original payment and only the active allocated share',()=>{
+ const flight={...stay,id:'a',kind:'flight',category:'flight',confirmed:70,projected:70};
+ const data=budget([flight],[{id:'one',currency:'EUR',amount:100,budget_parts:{'flight|a':5000,'flight|old':5000}}]);
+ const rows=budgetSchedule(data,today);
+ assert.equal(rows[0].paid,5000);
+ assert.equal(rows[0].remaining,2000);
+ const result=budgetEquivalents(data,rows,rates);
+ assert.equal(result.paid,10000);
+ assert.equal(result.subtotal,12000);
+ assert.equal(result.projected,null);
+});
+
+test('ME-06 a contradictory duplicate ID cannot be treated as evidence of settlement',()=>{
+ const data=budget([stay],[payment,{...payment,amount:120}]);
+ const rows=budgetSchedule(data,today);
+ assert.equal(rows[0].paid,null);
+ assert.equal(rows[0].state,'review');
+ assert.equal(budgetEquivalents(data,rows,rates).projected,null);
+});
+
+test('ME-06 stale payment form rejects a settled booking or changed advance and distinguishes passenger labels',async()=>{
+ const {paymentTargetUnchanged,expenseBookingLabel}=await import('../domain/shared-trip-expenses.mjs');
+ const expected=budgetSchedule(budget([stay],[payment]),today)[0];
+ assert.equal(paymentTargetUnchanged(expected,expected),true);
+ assert.equal(paymentTargetUnchanged(expected,budgetSchedule(budget([stay],[payment,{...payment,id:'later',amount:80}]),today)[0]),false);
+ assert.equal(paymentTargetUnchanged(expected,{...expected,paid:5000}),false);
+ assert.equal(paymentTargetUnchanged(expected,{...expected,allocationIssue:true}),false);
+ assert.equal(paymentTargetUnchanged(expected,null),false);
+ const flight={label:'IB7848 BCN–RIX',passengers:'Passenger A',reference:'ABC123',booking_date:today};
+ assert.notEqual(expenseBookingLabel(flight,{},x=>x),expenseBookingLabel({...flight,passengers:'Passenger B'},{},x=>x));
+ assert.match(expenseBookingLabel(flight,{},x=>x),/IB7848.*Passenger A.*ABC123/);
+});

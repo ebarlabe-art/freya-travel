@@ -346,6 +346,15 @@ try{
   await form.waitFor();
   assert.equal(await form.locator('[name=amount]').inputValue(),'100.00');
   await form.locator('[name=payer]').selectOption('unassigned');
+  // Another device posts a receipt while the joint form is open. Do not write a second payment.
+  await page.evaluate(()=>{
+    const row=budgetFixture.current.bookings[0];
+    budgetFixture.current.payments.push({id:'other-device',currency:'EUR',amount:5,booking_id:row.id,booking_kind:row.kind});
+  });
+  await form.locator('[data-shared-save]').tap();
+  await page.waitForFunction(()=>document.querySelector('[data-shared-status]')?.textContent?.includes('Les dades han canviat'));
+  assert.equal(await page.evaluate(()=>budgetFixture.expenses.length),0);
+  await page.evaluate(()=>{budgetFixture.current.payments=[]});
   await form.locator('[name=amount]').fill('90');
   await form.locator('[data-shared-save]').tap();
   assert.equal(await page.evaluate(()=>budgetFixture.expenses.length),0);

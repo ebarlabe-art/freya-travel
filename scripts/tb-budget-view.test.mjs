@@ -111,3 +111,34 @@ test('ME-06 Riga and Tallinn: paid subtotal is not presented as the final trip t
   assert.equal(complete[1].label,'Total previst');
   assert.match(complete[3].amount,/^0,00/);
 });
+
+test('ME-06 four tiles and categories use the same validated native-currency ledger, not stale server aggregates',()=>{
+ const rows=['a','b'].map(id=>({id,kind:'flight',category:'flight',currency:'EUR',confirmed:100,projected:100}));
+ const receipt={id:'receipt',currency:'EUR',amount:160,budget_parts:{'flight|a':8000,'flight|b':8000}};
+ const data={...empty,bookings:rows,payments:[receipt,{...receipt}],
+   currencies:[{currency:'EUR',projected:320,confirmed:200,paid:320}],
+   categories:[{category:'flight',currency:'EUR',projected:320,confirmed:200,paid:320}],
+   mixed_payment_currency:true};
+ const before=structuredClone(data);
+ const view=budgetPresentation(data,'ca'),tiles=budgetTiles(data,view,'ca')[0].tiles;
+ assert.deepEqual(view.notices,[]);
+ assert.match(tiles[1].amount,/200,00/);
+ assert.match(tiles[2].amount,/160,00/);
+ assert.match(tiles[3].amount,/40,00/);
+ assert.match(view.categories[0].amounts[0],/200,00/);
+ assert.deepEqual(data,before);
+});
+
+test('ME-06 invalid allocation stays a paid receipt but has no reliable pending price or false FX warning',()=>{
+ const data={...empty,bookings:[{id:'a',kind:'flight',category:'flight',currency:'EUR',confirmed:100,projected:100},
+   {id:'b',kind:'flight',category:'flight',currency:'EUR',confirmed:100,projected:100}],
+   payments:[{id:'bad',currency:'EUR',category:'flight',amount:100,budget_parts:{'flight|a':10000,'flight|b':10000}}],
+   currencies:[{currency:'EUR',paid:200,projected:200,confirmed:200}],mixed_payment_currency:true};
+ const view=budgetPresentation(data,'ca'),tiles=budgetTiles(data,view,'ca')[0].tiles;
+ assert.match(tiles[1].amount,/100,00/);
+ assert.match(tiles[2].amount,/100,00/);
+ assert.equal(tiles[3].amount,'—');
+ assert.ok(view.notices.some(text=>text.includes('vincles per revisar')));
+ assert.ok(!view.notices.includes(budgetCopy('ca').mixed));
+ assert.equal(view.targetRatio,null);
+});

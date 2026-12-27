@@ -1,4 +1,4 @@
-import {budgetSchedule} from './tb-budget-payments.mjs';
+import {budgetProjection,budgetSchedule} from './tb-budget-payments.mjs';
 import {usualCurrencyForLocale} from './trip-currency.mjs';
 
 export function suggestedBudgetCurrency(settings,userId,locale,getStorage) {
@@ -84,10 +84,11 @@ export function budgetPresentation(budget, language, today=new Date().toISOStrin
   const copy = budgetCopy(language);
   const format = (amount, currency) => amount == null ? '—' :
     new Intl.NumberFormat(language, {style:'currency', currency, currencyDisplay:currency === 'EUR' ? 'symbol' : 'code'}).format(Number(amount));
-  const {settings, currencies, categories, unknown_categories: unknown, mixed_payment_currency: mixed} = budget;
+  const projection=budgetProjection(budget,schedule);
+  const {settings, currencies, categories, unknown_categories: unknown, mixed_payment_currency: mixed, reconciliationIssues:issues} = projection;
   const targetCurrency = settings?.currency;
   const orderedCurrencies = [...currencies].sort((a,b) => Number(b.currency === targetCurrency) - Number(a.currency === targetCurrency));
-  const hasUnknown = Object.keys(unknown).length > 0;
+  const hasUnknown = Object.keys(unknown).length > 0 || !!issues;
   const splitCurrency = currencies.length > 1 || (targetCurrency && currencies.some(row => row.currency !== targetCurrency));
   const comparable = !splitCurrency && !mixed ? orderedCurrencies[0]?.projected : null;
   // The RPC can return a provisional margin. Only complete, comparable figures support bars.
@@ -95,9 +96,9 @@ export function budgetPresentation(budget, language, today=new Date().toISOStrin
     ? Number(comparable) : null;
   const target = Number(settings?.target_amount);
   const ratio = projected != null && target > 0 ? projected / target : null;
-  const margin = comparable != null && settings?.target_amount != null ? Math.round((settings.target_amount - comparable) * 100) / 100 : null;
+  const margin = comparable != null && settings?.target_amount != null && (!schedule || !hasUnknown) ? Math.round((settings.target_amount - comparable) * 100) / 100 : null;
   return {
-    schedule,
+    schedule,projection,
     targetRatio: Number.isFinite(ratio) && Number.isFinite(target) ? ratio : null,
     currencies: orderedCurrencies.map(row => ({
       currency:row.currency, projected:format(row.projected,row.currency),
@@ -129,13 +130,22 @@ export function budgetPresentation(budget, language, today=new Date().toISOStrin
     }),
     notices: [
       !currencies.length && !hasUnknown && copy.empty,
-      hasUnknown && (schedule ? [copy.unpriced,...Object.keys(unknown).map(key=>copy[key]||copy.other)].join(' · ') : copy.unpriced),
+      Object.keys(unknown).length>0 && (schedule ? [copy.unpriced,...Object.keys(unknown).map(key=>copy[key]||copy.other)].join(' · ') : copy.unpriced),
+      !!issues && (reconciliationLabels[language]||reconciliationLabels.ca),
       splitCurrency && copy.foreign,
       mixed && copy.mixed,
       comparable != null && settings?.maximum_amount != null && comparable > settings.maximum_amount && copy.overMaximum,
     ].filter(Boolean),
   };
 }
+
+const reconciliationLabels={
+  ca:'Hi ha pagaments o vincles per revisar. No s’han assignat imports dubtosos.',
+  es:'Hay pagos o vínculos por revisar. No se han asignado importes dudosos.',
+  en:'Some payments or links need review. Uncertain amounts have not been allocated.',
+  fr:'Des paiements ou des liens sont à vérifier. Les montants incertains n’ont pas été attribués.',
+  it:'Alcuni pagamenti o collegamenti sono da verificare. Gli importi incerti non sono stati assegnati.',
+};
 
 const balanceLabels = {
   ca:'Pendent de pagar', es:'Pendiente de pago', en:'Left to pay', fr:'Reste à payer', it:'Da pagare',
@@ -148,11 +158,13 @@ const remainingLabels = {
 
 export function budgetTiles(budget, view, language) {
   const copy = budgetCopy(language);
+  budget=view.projection||budget;
   const {settings, mixed_payment_currency:mixed} = budget;
-  const partial = Object.keys(budget.unknown_categories || {}).length || mixed ||
+  const partial = !!budget.reconciliationIssues || Object.keys(budget.unknown_categories || {}).length || mixed ||
     view.schedule?.some(item=>item.total==null || item.unknown_extras || item.remaining==null);
   const prefix = partial ? ({ca:'Parcial',es:'Parcial',en:'Partial',fr:'Partiel',it:'Parziale'}[language] || 'Parcial')+' · ' : '';
   const subtotal = ({ca:'Subtotal conegut',es:'Subtotal conocido',en:'Known subtotal',fr:'Sous-total connu',it:'Subtotale noto'})[language] || 'Subtotal conegut';
+  const paidKnown=({ca:'Pagat verificable',es:'Pagado verificable',en:'Verified paid amount',fr:'Montant payé vérifiable',it:'Pagato verificabile'})[language]||'Pagat verificable';
   const confirmedPrices = ({ca:'Preus confirmats',es:'Precios confirmados',en:'Confirmed prices',fr:'Prix confirmés',it:'Prezzi confermati'})[language] || 'Preus confirmats';
   const remaining = remainingLabels[language] || remainingLabels.ca;
   const money = (value, currency) => new Intl.NumberFormat(language, {
@@ -184,7 +196,7 @@ export function budgetTiles(budget, view, language) {
           settings?.currency === row.currency && target.length ? target : [[copy.currency,row.currency]]},
       {tone:'sky', icon:'🧳', label:partial?subtotal:copy.projected, amount:row.projected,
         lines:[[view.schedule?confirmedPrices:copy.confirmed,row.confirmed],...breakdown('projected')]},
-      {tone:'mint', icon:'✓', label:copy.paid, amount:row.paid,
+      {tone:'mint', icon:'✓', label:budget.uncertainPaid?paidKnown:copy.paid, amount:row.paid,
         lines:breakdown('paid').length ? breakdown('paid') : [[copy.paid,row.paid]]},
       {tone:'peach', icon:'🧾', label:prefix+(estimated?remaining:balanceLabels[language] || balanceLabels.ca), amount:balance,
         lines:services ? [...services.filter(item=>item.remaining>0).map(item=>[item.label||copy[item.category],money(item.remaining/100,row.currency)]),

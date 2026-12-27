@@ -38,6 +38,7 @@ const labels = {
   divide:['Reparteix igual entre serveis','Repartir por igual entre servicios','Divide equally across services','Répartir à parts égales entre services','Dividi equamente tra i servizi'],
   partial:['Subtotal conegut','Subtotal conocido','Known subtotal','Sous-total connu','Subtotale noto'],
   document:['Document','Documento','Document','Document','Documento'],
+  allocationReview:['Revisa el repartiment del pagament abans de registrar-ne un altre.','Revisa el reparto del pago antes de registrar otro.','Review the payment allocation before recording another payment.','Vérifiez la répartition du paiement avant d’en enregistrer un autre.','Verifica la ripartizione del pagamento prima di registrarne un altro.'],
   missingService:['Imports per determinar','Importes por determinar','Amounts to determine','Montants à préciser','Importi da definire'],
 
   unpaid:['Pendent de pagar','Pendiente de pago','Payment pending','À payer','Da pagare'],
@@ -164,7 +165,7 @@ export function renderBudgetPayments(root, options) {
     const quality = row.confirmed ? copy.confirmed : copy.estimate;
     const review = row.state==='review';
     const pending = copy.balance;
-    const stateLabel = row.total==null || row.unknown_extras ? copy.priceUnknown : row.state==='completed'?copy.settled:copy[row.state];
+    const stateLabel = row.allocationIssue ? copy.review : row.total==null || row.unknown_extras ? copy.priceUnknown : row.state==='completed'?copy.settled:copy[row.state];
     const summaryAmount=review || row.state==='completed'
       ? (row.entries.length ? copy.paid+' · '+money(row.paid,row.currency) : row.total===0 ? money(0,row.currency) : copy.review)
       : quality+' · '+copy.balance+' '+money(row.remaining,row.currency);
@@ -178,19 +179,19 @@ export function renderBudgetPayments(root, options) {
         <dl>${amounts(copy.total + ' · ' + quality,row.total,row.currency,row.totalEquivalent)}
         ${amounts(copy.paid,row.paid,row.currency,row.paidEquivalent,row.paidEstimated)}
         ${amounts(pending,row.remaining,row.currency,row.remainingEquivalent)}</dl>
-        ${review && row.paid == null && row.entries.length ? '<p>' + copy.mixed + '</p>' : ''}
+        ${row.allocationIssue ? '<p role="status">' + copy.allocationReview + '</p>' : review && row.paid == null && row.entries.length ? '<p>' + copy.mixed + '</p>' : ''}
         ${row.entries.map(entry => '<small>' + esc(entry.description) + source(entry) + (entry.expense_date?' · '+date(entry.expense_date):'') + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>' + correctionButton(entry)).join('')}
         ${(row.documents||[]).map((id,i)=>'<button type="button" class="ghost" data-budget-doc="'+esc(id)+'">📎 '+copy.document+' '+(i+1)+'</button>').join('')}
         ${canConfirmPaidTotal(row) ? '<button type="button" data-confirm-paid '+readOnly+'>'+copy.confirmPaid+' · '+money(row.paid,row.currency)+'</button>' : ''}
         <button type="button" class="secondary" data-price aria-expanded="false" ${readOnly}>${copy.editPrice}</button>
-        ${budget.planSupport?'<button type="button" class="ghost" data-pending '+readOnly+'>'+copy.extraOptional+'</button><div data-slot></div>':''}
+        ${budget.planSupport?'<button type="button" class="ghost" data-pending '+(row.allocationIssue?'disabled':readOnly)+'>'+copy.extraOptional+'</button><div data-slot></div>':''}
         ${(row.parts||[]).map((part,i)=>'<small>'+esc(part.label)+' · '+money(part.cents,row.currency)+' · '+
           (part.remaining?copy.balance+' '+money(part.remaining,row.currency)+(part.due?' · '+date(part.due):''):copy.settled)+'</small>'+
           (part.remaining?'<button type="button" class="secondary" data-edit-part="'+i+'" '+readOnly+'>'+copy.editPart+' · '+esc(part.label)+'</button>':'')).join('')}
         ${planEditor(row)}
         <form data-deadline ${row.installments?.length || review || row.status==='completed'?'hidden':''}><label>${copy.due}<input name="due" type="date" value="${esc(row.balanceDate || '')}" ${readOnly}></label>
           <button type="submit" class="secondary" ${readOnly}>${copy.save}</button></form>
-        <button type="button" data-record ${row.status==='completed'?'hidden':''} ${readOnly}>${row.parts?.some(p=>p.remaining)?copy.markPaid+" · "+esc(row.parts.find(p=>p.remaining).label):copy.pay}</button>
+        <button type="button" data-record ${row.status==='completed'?'hidden':''} ${row.allocationIssue?'disabled':readOnly}>${row.parts?.some(p=>p.remaining)?copy.markPaid+" · "+esc(row.parts.find(p=>p.remaining).label):copy.pay}</button>
         <button type="button" class="ghost" data-source>${copy.open}</button>
       </div></details>`;
   }
@@ -273,7 +274,7 @@ export function renderBudgetPayments(root, options) {
       <summary>🧾 ${esc(heading)}
         <small>${next?date(next.due_date)+' · ':''}${copy[rows[0].status]}</small>
         <small>${amounts?copy.balance+' '+amounts:''} ${missing?copy.missingService+' ('+missing+')':''}</small></summary>
-      <button type="button" class="secondary" data-joint="${index}" ${rows[0].status==='completed'?'hidden':''} ${readOnly}>${copy.jointPay}</button>
+      <button type="button" class="secondary" data-joint="${index}" ${rows[0].status==='completed'?'hidden':''} ${rows.some(row=>row.allocationIssue)?'disabled':readOnly}>${copy.jointPay}</button>
       ${cards}</details>`;
   }
   function section(status) {
