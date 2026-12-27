@@ -1,6 +1,7 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
 **IMP-03 · PR #382:** Recheck previously selected adds against fresh active manual and operational reservation matches; timezone controls retain the original indices used by save-blocker navigation. 85/85 local regression tests passed.
+IMP-03 — Conditional timetable wording is advisory. Distinct outbound and return rail pairs reuse only an unambiguous same-day local zone. Keep explicit save confirmation and protected matches.
 
 **IMP-03 · PR #382:** Guided import now protects existing manual reminders matching active operational reservations, including day replacement; fresh reservation matches invalidate stale update selections. Regression suite: 83/83 local tests. No production data changes.
 

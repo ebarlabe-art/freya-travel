@@ -48,15 +48,11 @@ export async function checkLocalPdf(page,path,capture){
  assert.equal(result.writes,0);
  assert.equal(result.calls,2);
  const write=page.locator('#itineraryImportWrite');
- assert.ok(await write.isDisabled());
+ assert.equal(await page.evaluate(()=>itineraryImportState.reconciliation.manualReview?.size||0),0);
  if(capture)await page.screenshot({path:capture+'/local.png'});
  for(let i=0;i<10&&await guide.locator('[data-guide-zone-input]').count();i++){
   await guide.locator('[data-guide-zone-input]').first().fill('Riga');
   await guide.locator('[data-guide-zone]').first().tap();
- }
- for(const order of result.checks){
-  const choice=guide.locator('[data-guide-choice-select="'+order+'"]');
-  await choice.selectOption('add',{timeout:2000});
  }
  if(await guide.locator('[data-guide-ack]').count())await guide.locator('[data-guide-ack]').tap();
  assert.ok(await write.isEnabled(),(await guide.innerText()).slice(0,480));

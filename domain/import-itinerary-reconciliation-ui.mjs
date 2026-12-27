@@ -1,6 +1,6 @@
 import {planItineraryReconciliation,classifyReconciliationTiming,proposeUnmatchedReconciliationDecisions,suggestedReconciliationTarget,importScheduleIssue} from './import-itinerary-reconciliation.mjs';
 import {prepareItineraryImportRows} from './import-itinerary-write.mjs';
-import {matchingExistingImportItems,importReviewTime,compareImportActivity,existingReviewValues} from './import-itinerary-review.mjs';
+import {railPair,matchingExistingImportItems,importReviewTime,compareImportActivity,existingReviewValues} from './import-itinerary-review.mjs';
 // Preserve the existing public export for callers and cached frontend versions.
 export {importScheduleIssue,classifyReconciliationTiming,proposeUnmatchedReconciliationDecisions,suggestedReconciliationTarget} from './import-itinerary-reconciliation.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -190,7 +190,11 @@ export function guidedZoneGroups(snapshot,existing,stops=[],tripZone='',projecti
    ...projection.filter(row=>row.localDate===day&&!['flight','local_transport','transport'].includes(row.sourceType)&&row.status!=='cancelled'&&!row.isCancelled).map(row=>row.timeZone)]);
   const crossBorder=guideTransport(item)&&(all.length>1||namedZones.length>1||item.classification_hint==='flight');
   const unknownCity=!!city&&!namedZones.length;
-  const automatic=!crossBorder&&!unknownCity&&(namedZones.length===1?namedZones[0]:namedZones.length>1?'':pdfDay.length===1?pdfDay[0]:pdfDay.length>1?'':sameDay.length===1?sameDay[0]:
+  const route=railPair(v.title);
+  const trains=route?existing.filter(r=>guideDay(r)===day&&r.status!=='cancelled'&&railPair(r.title)===route):[];
+  const knownZone=trains.length===1&&item.classification_hint==='local_transport'&&guideZoneValid(trains[0].time_zone)&&
+   !unknownCity&&namedZones.every(z=>z===trains[0].time_zone)&&trains[0].time_zone;
+  const automatic=knownZone||!crossBorder&&!unknownCity&&(namedZones.length===1?namedZones[0]:namedZones.length>1?'':pdfDay.length===1?pdfDay[0]:pdfDay.length>1?'':sameDay.length===1?sameDay[0]:
    !sameDay.length&&all.length===1?all[0]:!sameDay.length&&!all.length&&stops.length<=1&&guideZoneValid(tripZone)?tripZone:'');
   const key=(automatic?day+'|'+automatic:!crossBorder&&city?'city|'+normalizeGuide(city):day+'|pending')+(crossBorder?'|'+item.source_order:'');
   const choices=places.filter((p,i)=>places.findIndex(q=>normalizeGuide(q.name)===normalizeGuide(p.name)&&q.zone===p.zone)===i);
@@ -281,7 +285,10 @@ export function prepareGuidedImport(raw,state,guide,context={},reservationMatche
   const comparison=compareImportActivity(item.values,[found]);
   if(found.status!=='cancelled'&&(same(item,found)||comparison.kind==='unchanged')){add(item,'keep',found.id);continue}
   if(guide.mode==='replace'&&guide.days.includes(guideDay(found))&&!guideRowProtected(found,context)&&
-   comparison.kind==='modified'&&guideSafePartialEnd(item,found)&&['manual','activity'].includes(item.classification_hint)&&
+   comparison.kind==='modified'&&guideSafePartialEnd(item,found)&&
+   (['manual','activity'].includes(item.classification_hint)||
+    (item.classification_hint==='local_transport'&&railPair(item.values.title)&&railPair(item.values.title)===railPair(found.title)&&
+     guideDay(found)===item.values.local_date&&found.time_zone===item.values.time_zone&&candidates.length===1))&&
    (!item.values.notes||normalizeGuide(item.values.notes)===normalizeGuide(found.notes)) /* SQL preserves original notes on UPDATE */)add(item,'update',found.id);
  }
  const retire=uniqueGuide([...guidedRetireCandidates(raw,{...state,decisions},guide,context).filter(row=>!guide.preserved.includes(row.id)).map(row=>row.id),...decisions.map(d=>d.replace_target_id)]);

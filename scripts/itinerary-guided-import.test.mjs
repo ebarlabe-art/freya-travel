@@ -173,3 +173,17 @@ test('IMP-03 timezone controls and blocker links use the same group indexes',()=
  assert.match(html,/data-guide-zone-input="1"/);
  assert.doesNotMatch(html,/data-guide-zone-input="0"/);
 });
+
+test('outbound and return trains use distinct same-day matches, never a default trip zone',()=>{
+ const stops=[{canonical_name:'Riga',time_zone:'Europe/Riga'},{canonical_name:'Tallinn',time_zone:'Europe/Tallinn'}];
+ const existing=['Riga - Sigulda','Sigulda - Riga'].map((route,i)=>row('train'+i,date,{title:'Tren '+route+' (pendent).',timeLabel:i?'17:00':'08:00'}));
+ const raw=snap(existing.map((r,i)=>({...item(i,date,{title:r.title.split(' (')[0].replace(' - ',' – ')+'. Horari proposat.',time_zone:'',start_local_time:i?'17:40':'09:30'}),classification_hint:'local_transport'})));
+ assert.ok(guidedZoneGroups(raw,[],stops).every(g=>!g.automatic));
+ assert.ok(guidedZoneGroups(raw,existing,stops).every(g=>g.automatic==='Europe/Riga'));
+ raw.items.forEach(i=>i.values.time_zone='Europe/Riga');
+ const guide=createGuidedImport(raw,existing);
+ guide.mode='replace';
+ const plan=prepareGuidedImport(raw,{existing,decisions:[]},guide,{sourcesReady:true});
+ assert.deepEqual(plan.decisions.map(d=>[d.action,d.target_id]),[['update','train0'],['update','train1']]);
+ assert.deepEqual(plan.retire,[]);
+});
