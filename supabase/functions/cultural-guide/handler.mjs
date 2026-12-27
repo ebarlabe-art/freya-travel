@@ -39,13 +39,13 @@ export function createCulturalGuideHandler({authenticate,readItem,search,readArt
     for(const language of languages){
      stage='search';const candidates=await search(place,language);
      const exact=candidates.filter(c=>culturalName(c.title)===culturalName(place.canonical_name));
-     stage='read_source';const articles=await Promise.all((exact.length?exact:candidates).slice(0,6).map(async c=>{try{return await readArticle(language,c.pageid)}catch(e){if(e?.message==='source_unsuitable')return null;throw e}}));
+     stage='read_source';const articles=await Promise.all((exact.length?exact:candidates).slice(0,6).map(async c=>{try{return await readArticle(language,c.pageid,undefined,place.country_code)}catch(e){if(e?.message==='source_unsuitable')return null;throw e}}));
      const matches=articles.filter(a=>sourceMatchesPlace(place,a));
      if(matches.length>1)return reply({candidates:matches.map(a=>({pageid:a.pageid,title:a.title,language:a.language})),confirmation_required:true});
      if(matches.length===1){article=matches[0];break}
     }
     if(!article)return reply({error:'source_not_found',stage,request_id:requestId},422);
-   }else{stage='read_source';article=await readArticle(data.language,data.pageid)}
+   }else{stage='read_source';article=await readArticle(data.language,data.pageid,undefined,place.country_code)}
    if(!sourceMatchesPlace(place,article))return reply({error:'identity_mismatch'},422);
    stage='generate';
    // Only public content reaches the model; no trip/user IDs, source rows or files.

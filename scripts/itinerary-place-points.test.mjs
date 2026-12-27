@@ -358,3 +358,25 @@ test('GC-01 translated landmark classes still require a matching locality and na
   assert.equal(chooseAutomaticPoint(query,[{...market,locality:'Tallinn',country_code:'EE'}],context),null);
  }
 });
+
+test('GC-01.1 descriptive titles in five languages retain both venues and protect custom choices',()=>{
+ const ctx={canonical_name:'Vienna',country_code:'AT'};
+ const square={...place('Rathausplatz','street'),country_code:'AT',locality:'Vienna'};
+ for(const [title,first] of [
+  ['Exterior de la Casa Blanca i plaça de l’Ajuntament.','Casa Blanca'],
+  ['Exterior de la Casa Blanca y plaza del Ayuntamiento.','Casa Blanca'],
+  ['Exterior of the White House and Town Hall Square.','White House'],
+  ['Extérieur de la Maison Blanche et place de la Mairie.','Maison Blanche'],
+  ['Esterno della Casa Bianca e Piazza del Municipio.','Casa Bianca']
+ ]){
+  const row={title},points=extractActivityPoints(row);
+  assert.equal(points.length,2,title);
+  assert.equal(points[0].query,first);
+  assert.equal(chooseAutomaticPoint(points[1].query,[square],ctx)?.canonical_name,'Rathausplatz');
+  assert.equal(chooseAutomaticPoint(points[1].query,[square,{...square,provider_place_id:'other',latitude:39}],ctx),null);
+  assert.equal(autoPendingPoints({...row,location_points:pointSnapshot(row,[{id:'point-0',query:'Custom'}])}),null);
+  assert.deepEqual(extractActivityPoints({...row,location_name:'Hotel Central'}).map(p=>p.query),['Hotel Central']);
+ }
+ assert.notEqual(extractActivityPoints({title:'Catedral de Lisboa (Central Market).'})[0]?.query,'Central Market');
+ assert.deepEqual(extractActivityPoints({title:'Marché central (Central Market).'}).map(p=>p.query),['Central Market']);
+});

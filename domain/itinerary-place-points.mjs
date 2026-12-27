@@ -82,10 +82,47 @@ function focusedActivityVenue(title){
  if(venue&&/\p{L}+\s+.+/u.test(venue))return venue;
  return '';
 }
+// Treat parenthetical translations as aliases and coordinated venues as
+// separate visits. Never replace an unrelated explicit venue or address.
+const visitPrefix=/^(?:(?:visita\s+)?(?:exterior|vista exterior|vista externa|esterno|extérieur|vue extérieure|outside|exterior view)\s+(?:de (?:la |l['’])?|del |della |dell['’]|du |des |of (?:the )?|the )?|visita (?:a la |al |alla )|visit (?:to )?(?:the )?|visite (?:de la |du ))/iu;
+const venueType=/\b(?:casa|house|maison|mercat|mercado|market|marché|mercato|plaça|plaza|place|piazza|square|palau|palacio|palace|palais|palazzo|museu|museo|museum|musée|castell|castillo|castle|château|castello|catedral|cathedral|cathédrale|cattedrale)(?=\s|$)/iu;
+const civicSquare=new Set(['placa l ajuntament','placa ajuntament','plaza ayuntamiento','town hall square','city hall square','place l hotel ville','place mairie','piazza municipio','piazza comune','ratslaukums','rathausplatz','praca municipio']);
+const isCivicSquare=name=>civicSquare.has(normalizePointName(name));
+function visitNames(row){
+ const title=String(row.title||'').trim().replace(/[.!;]+$/,'');
+ if(!title||freeTimeTitle(title)||/^(?:tren|train|flight|vol|transfer|trasllat|bus|taxi)\b/i.test(title))return null;
+ const explicit=String(row.location_name||row.venue_name||'').trim();
+ const parts=title.split(/\s+(?:i|y|and|et|e)\s+/iu);
+ if(parts.length>MAX_POINTS)return null;
+ const names=[];
+ let changed=false,related=!explicit||samePointName(explicit,title);
+ for(const part of parts){
+  const clean=part.replace(visitPrefix,'').trim();
+  const pair=clean.match(/^([^()]+?)\s*\(([\p{Lu}][\p{L}\p{M}’' -]{3,100})\)$/u);
+  const label=pair?pair[1]:clean;
+  if(!venueType.test(label)||label.length>200||/[,;:]/.test(label))return null;
+  let name=label;
+  if(pair){
+   // A parenthesis can also contain an instruction, district or date.
+   // Require a recognizable place type or an existing original-name alias.
+   const alias=pair[2].trim();
+   const known=landmarks.find(l=>samePointName(l.name,alias));
+   const translated=known?.aliases.some(a=>samePointName(a,label)||samePointName(a,label+' '+known.city));
+   if(!translated&&!sameGeographicName(label,alias,''))return null;
+   name=alias;
+  }
+  if([part,clean,label,name].some(n=>samePointName(explicit,n)))related=true;
+  if(name!==part)changed=true;
+  if(!names.some(n=>samePointName(n,name)))names.push(name);
+ }
+ return related&&(changed||parts.length>1)?names.map((query,i)=>({...point(query),id:'point-'+i})):null;
+}
 export function extractActivityPoints(row){
  if(row.address?.trim())return extractLegacyActivityPoints(row);
  const notes=explicitNotesPlace(row);
  if(notes&&(notes.address||googleMapsUrl(notes.query)))return [point(notes.query)];
+ const visits=visitNames(row);
+ if(visits)return visits;
  // A PDF glyph can terminate the inferred location mid-word. Only recover
  // from a known full title when the stored venue is precisely its broken prefix.
  const broken=String(row.title||'').trim().match(/^(.+?)(?:[■�]|«)/u);
@@ -237,6 +274,7 @@ function landmarkHit(entry,place){
   culturalLandmark(place.canonical_name,{country_code:'LV',canonical_name:entry.city})===entry;
 }
 const geographicTerms={
+ casa:'house',maison:'house',
  esglesia:'church',iglesia:'church',eglise:'church',chiesa:'church',baznica:'church',
  palau:'palace',palacio:'palace',palais:'palace',palazzo:'palace',
  centrale:'central',torre:'tower',tour:'tower',tornis:'tower',mercat:'market',mercado:'market',marche:'market',mercato:'market',tirgus:'market',
@@ -249,7 +287,7 @@ const geographicTerms={
  restaurante:'restaurant',ristorante:'restaurant',albergo:'hotel'
 };
 export function sameGeographicName(wanted,found,city){
- if(samePointName(wanted,found))return true;
+ if(samePointName(wanted,found)||isCivicSquare(wanted)&&isCivicSquare(found))return true;
  const locality=normalizePointName(city);
  const key=value=>{
   const tokens=normalizePointName(value).split(' ').map(token=>
@@ -262,6 +300,7 @@ export function sameGeographicName(wanted,found,city){
 }
 const genericLandmarks=new Set(['parliament','cathedral','airport','museum','castle','church','palace','market','tower']);
 export function alternativeGeographicQuery(query){
+ if(isCivicSquare(query)&&!samePointName(query,'Town Hall Square'))return 'Town Hall Square';
  const parts=normalizePointName(query).split(' ');
  if(['placa','plaza','piazza','square','place'].includes(parts[0])&&parts.slice(1).join(' ').length>=5)return parts.slice(1).join(' ');
  const [type,...rest]=parts.map(token=>geographicTerms[token]||token);
@@ -319,7 +358,7 @@ export function chooseAutomaticPoint(query,options,context,{address=false,venue=
   (landmark?landmarkHit(landmark,p):
    googleMapsUrl(query)?p.coordinate_role==='exact_location'&&p.map_reference===query&&!!context?.country_code&&placeInContext(p,context):
    postal?matchesPostalAddress(postal,p,context,venue):
-   placeInContext(p,context)&&(sameGeographicName(query,p.canonical_name,context.canonical_name)||
+   placeInContext(p,context)&&(!isCivicSquare(query)||['street','square'].includes(p.kind)||p.coordinate_role==='exact_location')&&(sameGeographicName(query,p.canonical_name,context.canonical_name)||
     (['street','square'].includes(p.kind)&&/^(?:placa|plaza|piazza|square|place) /.test(normalizePointName(query))&&samePointName(normalizePointName(query).replace(/^[^ ]+ /,''),p.canonical_name)))));
  if(!candidates.length)return null;
  const unique=[...new Map(candidates.map(p=>[p.provider_place_id,p])).values()];
