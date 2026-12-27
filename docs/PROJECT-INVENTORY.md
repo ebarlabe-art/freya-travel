@@ -1,5 +1,16 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## Publicació conjunta · 27/12/2026
+
+[GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52165187118) · `cd3f9a83d24a6aaac63159f641adc6e92fcc16f4`. Aquesta versió incorpora les dues PR. Les notes anteriors sobre treball en branca i CI pendent es conserven com a historial.
+
+- **GC-01** · [PR #385](https://github.com/ebarlabe-art/freya-travel/pull/385), `871f6b7`. En obrir la guia, es torna a cercar el punt pendent amb el geocodificador de l’itinerari. Les variants de nom i els fragments truncats del PDF ajuden a identificar el monument. Els llocs del catàleg disposen de lectura breu sense coordenades. Si hi ha dubtes, la persona pot triar el lloc al planning.
+- **ME-06** · [PR #381](https://github.com/ebarlabe-art/freya-travel/pull/381), `cd3f9a8`. Preu compartit explícit i reversible, pagaments parcials i totals conciliats per moneda i protecció contra duplicats. Si falta el preu confirmat, el pagament per si sol no liquida la reserva. Els clients antics poden perdre l’abast compartit si reescriuen el camp complet.
+
+**Validació automatitzada.** [GC-01](https://github.com/ebarlabe-art/freya-travel/actions/runs/52163194762) ha superat les cinc proves específiques amb text de PDF i dades sintètiques. [ME-06](https://github.com/ebarlabe-art/freya-travel/actions/runs/52163001830) ha superat el recorregut del pressupost a Chromium i les comprovacions de persistència de fotos i esborranys en WebKit mòbil. En totes dues PR han passat Chromium i els passos mòbils de WebKit. Continua la incidència acceptada de WebKit d’escriptori en obrir Riga des d’Inici.
+
+**Validació pendent a l’iPhone.** Obrir la catedral de Riga i el castell de Turaida des de l’agenda existent, comprovar la identificació amb el proveïdor real i la lectura cultural. Revisar els saldos de les reserves i la visualització de compres compartides. La validació física anterior de notificacions es manté com a antecedent. No s’ha repetit en aquesta publicació.
+
 **IMP-03 · PR #382:** Recheck previously selected adds against fresh active manual and operational reservation matches; timezone controls retain the original indices used by save-blocker navigation. 85/85 local regression tests passed.
 IMP-03 — Conditional timetable wording is advisory. Distinct outbound and return rail pairs reuse only an unambiguous same-day local zone. Keep explicit save confirmation and protected matches.
 
