@@ -1427,3 +1427,7 @@ La PWA pot continuar amb PDF.js empaquetat localment, l’extractor de text exis
 Build Pages i 85 comprovacions correctes. En Chromium mòbil 390 × 844 amb el PDF original de Sigulda, 503 simulat i agenda sintètica, s’han verificat deu activitats, l’abast exclusiu del 27, la retirada proposada del bobsleigh anterior, la conservació de la reserva protegida i del dia 28, la revisió manual i la cancel·lació del diàleg final sense escriptures. Per repetir la prova privada, establiu SIGULDA_PDF amb la ruta de l’original i PLAYWRIGHT_MODULE amb el mòdul de Playwright en executar scripts/check-import-flash-browser.mjs sobre el build. No incorporeu l’original al repositori.
 
 Següent pas de l’Eva, revisar la PR i decidir la publicació. La causa del 503 extern continua pendent.
+
+**EST-01:** Preserve the visible guided PDF review row during synchronous re-render. No focus or keyboard reset; no adjustment on initial display or if the row is no longer visible. Added synthetic 390px mobile banner/reflow browser regression. Real iPhone validation pending.
+EST-01 validation — regenerated the Pages fallback entry. Entry parity and all 34 shared-trip/home checks passed locally.
+

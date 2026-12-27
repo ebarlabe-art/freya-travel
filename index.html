@@ -16795,6 +16795,11 @@ function renderGuidedItineraryImport(state){
  $('itineraryImportPanel').classList.add('guided-review');
  host.classList.remove('hidden');
  const disabled=state.busy||state.preparing||pending||state.comparisonStale||state.saveCompleted;
+ // Preserve a visible review row through synchronous DOM reconciliation.
+ // Do not restore an anchor from another import, a hidden view or an initial render.
+ const stableReviewAnchor=state.guidedRendered&&host.isConnected&&host.getClientRects().length
+  ?[...host.querySelectorAll('[data-guided-row]')].map(node=>({key:node.dataset.guidedRow,rect:node.getBoundingClientRect()}))
+   .find(({rect})=>rect.height>0&&rect.bottom>0&&rect.top<window.innerHeight):null;
  const diagnosticsOpen=host.querySelector('[data-guide-diagnostics]')?.open;
  const keptOpen=new Set([...host.querySelectorAll('[data-guide-kept][open]')].map(n=>n.dataset.guideKept));
  const open=new Set([...host.querySelectorAll('details[open]')].map(n=>n.dataset.guideEditor!==undefined?'edit:'+n.dataset.guideEditor:n.dataset.guideChoice!==undefined?'choice:'+n.dataset.guideChoice:''));
@@ -16854,6 +16859,15 @@ function renderGuidedItineraryImport(state){
  if(pending){
   const discard=host.querySelector('[data-guide-discard]');
   if(discard)discard.disabled=!!state.busy;
+ }
+ state.guidedRendered=true;
+ if(stableReviewAnchor&&itineraryImportState===state&&host.isConnected){
+  const next=[...host.querySelectorAll('[data-guided-row]')].find(node=>node.dataset.guidedRow===stableReviewAnchor.key);
+  if(next?.getClientRects().length){
+   const delta=next.getBoundingClientRect().top-stableReviewAnchor.rect.top;
+   // An instant, bounded relative correction avoids resetting focus or the iOS keyboard.
+   if(Number.isFinite(delta)&&Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+  }
  }
 }
 $('itineraryImportGuided').addEventListener('change',event=>{

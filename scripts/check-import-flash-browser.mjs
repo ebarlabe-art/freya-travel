@@ -73,6 +73,23 @@ try{
   assert.equal(await guide.locator('[data-guided-row]').count(),mode==='existing'?8:3);
   assert.equal(await guide.locator('[data-guided-day]').count(),mode==='existing'?6:1);
   assert.equal(await guide.locator('input[name="guided-import-mode"]:checked').inputValue(),mode==='new'?'create':'complete');
+  if(mode==='existing'){
+   // Model a late status/banner height change while the traveller is reading
+   // the review. The visible row must not jump when the review re-renders.
+   const movement=await page.evaluate(()=>{
+    const host=document.getElementById('itineraryImportGuided');
+    const target=host.querySelector('[data-guided-row="4"]');
+    const banner=document.createElement('div');banner.style.height='180px';
+    host.prepend(banner);
+    target.scrollIntoView({block:'start',behavior:'instant'});
+    window.scrollBy({top:-32,behavior:'instant'});
+    const before=target.getBoundingClientRect().top;
+    renderGuidedItineraryImport(itineraryImportState);
+    const after=host.querySelector('[data-guided-row="4"]').getBoundingClientRect().top;
+    return Math.abs(after-before);
+   });
+   assert(movement<=4,'guided review viewport moved '+movement+' px on rerender');
+  }
   if(mode!=='new'){
    assert.equal(await guide.locator('[data-guide-choice-select]').count(),2);
    assert.equal(await write.isDisabled(),true,'ambiguous matches block confirmation');
