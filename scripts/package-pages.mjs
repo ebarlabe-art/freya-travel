@@ -47,7 +47,7 @@ const runtimeDomain=[
   'travel-book-batch.mjs',
   'travel-book-editor-state.mjs',
   'travel-book-composition.mjs',
-  'shared-trip-expenses.mjs',
+  'shared-trip-expenses.mjs','personal-profile.mjs',
   'trip-participants.mjs',
   'trip-insights.mjs',
   'trip-weather.mjs',

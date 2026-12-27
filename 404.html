@@ -1437,6 +1437,15 @@ html:has(#tripView:not(.hidden) :is(#dashboardView,#genericDashboardView):not(.h
 #tripView .me-dock button{min-height:44px}
 #meLegal{line-height:1.5}
 #meLegal button,#meProfile button{min-height:44px}
+#meProfile{max-height:85dvh;overflow:auto;box-sizing:border-box}
+#meProfileFields{display:grid;gap:12px}
+#meProfileFields form{display:grid;gap:8px;margin:0}
+#meProfileFields label{display:grid;gap:4px;font-size:.92rem;color:var(--me-ink)}
+#meProfileFields input{min-width:0;width:100%;box-sizing:border-box;background:var(--me-paper);color:var(--me-ink);border:1px solid var(--me-sea);border-radius:8px;font-size:16px}
+#meProfileFields details{padding:10px 0;border-top:1px solid var(--me-sea)}
+#meProfileFields details form{margin-top:12px}
+#meProfileFields summary{cursor:pointer;color:var(--me-sea);font-weight:600;min-height:44px;align-content:center}
+#meProfileFields [role=status]{font-size:.9rem;min-height:1em}
 @media(min-width:740px){
  #genericTripToolsSection>.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  #genericPastRecordsSection .menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -2016,7 +2025,7 @@ body:has(#auth:not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
         <button id="openOfflineDocManagerHome" type="button" data-trip-text="offlineManager">Gestiona les còpies offline</button>
       </nav>
       <nav class="me-dock"><button type="button" id="meNavHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-8 9 8v11h-6v-8H9v8H3Z"/></svg><span data-trip-text="meHome"></span></button><button type="button" id="meNavTrips"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM9 7V3h6v4M7 8v12m10-12v12"/></svg><span data-trip-text="meTrips"></span></button><button type="button" id="meNavNew"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg><span data-trip-text="meNew"></span></button><button type="button" id="meNavMemories"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2Zm-2 14 6-6 7 7m-2-2 4-4 5 5M17 8a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0"/></svg><span data-trip-text="meMemories"></span></button><button type="button" id="meNavProfile"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-2a8 6 0 0 1 16 0v2Z M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span data-trip-text="meProfile"></span></button></nav>
-      <dialog id="meProfile" aria-labelledby="meProfileTitle"><h2 id="meProfileTitle" data-trip-text="meProfile"></h2><p></p><button id="meOffline" type="button" data-trip-text="offlineManager"></button><button type="button" id="meLegalOpen" data-trip-text="meLegal"></button><button type="button" class="logout" data-trip-text="meLogout"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
+      <dialog id="meProfile" aria-labelledby="meProfileTitle"><h2 id="meProfileTitle" data-trip-text="meProfile"></h2><p></p><div id="meProfileFields"></div><button id="meOffline" type="button" data-trip-text="offlineManager"></button><button type="button" id="meLegalOpen" data-trip-text="meLegal"></button><button type="button" class="logout" data-trip-text="meLogout"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
       <dialog id="meOptions" aria-labelledby="meOptionsTitle"><h2 id="meOptionsTitle"></h2><button type="button" id="meOpen" data-trip-text="meOpen"></button><button type="button" id="meBrowse" data-trip-text="myTrips"></button><button type="button" data-me-close data-trip-text="meClose"></button></dialog>
     </div>
     <div id="upcomingTripsView" class="hidden trips-home"><button type="button" data-builder-back="tripsHomeView">← Els meus viatges</button><h1>✈️ Propers</h1><p class="muted">Tots els teus viatges futurs, tant si ja estan organitzats com si els continues preparant.</p><div id="upcomingTripsList" class="trip-list"></div><section id="homeUndated" class="hidden"><h2>Dates pendents</h2><div id="undatedTripsList" class="trip-list"></div></section></div>
@@ -13220,6 +13229,7 @@ function renderEscapeHome(rows){
 }
 function resetEscapeHome(){
   for(const id of ['meLegal','meProfile','meOptions'])if($(id)?.open)$(id).close();
+  clearProfileFields();
   $('meProfile').querySelector('p').textContent='';
   $('meOptionsTitle').textContent='';
   $('meOpen').onclick=null;
@@ -13254,9 +13264,32 @@ $('meNavTrips').onclick=$('meBrowse').onclick=()=>{
   target?.focus({preventScroll:true});
   target?.scrollIntoView({block:'center'});
 };
-$('meNavProfile').onclick=document.querySelector('[data-me-profile]').onclick=()=>{
-  $('meProfile').querySelector('p').textContent=session?.user?.email||'';
-  $('meProfile').showModal();
+let profileGeneration=0;
+function clearProfileFields(){
+  profileGeneration++;
+  $('meProfileFields').replaceChildren();
+}
+$('meProfile').addEventListener('close',()=>{if(!$('meProfile').open){clearProfileFields();$('meProfile').querySelector('p').textContent=''}});
+$('meNavProfile').onclick=document.querySelector('[data-me-profile]').onclick=async()=>{
+  const user=session?.user;
+  if(!user?.id)return;
+  clearProfileFields();
+  const generation=profileGeneration,dialog=$('meProfile'),root=$('meProfileFields');
+  const current=()=>dialog.open&&profileGeneration===generation&&session?.user?.id===user.id;
+  dialog.querySelector('p').textContent=user.email||'';
+  dialog.showModal();
+  root.textContent='…';
+  try{
+    const api=await loadTravelBookModule('personal-profile.mjs');
+    if(!current())return;
+    api.mountProfile(root,{auth:db.auth,user,lang:insightsLanguage,current,offline:connectionUnavailable,
+      redirect:confirmationRedirect,apply:next=>{
+        if(!current()||next.id!==user.id)return;
+        session={...session,user:next};
+        dialog.querySelector('p').textContent=next.email||'';
+        $('userEmail1').textContent=next.email||'';
+      }});
+  }catch{if(current())root.textContent=({ca:'Perfil no disponible.',es:'Perfil no disponible.',en:'Profile unavailable.',fr:'Profil indisponible.',it:'Profilo non disponibile.'})[insightsLanguage];}
 };
 $('meLegalOpen').onclick=()=>$('meLegal').showModal();
 $('meOffline').onclick=()=>{$('meProfile').close();$('openOfflineDocManagerHome').click()};

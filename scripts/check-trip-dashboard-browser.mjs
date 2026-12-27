@@ -188,7 +188,33 @@ try{
     await home.waitFor({state:'visible'});
 
     assert.equal(await home.locator('[data-trip-text="affiliateTerms"],[data-trip-text="insuranceLegal"]').count(),0);
+    await page.evaluate(()=>{
+      window.profileWrites=[];
+      db.auth.getUser=async()=>({data:{user:session.user}});
+      db.auth.updateUser=async attrs=>{
+        profileWrites.push(Object.keys(attrs));
+        const user={...session.user,user_metadata:{...session.user.user_metadata,...attrs.data}};
+        return {data:{user}};
+      };
+    });
     await home.locator('#meNavProfile').click();
+    const profile=page.locator('#meProfile');
+    await profile.locator('[name=first]').fill('Synthetic');
+    await profile.locator('[name=last]').fill('Traveller');
+    await profile.locator('[data-profile-names] button').click();
+    await page.waitForFunction(()=>session.user.user_metadata?.vola?.first==='Synthetic');
+    assert.equal(await profile.locator('[name=last]').inputValue(),'Traveller');
+    await profile.locator('[data-me-close]').click();
+    await home.locator('#meNavProfile').click();
+    assert.equal(await profile.locator('[name=first]').inputValue(),'Synthetic');
+    assert.equal(await profile.locator('[name=last]').inputValue(),'Traveller');
+    await profile.locator('details summary').click();
+    await profile.locator('[name=secret]').fill('synthetic-123');
+    await profile.locator('[name=repeat]').fill('different-123');
+    await profile.locator('[data-profile-secret] button').click();
+    assert.deepEqual(await page.evaluate(()=>profileWrites),[['data']]);
+    assert.equal(await profile.locator('[name=secret]').inputValue(),'');
+    assert.equal(await profile.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
     await page.locator('#meLegalOpen').click();
     assert.equal(await page.locator('#meLegal p:visible').count(),2);
     await page.locator('#meLegal [data-me-close]').click();
