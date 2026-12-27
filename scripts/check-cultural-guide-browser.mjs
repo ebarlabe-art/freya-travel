@@ -30,6 +30,8 @@ try{
   Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>__tts.voices,get paused(){return __tts.paused},get speaking(){return __tts.spoken.length>0},cancel(){__tts.actions.push('stop')},pause(){__tts.actions.push('pause');__tts.paused=true},resume(){__tts.actions.push('resume');__tts.paused=false},speak(u){__tts.spoken.push({text:u.text,rate:u.rate,voice:u.voice});u.onstart?.()}}});window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
  });
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);
+ // Keep the synthetic 27–28 December trips upcoming on every CI date, including reload.
+ await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'));
  await page.goto(url);await page.waitForFunction(()=>typeof renderSession==='function');await page.locator('#loginCard').waitFor({state:'visible'});
  await page.evaluate(installCulturalGuideFixture,{trips,manuals,documents});
  await page.locator('#genericActivitiesModuleCard').click();await page.waitForFunction(()=>document.querySelectorAll('#activityList [data-cultural-guide]').length===6);
