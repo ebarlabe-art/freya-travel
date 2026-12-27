@@ -1463,3 +1463,9 @@ EST-01 validation — regenerated the Pages fallback entry. Entry parity and all
 
 
 **GC-01 · Guia cultural i geografia** — Reutilitza ActivityPointQueue i la persistència versionada de location_points. Consultes locals per a Turaida i Riga, coincidència exacta del proveïdor i lectura cultural independent del mapa. Proves amb pàgines de text i visites sintètiques. Sense canvis al servei de notificacions ni migracions. Pendent de validació física.
+
+## GC-01.1 · Identificació automàtica de visites compostes · En branca
+
+La guia ja intentava resoldre els punts. El títol perdia el nom original entre parèntesis o una de les visites quan el PDF només havia inferit el primer lloc. La branca `fix/gc-01-1-auto-guide` recupera aquests noms, conserva les tries manuals i reutilitza la cua geogràfica i la verificació de fonts. La funció `cultural-guide` consulta també els noms de Wikidata en castellà i en la llengua inferida del país. No canvien els criteris de distància ni els permisos.
+
+54 proves dirigides superades. Chromium tàctil a 390 px ha mostrat propostes sintètiques separades per al mercat, la casa, la plaça i la catedral. Queden pendents la revisió, l’autorització per publicar el frontend i la funció, i la validació amb els proveïdors reals a l’iPhone. Cap canvi de dades reals ni migració.

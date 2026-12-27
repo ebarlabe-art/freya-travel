@@ -213,3 +213,60 @@ test('Aran forest extracted from imported compound prose and verified legacy wal
  const wrong={...forest,canonical_name:'Bòsc de Varicauba'};
  assert.deepEqual(culturalPlaces({...row,location_points:pointSnapshot(row,[{id:'point-0',query:'bosc de Carlac',place:wrong}]),resolved_location:null}).map(guidePlaceKey),[guidePlaceKey(wrong)],'the stored provider identity, not a stale search string, determines the guide');
 });
+
+import {ActivityPointQueue,extractActivityPoints,pointSnapshot,resolveGuidePoints} from '../domain/itinerary-place-points.mjs';
+import {extractItineraryProposalFromText} from '../domain/import-itinerary-text-extractor.mjs';
+
+test('GC-01.1 translated PDF and old pending visits yield separate guide proposals with verified public evidence',async()=>{
+ const context={canonical_name:'Riga',country_code:'LV',time_zone:'Europe/Riga'};
+ const cases=[
+  ['Mercat Central (Rīgas Centrāltirgus).',['Mercat Central'],['Rīgas Centrāltirgus']],
+  ['Exterior de la Casa dels Caps Negres i plaça de l’Ajuntament.',['plaça de l’Ajuntament'],['Melngalvju nams','Rātslaukums']],
+  ['Catedral de Riga',['Catedral de Riga'],['Rīgas Doms']]
+ ];
+ const queue=new ActivityPointQueue(async(text,country)=>{
+  assert.equal(country,'LV');
+  const name=text.split(',')[0];
+  const canonical_name=name==='Town Hall Square'?'Rātslaukums':name;
+  if(!cases.some(c=>c[2].includes(canonical_name)))return [];
+  return [{...bolognaPlaces[0],country_code:'LV',locality:'Rīga',canonical_name,provider_place_id:'fixture-'+canonical_name,
+   latitude:57,longitude:24,coordinate_role:name==='Town Hall Square'?'representative_point':'exact_location',kind:name==='Town Hall Square'?'square':'amenity'}];
+ });
+ for(const [title,previous,names] of cases){
+  const pdf=extractItineraryProposalFromText('27/12/2026\n10:00 '+title).candidates[0];
+  const old={title};
+  old.location_points=pointSnapshot(old,previous.map((query,i)=>({query,id:'point-'+i})));
+  for(const row of [old,{title,location_name:pdf.fields.location_name?.value}]){
+   const snapshot=await resolveGuidePoints(row,context,queue,()=>true);
+   assert.ok(snapshot,title);
+   const visit={...row,location_points:snapshot};
+   const places=culturalPlaces(visit);
+   assert.deepEqual(places.map(p=>p.canonical_name),names);
+   for(const place of places){
+    const article=culturalArticle(place);
+    const {handler,data}=setup({readItem:async()=>visit,search:async()=>[article],
+     readArticle:async(lang,id,fetcher,country)=>{assert.equal(country,'LV');return article},
+     generate:async()=>proposedSections(article)});
+    const result=await handler(request({...data,action:'prepare',place_key:guidePlaceKey(place)}));
+    assert.equal(result.status,200);
+    const {document}=await result.json();
+    assert.equal(document.place_key,guidePlaceKey(place));
+    assert.ok(document.sections.history.text.includes(place.canonical_name));
+   }
+  }
+ }
+});
+test('GC-01.1 translated article retains local names and distance verification',async()=>{
+ const fake=async url=>{
+  if(url.hostname==='www.wikidata.org'){
+   const languages=url.searchParams.get('languages').split('|');
+   assert.ok(languages.includes('es')&&languages.includes('de'));
+   return Response.json({entities:{Q100:{labels:{de:{value:'Rathausplatz'}}}}});
+  }
+  return Response.json({query:{pages:[{pageid:100,title:'Town Hall Square',extract:'Synthetic',pageprops:{wikibase_item:'Q100'},coordinates:[{lat:48,lon:16}],revisions:[{revid:500}]}]}});
+ };
+ const article=await readCulturalArticle('en',100,fake,'AT');
+ const place={...bolognaPlaces[0],country_code:'AT',canonical_name:'Rathausplatz',latitude:48,longitude:16};
+ assert.equal(sourceMatchesPlace(place,article),true);
+ assert.equal(sourceMatchesPlace({...place,latitude:49},article),false);
+});
