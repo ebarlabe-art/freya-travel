@@ -38,7 +38,7 @@ export function budgetPurchases(schedule) {
     const ref = row.reference?.trim().toUpperCase();
     const usable = row.kind==='flight' && ref && !/^(?:N\/?A|NONE|UNKNOWN|PENDENT|PENDING|0+|[-—]+)$/.test(ref);
     const auto = usable && !row.manual_purchase;
-    const key = row.purchase_id ? 'manual:'+row.purchase_id : auto
+    const key = row.coveredBy || row.purchaseMembers ? 'price:'+ (row.coveredBy||row.key) : row.purchase_id ? 'manual:'+row.purchase_id : auto
       ? JSON.stringify([row.airline?.trim().toUpperCase() || '',ref]) : row.key;
     if (!groups.has(key)) groups.set(key,{reference:auto ? ref : null, rows:[]});
     groups.get(key).rows.push(row);
@@ -60,10 +60,53 @@ export function budgetPurchaseOverview(group) {
     for(const entry of row.entries||[])add(paid,entry.currency,cents(entry.amount));
     if(row.remaining>0)add(balances,row.currency,row.remaining);
   }
-  const missing=rows.filter(row=>row.remaining==null||row.unknown_extras||row.invalidPlan||row.allocationIssue).length;
-  const actionable=rows.filter(row=>row.state!=='completed'&&!row.allocationIssue&&!row.invalidPlan);
+  const missing=rows.filter(row=>!row.coveredBy && (row.remaining==null||row.unknown_extras||row.invalidPlan||row.allocationIssue)).length;
+  const actionable=rows.filter(row=>!row.coveredBy&&row.state!=='completed'&&!row.allocationIssue&&!row.invalidPlan);
   const next=rows.find(row=>['overdue','imminent','future'].includes(row.status));
   return {...group,status,paid:[...paid],balances:[...balances],missing,actionable,next};
+}
+
+// A purchase-level price is an explicit statement, not an inference from a PNR.
+export const purchaseScopeKey='budget_purchase_v1';
+const serviceKey=row=>row.kind+'|'+row.id;
+
+export function eligiblePurchaseAnchor(rows) {
+  if(rows.length<2 || rows.length>100 || new Set(rows.map(serviceKey)).size!==rows.length ||
+      rows.some(row=>row.kind!==rows[0].kind || row.category!==rows[0].category ||
+        row.unknown_extras || row.installments?.length || row.allocationIssue || row.invalidPlan))return null;
+  const priced=rows.filter(row=>row.projected!=null || (typeof row.confirmed==='number'));
+  if(priced.length!==1)return null;
+  const anchor=priced[0];
+  return (anchor.confirmed===true || typeof anchor.confirmed==='number') &&
+    /^[A-Z]{3}$/.test(anchor.currency||'') ? anchor : null;
+}
+
+export function purchaseCoverage(bookings) {
+  const byKey=new Map(bookings.map(row=>[serviceKey(row),row]));
+  const claims=new Map(), candidates=[], invalid=new Set();
+  for(const anchor of bookings) {
+    const scope=anchor.price_scope?.[purchaseScopeKey];
+    if(scope==null)continue;
+    const key=serviceKey(anchor), members=scope?.members;
+    if(!Array.isArray(members)||members.length<2||members.length>100||
+        members.some(member=>typeof member!=='string')||new Set(members).size!==members.length||!members.includes(key)) {
+      invalid.add(key);continue;
+    }
+    const rows=members.map(member=>byKey.get(member));
+    const valid=rows.every(Boolean) && eligiblePurchaseAnchor(rows)===anchor &&
+      rows.every(row=>row===anchor || row.price_scope?.[purchaseScopeKey]==null);
+    candidates.push({key,members,valid});
+    for(const member of members)claims.set(member,(claims.get(member)||0)+1);
+  }
+  const covered=new Map(),groups=new Map();
+  for(const claim of candidates){
+    if(!claim.valid || claim.members.some(member=>claims.get(member)!==1)){
+      invalid.add(claim.key);continue;
+    }
+    groups.set(claim.key,[...claim.members].sort());
+    for(const member of claim.members)if(member!==claim.key)covered.set(member,claim.key);
+  }
+  return {covered,groups,invalid};
 }
 
 // Sum rounded cumulative conversions so the parts add up to exactly the ledger amount.
@@ -165,12 +208,17 @@ function scheduleOrder(row) {
 
 export function budgetSchedule({bookings, payments}, today) {
   const {linked,invalidKeys}=budgetLedger({bookings,payments});
+  const {covered,groups,invalid}=purchaseCoverage(bookings);
   return bookings.map(booking => {
     const key = booking.kind + '|' + booking.id;
-    const entries = linked.get(key) || [];
+    const coveredBy=covered.get(key);
+    const purchaseMembers=groups.get(key);
+    if(coveredBy)return {...booking,key,coveredBy,currency:null,total:null,paid:null,remaining:0,confirmed:false,
+      status:'completed',state:'included',entries:[],parts:null,invalidPlan:false,allocationIssue:false,due_date:null};
+    const entries = purchaseMembers ? purchaseMembers.flatMap(member=>linked.get(member)||[]) : linked.get(key) || [];
     const total = cents(booking.confirmed ?? booking.projected);
     const currency = booking.currency || (total == null && new Set(entries.map(entry=>entry.currency)).size===1 ? entries[0].currency : null);
-    const allocationIssue=invalidKeys.has(key);
+    const allocationIssue=invalid.has(key) || (purchaseMembers||[key]).some(member=>invalidKeys.has(member));
     const paid = currency && !allocationIssue ? sum(entries.map(payment => shareIn(payment,appliedRate(payment,currency)))) : null;
     const remaining = total == null || paid == null ? null : Math.max(0, total - paid);
     const confirmed = booking.confirmed != null;
@@ -188,7 +236,7 @@ export function budgetSchedule({bookings, payments}, today) {
       const days = (Date.parse(due_date) - Date.parse(today)) / 86400000;
       status = days < 0 ? 'overdue' : days <= 7 ? 'imminent' : 'future';
     }
-    return {...booking, currency, key, total, paid, remaining, confirmed, status, state, entries,
+    return {...booking, currency, key, total, paid, remaining, confirmed, status, state, entries,purchaseMembers,
       parts, invalidPlan, allocationIssue, balanceDate:booking.due_date, due_date:complete?null:due_date};
   }).sort((a,b) => scheduleOrder(a) - scheduleOrder(b) ||
     (a.due_date || '9999-12-31').localeCompare(b.due_date || '9999-12-31'));
@@ -209,10 +257,18 @@ export function budgetPrimaryCurrency(budget) {
 // A receipt alone is not proof of settlement. Offer a shortcut only when the
 // existing ledger is usable and there is no conflicting total, plan or extra to erase.
 export function canConfirmPaidTotal(row) {
-  return !row.confirmed && (row.total == null || row.total === row.paid) &&
+  return !row.coveredBy && !row.confirmed && (row.total == null || row.total === row.paid) &&
     Number.isSafeInteger(row.paid) && row.paid > 0 &&
     /^[A-Z]{3}$/.test(row.currency || '') && row.entries.length > 0 &&
     !row.unknown_extras && !row.installments?.length;
+}
+
+function effectiveUnknown(budget,schedule){
+  const unknown={...budget.unknown_categories};
+  for(const row of schedule)if(row.coveredBy && unknown[row.category]>0){
+    if(--unknown[row.category]===0)delete unknown[row.category];
+  }
+  return unknown;
 }
 
 export function budgetEquivalents(budget, schedule, snapshot) {
@@ -227,7 +283,7 @@ export function budgetEquivalents(budget, schedule, snapshot) {
   });
   const byId = new Map(payments.map(payment => [payment.id, payment]));
   const bookings = schedule.map(row => {
-    const paid = row.allocationIssue ? null : sum(row.entries.map(entry => entry.part == null ? byId.get(entry.id).equivalent :
+    const paid = row.coveredBy ? 0 : row.allocationIssue ? null : sum(row.entries.map(entry => entry.part == null ? byId.get(entry.id).equivalent :
       shareIn(entry, appliedRate(entry,primary) ?? exchangeRate(snapshot,entry.currency,primary))));
     const remaining = row.remaining === 0 ? 0 : quote(row.remaining, row.currency);
     const totalEquivalent = row.paid > row.total ? quote(row.total, row.currency) : sum([paid, remaining]);
@@ -238,8 +294,8 @@ export function budgetEquivalents(budget, schedule, snapshot) {
   // balance of an active reservation. Settlements never enter get_trip_budget_v2.
   const paid = sum(payments.map(row => row.equivalent));
   const remaining = sum(bookings.map(row => row.remainingEquivalent));
-  const incomplete = ledger.issues.length>0 || Object.keys(budget.unknown_categories).length > 0 ||
-    bookings.some(row => row.unknown_extras || row.total == null || row.invalidPlan || row.allocationIssue);
+  const incomplete = ledger.issues.length>0 || Object.keys(effectiveUnknown(budget,schedule)).length > 0 ||
+    bookings.some(row => !row.coveredBy && (row.unknown_extras || row.total == null || row.invalidPlan || row.allocationIssue));
   const projected = incomplete || !(payments.length || bookings.length) ? null : sum([paid, remaining]);
   const known = [...payments.map(row=>row.equivalent),...bookings.map(row=>row.remainingEquivalent)].filter(value=>value!=null);
   const subtotal = known.length ? sum(known) : null;
@@ -247,51 +303,60 @@ export function budgetEquivalents(budget, schedule, snapshot) {
 }
 
 // Native-currency tiles and category totals use the same validated payments
-// and remaining balances as the reservation cards. Preserve the old RPC
-// projection when detail is unavailable or currency conversion is required.
+// and remaining balances as the reservation cards, keeping currencies separate.
+// Preserve the old RPC projection only when detail is unavailable.
 export function budgetProjection(budget,schedule) {
   if (!schedule) return budget;
   const ledger=budgetLedger(budget);
-  const issues=ledger.issues.length;
-  const unknown={...budget.unknown_categories};
+  const issues=ledger.issues.length+schedule.filter(row=>row.allocationIssue).length;
+  const unknown=effectiveUnknown(budget,schedule);
   for (const row of schedule) {
-    if ((row.total==null || row.unknown_extras || row.allocationIssue || row.invalidPlan || row.remaining==null) && !unknown[row.category])
+    if (!row.coveredBy && (row.total==null || row.unknown_extras || row.allocationIssue || row.invalidPlan || row.remaining==null) && !unknown[row.category])
       unknown[row.category]=1;
   }
-  const currencies=new Set([...budget.currencies.map(row=>row.currency),...schedule.map(row=>row.currency),
-    ...ledger.payments.map(row=>row.currency)].filter(Boolean));
-  if (currencies.size!==1) return {...budget,unknown_categories:unknown,reconciliationIssues:issues};
-  const [currency]=currencies;
-  if (!/^[A-Z]{3}$/.test(currency)) return {...budget,unknown_categories:unknown,reconciliationIssues:issues};
   const categories=new Map();
   const validCategory=category=>['flight','accommodation','transport','activity','car_rental','food','shopping','other'].includes(category)?category:'other';
-  const add=(category,field,value)=>{
-    if (value==null) return;
+  const add=(category,currency,field,value)=>{
+    if (value==null || !/^[A-Z]{3}$/.test(currency||'')) return;
     category=validCategory(category);
-    if(!categories.has(category))categories.set(category,{category,currency,projected:null,confirmed:null,paid:0});
-    const row=categories.get(category);
+    const key=category+'|'+currency;
+    if(!categories.has(key))categories.set(key,{category,currency,projected:null,confirmed:null,paid:0});
+    const row=categories.get(key);
     row[field]=(row[field]??0)+value;
   };
   const byKey=new Map(schedule.map(row=>[row.key,row]));
+  let mixed=false;
   for (const {payment,key,confirmed} of ledger.allocations) {
-    const value=cents(payment.amount),category=byKey.get(key)?.category??payment.category;
-    add(category,'paid',value);add(category,'projected',value);
-    if(confirmed)add(category,'confirmed',value);
+    const row=byKey.get(key);
+    const target=row?.coveredBy?byKey.get(row.coveredBy):row;
+    const value=cents(payment.amount),category=target?.category??payment.category;
+    if(target?.currency && target.currency!==payment.currency)mixed=true;
+    add(category,payment.currency,'paid',value);add(category,payment.currency,'projected',value);
+    if(confirmed)add(category,payment.currency,'confirmed',value);
   }
   for(const row of schedule) {
-    add(row.category,'projected',row.remaining);
-    if(row.confirmed)add(row.category,'confirmed',row.total);
+    if(row.coveredBy)continue;
+    add(row.category,row.currency,'projected',row.remaining);
+    if(row.confirmed)add(row.category,row.currency,'confirmed',row.total);
   }
-  const aggregate={currency,projected:null,confirmed:null,paid:0};
-  for(const row of categories.values())for(const field of ['projected','confirmed','paid'])
-    if(row[field]!=null)aggregate[field]=(aggregate[field]??0)+row[field];
+  const aggregates=new Map();
+  for(const row of categories.values()){
+    if(!aggregates.has(row.currency))aggregates.set(row.currency,{currency:row.currency,projected:null,confirmed:null,paid:0});
+    const aggregate=aggregates.get(row.currency);
+    for(const field of ['projected','confirmed','paid'])if(row[field]!=null)aggregate[field]=(aggregate[field]??0)+row[field];
+  }
   const format=row=>Object.fromEntries(Object.entries(row).map(([field,value])=>
     [field,['projected','confirmed','paid'].includes(field)&&value!=null?value/100:value]));
   const uncertainPaid=ledger.issues.includes('conflicting_payment') ||
     ledger.payments.some(row=>cents(row.amount)==null);
-  if(uncertainPaid&&!ledger.payments.some(row=>cents(row.amount)!=null))aggregate.paid=null;
-  return {...budget,unknown_categories:unknown,reconciliationIssues:issues,uncertainPaid,mixed_payment_currency:false,
-    currencies:categories.size||issues?[format(aggregate)]:[],categories:[...categories.values()].map(format)};
+  if(uncertainPaid&&!ledger.payments.some(row=>cents(row.amount)!=null)){
+    // Preserve currency headings even if every ledger identity is disputed.
+    for(const row of budget.currencies||[])if(!aggregates.has(row.currency))
+      aggregates.set(row.currency,{currency:row.currency,projected:null,confirmed:null,paid:null});
+    for(const row of aggregates.values())row.paid=null;
+  }
+  return {...budget,unknown_categories:unknown,reconciliationIssues:issues,uncertainPaid,mixed_payment_currency:mixed,
+    currencies:[...aggregates.values()].map(format),categories:[...categories.values()].map(format)};
 }
 
 export async function saveDeadline(db, tripId, booking, dueDate, installments) {

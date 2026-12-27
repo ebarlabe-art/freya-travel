@@ -1,9 +1,15 @@
+import {loadOperationalBudget} from './tb-budget-view.mjs';
 import {amountToCents, bookingParts, correctPayment} from './shared-trip-expenses.mjs';
-import {savePurchase, readBookingPrice, editBookingPrice} from './tb-budget.mjs';
+import {savePurchase, readBookingPrice, editBookingPrice, savePurchasePriceScope} from './tb-budget.mjs';
 import {createCurrencyRateStore, exchangeRate} from './trip-currency.mjs';
-import {budgetPrimaryCurrency, canConfirmPaidTotal, installmentPlan, budgetPurchases, budgetPurchaseOverview, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
+import {budgetPrimaryCurrency, canConfirmPaidTotal, eligiblePurchaseAnchor, purchaseScopeKey, installmentPlan, budgetPurchases, budgetPurchaseOverview, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
 
 const labels = {
+  included:['Inclòs en el preu de la compra','Incluido en el precio de la compra','Included in purchase price','Inclus dans le prix de l’achat','Incluso nel prezzo dell’acquisto'],
+  coverPurchase:['Confirma que el preu cobreix tota la compra','Confirma que el precio cubre toda la compra','Confirm price covers the entire purchase','Confirmer que le prix couvre tout l’achat','Conferma che il prezzo copre l’intero acquisto'],
+  coverHint:['Només si aquest és el preu total de tots aquests serveis. No es modificarà cap pagament.','Solo si es el precio total de todos estos servicios. No se modificará ningún pago.','Only if this is the total price for all these services. No payment will be changed.','Uniquement si ce prix couvre tous ces services. Aucun paiement ne sera modifié.','Solo se è il prezzo totale di tutti questi servizi. Nessun pagamento verrà modificato.'],
+  removeCoverage:['Torna a revisar els imports per separat','Vuelve a revisar los importes por separado','Review prices separately again','Vérifier à nouveau les montants séparément','Verifica nuovamente gli importi separatamente'],
+
   markPaid:['Marca com a pagat','Marcar como pagado','Mark as paid','Marquer comme payé','Segna come pagato'],
   editPart:['Edita','Editar','Edit','Modifier','Modifica'],
   deletePart:['Elimina','Eliminar','Delete','Supprimer','Elimina'],
@@ -162,6 +168,9 @@ export function renderBudgetPayments(root, options) {
 
   function bookingCard(row, index) {
     const title = [row.label || copy[row.category],row.passengers].filter(Boolean).join(' · ');
+    if(row.coveredBy)return `<details class="budget-tile budget-due mint" data-booking="${index}" data-source-id="${esc(row.id)}" data-kind="${esc(row.kind)}">
+      <summary><small>${copy.included}</small><strong>${esc(title)}</strong></summary>
+      <div class="budget-due-body"><button type="button" class="ghost" data-source>${copy.open}</button></div></details>`;
     const quality = row.confirmed ? copy.confirmed : copy.estimate;
     const review = row.state==='review';
     const pending = copy.balance;
@@ -179,6 +188,8 @@ export function renderBudgetPayments(root, options) {
         <dl>${amounts(copy.total + ' · ' + quality,row.total,row.currency,row.totalEquivalent)}
         ${amounts(copy.paid,row.paid,row.currency,row.paidEquivalent,row.paidEstimated)}
         ${amounts(pending,row.remaining,row.currency,row.remainingEquivalent)}</dl>
+        ${row.purchaseMembers?'<p>'+copy.included+' · '+row.purchaseMembers.length+'</p>':''}
+        ${row.price_scope?.[purchaseScopeKey]!=null&&row.price_scope_revision!=null&&budget.priceScopeSupport?'<button type="button" class="secondary" data-remove-coverage '+readOnly+'>'+copy.removeCoverage+'</button>':''}
         ${row.allocationIssue ? '<p role="status">' + copy.allocationReview + '</p>' : review && row.paid == null && row.entries.length ? '<p>' + copy.mixed + '</p>' : ''}
         ${row.entries.map(entry => '<small>' + esc(entry.description) + source(entry) + (entry.expense_date?' · '+date(entry.expense_date):'') + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>' + correctionButton(entry)).join('')}
         ${(row.documents||[]).map((id,i)=>'<button type="button" class="ghost" data-budget-doc="'+esc(id)+'">📎 '+copy.document+' '+(i+1)+'</button>').join('')}
@@ -258,12 +269,14 @@ export function renderBudgetPayments(root, options) {
     const heading=[copy.purchase,reference||rows[0].label,'('+rows.length+')'].filter(Boolean).join(' · ');
     const paidText=paid.map(([iso,value])=>money(value,iso)).join(' · ');
     const balanceText=balances.map(([iso,value])=>money(value,iso)).join(' · ');
+    const anchor=budget.priceScopeSupport && !rows.some(row=>row.coveredBy||row.purchaseMembers||row.price_scope?.[purchaseScopeKey]!=null) && eligiblePurchaseAnchor(rows);
     const details=[paidText&&copy.paid+' '+paidText,balanceText&&copy.balance+' '+balanceText,
       missing&&copy.missingService+' ('+missing+')'].filter(Boolean).join(' · ');
     return `<details class="budget-group budget-purchase" data-purchase="${index}">
       <summary>🧾 ${esc(heading)}
         <small>${next?date(next.due_date)+' · ':''}${copy[status]}</small>
         <small>${details}</small></summary>
+      ${anchor?.price_scope_revision!=null?`<button type="button" class="secondary" data-cover-purchase="${index}" ${readOnly}>${copy.coverPurchase} · ${money(anchor.total,anchor.currency)}</button>`:''}
       ${actionable.length>1?`<button type="button" class="secondary" data-joint="${index}" ${readOnly}>${copy.jointPay}</button>`:''}
       ${cards}</details>`;
   }
@@ -294,8 +307,8 @@ export function renderBudgetPayments(root, options) {
        ${dueGroups}
     </details>` : '';
   const ledger=[section('review'),deadlines,section('estimate'),section('completed'),manager,records].join('');
-  const access=budget.planSupport && schedule.length ? `<details class="budget-group"><summary>${copy.extraOptional}</summary><div class="pending-access">
-    <select aria-label="${copy.open}" data-select-booking>${schedule.map((row,i)=>'<option value="'+i+'">'+esc([title(row),row.booking_date,row.reference].filter(Boolean).join(' · '))+'</option>').join('')}</select>
+  const access=budget.planSupport && schedule.some(row=>!row.coveredBy) ? `<details class="budget-group"><summary>${copy.extraOptional}</summary><div class="pending-access">
+    <select aria-label="${copy.open}" data-select-booking>${schedule.map((row,i)=>row.coveredBy?'':'<option value="'+i+'">'+esc([title(row),row.booking_date,row.reference].filter(Boolean).join(' · '))+'</option>').join('')}</select>
     <button type="button" data-quick-pending ${readOnly}>${copy.addPending}</button></div></details>`:'';
   root.innerHTML = consolidated || ledger ? `<h2>${copy.paymentsTitle}</h2>${access}${consolidated}${ledger}` : '';
 
@@ -432,11 +445,46 @@ export function renderBudgetPayments(root, options) {
   for (const button of root.querySelectorAll('[data-joint]')) {
     button.onclick=()=>{if(current()&&!offline())record(null,purchases[button.dataset.joint].actionable)};
   }
+  async function changeCoverage(button,anchor,rows,remove){
+    if(!current()||offline()||root.getAttribute('aria-busy')==='true')return;
+    const keys=rows.map(row=>row.key).sort();
+    const prompt=remove?copy.removeCoverage: [copy.coverHint,money(anchor.total,anchor.currency),...rows.map(title)].join('\n');
+    if(!globalThis.confirm(prompt))return;
+    root.setAttribute('aria-busy','true');button.disabled=true;
+    try{
+      const latest=await loadOperationalBudget(db,tripId);
+      const refreshed=budgetSchedule(latest,today);
+      const fresh=refreshed.find(row=>row.key===anchor.key);
+      const freshGroup=budgetPurchases(refreshed).find(group=>group.rows.some(row=>row.key===anchor.key));
+      if(!current()||offline()||!latest.priceScopeSupport||!fresh||
+          fresh.total!==anchor.total||fresh.currency!==anchor.currency||
+          fresh.price_scope_revision!==anchor.price_scope_revision||
+          (!remove&&(!freshGroup||eligiblePurchaseAnchor(freshGroup.rows)!==fresh||
+          freshGroup.rows.some(row=>row.coveredBy||row.purchaseMembers||row.price_scope?.[purchaseScopeKey]!=null)||
+          JSON.stringify(freshGroup.rows.map(row=>row.key).sort())!==JSON.stringify(keys))))throw Error(copy.changed);
+      const snapshot=await readBookingPrice(db,tripId,fresh);
+      if(!current()||offline()||snapshot.cost?.revision!==fresh.price_scope_revision||
+          Math.round(Number(snapshot.cost?.confirmed_amount)*100)!==fresh.total||
+          snapshot.cost?.currency!==fresh.currency)throw Error(copy.changed);
+      await savePurchasePriceScope(db,snapshot,remove?null:keys);
+      if(current())await reload();
+    }catch{if(current())globalThis.alert(copy.changed);}
+    finally{root.removeAttribute('aria-busy');button.disabled=offline();}
+  }
+  for(const button of root.querySelectorAll('[data-cover-purchase]')){
+    const group=purchases[button.dataset.coverPurchase];
+    button.onclick=()=>changeCoverage(button,eligiblePurchaseAnchor(group.rows),group.rows,false);
+  }
+  for(const button of root.querySelectorAll('[data-remove-coverage]')){
+    const row=schedule[button.closest('[data-booking]').dataset.booking];
+    button.onclick=()=>changeCoverage(button,row,[row],true);
+  }
   for (const button of root.querySelectorAll('[data-budget-doc]')) {
     button.onclick=()=>{if(current())options.openDocument(button.dataset.budgetDoc)};
   }
   for (const card of root.querySelectorAll('[data-booking]')) {
     const row = schedule[card.dataset.booking];
+    if(row.coveredBy){card.querySelector('[data-source]').onclick=()=>{if(current())openBooking(row);};continue;}
     const confirmPaid=card.querySelector('[data-confirm-paid]');
     if(confirmPaid)confirmPaid.onclick=()=>{
       if(!current()||offline()||root.getAttribute('aria-busy')==='true')return;

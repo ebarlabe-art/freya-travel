@@ -1,5 +1,5 @@
 import {budgetPrimaryCurrency,budgetSchedule,manualRate} from './tb-budget-payments.mjs';
-import {budgetCopy} from './tb-budget-view.mjs';
+import {budgetCopy,loadOperationalBudget} from './tb-budget-view.mjs';
 
 // Shared expenses for generic trips. No automatic FX or bank transfer.
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -116,8 +116,9 @@ export function paymentTargetUnchanged(expected,current) {
     current.total===expected.total && current.paid===expected.paid &&
     current.currency===expected.currency && current.state===expected.state &&
     current.confirmed===expected.confirmed && (current.unknown_extras||0)===(expected.unknown_extras||0) &&
-    current.state!=='completed' && !current.allocationIssue && !current.invalidPlan &&
-    JSON.stringify(current.installments??[])===JSON.stringify(expected.installments??[]);
+    !current.coveredBy && current.state!=='completed' && !current.allocationIssue && !current.invalidPlan &&
+    JSON.stringify(current.installments??[])===JSON.stringify(expected.installments??[]) &&
+    JSON.stringify(current.purchaseMembers??[])===JSON.stringify(expected.purchaseMembers??[]);
 }
 
 export function expenseBookingLabel(booking,copy,formatDate) {
@@ -465,7 +466,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       loadExpenses(expenseFields + ',budget_booking_kind,budget_booking_id,budget_parts'),
       db.from('trip_expense_settlements').select('id,trip_id,payer_user_id,receiver_user_id,amount,currency,created_by,created_at').eq('trip_id',tripId).order('created_at',{ascending:false}),
       db.from('trip_budget_bookings').select('id,kind,category,label,booking_date').eq('trip_id',tripId).order('booking_date').order('category').order('label').order('id'),
-      fromBudget?db.rpc('get_trip_budget_v2',{p_trip_id:tripId}):Promise.resolve(null)
+      fromBudget?loadOperationalBudget(db,tripId).then(data=>({data}),error=>({error})):Promise.resolve(null)
     ]);
     if (!active() || serial !== request) return;
     const details=queries.pop();
@@ -579,7 +580,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       await requireCurrentMembers();
       const expected=purchase || (selectedSnapshot && bookingValue(booking)===selectedSnapshot.key?[selectedSnapshot]:[]);
       if(expected.length){
-        const latest=await db.rpc('get_trip_budget_v2',{p_trip_id:tripId});
+        const latest=await loadOperationalBudget(db,tripId).then(data=>({data}),error=>({error}));
         const data=latest.data;
         if(!active() || latest.error || !Array.isArray(data?.bookings) || !Array.isArray(data?.payments))
           throw Object.assign(Error(copy.changed),{code:'budget_changed'});

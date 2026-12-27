@@ -132,3 +132,23 @@ test('budget price changes keep the cost revision, evidence, scope and exclusion
   assert.equal(estimate.p_expected_amount,135);
   assert.equal(estimate.p_confirmed_amount,null);
 });
+
+test('ME-06 purchase scope edits preserve price, evidence, uncertainty, revision and unrelated scope',async()=>{
+ const {savePurchasePriceScope}=await import('../domain/tb-budget.mjs');
+ const calls=[];
+ const client={rpc:async(name,args)=>{calls.push(args);return {data:{revision:8}};}};
+ const snapshot={source:{tripId:'trip',sourceKind:'flight',sourceId:'a'},componentId:'component',
+   cost:{revision:7,confirmed_amount:216,expected_amount:220,currency:'EUR',expected_quality:'estimated',
+     scope:{description:'two tickets'},unknown_required_costs:[],excluded_costs:['baggage'],evidence_document_id:'doc'}};
+ await savePurchasePriceScope(client,snapshot,['flight|b','flight|a']);
+ assert.deepEqual(calls[0].p_scope,{description:'two tickets',budget_purchase_v1:{members:['flight|a','flight|b']}});
+ assert.equal(calls[0].p_expected_revision,7);
+ assert.equal(calls[0].p_confirmed_amount,216);
+ assert.equal(calls[0].p_evidence_document_id,'doc');
+ assert.deepEqual(calls[0].p_excluded_costs,['baggage']);
+ snapshot.cost.scope=calls[0].p_scope;
+ await savePurchasePriceScope(client,snapshot,null);
+ assert.deepEqual(calls[1].p_scope,{description:'two tickets'});
+ await assert.rejects(savePurchasePriceScope(client,snapshot,['flight|b','flight|c']));
+ assert.equal(calls.length,2);
+});

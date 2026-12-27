@@ -58,6 +58,13 @@ try{
         return {data:{component_id:'stay'}};
       }
       if(name==='set_trip_component_cost_v1'){
+        const groupCost=budgetFixture.costs?.find(row=>row.component_id===args.p_component_id);
+        if(groupCost){
+          if(groupCost.revision!==args.p_expected_revision||groupCost.confirmed_amount!==args.p_confirmed_amount)
+            throw Error('Incorrect scope revision or price');
+          Object.assign(groupCost,{scope:args.p_scope,revision:groupCost.revision+1});
+          return {data:{revision:groupCost.revision}};
+        }
         if(args.p_component_id!=='stay'||args.p_expected_revision!==0)throw Error('Incorrect cost revision');
         const state=budgetFixture.current;
         const amount=args.p_confirmed_amount,currency=args.p_currency;
@@ -87,7 +94,7 @@ try{
       return {data:[],error:null};
     };
     db.from=table=>{
-      let action,payload;
+      let action,payload,single=false;
       const filters=new Map();
       const query=new Proxy({}, {get(_,key){
         if(key==='then')return resolve=>{
@@ -131,14 +138,18 @@ try{
             }
             return resolve({error:null});
           }
-          const data={trip_budget_bookings:budgetFixture.current.bookings||[stay],
+          const data={trip_component_costs:budgetFixture.costs||[],
+            trip_proposal_component_links:(budgetFixture.costs||[]).map(row=>({trip_id:row.trip_id,flight_id:row.source_id,component_id:row.component_id})),
+            trip_budget_bookings:budgetFixture.current.bookings||[stay],
             trip_accommodations:[{id:stay.id,name:stay.label,trip_id:trip.id,time_zone:trip.time_zone,
               accommodation_type:'hotel',reservation_status:'confirmed',check_in_at:'2027-03-26T14:00:00Z'}],trip_members:[{user_id:userId,trip_id:trip.id}],
             trip_expense_member_labels:[{user_id:userId,trip_id:trip.id,display_name:'Viatgera'}],
             travel_expenses:budgetFixture.expenses}[table]||[];
-          return resolve({data:data.filter(row=>[...filters].every(([field,value])=>row[field]===value)),error:null});
+          const matching=data.filter(row=>[...filters].every(([field,value])=>row[field]===value));
+          return resolve({data:single&&(table==='trip_component_costs'||table==='trip_proposal_component_links')?matching[0]||null:matching,error:null});
         };
         return (...args)=>{
+          if(key==='maybeSingle')single=true;
           if(key==='eq')filters.set(args[0],args[1]);
           if(key==='match')for(const [field,value] of Object.entries(args[0]))filters.set(field,value);
           if(key==='delete'||key==='insert'||key==='update'||key==='upsert'){action=key;[payload]=args}
@@ -402,6 +413,8 @@ try{
       currencies:[{currency:'EUR',projected:216,confirmed:216,paid:216}],categories:[],
       bookings:[{...common,id:a,passengers:'A',currency:'EUR',confirmed:216,projected:216},{...common,id:b,passengers:'B',currency:null,confirmed:null,projected:null}],
       payments:[{id:'one-216',amount:216,currency:'EUR',booking_id:a,booking_kind:'flight'}]};
+    budgetFixture.costs=[{trip_id:trip.id,component_id:'flight-cost',source_kind:'flight',source_id:a,
+      currency:'EUR',confirmed_amount:216,expected_amount:null,scope:{},unknown_required_costs:[],excluded_costs:[],revision:1}];
     await loadBudgetView();
   },trip);
   assert.equal(await payments.locator('[data-purchase]').count(),1);
@@ -410,6 +423,23 @@ try{
   assert.match(await payments.locator('[data-purchase] > summary').textContent(),/Imports per determinar/);
   assert.equal(await payments.locator('[data-purchase] [data-joint]').count(),0);
   assert.equal(await page.locator('#budgetTotals .peach strong').innerText(),'—');
+  // Explicitly confirm scope, retain both tickets and the original movement,
+  // then remove it to restore uncertainty. No fake individual zero-price writes.
+  const scoped=payments.locator('[data-purchase]');
+  await payments.locator('details:has(> [data-purchase]) > summary').tap();
+  await scoped.locator(':scope > summary').tap();
+  await scoped.locator('[data-cover-purchase]').tap();
+  await page.waitForFunction(()=>document.querySelector('#budgetPayments')?.textContent.includes('Inclòs en el preu de la compra'));
+  assert.equal(await scoped.locator('[data-booking]').count(),2);
+  assert.match(await page.locator('#budgetTotals .peach strong').innerText(),/0,00/);
+  assert.deepEqual(await page.evaluate(()=>[budgetFixture.costs[0].revision,budgetFixture.current.payments.length,budgetFixture.current.bookings[1].confirmed]),[2,1,null]);
+  await payments.locator('details:has(> [data-purchase]) > summary').tap();
+  await scoped.locator(':scope > summary').tap();
+  await scoped.locator('[data-booking]:has([data-remove-coverage]) > summary').tap();
+  await scoped.locator('[data-remove-coverage]').tap();
+  await page.waitForFunction(()=>budgetFixture.costs[0].revision===3 && document.querySelector('#budgetTotals .peach strong')?.textContent==='—');
+  assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),1);
+  console.log('PASS ME-06 explicit shared purchase scope, reversal and unchanged ledger');
   const hotel={...stay,label:'Ever Green Mount (synthetic)',documents:['doc-139'],due_date:'2027-03-27',
     projected:139,confirmed:139,currency:'EUR',revision:4};
   await page.evaluate(async({hotel,userId})=>{

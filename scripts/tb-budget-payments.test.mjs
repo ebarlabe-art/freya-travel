@@ -378,3 +378,65 @@ test('ME-06 a grouped deadline is one reminder, not one notification per passeng
  assert.deepEqual(result[0].balances,[['EUR',20000]]);
  assert.match(dueAlert(schedule,paymentCopy('ca')),/ · 1$/);
 });
+
+test('ME-06 purchase scope: explicitly confirmed total covers exact tickets, not every ticket sharing a reference', async()=>{
+ const {budgetPurchaseOverview,budgetProjection}=await import('../domain/tb-budget-payments.mjs');
+ const anchor={...stay,id:'a',kind:'flight',category:'flight',airline:'S',reference:'ABC',confirmed:216,projected:216,
+   price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}};
+ const other={...anchor,id:'b',confirmed:null,projected:null,currency:null,price_scope:null};
+ const outside={...other,id:'c'};
+ const data={...budget([anchor,other,outside],[
+   {id:'p1',amount:100,currency:'EUR',booking_id:'a',booking_kind:'flight'},
+   {id:'p2',amount:116,currency:'EUR',booking_id:'b',booking_kind:'flight'}
+ ]),currencies:[{currency:'EUR'}],unknown_categories:{flight:2}};
+ const before=structuredClone(data);
+ const schedule=budgetSchedule(data,today);
+ const a=schedule.find(row=>row.id==='a'),b=schedule.find(row=>row.id==='b'),c=schedule.find(row=>row.id==='c');
+ assert.deepEqual([a.total,a.paid,a.remaining,a.state],[21600,21600,0,'completed']);
+ assert.deepEqual([b.coveredBy,b.total,b.paid,b.remaining,b.state],['flight|a',null,null,0,'included']);
+ assert.equal(c.state,'review');
+ assert.equal(budgetPurchases(schedule).length,2);
+ const group=budgetPurchaseOverview(budgetPurchases(schedule).find(group=>group.rows.length===2));
+ assert.deepEqual(group.paid,[['EUR',21600]]);
+ assert.equal(group.actionable.length,0);
+ assert.equal(group.missing,0);
+ assert.deepEqual(budgetProjection(data,schedule).unknown_categories,{flight:1});
+ assert.equal(totals(data).projected,null);
+ const complete={...data,bookings:[anchor,other],unknown_categories:{flight:1}};
+ const result=totals(complete);
+ assert.deepEqual([result.projected,result.paid,result.remaining],[21600,21600,0]);
+ assert.deepEqual(data,before);
+});
+
+test('ME-06 scope fails closed on missing member, independent price, overlap and invalid split',()=>{
+ const a={...stay,id:'a',kind:'flight',category:'flight',confirmed:216,projected:216,
+  price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}};
+ const b={...a,id:'b',confirmed:null,projected:null,price_scope:null};
+ for(const bookings of [[a],[a,{...b,confirmed:10,projected:10}],
+   [a,{...b,price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}}]]){
+   const rows=budgetSchedule(budget(bookings,[]),today);
+   assert.equal(rows.some(row=>row.coveredBy),false);
+   assert.equal(rows.find(row=>row.id==='a').allocationIssue,true);
+ }
+ const rows=budgetSchedule(budget([a,b],[{id:'p',amount:216,currency:'EUR',
+   budget_parts:{'flight|a':10000,'flight|b':10000}}]),today);
+ assert.equal(rows.find(row=>row.id==='a').remaining,null);
+ assert.equal(rows.find(row=>row.id==='a').allocationIssue,true);
+});
+
+test('ME-06 group FX balances are based on the actual payment rate, not market conversion',async()=>{
+ const {budgetProjection}=await import('../domain/tb-budget-payments.mjs');
+ const a={...stay,id:'a',kind:'flight',category:'flight',currency:'GBP',confirmed:100,projected:100,
+   price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}};
+ const b={...a,id:'b',currency:null,confirmed:null,projected:null,price_scope:null};
+ const data={...budget([a,b],[{id:'p',amount:50,currency:'EUR',booking_kind:'flight',booking_id:'b',
+   fx_currency:'GBP',fx_rate:0.8,fx_date:today}]),currencies:[{currency:'GBP',projected:100},{currency:'EUR',paid:50}],
+   unknown_categories:{flight:1}};
+ const schedule=budgetSchedule(data,today);
+ assert.equal(schedule.find(row=>row.id==='a').remaining,6000);
+ const projection=budgetProjection(data,schedule);
+ assert.deepEqual(projection.unknown_categories,{});
+ assert.deepEqual(projection.currencies.map(c=>[c.currency,c.projected,c.confirmed,c.paid]),[['EUR',50,null,50],['GBP',60,100,0]]);
+ delete data.payments[0].fx_rate;
+ assert.equal(budgetSchedule(data,today).find(row=>row.id==='a').remaining,null);
+});

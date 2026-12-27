@@ -1,4 +1,4 @@
-import {budgetProjection,budgetSchedule} from './tb-budget-payments.mjs';
+import {budgetProjection,budgetSchedule,purchaseScopeKey} from './tb-budget-payments.mjs';
 import {usualCurrencyForLocale} from './trip-currency.mjs';
 
 export function suggestedBudgetCurrency(settings,userId,locale,getStorage) {
@@ -75,6 +75,25 @@ export async function loadOperationalBudget(db, tripId) {
   if (Array.isArray(data?.payments)) {
     const paidCurrencies=new Set(data.payments.map(p=>p.currency));
     for (const row of data.currencies) if (!paidCurrencies.has(row.currency)) row.paid ??= 0;
+  }
+  // The existing cost contract already stores explicit price scope. Read it
+  // through RLS, not by altering reservation or ledger records. Ambiguous
+  // component rows are intentionally never interpreted as a shared price.
+  if(Array.isArray(data?.bookings) && data.bookings.some(row=>row.confirmed!=null)){
+    try{
+      const result=await db.from('trip_component_costs')
+        .select('source_kind,source_id,confirmed_amount,expected_amount,currency,scope,revision')
+        .eq('trip_id',tripId);
+      if(!result.error&&Array.isArray(result.data)){
+        data.priceScopeSupport=true;
+        for(const row of data.bookings){
+          const matches=result.data.filter(cost=>cost.source_kind===row.kind&&cost.source_id===row.id&&
+            cost.confirmed_amount!=null&&row.confirmed!=null&&Number(cost.confirmed_amount)===Number(row.confirmed)&&cost.currency===row.currency);
+          if(matches.length===1){row.price_scope=matches[0].scope;row.price_scope_revision=matches[0].revision;}
+          else if(matches.some(cost=>cost.scope?.[purchaseScopeKey]!=null))row.price_scope={[purchaseScopeKey]:{}};
+        }
+      }
+    }catch{/* Old or unavailable cost API: preserve individual uncertainty. */}
   }
   return data;
 }
@@ -161,7 +180,7 @@ export function budgetTiles(budget, view, language) {
   budget=view.projection||budget;
   const {settings, mixed_payment_currency:mixed} = budget;
   const partial = !!budget.reconciliationIssues || Object.keys(budget.unknown_categories || {}).length || mixed ||
-    view.schedule?.some(item=>item.total==null || item.unknown_extras || item.remaining==null);
+    view.schedule?.some(item=>!item.coveredBy && (item.total==null || item.unknown_extras || item.remaining==null));
   const prefix = partial ? ({ca:'Parcial',es:'Parcial',en:'Partial',fr:'Partiel',it:'Parziale'}[language] || 'Parcial')+' · ' : '';
   const subtotal = ({ca:'Subtotal conegut',es:'Subtotal conocido',en:'Known subtotal',fr:'Sous-total connu',it:'Subtotale noto'})[language] || 'Subtotal conegut';
   const paidKnown=({ca:'Pagat verificable',es:'Pagado verificable',en:'Verified paid amount',fr:'Montant payé vérifiable',it:'Pagato verificabile'})[language]||'Pagat verificable';

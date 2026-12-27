@@ -121,3 +121,26 @@ export async function editBookingPrice(client,{source,componentId,cost},amount,c
     excludedCosts:cost?.excluded_costs
   });
 }
+
+
+// Persist only the scope on the already-confirmed component. No price,
+// receipt, passenger, exclusion or evidence is rewritten or fabricated.
+export async function savePurchasePriceScope(client,snapshot,members){
+  const {source,componentId,cost}=snapshot;
+  if(!componentId || cost?.confirmed_amount==null)throw Error('Confirmed purchase price required');
+  const scope={...cost.scope};
+  if(members==null)delete scope.budget_purchase_v1;
+  else {
+    const key=source.sourceKind+'|'+source.sourceId;
+    if(members.length<2||members.length>100||new Set(members).size!==members.length||!members.includes(key))
+      throw Error('Invalid purchase members');
+    scope.budget_purchase_v1={members:[...members].sort()};
+  }
+  return saveComponentCost(client,{
+    tripId:source.tripId,componentId,expectedRevision:cost.revision,
+    expectedAmount:cost.expected_amount,confirmedAmount:cost.confirmed_amount,currency:cost.currency,
+    expectedQuality:cost.expected_quality,verifiedAt:cost.verified_at,scope,
+    unknownRequiredCosts:cost.unknown_required_costs,excludedCosts:cost.excluded_costs,
+    evidenceDocumentId:cost.evidence_document_id
+  });
+}

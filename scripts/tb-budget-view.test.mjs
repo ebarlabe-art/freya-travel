@@ -142,3 +142,27 @@ test('ME-06 invalid allocation stays a paid receipt but has no reliable pending 
  assert.ok(!view.notices.includes(budgetCopy('ca').mixed));
  assert.equal(view.targetRatio,null);
 });
+
+test('ME-06 load scope only from an unambiguous matching cost; no evidence or payment writes',async()=>{
+ const {loadOperationalBudget}=await import('../domain/tb-budget-view.mjs');
+ const a={kind:'flight',id:'a',category:'flight',confirmed:216,projected:216,currency:'EUR'};
+ const b={...a,id:'b',confirmed:null,projected:null,currency:null};
+ const scope={budget_purchase_v1:{members:['flight|a','flight|b']}};
+ const cost={source_kind:'flight',source_id:'a',confirmed_amount:216,currency:'EUR',scope,revision:7};
+ const payload={...empty,bookings:[a,b],payments:[{id:'p',currency:'EUR',amount:216,booking_kind:'flight',booking_id:'a'}],
+  currencies:[{currency:'EUR',paid:216}],unknown_categories:{flight:1}};
+ let costs=[cost];
+ const client={rpc:async()=>({data:structuredClone(payload)}),from(table){
+   assert.equal(table,'trip_component_costs');return {select(){return this},eq(key,value){assert.deepEqual([key,value],['trip_id','trip']);return Promise.resolve({data:costs})}};
+ }};
+ const data=await loadOperationalBudget(client,'trip');
+ const view=budgetPresentation(data,'ca'),tiles=budgetTiles(data,view,'ca')[0].tiles;
+ assert.equal(data.priceScopeSupport,true);
+ assert.equal(view.notices.length,0);
+ assert.equal(tiles[1].label,'Total previst');
+ assert.match(tiles[3].amount,/0,00/);
+ costs=[cost,{...cost,revision:8}];
+ const ambiguous=budgetPresentation(await loadOperationalBudget(client,'trip'),'ca');
+ assert.equal(ambiguous.schedule.some(item=>item.coveredBy),false);
+ assert.ok(ambiguous.notices.length);
+});
