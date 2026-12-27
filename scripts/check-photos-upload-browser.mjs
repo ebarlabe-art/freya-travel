@@ -41,6 +41,8 @@ try{
    document.getElementById('loginCard').classList.add('hidden');document.getElementById('photoForm').classList.add('hidden');
    renderPhotoQueue();await restorePhotoQueue();await loadGenericPhotos();
   },{user,tripId});
+  // pageshow may already own the restore. A second restore call then returns early.
+  await page.waitForFunction(()=>!photoQueuePreparing&&!photoQueueRunning);
  }
  await init();const jpeg=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;c.getContext('2d').fillRect(0,0,64,64);return c.toDataURL('image/jpeg',0.95).split(',')[1]}),'base64');
  const files=n=>Array.from({length:n},(_,i)=>({name:`photo-${n}-${i}.jpg`,mimeType:'image/jpeg',buffer:jpeg}));
@@ -66,6 +68,7 @@ try{
  await page.locator('#photoQueueClear').tap();await waitReady();
  // Uncommitted queue survives closing/reopening but is invisible in other scopes.
  await page.locator('#photoFilesV2').setInputFiles(files(2));await waitReady();const ids=await page.evaluate(()=>photoQueue.map(j=>j.id));
+ assert.equal(ids.length,2);assert.deepEqual(await page.evaluate(async()=>{await photoPersistence;return (await (await photoStore()).load(photoScope())).map(j=>j.id).sort()}),[...ids].sort());
  await init('other');assert.equal(await page.evaluate(()=>photoQueue.length),0);await init('u','other-trip');assert.equal(await page.evaluate(()=>photoQueue.length),0);await init();assert.deepEqual(await page.evaluate(()=>photoQueue.map(j=>j.id)),ids);
  // Genuine persistent scope with HEIC/HEIF original bytes (no decoder assumption).
  await page.locator('#photoFilesV2').setInputFiles([{name:'synthetic.heic',mimeType:'image/heic',buffer:await readFile('scripts/fixtures/photos/synthetic.heic')},{name:'synthetic.heif',mimeType:'image/heif',buffer:await readFile('scripts/fixtures/photos/synthetic.heic')}]);await waitReady();await page.locator('#photoQueueUpload').tap();await waitReady();assert.equal(await page.evaluate(()=>photoQueue.filter(j=>j.status==='uploaded').length),4);

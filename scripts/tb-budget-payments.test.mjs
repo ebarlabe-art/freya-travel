@@ -247,3 +247,210 @@ test('ME-06.1 rollback: prefilter survives reversals, only the live due date gen
   await saveDeadline(db,'trip',stay,null,installments.map(p=>({...p,due:null})));
   assert.equal(saved[2].due_date,null);
 });
+
+test('ME-06 Nordic: 653.01 payment is usable for explicit full-price confirmation, not evidence by itself',async()=>{
+  const {canConfirmPaidTotal,budgetPrimaryCurrency}=await import('../domain/tb-budget-payments.mjs');
+  const booking={...stay,currency:null,confirmed:null,projected:null,category:'accommodation'};
+  const data={bookings:[booking],payments:[{...payment,amount:653.01}],unknown_categories:{accommodation:1},
+    currencies:[{currency:'EUR',projected:653.01,paid:653.01}],settings:null};
+  const row=budgetSchedule(data,today)[0];
+  assert.equal(row.paid,65301);
+  assert.equal(row.state,'review');
+  assert.equal(row.remaining,null);
+  assert.equal(canConfirmPaidTotal(row),true);
+  assert.equal(canConfirmPaidTotal({...row,unknown_extras:1}),false);
+  assert.equal(canConfirmPaidTotal({...row,installments:[{}]}),false);
+  assert.equal(canConfirmPaidTotal({...row,paid:null}),false);
+  assert.equal(canConfirmPaidTotal({...row,total:65301}),true);
+  assert.equal(canConfirmPaidTotal({...row,total:70000}),false);
+  assert.equal(budgetPrimaryCurrency(data),'EUR');
+  assert.equal(totals(data).paid,65301);
+  assert.equal(totals(data).projected,null);
+  // Snapshot after user has confirmed the full price using the existing revision-aware cost RPC.
+  const settled={...data,bookings:[{...booking,currency:'EUR',confirmed:653.01,projected:653.01}],unknown_categories:{}};
+  const result=totals(settled);
+  assert.equal(result.bookings[0].state,'completed');
+  assert.equal(result.remaining,0);
+  assert.equal(result.projected,65301);
+  assert.equal(result.payments.length,1);
+  assert.equal(canConfirmPaidTotal(result.bookings[0]),false);
+  assert.equal(budgetPrimaryCurrency({...data,payments:[...data.payments,{id:'fx',currency:'USD',amount:10}]}),null);
+  assert.equal(budgetPrimaryCurrency({...data,settings:{currency:'GBP'}}),'GBP');
+});
+
+test('ME-06 shared flight: confirmed grouped prices, payments and reversals stay separate',()=>{
+  const flights=['a','b'].map(id=>({...stay,kind:'flight',category:'flight',id,confirmed:300,projected:300,reference:'ABC123',airline:'Synthetic'}));
+  const joint={id:'f',currency:'EUR',amount:600,budget_parts:{'flight|a':30000,'flight|b':30000}};
+  const data=budget(flights,[joint]);
+  assert.equal(totals(data).bookings.every(row=>row.status==='completed'),true);
+  assert.equal(totals(data).paid,60000);
+  assert.equal(totals(data).remaining,0);
+  assert.equal(dueAlert(totals(data).bookings,paymentCopy('ca')),'');
+  const reversal=totals(budget(flights,[{...joint,amount:450,budget_parts:{'flight|a':30000,'flight|b':15000}}]));
+  assert.equal(reversal.remaining,15000);
+  assert.equal(reversal.bookings.find(row=>row.id==='a').status,'completed');
+  assert.equal(reversal.bookings.find(row=>row.id==='b').state,'partPaid');
+});
+
+test('ME-06 a repeated ledger identity is counted once, while two independent receipts of equal amount stay distinct',()=>{
+ const data=budget([stay],[payment,{...payment},{...payment,id:'second'}]);
+ const schedule=budgetSchedule(data,today);
+ assert.equal(schedule[0].paid,8000);
+ const result=budgetEquivalents(data,schedule,rates);
+ assert.equal(result.payments.length,2);
+ assert.equal(result.paid,8000);
+ assert.equal(result.remaining,4000);
+ assert.equal(result.projected,12000);
+});
+
+test('ME-06 a discrepant joint split never settles the individual tickets or invents a second receipt',()=>{
+ const flights=['a','b'].map(id=>({...stay,id,kind:'flight',category:'flight',confirmed:60,projected:60}));
+ const data=budget(flights,[{id:'one',currency:'EUR',amount:100,budget_parts:{'flight|a':6000,'flight|b':6000}}]);
+ const rows=budgetSchedule(data,today);
+ assert.ok(rows.every(row=>row.allocationIssue&&row.paid===null&&row.remaining===null&&row.status==='review'));
+ const result=budgetEquivalents(data,rows,rates);
+ assert.equal(result.paid,10000);
+ assert.equal(result.subtotal,10000);
+ assert.equal(result.projected,null);
+ assert.equal(dueAlert(rows,paymentCopy('ca')),'');
+});
+
+test('ME-06 an orphan allocation keeps the original payment and only the active allocated share',()=>{
+ const flight={...stay,id:'a',kind:'flight',category:'flight',confirmed:70,projected:70};
+ const data=budget([flight],[{id:'one',currency:'EUR',amount:100,budget_parts:{'flight|a':5000,'flight|old':5000}}]);
+ const rows=budgetSchedule(data,today);
+ assert.equal(rows[0].paid,5000);
+ assert.equal(rows[0].remaining,2000);
+ const result=budgetEquivalents(data,rows,rates);
+ assert.equal(result.paid,10000);
+ assert.equal(result.subtotal,12000);
+ assert.equal(result.projected,null);
+});
+
+test('ME-06 a contradictory duplicate ID cannot be treated as evidence of settlement',()=>{
+ const data=budget([stay],[payment,{...payment,amount:120}]);
+ const rows=budgetSchedule(data,today);
+ assert.equal(rows[0].paid,null);
+ assert.equal(rows[0].state,'review');
+ assert.equal(budgetEquivalents(data,rows,rates).projected,null);
+});
+
+test('ME-06 stale payment form rejects a settled booking or changed advance and distinguishes passenger labels',async()=>{
+ const {paymentTargetUnchanged,expenseBookingLabel}=await import('../domain/shared-trip-expenses.mjs');
+ const expected=budgetSchedule(budget([stay],[payment]),today)[0];
+ assert.equal(paymentTargetUnchanged(expected,expected),true);
+ assert.equal(paymentTargetUnchanged(expected,budgetSchedule(budget([stay],[payment,{...payment,id:'later',amount:80}]),today)[0]),false);
+ assert.equal(paymentTargetUnchanged(expected,{...expected,paid:5000}),false);
+ assert.equal(paymentTargetUnchanged(expected,{...expected,allocationIssue:true}),false);
+ assert.equal(paymentTargetUnchanged(expected,null),false);
+ const flight={label:'IB7848 BCN–RIX',passengers:'Passenger A',reference:'ABC123',booking_date:today};
+ assert.notEqual(expenseBookingLabel(flight,{},x=>x),expenseBookingLabel({...flight,passengers:'Passenger B'},{},x=>x));
+ assert.match(expenseBookingLabel(flight,{},x=>x),/IB7848.*Passenger A.*ABC123/);
+});
+
+test('ME-06 Riga IB7848: one purchase, two real travellers, one known price and one unknown',async()=>{
+ const {budgetPurchaseOverview}=await import('../domain/tb-budget-payments.mjs');
+ const rows=[
+  {...stay,id:'a',kind:'flight',category:'flight',airline:'Synthetic',reference:'ABC123',passengers:'A',confirmed:216,projected:216},
+  {...stay,id:'b',kind:'flight',category:'flight',airline:'Synthetic',reference:'ABC123',passengers:'B',confirmed:null,projected:null,currency:null},
+ ];
+ const data=budget(rows,[{id:'one',currency:'EUR',amount:216,booking_id:'a',booking_kind:'flight'}]);
+ const schedule=budgetSchedule(data,today);
+ const groups=budgetPurchases(schedule).map(budgetPurchaseOverview);
+ assert.equal(groups.length,1);
+ assert.equal(groups[0].rows.length,2);
+ assert.equal(groups[0].status,'review');
+ assert.deepEqual(groups[0].paid,[['EUR',21600]]);
+ assert.deepEqual(groups[0].balances,[]);
+ assert.equal(groups[0].missing,1);
+ assert.deepEqual(groups[0].actionable.map(row=>row.id),['b']);
+ assert.equal(dueAlert(schedule,paymentCopy('ca')),'');
+ assert.equal(totals(data).projected,null);
+ assert.equal(totals(data).paid,21600);
+});
+test('ME-06 a grouped deadline is one reminder, not one notification per passenger',async()=>{
+ const {budgetPurchaseOverview}=await import('../domain/tb-budget-payments.mjs');
+ const rows=['a','b'].map(id=>({...stay,id,kind:'flight',category:'flight',airline:'Synthetic',reference:'ABC123',confirmed:100,projected:100}));
+ const schedule=budgetSchedule(budget(rows,[]),today);
+ const result=budgetPurchases(schedule).map(budgetPurchaseOverview);
+ assert.equal(result.length,1);
+ assert.equal(result[0].actionable.length,2);
+ assert.deepEqual(result[0].balances,[['EUR',20000]]);
+ assert.match(dueAlert(schedule,paymentCopy('ca')),/ · 1$/);
+});
+
+test('ME-06 purchase scope: explicitly confirmed total covers exact tickets, not every ticket sharing a reference', async()=>{
+ const {budgetPurchaseOverview,budgetProjection}=await import('../domain/tb-budget-payments.mjs');
+ const anchor={...stay,id:'a',kind:'flight',category:'flight',airline:'S',reference:'ABC',confirmed:216,projected:216,
+   price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}};
+ const other={...anchor,id:'b',confirmed:null,projected:null,currency:null,price_scope:null};
+ const outside={...other,id:'c'};
+ const data={...budget([anchor,other,outside],[
+   {id:'p1',amount:100,currency:'EUR',booking_id:'a',booking_kind:'flight'},
+   {id:'p2',amount:116,currency:'EUR',booking_id:'b',booking_kind:'flight'}
+ ]),currencies:[{currency:'EUR'}],unknown_categories:{flight:2}};
+ const before=structuredClone(data);
+ const schedule=budgetSchedule(data,today);
+ const a=schedule.find(row=>row.id==='a'),b=schedule.find(row=>row.id==='b'),c=schedule.find(row=>row.id==='c');
+ assert.deepEqual([a.total,a.paid,a.remaining,a.state],[21600,21600,0,'completed']);
+ assert.deepEqual([b.coveredBy,b.total,b.paid,b.remaining,b.state],['flight|a',null,null,0,'included']);
+ assert.equal(c.state,'review');
+ assert.equal(budgetPurchases(schedule).length,2);
+ const group=budgetPurchaseOverview(budgetPurchases(schedule).find(group=>group.rows.length===2));
+ assert.deepEqual(group.paid,[['EUR',21600]]);
+ assert.equal(group.actionable.length,0);
+ assert.equal(group.missing,0);
+ assert.deepEqual(budgetProjection(data,schedule).unknown_categories,{flight:1});
+ assert.equal(totals(data).projected,null);
+ const complete={...data,bookings:[anchor,other],unknown_categories:{flight:1}};
+ const result=totals(complete);
+ assert.deepEqual([result.projected,result.paid,result.remaining],[21600,21600,0]);
+ assert.deepEqual(data,before);
+});
+
+test('ME-06 scope fails closed on missing member, independent price, overlap and invalid split',()=>{
+ const a={...stay,id:'a',kind:'flight',category:'flight',confirmed:216,projected:216,
+  price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}};
+ const b={...a,id:'b',confirmed:null,projected:null,price_scope:null};
+ for(const bookings of [[a],[a,{...b,confirmed:10,projected:10}],
+   [a,{...b,price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}}]]){
+   const rows=budgetSchedule(budget(bookings,[]),today);
+   assert.equal(rows.some(row=>row.coveredBy),false);
+   assert.equal(rows.find(row=>row.id==='a').allocationIssue,true);
+ }
+ const rows=budgetSchedule(budget([a,b],[{id:'p',amount:216,currency:'EUR',
+   budget_parts:{'flight|a':10000,'flight|b':10000}}]),today);
+ assert.equal(rows.find(row=>row.id==='a').remaining,null);
+ assert.equal(rows.find(row=>row.id==='a').allocationIssue,true);
+});
+
+test('ME-06 group FX balances are based on the actual payment rate, not market conversion',async()=>{
+ const {budgetProjection}=await import('../domain/tb-budget-payments.mjs');
+ const a={...stay,id:'a',kind:'flight',category:'flight',currency:'GBP',confirmed:100,projected:100,
+   price_scope:{budget_purchase_v1:{members:['flight|a','flight|b']}}};
+ const b={...a,id:'b',currency:null,confirmed:null,projected:null,price_scope:null};
+ const data={...budget([a,b],[{id:'p',amount:50,currency:'EUR',booking_kind:'flight',booking_id:'b',
+   fx_currency:'GBP',fx_rate:0.8,fx_date:today}]),currencies:[{currency:'GBP',projected:100},{currency:'EUR',paid:50}],
+   unknown_categories:{flight:1}};
+ const schedule=budgetSchedule(data,today);
+ assert.equal(schedule.find(row=>row.id==='a').remaining,6000);
+ const projection=budgetProjection(data,schedule);
+ assert.deepEqual(projection.unknown_categories,{});
+ assert.deepEqual(projection.currencies.map(c=>[c.currency,c.projected,c.confirmed,c.paid]),[['EUR',50,null,50],['GBP',60,100,0]]);
+ delete data.payments[0].fx_rate;
+ assert.equal(budgetSchedule(data,today).find(row=>row.id==='a').remaining,null);
+});
+
+test('two unpriced hotel payments and a priced flight do not settle the trip',()=>{
+ const hotels=['a','b'].map(id=>({kind:'accommodation',category:'accommodation',id,confirmed:null,projected:null,currency:null}));
+ const bookings=[...hotels,{kind:'flight',category:'flight',id:'c',confirmed:216,projected:216,currency:'EUR'}];
+ const entries=bookings.map(({id,kind},i)=>({id,booking_id:id,booking_kind:kind,currency:'EUR',amount:[653.01,515.70,216][i]}));
+ // Aggregate of the remaining movements for this fixture.
+ const data=budget(bookings,[...entries,{id:'other',currency:'EUR',amount:355.58}]);
+ const schedule=budgetSchedule(data,today);
+ assert.equal(totals(data).paid,174029);
+ assert.equal(totals(data).remaining,null);
+ assert.equal(totals(data).projected,null);
+ assert.equal(schedule.find(row=>row.id==='c').remaining,0);
+ for(const hotel of hotels)assert.equal(schedule.find(row=>row.id===hotel.id).remaining,null);
+});

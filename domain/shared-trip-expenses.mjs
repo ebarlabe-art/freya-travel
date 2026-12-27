@@ -1,5 +1,5 @@
-import {manualRate} from './tb-budget-payments.mjs';
-import {budgetCopy} from './tb-budget-view.mjs';
+import {budgetPrimaryCurrency,budgetSchedule,manualRate} from './tb-budget-payments.mjs';
+import {budgetCopy,loadOperationalBudget} from './tb-budget-view.mjs';
 
 // Shared expenses for generic trips. No automatic FX or bank transfer.
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -110,6 +110,22 @@ export function bookingParts(keys, amounts, total) {
   return Object.fromEntries(keys.map((key,i)=>[key,values[i]]));
 }
 
+// A payment form may outlive the budget snapshot from which it was opened.
+export function paymentTargetUnchanged(expected,current) {
+  return !!current && current.key===expected.key &&
+    current.total===expected.total && current.paid===expected.paid &&
+    current.currency===expected.currency && current.state===expected.state &&
+    current.confirmed===expected.confirmed && (current.unknown_extras||0)===(expected.unknown_extras||0) &&
+    !current.coveredBy && current.state!=='completed' && !current.allocationIssue && !current.invalidPlan &&
+    JSON.stringify(current.installments??[])===JSON.stringify(expected.installments??[]) &&
+    JSON.stringify(current.purchaseMembers??[])===JSON.stringify(expected.purchaseMembers??[]);
+}
+
+export function expenseBookingLabel(booking,copy,formatDate) {
+  const date=booking.booking_date&&formatDate(booking.booking_date);
+  return [booking.label||copy[booking.category],booking.passengers,booking.reference,date].filter(Boolean).join(' · ');
+}
+
 export function mountSharedExpenses({root, db, tripId, userId, current, language = 'ca', copy = budgetCopy(language), fromBudget = false, selected = null, purchase = null, primary = null}) {
   let alive = true;
   let busy = false;
@@ -117,6 +133,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
   let settlements = [];
   let bookings = [];
   let linksAvailable = false;
+  let selectedSnapshot=null,purchaseInvalid=false;
   let focusOnOpen = fromBudget;
   let members = [];
   let labels = [];
@@ -148,8 +165,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
   const selectedBooking = value => bookings.find(booking => booking.kind + '|' + booking.id === value);
 
   function bookingLabel(booking) {
-    const date = booking.booking_date && bookingDate.format(new Date(booking.booking_date));
-    return [booking.label || copy[booking.category], date].filter(Boolean).join(' · ');
+    return expenseBookingLabel(booking,copy,value=>bookingDate.format(new Date(value)));
   }
 
   function bookingSelect(selected = '') {
@@ -338,7 +354,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       const iso=codes.size===1?[...codes][0]:primary||'';
       newExpenseForm.elements.currency.value=iso;
       newExpenseForm.elements.description.value=(copy.jointPay+' · '+purchase.map(row=>row.label||copy[row.category]).join(' / ')).slice(0,200);
-      if (purchase.some(row=>!selectedBooking(row.key))) {
+      if (purchaseInvalid || purchase.some(row=>!selectedBooking(row.key) || row.allocationIssue || row.status==='completed')) {
         newExpenseForm.querySelector('[data-shared-save]').disabled=true;
         status(copy.unavailableBooking,true);
       }
@@ -361,10 +377,11 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     }
     if (selected) {
       const key = selected.kind + '|' + selected.id;
-      if (!selectedBooking(key)) {
+      if (!selectedBooking(key) || selected.allocationIssue || selected.status==='completed') {
         newExpenseForm.querySelector('[data-shared-save]').disabled = true;
         status(copy.unavailableBooking,true);
       } else {
+        selectedSnapshot=selected;
         newExpenseForm.elements.booking.value = key;
         newExpenseForm.elements.description.value = (selected.label || copy[selected.category]).slice(0,200);
         newExpenseForm.elements.currency.value = selected.currency || primary || currency;
@@ -448,20 +465,41 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       db.from('trip_expense_member_labels').select('user_id,display_name').eq('trip_id',tripId),
       loadExpenses(expenseFields + ',budget_booking_kind,budget_booking_id,budget_parts'),
       db.from('trip_expense_settlements').select('id,trip_id,payer_user_id,receiver_user_id,amount,currency,created_by,created_at').eq('trip_id',tripId).order('created_at',{ascending:false}),
-      db.from('trip_budget_bookings').select('id,kind,category,label,booking_date').eq('trip_id',tripId).order('booking_date').order('category').order('label').order('id')
+      db.from('trip_budget_bookings').select('id,kind,category,label,booking_date').eq('trip_id',tripId).order('booking_date').order('category').order('label').order('id'),
+      fromBudget?loadOperationalBudget(db,tripId).then(data=>({data}),error=>({error})):Promise.resolve(null)
     ]);
     if (!active() || serial !== request) return;
-    const booked = queries.pop();
+    const details=queries.pop();
+    const detailed=!details?.error && Array.isArray(details?.data?.bookings) && Array.isArray(details?.data?.payments);
+    const booked=queries.pop();
+    if (selected || purchase) {
+      if (!detailed) {root.textContent=copy.loadError;return;}
+      const schedule=budgetSchedule(details.data,new Date().toISOString().slice(0,10));
+      if (selected) {
+        const refreshed=schedule.find(row=>row.key===selected.key);
+        if (!refreshed || !paymentTargetUnchanged(selected,refreshed) || refreshed.status==='completed') {
+          root.textContent=copy.changed;return;
+        }
+        selected=refreshed;
+      }
+      if(purchase){
+        const refreshed=purchase.map(row=>schedule.find(next=>next.key===row.key));
+        purchaseInvalid=refreshed.some((row,i)=>!row || !paymentTargetUnchanged(purchase[i],row) || row.status==='completed');
+        if(purchaseInvalid){root.textContent=copy.changed;return;}
+        purchase=refreshed;
+      }
+    }
+    if(detailed)primary=budgetPrimaryCurrency(details.data);
     if (['42703','PGRST204'].includes(queries[2].error?.code)) queries[2] = await loadExpenses(expenseFields+',budget_booking_kind,budget_booking_id');
     const hasBudgetColumns = !queries[2].error;
     if (['42703','PGRST204'].includes(queries[2].error?.code)) queries[2] = await loadExpenses(expenseFields);
     if (!active() || serial !== request) return;
-    if (fromBudget && (booked.error || !hasBudgetColumns)) {
+    if (fromBudget && ((!detailed && booked.error) || !hasBudgetColumns)) {
       root.textContent = copy.loadError;
       return;
     }
-    linksAvailable = !booked.error && hasBudgetColumns;
-    bookings = linksAvailable ? booked.data || [] : [];
+    linksAvailable = (detailed || !booked.error) && hasBudgetColumns;
+    bookings = linksAvailable ? detailed?details.data.bookings:booked.data || [] : [];
     const error = queries.find(q => q.error)?.error;
     if (error) {
       if (fromBudget) { root.textContent = copy.loadError; return; }
@@ -485,7 +523,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
       await run();
       if (active()) { meTab = 'summary'; await load(); status(text); }
     } catch (error) {
-      if (active()) status(fromBudget ? copy.expenseError : (error?.message || 'No s’ha pogut desar.') + ' Comprova els moviments abans de tornar-ho a intentar.',true);
+      if (active()) status(fromBudget ? (error?.code==='budget_changed'?copy.changed:copy.expenseError) : (error?.message || 'No s’ha pogut desar.') + ' Comprova els moviments abans de tornar-ho a intentar.',true);
     } finally {
       busy = false;
       buttons.forEach(button => { if (button.isConnected) button.disabled = false; });
@@ -508,8 +546,9 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     const description = form.elements.description.value.trim();
     const amount = readNumber(form.elements.amount.value);
     const iso = form.elements.currency.value.trim().toUpperCase();
-    const neutral = ['unassigned','joint'].includes(form.elements.payer.value);
-    const payer = neutral ? null : form.elements.payer.value;
+    const payerValue=form.elements.payer.value;
+    const neutral = ['unassigned','joint'].includes(payerValue);
+    const payer = neutral ? null : payerValue;
     const included = [...root.querySelectorAll('[data-split-member]')].filter(el => el.checked).map(el => el.dataset.splitMember);
     let shares, cents;
     try {
@@ -528,6 +567,7 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     const booking = expenseBooking(form);
     let parts;
     if (purchase) {
+      if(purchaseInvalid){status(copy.changed,true);return;}
       const values=[...form.querySelectorAll('[data-service-amount]')].map(field=>field.value);
       try { parts=bookingParts(purchase.map(row=>row.key),values,cents); } catch { parts=null; }
       if (!parts) {status(copy.mismatch,true);return;}
@@ -538,7 +578,18 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
     form.dataset.pendingId = operationId;
     void action(async () => {
       await requireCurrentMembers();
-      const payload = {id:operationId,trip_id:tripId,description,amount:(cents/100).toFixed(2),currency:iso,paid_by:neutral ? (form.elements.payer.value==='joint' ? 'Compte comú' : 'Indistint') : name(payer),...(neutral ? {payer_unassigned:true} : {}),payer_user_id:payer,split_shares:shares,category,expense_date:date,created_by:userId};
+      const expected=purchase || (selectedSnapshot && bookingValue(booking)===selectedSnapshot.key?[selectedSnapshot]:[]);
+      if(expected.length){
+        const latest=await loadOperationalBudget(db,tripId).then(data=>({data}),error=>({error}));
+        const data=latest.data;
+        if(!active() || latest.error || !Array.isArray(data?.bookings) || !Array.isArray(data?.payments))
+          throw Object.assign(Error(copy.changed),{code:'budget_changed'});
+        const schedule=budgetSchedule(data,new Date().toISOString().slice(0,10));
+        if(expected.some(row=>!paymentTargetUnchanged(row,schedule.find(next=>next.key===row.key))))
+          throw Object.assign(Error(copy.changed),{code:'budget_changed'});
+      }
+      if(!active())return;
+      const payload = {id:operationId,trip_id:tripId,description,amount:(cents/100).toFixed(2),currency:iso,paid_by:neutral ? (payerValue==='joint' ? 'Compte comú' : 'Indistint') : name(payer),...(neutral ? {payer_unassigned:true} : {}),payer_user_id:payer,split_shares:shares,category,expense_date:date,created_by:userId};
       if (booking.budget_booking_id) Object.assign(payload,booking);
       if (parts) payload.budget_parts=parts;
       if (rate) Object.assign(payload,{fx_rate:manualRate(rate),fx_currency:primary,fx_date:date});
@@ -548,10 +599,10 @@ export function mountSharedExpenses({root, db, tripId, userId, current, language
         const sameRate = !rate || (found.data?.fx_currency === primary && Number(found.data.fx_rate) === payload.fx_rate && found.data.fx_date === date);
         const stored=found.data?.budget_parts;
         const sameParts=!parts || (stored && Object.keys(stored).length===purchase.length && purchase.every(row=>stored[row.key]===parts[row.key]));
-        if (sameParts && sameRate && !found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && bookingValue(found.data) === bookingValue(booking) && amountToCents(String(found.data.amount)) === cents && (neutral ? found.data.payer_unassigned===true && found.data.paid_by===payload.paid_by && found.data.split_shares==null : Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents))) { purchase=null; return; }
+        if (sameParts && sameRate && !found.error && found.data?.id === operationId && found.data.description === description && found.data.currency === iso && found.data.payer_user_id === payer && bookingValue(found.data) === bookingValue(booking) && amountToCents(String(found.data.amount)) === cents && (neutral ? found.data.payer_unassigned===true && found.data.paid_by===payload.paid_by && found.data.split_shares==null : Array.isArray(found.data.split_shares) && found.data.split_shares.length === shares.length && found.data.split_shares.every((part,i) => part.user_id === shares[i].user_id && Number(part.amount_cents) === shares[i].amount_cents))) { purchase=null; selectedSnapshot=null; return; }
       }
       if (error) throw error;
-      purchase=null;
+      purchase=null;selectedSnapshot=null;
     }, copy.expenseSaved);
   }
 

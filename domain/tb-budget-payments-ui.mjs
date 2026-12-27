@@ -1,9 +1,15 @@
+import {loadOperationalBudget} from './tb-budget-view.mjs';
 import {amountToCents, bookingParts, correctPayment} from './shared-trip-expenses.mjs';
-import {savePurchase, readBookingPrice, editBookingPrice} from './tb-budget.mjs';
+import {savePurchase, readBookingPrice, editBookingPrice, savePurchasePriceScope} from './tb-budget.mjs';
 import {createCurrencyRateStore, exchangeRate} from './trip-currency.mjs';
-import {installmentPlan, budgetPurchases, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
+import {budgetPrimaryCurrency, canConfirmPaidTotal, eligiblePurchaseAnchor, purchaseScopeKey, installmentPlan, budgetPurchases, budgetPurchaseOverview, budgetSchedule, budgetEquivalents, manualRate, saveDeadline, savePaymentRate} from './tb-budget-payments.mjs';
 
 const labels = {
+  included:['Inclòs en el preu de la compra','Incluido en el precio de la compra','Included in purchase price','Inclus dans le prix de l’achat','Incluso nel prezzo dell’acquisto'],
+  coverPurchase:['Confirma que el preu cobreix tota la compra','Confirma que el precio cubre toda la compra','Confirm price covers the entire purchase','Confirmer que le prix couvre tout l’achat','Conferma che il prezzo copre l’intero acquisto'],
+  coverHint:['Només si aquest és el preu total de tots aquests serveis. No es modificarà cap pagament.','Solo si es el precio total de todos estos servicios. No se modificará ningún pago.','Only if this is the total price for all these services. No payment will be changed.','Uniquement si ce prix couvre tous ces services. Aucun paiement ne sera modifié.','Solo se è il prezzo totale di tutti questi servizi. Nessun pagamento verrà modificato.'],
+  removeCoverage:['Torna a revisar els imports per separat','Vuelve a revisar los importes por separado','Review prices separately again','Vérifier à nouveau les montants séparément','Verifica nuovamente gli importi separatamente'],
+
   markPaid:['Marca com a pagat','Marcar como pagado','Mark as paid','Marquer comme payé','Segna come pagato'],
   editPart:['Edita','Editar','Edit','Modifier','Modifica'],
   deletePart:['Elimina','Eliminar','Delete','Supprimer','Elimina'],
@@ -12,6 +18,8 @@ const labels = {
   partPaid:['Pagat parcialment','Pagado parcialmente','Partially paid','Partiellement payé','Pagato in parte'],
   settled:['Pagat íntegrament','Pagado íntegramente','Paid in full','Payé en totalité','Pagato per intero'],
   usePaid:['Utilitza el pagat com a total','Usar lo pagado como total','Use amount paid as total','Utiliser le montant payé comme total','Usa quanto pagato come totale'],
+  confirmPaid:['Confirma que està íntegrament pagat','Confirmar que está íntegramente pagado','Confirm paid in full','Confirmer le paiement intégral','Conferma pagamento integrale'],
+  extraOptional:['Afegir un cost addicional (opcional)','Añadir un coste adicional (opcional)','Add an extra cost (optional)','Ajouter un coût supplémentaire (facultatif)','Aggiungi un costo extra (facoltativo)'],
   reconcile:['Confirma el preu total, incloses les taxes. No es crearà cap altra despesa.','Confirma el precio total, incluidas las tasas. No se creará otro gasto.','Confirm the full price including taxes. No new expense will be created.','Confirmez le prix total, taxes comprises. Aucune dépense ne sera créée.','Conferma il prezzo totale, tasse incluse. Non verrà creata una nuova spesa.'],
   terms:['Pla de pagament','Plan de pago','Payment plan','Échéancier','Piano di pagamento'],
   termHint:['Inclou les bestretes. La suma ha de coincidir amb el total. Els pagaments cobreixen els terminis en l’ordre indicat.','Incluye los anticipos. La suma debe coincidir con el total. Los pagos cubren los plazos en el orden indicado.','Include deposits. Amounts must add up to the total. Payments cover instalments in the order shown.','Incluez les acomptes. La somme doit correspondre au total. Les paiements couvrent les échéances dans l’ordre indiqué.','Includi gli anticipi. La somma deve coincidere con il totale. I pagamenti coprono le rate nell’ordine indicato.'],
@@ -36,6 +44,7 @@ const labels = {
   divide:['Reparteix igual entre serveis','Repartir por igual entre servicios','Divide equally across services','Répartir à parts égales entre services','Dividi equamente tra i servizi'],
   partial:['Subtotal conegut','Subtotal conocido','Known subtotal','Sous-total connu','Subtotale noto'],
   document:['Document','Documento','Document','Document','Documento'],
+  allocationReview:['Revisa el repartiment del pagament abans de registrar-ne un altre.','Revisa el reparto del pago antes de registrar otro.','Review the payment allocation before recording another payment.','Vérifiez la répartition du paiement avant d’en enregistrer un autre.','Verifica la ripartizione del pagamento prima di registrarne un altro.'],
   missingService:['Imports per determinar','Importes por determinar','Amounts to determine','Montants à préciser','Importi da definire'],
 
   unpaid:['Pendent de pagar','Pendiente de pago','Payment pending','À payer','Da pagare'],
@@ -82,7 +91,7 @@ const rateStore = createCurrencyRateStore({getStorage:() => localStorage});
 const tones = {overdue:'rose', imminent:'peach', future:'sky', completed:'mint', undated:'lilac', review:'lilac', estimate:'sky'};
 
 export function dueAlert(schedule, copy) {
-  const count = schedule.filter(row => row.status === 'overdue' || row.status === 'imminent').length;
+  const count=budgetPurchases(schedule).filter(group=>group.rows.some(row=>row.status==='overdue'||row.status==='imminent')).length;
   return count ? '🔔 ' + copy.alerts + ' · ' + count : '';
 }
 
@@ -93,7 +102,7 @@ export function renderBudgetPayments(root, options) {
   const source = p => p.payer_user_id && p.paid_by ? ' · '+esc(p.paid_by) : (p.payment_source || (p.payer_unassigned && p.paid_by)) === 'Compte comú' ? ' · '+copy.joint :
     (p.payment_source || p.payer_unassigned) ? ' · '+copy.unassigned : '';
   const schedule = options.schedule ?? budgetSchedule(budget, today);
-  const primary = budget.settings?.currency;
+  const primary = budgetPrimaryCurrency(budget);
   const readOnly = offline() ? 'disabled' : '';
   const date = value => new Intl.DateTimeFormat(language, {dateStyle:'medium',timeZone:'UTC'}).format(new Date(value));
   const money = (amount, currency) => amount == null || !currency ? '—' :
@@ -159,10 +168,13 @@ export function renderBudgetPayments(root, options) {
 
   function bookingCard(row, index) {
     const title = [row.label || copy[row.category],row.passengers].filter(Boolean).join(' · ');
+    if(row.coveredBy)return `<details class="budget-tile budget-due mint" data-booking="${index}" data-source-id="${esc(row.id)}" data-kind="${esc(row.kind)}">
+      <summary><small>${copy.included}</small><strong>${esc(title)}</strong></summary>
+      <div class="budget-due-body"><button type="button" class="ghost" data-source>${copy.open}</button></div></details>`;
     const quality = row.confirmed ? copy.confirmed : copy.estimate;
     const review = row.state==='review';
-    const pending = review ? copy.review : copy.balance;
-    const stateLabel = row.total==null || row.unknown_extras ? copy.priceUnknown : row.state==='completed'?copy.settled:copy[row.state];
+    const pending = copy.balance;
+    const stateLabel = row.allocationIssue ? copy.review : row.total==null || row.unknown_extras ? copy.priceUnknown : row.state==='completed'?copy.settled:copy[row.state];
     const summaryAmount=review || row.state==='completed'
       ? (row.entries.length ? copy.paid+' · '+money(row.paid,row.currency) : row.total===0 ? money(0,row.currency) : copy.review)
       : quality+' · '+copy.balance+' '+money(row.remaining,row.currency);
@@ -176,19 +188,21 @@ export function renderBudgetPayments(root, options) {
         <dl>${amounts(copy.total + ' · ' + quality,row.total,row.currency,row.totalEquivalent)}
         ${amounts(copy.paid,row.paid,row.currency,row.paidEquivalent,row.paidEstimated)}
         ${amounts(pending,row.remaining,row.currency,row.remainingEquivalent)}</dl>
-        ${review ? '<p>' + (row.paid == null && row.entries.length ? copy.mixed : copy.review) + '</p>' : ''}
+        ${row.purchaseMembers?'<p>'+copy.included+' · '+row.purchaseMembers.length+'</p>':''}
+        ${row.price_scope?.[purchaseScopeKey]!=null&&row.price_scope_revision!=null&&budget.priceScopeSupport?'<button type="button" class="secondary" data-remove-coverage '+readOnly+'>'+copy.removeCoverage+'</button>':''}
+        ${row.allocationIssue ? '<p role="status">' + copy.allocationReview + '</p>' : review && row.paid == null && row.entries.length ? '<p>' + copy.mixed + '</p>' : ''}
         ${row.entries.map(entry => '<small>' + esc(entry.description) + source(entry) + (entry.expense_date?' · '+date(entry.expense_date):'') + ' · ' + money(Math.round(entry.amount*100),entry.currency) + '</small>' + correctionButton(entry)).join('')}
         ${(row.documents||[]).map((id,i)=>'<button type="button" class="ghost" data-budget-doc="'+esc(id)+'">📎 '+copy.document+' '+(i+1)+'</button>').join('')}
-        ${row.total==null && row.paid>0 ? '<p>'+copy.reconcile+'</p>' : ''}
+        ${canConfirmPaidTotal(row) ? '<button type="button" data-confirm-paid '+readOnly+'>'+copy.confirmPaid+' · '+money(row.paid,row.currency)+'</button>' : ''}
         <button type="button" class="secondary" data-price aria-expanded="false" ${readOnly}>${copy.editPrice}</button>
-        ${budget.planSupport?'<button type="button" data-pending '+readOnly+'>'+copy.addPending+'</button><div data-slot></div>':''}
+        ${budget.planSupport?'<button type="button" class="ghost" data-pending '+(row.allocationIssue?'disabled':readOnly)+'>'+copy.extraOptional+'</button><div data-slot></div>':''}
         ${(row.parts||[]).map((part,i)=>'<small>'+esc(part.label)+' · '+money(part.cents,row.currency)+' · '+
           (part.remaining?copy.balance+' '+money(part.remaining,row.currency)+(part.due?' · '+date(part.due):''):copy.settled)+'</small>'+
           (part.remaining?'<button type="button" class="secondary" data-edit-part="'+i+'" '+readOnly+'>'+copy.editPart+' · '+esc(part.label)+'</button>':'')).join('')}
         ${planEditor(row)}
         <form data-deadline ${row.installments?.length || review || row.status==='completed'?'hidden':''}><label>${copy.due}<input name="due" type="date" value="${esc(row.balanceDate || '')}" ${readOnly}></label>
           <button type="submit" class="secondary" ${readOnly}>${copy.save}</button></form>
-        <button type="button" data-record ${row.status==='completed'?'hidden':''} ${readOnly}>${row.parts?.some(p=>p.remaining)?copy.markPaid+" · "+esc(row.parts.find(p=>p.remaining).label):copy.pay}</button>
+        <button type="button" data-record ${row.status==='completed'?'hidden':''} ${row.allocationIssue?'disabled':readOnly}>${row.parts?.some(p=>p.remaining)?copy.markPaid+" · "+esc(row.parts.find(p=>p.remaining).label):copy.pay}</button>
         <button type="button" class="ghost" data-source>${copy.open}</button>
       </div></details>`;
   }
@@ -245,39 +259,31 @@ export function renderBudgetPayments(root, options) {
       </div></details>`;
   }
 
-  // Preserve shared purchase actions for active services. A settled or unpriced
-  // ticket must never inherit a sibling's payment reminder.
-  const purchases = budgetPurchases(totals.bookings).flatMap(group=>{
-    const sections=new Map();
-    for (const row of group.rows) {
-      const key=['review','completed','estimate'].includes(row.status)?row.status:'due';
-      if (!sections.has(key)) sections.set(key,{...group,rows:[]});
-      sections.get(key).rows.push(row);
-    }
-    return [...sections.values()];
-  });
+  // Keep the entire reference together even if individual tickets have
+  // different states. A sibling's unknown price is not an outstanding debt.
+  const purchases=budgetPurchases(totals.bookings).map(budgetPurchaseOverview);
   const title = row => [row.label || copy[row.category],row.passengers].filter(Boolean).join(' · ');
-  function purchaseCard({reference,rows}, index) {
-    const cards = rows.map(row=>bookingCard(row,totals.bookings.indexOf(row))).join('');
-    if (rows.length === 1) return cards;
-    const next = rows.find(row=>['imminent','overdue','future'].includes(row.status));
-    const heading = [copy.purchase,reference || rows[0].label,'('+rows.length+')'].filter(Boolean).join(' · ');
-    const balances = new Map();
-    for (const row of rows) if (row.remaining!=null && row.currency)
-      balances.set(row.currency,(balances.get(row.currency)||0)+row.remaining);
-    const amounts = [...balances].map(([iso,value])=>money(value,iso)).join(' · ');
-    const missing = rows.filter(row=>row.remaining==null || row.unknown_extras).length;
+  function purchaseCard({reference,rows,status,paid,balances,missing,actionable,next}, index) {
+    const cards=rows.map(row=>bookingCard(row,totals.bookings.indexOf(row))).join('');
+    if(rows.length===1)return cards;
+    const heading=[copy.purchase,reference||rows[0].label,'('+rows.length+')'].filter(Boolean).join(' · ');
+    const paidText=paid.map(([iso,value])=>money(value,iso)).join(' · ');
+    const balanceText=balances.map(([iso,value])=>money(value,iso)).join(' · ');
+    const anchor=budget.priceScopeSupport && !rows.some(row=>row.coveredBy||row.purchaseMembers||row.price_scope?.[purchaseScopeKey]!=null) && eligiblePurchaseAnchor(rows);
+    const details=[paidText&&copy.paid+' '+paidText,balanceText&&copy.balance+' '+balanceText,
+      missing&&copy.missingService+' ('+missing+')'].filter(Boolean).join(' · ');
     return `<details class="budget-group budget-purchase" data-purchase="${index}">
       <summary>🧾 ${esc(heading)}
-        <small>${next?date(next.due_date)+' · ':''}${copy[rows[0].status]}</small>
-        <small>${amounts?copy.balance+' '+amounts:''} ${missing?copy.missingService+' ('+missing+')':''}</small></summary>
-      <button type="button" class="secondary" data-joint="${index}" ${rows[0].status==='completed'?'hidden':''} ${readOnly}>${copy.jointPay}</button>
+        <small>${next?date(next.due_date)+' · ':''}${copy[status]}</small>
+        <small>${details}</small></summary>
+      ${anchor?.price_scope_revision!=null?`<button type="button" class="secondary" data-cover-purchase="${index}" ${readOnly}>${copy.coverPurchase} · ${money(anchor.total,anchor.currency)}</button>`:''}
+      ${actionable.length>1?`<button type="button" class="secondary" data-joint="${index}" ${readOnly}>${copy.jointPay}</button>`:''}
       ${cards}</details>`;
   }
   function section(status) {
-    const selected = purchases.map((purchase,index)=>purchase.rows[0].status===status ? purchaseCard(purchase,index) : '').join('');
+    const selected=purchases.map((purchase,index)=>purchase.status===status?purchaseCard(purchase,index):'').join('');
     const label=status==='review'?copy.missingService:status==='completed'?copy.settled:copy[status];
-    return selected ? '<details class="budget-group"'+(!['review','completed','estimate'].includes(status)?' open':'')+'><summary>'+label+'</summary>'+selected+'</details>' : '';
+    return selected?'<details class="budget-group"'+(!['review','completed','estimate'].includes(status)?' open':'')+'><summary>'+label+'</summary>'+selected+'</details>':'';
   }
   const manager = budget.purchase_support && schedule.length>1 ? `<details class="budget-group"><summary>${copy.manage}</summary>
     <form data-purchases>${schedule.map((row,i)=>`<label><input type="checkbox" name="service" value="${i}" ${readOnly}>
@@ -301,9 +307,9 @@ export function renderBudgetPayments(root, options) {
        ${dueGroups}
     </details>` : '';
   const ledger=[section('review'),deadlines,section('estimate'),section('completed'),manager,records].join('');
-  const access=budget.planSupport && schedule.length ? `<div class="pending-access">
-    <select aria-label="${copy.open}" data-select-booking>${schedule.map((row,i)=>'<option value="'+i+'">'+esc([title(row),row.booking_date,row.reference].filter(Boolean).join(' · '))+'</option>').join('')}</select>
-    <button type="button" data-quick-pending ${readOnly}>${copy.addPending}</button></div>`:'';
+  const access=budget.planSupport && schedule.some(row=>!row.coveredBy) ? `<details class="budget-group"><summary>${copy.extraOptional}</summary><div class="pending-access">
+    <select aria-label="${copy.open}" data-select-booking>${schedule.map((row,i)=>row.coveredBy?'':'<option value="'+i+'">'+esc([title(row),row.booking_date,row.reference].filter(Boolean).join(' · '))+'</option>').join('')}</select>
+    <button type="button" data-quick-pending ${readOnly}>${copy.addPending}</button></div></details>`:'';
   root.innerHTML = consolidated || ledger ? `<h2>${copy.paymentsTitle}</h2>${access}${consolidated}${ledger}` : '';
 
   const quick=root.querySelector('[data-quick-pending]');
@@ -377,6 +383,7 @@ export function renderBudgetPayments(root, options) {
     }
   }
   const prices = new WeakMap();
+  const paidIntent = new WeakSet();
   for (const button of root.querySelectorAll('[data-price],[data-correct]')) {
     button.onclick=async()=>{
       if (!current() || offline() || root.getAttribute('aria-busy')==='true') return;
@@ -385,6 +392,7 @@ export function renderBudgetPayments(root, options) {
         button.setAttribute('aria-expanded','false');
         return;
       }
+      const confirmIntent=paidIntent.delete(button);
       const form=document.createElement('form');
       form.dataset.correction='';
       button.after(form);
@@ -419,8 +427,15 @@ export function renderBudgetPayments(root, options) {
             fields.amount.value=decimal(row.paid);
             fields.currency.value=row.currency;
             if (fields.confirmEstimate) fields.confirmEstimate.checked=true;
-            fields.amount.focus();
+            fields.amount.focus({preventScroll:true});
           };
+          if (confirmIntent && usePaid && canConfirmPaidTotal(row) &&
+              cost?.confirmed_amount==null &&
+              (cost?.expected_amount==null || (Math.round(cost.expected_amount*100)===row.paid && cost.currency===row.currency)) &&
+              !cost?.unknown_required_costs?.length) {
+            usePaid.click();
+            form.insertAdjacentHTML('afterbegin','<p>'+copy.reconcile+'</p>');
+          }
         } catch { form.textContent=copy.loadError; return; }
       }
       form.insertAdjacentHTML('beforeend','<button type="button" class="ghost">'+copy.cancel+'</button>');
@@ -428,13 +443,56 @@ export function renderBudgetPayments(root, options) {
     };
   }
   for (const button of root.querySelectorAll('[data-joint]')) {
-    button.onclick=()=>{if(current()&&!offline())record(null,purchases[button.dataset.joint].rows)};
+    button.onclick=()=>{if(current()&&!offline())record(null,purchases[button.dataset.joint].actionable)};
+  }
+  async function changeCoverage(button,anchor,rows,remove){
+    if(!current()||offline()||root.getAttribute('aria-busy')==='true')return;
+    const keys=rows.map(row=>row.key).sort();
+    const prompt=remove?copy.removeCoverage: [copy.coverHint,money(anchor.total,anchor.currency),...rows.map(title)].join('\n');
+    if(!globalThis.confirm(prompt))return;
+    root.setAttribute('aria-busy','true');button.disabled=true;
+    try{
+      const latest=await loadOperationalBudget(db,tripId);
+      const refreshed=budgetSchedule(latest,today);
+      const fresh=refreshed.find(row=>row.key===anchor.key);
+      const freshGroup=budgetPurchases(refreshed).find(group=>group.rows.some(row=>row.key===anchor.key));
+      if(!current()||offline()||!latest.priceScopeSupport||!fresh||
+          fresh.total!==anchor.total||fresh.currency!==anchor.currency||
+          fresh.price_scope_revision!==anchor.price_scope_revision||
+          (!remove&&(!freshGroup||eligiblePurchaseAnchor(freshGroup.rows)!==fresh||
+          freshGroup.rows.some(row=>row.coveredBy||row.purchaseMembers||row.price_scope?.[purchaseScopeKey]!=null)||
+          JSON.stringify(freshGroup.rows.map(row=>row.key).sort())!==JSON.stringify(keys))))throw Error(copy.changed);
+      const snapshot=await readBookingPrice(db,tripId,fresh);
+      if(!current()||offline()||snapshot.cost?.revision!==fresh.price_scope_revision||
+          Math.round(Number(snapshot.cost?.confirmed_amount)*100)!==fresh.total||
+          snapshot.cost?.currency!==fresh.currency)throw Error(copy.changed);
+      await savePurchasePriceScope(db,snapshot,remove?null:keys);
+      if(current())await reload();
+    }catch{if(current())globalThis.alert(copy.changed);}
+    finally{root.removeAttribute('aria-busy');button.disabled=offline();}
+  }
+  for(const button of root.querySelectorAll('[data-cover-purchase]')){
+    const group=purchases[button.dataset.coverPurchase];
+    button.onclick=()=>changeCoverage(button,eligiblePurchaseAnchor(group.rows),group.rows,false);
+  }
+  for(const button of root.querySelectorAll('[data-remove-coverage]')){
+    const row=schedule[button.closest('[data-booking]').dataset.booking];
+    button.onclick=()=>changeCoverage(button,row,[row],true);
   }
   for (const button of root.querySelectorAll('[data-budget-doc]')) {
     button.onclick=()=>{if(current())options.openDocument(button.dataset.budgetDoc)};
   }
   for (const card of root.querySelectorAll('[data-booking]')) {
     const row = schedule[card.dataset.booking];
+    if(row.coveredBy){card.querySelector('[data-source]').onclick=()=>{if(current())openBooking(row);};continue;}
+    const confirmPaid=card.querySelector('[data-confirm-paid]');
+    if(confirmPaid)confirmPaid.onclick=()=>{
+      if(!current()||offline()||root.getAttribute('aria-busy')==='true')return;
+      const price=card.querySelector('[data-price]');
+      if(price.getAttribute('aria-expanded')==='true')price.click();
+      paidIntent.add(price);
+      price.click();
+    };
     const add=card.querySelector('[data-pending]');
     if(add)add.onclick=()=>showExtra(card,row);
     for(const button of card.querySelectorAll('[data-edit-part]'))button.onclick=()=>showExtra(card,row,Number(button.dataset.editPart));
@@ -572,6 +630,6 @@ export function renderBudgetPayments(root, options) {
 }
 
 export async function refreshBudgetRates(budget) {
-  const primary = budget.settings?.currency;
+  const primary = budgetPrimaryCurrency(budget);
   if (primary && budget.currencies.some(row => row.currency !== primary)) await rateStore.refresh();
 }

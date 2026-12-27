@@ -85,3 +85,84 @@ test('ME-06.1 category and balance tiles distinguish a linked receipt from a kno
   assert.match(view.categories[0].lines.at(-1)[1],/^350,00/);
   assert.match(budgetTiles(data,view,'ca')[0].tiles[3].amount,/^350,00/);
 });
+
+test('ME-06 Riga and Tallinn: paid subtotal is not presented as the final trip total',()=>{
+  const data={...empty,settings:null,unknown_categories:{accommodation:1,flight:1},
+    bookings:[
+      {kind:'accommodation',category:'accommodation',id:'room',currency:null,confirmed:null,projected:null},
+      {kind:'flight',category:'flight',id:'flight',currency:null,confirmed:null,projected:null},
+      {kind:'activity',category:'activity',id:'activity',currency:'EUR',confirmed:571.58,projected:571.58},
+    ],
+    payments:[
+      {id:'p1',booking_kind:'accommodation',booking_id:'room',amount:653.01,currency:'EUR'},
+      {id:'p2',booking_kind:'flight',booking_id:'flight',amount:515.70,currency:'EUR'},
+      {id:'p3',booking_kind:'activity',booking_id:'activity',amount:571.58,currency:'EUR'},
+    ],
+    currencies:[{currency:'EUR',projected:1740.29,paid:1740.29,confirmed:571.58}]};
+  const view=budgetPresentation(data,'ca');
+  const tiles=budgetTiles(data,view,'ca')[0].tiles;
+  assert.equal(tiles[1].label,'Subtotal conegut');
+  assert.equal(tiles[1].lines[0][0],'Preus confirmats');
+  assert.equal(tiles[1].amount,tiles[2].amount);
+  assert.equal(tiles[3].amount,'—');
+  const full={...data,unknown_categories:{},bookings:data.bookings.map((row,i)=>({...row,currency:'EUR',confirmed:data.payments[i].amount,projected:data.payments[i].amount})),
+    currencies:[{currency:'EUR',projected:1740.29,paid:1740.29,confirmed:1740.29}]};
+  const complete=budgetTiles(full,budgetPresentation(full,'ca'),'ca')[0].tiles;
+  assert.equal(complete[1].label,'Total previst');
+  assert.match(complete[3].amount,/^0,00/);
+});
+
+test('ME-06 four tiles and categories use the same validated native-currency ledger, not stale server aggregates',()=>{
+ const rows=['a','b'].map(id=>({id,kind:'flight',category:'flight',currency:'EUR',confirmed:100,projected:100}));
+ const receipt={id:'receipt',currency:'EUR',amount:160,budget_parts:{'flight|a':8000,'flight|b':8000}};
+ const data={...empty,bookings:rows,payments:[receipt,{...receipt}],
+   currencies:[{currency:'EUR',projected:320,confirmed:200,paid:320}],
+   categories:[{category:'flight',currency:'EUR',projected:320,confirmed:200,paid:320}],
+   mixed_payment_currency:true};
+ const before=structuredClone(data);
+ const view=budgetPresentation(data,'ca'),tiles=budgetTiles(data,view,'ca')[0].tiles;
+ assert.deepEqual(view.notices,[]);
+ assert.match(tiles[1].amount,/200,00/);
+ assert.match(tiles[2].amount,/160,00/);
+ assert.match(tiles[3].amount,/40,00/);
+ assert.match(view.categories[0].amounts[0],/200,00/);
+ assert.deepEqual(data,before);
+});
+
+test('ME-06 invalid allocation stays a paid receipt but has no reliable pending price or false FX warning',()=>{
+ const data={...empty,bookings:[{id:'a',kind:'flight',category:'flight',currency:'EUR',confirmed:100,projected:100},
+   {id:'b',kind:'flight',category:'flight',currency:'EUR',confirmed:100,projected:100}],
+   payments:[{id:'bad',currency:'EUR',category:'flight',amount:100,budget_parts:{'flight|a':10000,'flight|b':10000}}],
+   currencies:[{currency:'EUR',paid:200,projected:200,confirmed:200}],mixed_payment_currency:true};
+ const view=budgetPresentation(data,'ca'),tiles=budgetTiles(data,view,'ca')[0].tiles;
+ assert.match(tiles[1].amount,/100,00/);
+ assert.match(tiles[2].amount,/100,00/);
+ assert.equal(tiles[3].amount,'—');
+ assert.ok(view.notices.some(text=>text.includes('vincles per revisar')));
+ assert.ok(!view.notices.includes(budgetCopy('ca').mixed));
+ assert.equal(view.targetRatio,null);
+});
+
+test('ME-06 load scope only from an unambiguous matching cost; no evidence or payment writes',async()=>{
+ const {loadOperationalBudget}=await import('../domain/tb-budget-view.mjs');
+ const a={kind:'flight',id:'a',category:'flight',confirmed:216,projected:216,currency:'EUR'};
+ const b={...a,id:'b',confirmed:null,projected:null,currency:null};
+ const scope={budget_purchase_v1:{members:['flight|a','flight|b']}};
+ const cost={source_kind:'flight',source_id:'a',confirmed_amount:216,currency:'EUR',scope,revision:7};
+ const payload={...empty,bookings:[a,b],payments:[{id:'p',currency:'EUR',amount:216,booking_kind:'flight',booking_id:'a'}],
+  currencies:[{currency:'EUR',paid:216}],unknown_categories:{flight:1}};
+ let costs=[cost];
+ const client={rpc:async()=>({data:structuredClone(payload)}),from(table){
+   assert.equal(table,'trip_component_costs');return {select(){return this},eq(key,value){assert.deepEqual([key,value],['trip_id','trip']);return Promise.resolve({data:costs})}};
+ }};
+ const data=await loadOperationalBudget(client,'trip');
+ const view=budgetPresentation(data,'ca'),tiles=budgetTiles(data,view,'ca')[0].tiles;
+ assert.equal(data.priceScopeSupport,true);
+ assert.equal(view.notices.length,0);
+ assert.equal(tiles[1].label,'Total previst');
+ assert.match(tiles[3].amount,/0,00/);
+ costs=[cost,{...cost,revision:8}];
+ const ambiguous=budgetPresentation(await loadOperationalBudget(client,'trip'),'ca');
+ assert.equal(ambiguous.schedule.some(item=>item.coveredBy),false);
+ assert.ok(ambiguous.notices.length);
+});

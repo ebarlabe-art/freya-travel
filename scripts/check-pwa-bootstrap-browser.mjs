@@ -79,15 +79,15 @@ async function waitForAsyncCondition(page,predicate,arg,{timeout=12000}={}){
 let writes=0;
 async function context({sw=false,persisted=false,tablet=false,guest=null,authCalls=null}={}){
  const ctx=await browser.newContext({...(authCalls?{locale:'en-US'}:{}),viewport:tablet?{width:1024,height:768}:{width:390,height:844},hasTouch:true,isMobile:!tablet,serviceWorkers:sw?'allow':'block'});
- await ctx.addInitScript(({persisted,uid})=>{
+ await ctx.addInitScript(({persisted,uid,sw})=>{
   sessionStorage.boots=String(Number(sessionStorage.boots||0)+1);
   Object.defineProperty(navigator,'standalone',{get:()=>true});
-  localStorage.setItem('freya-unsynced-test-draft','preserve');
+  if(!sw)localStorage.setItem('freya-unsynced-test-draft','preserve');
   if(persisted&&!sessionStorage.seeded){
    const token='eyJhbGciOiJIUzI1NiJ9.'+btoa(JSON.stringify({sub:uid,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'}))+'.synthetic';
    localStorage.setItem('sb-otueskpksylzvkhldoft-auth-token',JSON.stringify({access_token:token,refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,token_type:'bearer',user:{id:uid,email:'synthetic@example.invalid'}}));sessionStorage.seeded='1';
   }
- },{persisted,uid});
+ },{persisted,uid,sw});
  await ctx.route('**/*',async route=>{
   const request=route.request(),u=new URL(request.url());if(u.origin===new URL(url).origin)return route.continue();
   if(u.hostname==='otueskpksylzvkhldoft.supabase.co'){
@@ -342,6 +342,9 @@ try{
   oldWorker=version;const ctx=await context({sw:true}),page=await ctx.newPage();page.setDefaultTimeout(25000);
   const oldCache='freya-travel-release-6444-v'+version;
   await page.goto(url);
+  // Seed once on the fixture origin. Never recreate the draft on reload.
+  await page.evaluate(()=>localStorage.setItem('freya-unsynced-test-draft','preserve'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('freya-unsynced-test-draft')),'preserve');
   try{
    await waitForAsyncCondition(page,async name=>{
     const r=await navigator.serviceWorker.getRegistration();

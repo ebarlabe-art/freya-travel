@@ -48,13 +48,23 @@ try{
     window.budgetFixture={writes:[],expenses:[],current:fixtures};
     db.rpc=async(name,args)=>{
       if(name==='get_my_trips')return {data:[trip,other],error:null};
-      if(name==='get_trip_budget_v2')return {data:args.p_trip_id===trip.id?structuredClone(budgetFixture.current):
-        {currencies:[],categories:[],unknown_categories:{},mixed_payment_currency:false,settings:null},error:null};
+      if(name==='get_trip_budget_v2'){
+        if(budgetFixture.readGate)await budgetFixture.readGate;
+        return {data:args.p_trip_id===trip.id?structuredClone(budgetFixture.current):
+          {currencies:[],categories:[],unknown_categories:{},mixed_payment_currency:false,settings:null},error:null};
+      }
       if(name==='ensure_trip_standalone_component_v1'){
         if(args.p_source_id!==stay.id || args.p_trip_id!==trip.id)throw Error('Incorrect price source');
         return {data:{component_id:'stay'}};
       }
       if(name==='set_trip_component_cost_v1'){
+        const groupCost=budgetFixture.costs?.find(row=>row.component_id===args.p_component_id);
+        if(groupCost){
+          if(groupCost.revision!==args.p_expected_revision||groupCost.confirmed_amount!==args.p_confirmed_amount)
+            throw Error('Incorrect scope revision or price');
+          Object.assign(groupCost,{scope:args.p_scope,revision:groupCost.revision+1});
+          return {data:{revision:groupCost.revision}};
+        }
         if(args.p_component_id!=='stay'||args.p_expected_revision!==0)throw Error('Incorrect cost revision');
         const state=budgetFixture.current;
         const amount=args.p_confirmed_amount,currency=args.p_currency;
@@ -84,7 +94,7 @@ try{
       return {data:[],error:null};
     };
     db.from=table=>{
-      let action,payload;
+      let action,payload,single=false;
       const filters=new Map();
       const query=new Proxy({}, {get(_,key){
         if(key==='then')return resolve=>{
@@ -128,14 +138,18 @@ try{
             }
             return resolve({error:null});
           }
-          const data={trip_budget_bookings:budgetFixture.current.bookings||[stay],
+          const data={trip_component_costs:budgetFixture.costs||[],
+            trip_proposal_component_links:(budgetFixture.costs||[]).map(row=>({trip_id:row.trip_id,flight_id:row.source_id,component_id:row.component_id})),
+            trip_budget_bookings:budgetFixture.current.bookings||[stay],
             trip_accommodations:[{id:stay.id,name:stay.label,trip_id:trip.id,time_zone:trip.time_zone,
               accommodation_type:'hotel',reservation_status:'confirmed',check_in_at:'2027-03-26T14:00:00Z'}],trip_members:[{user_id:userId,trip_id:trip.id}],
             trip_expense_member_labels:[{user_id:userId,trip_id:trip.id,display_name:'Viatgera'}],
             travel_expenses:budgetFixture.expenses}[table]||[];
-          return resolve({data:data.filter(row=>[...filters].every(([field,value])=>row[field]===value)),error:null});
+          const matching=data.filter(row=>[...filters].every(([field,value])=>row[field]===value));
+          return resolve({data:single&&(table==='trip_component_costs'||table==='trip_proposal_component_links')?matching[0]||null:matching,error:null});
         };
         return (...args)=>{
+          if(key==='maybeSingle')single=true;
           if(key==='eq')filters.set(args[0],args[1]);
           if(key==='match')for(const [field,value] of Object.entries(args[0]))filters.set(field,value);
           if(key==='delete'||key==='insert'||key==='update'||key==='upsert'){action=key;[payload]=args}
@@ -155,6 +169,21 @@ try{
   await page.evaluate(installFixture,{trip,other,stay,fixtures,userId});
   await page.locator('[data-open="budgetView"]').click();
   await page.waitForFunction(()=>document.querySelector('#budgetTotals').textContent.includes('684'));
+  // Refresh the same trip without blanking tiles or enabling stale payment controls.
+  await page.evaluate(()=>{
+    budgetFixture.readGate=new Promise(resolve=>budgetFixture.releaseRead=resolve);
+    window.budgetReload=loadBudgetView();
+  });
+  assert.equal(await page.locator('#budgetTotals summary').count(),4);
+  assert.match(await page.locator('#budgetTotals').innerText(),/684/);
+  assert.equal(await page.locator('#budgetPayments').evaluate(node=>node.inert),true);
+  await page.evaluate(async()=>{
+    budgetFixture.releaseRead();budgetFixture.readGate=null;
+    await window.budgetReload;
+  });
+  assert.equal(await page.locator('#budgetPayments').evaluate(node=>node.inert),false);
+  assert.equal(await page.locator('#budgetTotals summary').count(),4);
+
   assert.equal(await page.locator('#budgetTotals summary').count(),4);
   assert.match(await page.locator('.budget-tile.peach strong').innerText(),/248/);
   await page.locator('.budget-tile.sky summary').click();
@@ -182,7 +211,7 @@ try{
   });
   assert.match(await page.locator('#budgetObjective').innerText(),/97\s*%/);
   assert.equal(await page.locator('#budgetCategories i').count(),4);
-  assert.match(await page.locator('#budgetTotals .sky summary').innerText(),/Confirmat.*1.?230/);
+  assert.match(await page.locator('#budgetTotals .sky summary').innerText(),/Preus confirmats.*1.?230/);
   if(captures){
     await page.screenshot({path:resolve(captures,'pressupost.png'),animations:'disabled'});
     await page.setViewportSize({width:1280,height:960});
@@ -328,6 +357,15 @@ try{
   await form.waitFor();
   assert.equal(await form.locator('[name=amount]').inputValue(),'100.00');
   await form.locator('[name=payer]').selectOption('unassigned');
+  // Another device posts a receipt while the joint form is open. Do not write a second payment.
+  await page.evaluate(()=>{
+    const row=budgetFixture.current.bookings[0];
+    budgetFixture.current.payments.push({id:'other-device',currency:'EUR',amount:5,booking_id:row.id,booking_kind:row.kind});
+  });
+  await form.locator('[data-shared-save]').tap();
+  await page.waitForFunction(()=>document.querySelector('[data-shared-status]')?.textContent?.includes('Les dades han canviat'));
+  assert.equal(await page.evaluate(()=>budgetFixture.expenses.length),0);
+  await page.evaluate(()=>{budgetFixture.current.payments=[]});
   await form.locator('[name=amount]').fill('90');
   await form.locator('[data-shared-save]').tap();
   assert.equal(await page.evaluate(()=>budgetFixture.expenses.length),0);
@@ -365,6 +403,43 @@ try{
   assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),1);
   assert.match(await page.locator('#budgetTotals .mint strong').innerText(),/80,00/);
 
+  // Two passenger records with a common purchase reference: one confirmed paid
+  // amount does not establish a second fare or a new debt.
+  await page.evaluate(async trip=>{
+    const a='13300000-0000-4000-8000-000000000050',b='13300000-0000-4000-8000-000000000051';
+    const common={kind:'flight',category:'flight',trip_id:trip.id,reference:'SYNTHETIC',airline:'Synthetic',
+      label:'IB7848 BCN → RIX',booking_date:'2027-03-26'};
+    budgetFixture.current={settings:null,purchase_support:true,unknown_categories:{flight:1},
+      currencies:[{currency:'EUR',projected:216,confirmed:216,paid:216}],categories:[],
+      bookings:[{...common,id:a,passengers:'A',currency:'EUR',confirmed:216,projected:216},{...common,id:b,passengers:'B',currency:null,confirmed:null,projected:null}],
+      payments:[{id:'one-216',amount:216,currency:'EUR',booking_id:a,booking_kind:'flight'}]};
+    budgetFixture.costs=[{trip_id:trip.id,component_id:'flight-cost',source_kind:'flight',source_id:a,
+      currency:'EUR',confirmed_amount:216,expected_amount:null,scope:{},unknown_required_costs:[],excluded_costs:[],revision:1}];
+    await loadBudgetView();
+  },trip);
+  assert.equal(await payments.locator('[data-purchase]').count(),1);
+  assert.equal(await payments.locator('[data-purchase] [data-booking]').count(),2);
+  assert.match(await payments.locator('[data-purchase] > summary').textContent(),/216,00/);
+  assert.match(await payments.locator('[data-purchase] > summary').textContent(),/Imports per determinar/);
+  assert.equal(await payments.locator('[data-purchase] [data-joint]').count(),0);
+  assert.equal(await page.locator('#budgetTotals .peach strong').innerText(),'—');
+  // Explicitly confirm scope, retain both tickets and the original movement,
+  // then remove it to restore uncertainty. No fake individual zero-price writes.
+  const scoped=payments.locator('[data-purchase]');
+  await payments.locator('details:has(> [data-purchase]) > summary').tap();
+  await scoped.locator(':scope > summary').tap();
+  await scoped.locator('[data-cover-purchase]').tap();
+  await page.waitForFunction(()=>document.querySelector('#budgetPayments')?.textContent.includes('Inclòs en el preu de la compra'));
+  assert.equal(await scoped.locator('[data-booking]').count(),2);
+  assert.match(await page.locator('#budgetTotals .peach strong').innerText(),/0,00/);
+  assert.deepEqual(await page.evaluate(()=>[budgetFixture.costs[0].revision,budgetFixture.current.payments.length,budgetFixture.current.bookings[1].confirmed]),[2,1,null]);
+  await payments.locator('details:has(> [data-purchase]) > summary').tap();
+  await scoped.locator(':scope > summary').tap();
+  await scoped.locator('[data-booking]:has([data-remove-coverage]) > summary').tap();
+  await scoped.locator('[data-remove-coverage]').tap();
+  await page.waitForFunction(()=>budgetFixture.costs[0].revision===3 && document.querySelector('#budgetTotals .peach strong')?.textContent==='—');
+  assert.equal(await page.evaluate(()=>budgetFixture.current.payments.length),1);
+  console.log('PASS ME-06 explicit shared purchase scope, reversal and unchanged ledger');
   const hotel={...stay,label:'Ever Green Mount (synthetic)',documents:['doc-139'],due_date:'2027-03-27',
     projected:139,confirmed:139,currency:'EUR',revision:4};
   await page.evaluate(async({hotel,userId})=>{
@@ -437,8 +512,8 @@ try{
   assert.equal(await category.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length}),1);
   await payments.locator('details:has(> [data-booking])>summary').tap();
   await booking.locator(':scope > summary').tap();
-  await booking.locator('[data-price]').tap();
-  await booking.locator('[data-use-paid]').tap();
+  await booking.locator('[data-confirm-paid]').tap();
+  await booking.locator('[name=amount]').waitFor();
   assert.equal(await booking.locator('[name=amount]').inputValue(),'150.00');
   await booking.locator('[data-correction] [type=submit]').tap();
   await payments.locator('[data-booking].mint').waitFor({state:'attached'});
@@ -506,8 +581,10 @@ try{
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(captures)await page.screenshot({path:resolve(captures,name+'.png'),animations:'disabled'});
   };
-  const quick=payments.getByRole('button',{name:'Afegir import pendent',exact:true}).first();
+  const quick=payments.locator('[data-quick-pending]');
   await snap(payments,'pressupost-pendent');
+  assert.equal(await quick.isVisible(),false);
+  await payments.locator('details:has(> .pending-access) > summary').tap();
   await quick.tap();
   const extra=booking.locator('[data-extra]');
   await extra.locator('[data-close]').tap();
