@@ -1,15 +1,25 @@
 # Vola Vola · Roadmap canònic
 
-- **Versió del document** · 1.8
+- **Versió del document** · 1.9
 - **Data de tall** · 27 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
-- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52165187118) · `cd3f9a83d24a6aaac63159f641adc6e92fcc16f4` · 27/12/2026
+- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52188516209) · `f426ce5a6cd9c3c2aa0828c722aa0de1b3640428` · 27/12/2026
 - **Desplegament anterior de referència** · PWA v126, `main` `370cf7f`, 12/12/2026. [PR #325](https://github.com/ebarlabe-art/freya-travel/pull/325) · [Pages v126](https://github.com/ebarlabe-art/freya-travel/actions/runs/49010891831)
 - **Estat del document** · CANÒNIC
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
 
 ---
+
+## GC-01.1 · Identificació automàtica de visites compostes · 27/12/2026
+
+**Publicat.** [PR #386](https://github.com/ebarlabe-art/freya-travel/pull/386) · `7c17a11` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52188516209) · `f426ce5a6cd9c3c2aa0828c722aa0de1b3640428`. Supabase confirma que `cultural-guide` v9 està activa, amb verificació JWT i els cinc fitxers del commit autoritzat.
+
+La guia recupera noms originals entre parèntesis, separa monuments en una mateixa activitat i reutilitza punts automàtics pendents sense reimportar el PDF. Conserva les vinculacions manuals. Wikidata aporta també les etiquetes en castellà i en la llengua inferida del país. Es mantenen les comprovacions de nom i distància.
+
+**Validació automatitzada.** 54 proves dirigides superades. Chromium tàctil a 390 px ha mostrat les quatre guies amb dades sintètiques. [WebKit mòbil](https://github.com/ebarlabe-art/freya-travel/actions/runs/52185458196/job/161372586311) ha passat. L’Eva ha acceptat la incidència prèvia de WebKit d’escriptori en obrir Riga des d’Inici.
+
+**Única validació pendent de GC-01.1.** A l’iPhone, obrir la guia del Mercat Central des de l’itinerari existent i comprovar que apareix el text. A la visita composta, consultar per separat la Casa dels Caps Negres i la plaça de l’Ajuntament. Confirmar que la catedral de Riga continua obrint la guia correcta amb els proveïdors reals.
 
 ## Publicació conjunta · 27/12/2026
 

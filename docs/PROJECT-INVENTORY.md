@@ -1,5 +1,15 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## GC-01.1 · Identificació automàtica de visites compostes · 27/12/2026
+
+**Publicat.** [PR #386](https://github.com/ebarlabe-art/freya-travel/pull/386) · `7c17a11` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52188516209) · `f426ce5a6cd9c3c2aa0828c722aa0de1b3640428`. Supabase confirma que `cultural-guide` v9 està activa, amb verificació JWT i els cinc fitxers del commit autoritzat.
+
+La guia recupera noms originals entre parèntesis, separa monuments en una mateixa activitat i reutilitza punts automàtics pendents sense reimportar el PDF. Conserva les vinculacions manuals. Wikidata aporta també les etiquetes en castellà i en la llengua inferida del país. Es mantenen les comprovacions de nom i distància.
+
+**Validació automatitzada.** 54 proves dirigides superades. Chromium tàctil a 390 px ha mostrat les quatre guies amb dades sintètiques. [WebKit mòbil](https://github.com/ebarlabe-art/freya-travel/actions/runs/52185458196/job/161372586311) ha passat. L’Eva ha acceptat la incidència prèvia de WebKit d’escriptori en obrir Riga des d’Inici.
+
+**Única validació pendent de GC-01.1.** A l’iPhone, obrir la guia del Mercat Central des de l’itinerari existent i comprovar que apareix el text. A la visita composta, consultar per separat la Casa dels Caps Negres i la plaça de l’Ajuntament. Confirmar que la catedral de Riga continua obrint la guia correcta amb els proveïdors reals.
+
 ## Publicació conjunta · 27/12/2026
 
 [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52165187118) · `cd3f9a83d24a6aaac63159f641adc6e92fcc16f4`. Aquesta versió incorpora les dues PR. Les notes anteriors sobre treball en branca i CI pendent es conserven com a historial.
@@ -1463,9 +1473,3 @@ EST-01 validation — regenerated the Pages fallback entry. Entry parity and all
 
 
 **GC-01 · Guia cultural i geografia** — Reutilitza ActivityPointQueue i la persistència versionada de location_points. Consultes locals per a Turaida i Riga, coincidència exacta del proveïdor i lectura cultural independent del mapa. Proves amb pàgines de text i visites sintètiques. Sense canvis al servei de notificacions ni migracions. Pendent de validació física.
-
-## GC-01.1 · Identificació automàtica de visites compostes · En branca
-
-La guia ja intentava resoldre els punts. El títol perdia el nom original entre parèntesis o una de les visites quan el PDF només havia inferit el primer lloc. La branca `fix/gc-01-1-auto-guide` recupera aquests noms, conserva les tries manuals i reutilitza la cua geogràfica i la verificació de fonts. La funció `cultural-guide` consulta també els noms de Wikidata en castellà i en la llengua inferida del país. No canvien els criteris de distància ni els permisos.
-
-54 proves dirigides superades. Chromium tàctil a 390 px ha mostrat propostes sintètiques separades per al mercat, la casa, la plaça i la catedral. Queden pendents la revisió, l’autorització per publicar el frontend i la funció, i la validació amb els proveïdors reals a l’iPhone. Cap canvi de dades reals ni migració.
