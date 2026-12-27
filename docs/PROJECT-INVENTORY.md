@@ -1437,3 +1437,5 @@ Següent pas de l’Eva, revisar la PR i decidir la publicació. La causa del 50
 **EST-01:** Preserve the visible guided PDF review row during synchronous re-render. No focus or keyboard reset; no adjustment on initial display or if the row is no longer visible. Added synthetic 390px mobile banner/reflow browser regression. Real iPhone validation pending.
 EST-01 validation — regenerated the Pages fallback entry. Entry parity and all 34 shared-trip/home checks passed locally.
 
+
+**GC-01 · Guia cultural i geografia** — Reutilitza ActivityPointQueue i la persistència versionada de location_points. Consultes locals per a Turaida i Riga, coincidència exacta del proveïdor i lectura cultural independent del mapa. Proves amb pàgines de text i visites sintètiques. Sense canvis al servei de notificacions ni migracions. Pendent de validació física.
