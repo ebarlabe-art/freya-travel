@@ -48,8 +48,11 @@ try{
     window.budgetFixture={writes:[],expenses:[],current:fixtures};
     db.rpc=async(name,args)=>{
       if(name==='get_my_trips')return {data:[trip,other],error:null};
-      if(name==='get_trip_budget_v2')return {data:args.p_trip_id===trip.id?structuredClone(budgetFixture.current):
-        {currencies:[],categories:[],unknown_categories:{},mixed_payment_currency:false,settings:null},error:null};
+      if(name==='get_trip_budget_v2'){
+        if(budgetFixture.readGate)await budgetFixture.readGate;
+        return {data:args.p_trip_id===trip.id?structuredClone(budgetFixture.current):
+          {currencies:[],categories:[],unknown_categories:{},mixed_payment_currency:false,settings:null},error:null};
+      }
       if(name==='ensure_trip_standalone_component_v1'){
         if(args.p_source_id!==stay.id || args.p_trip_id!==trip.id)throw Error('Incorrect price source');
         return {data:{component_id:'stay'}};
@@ -155,6 +158,21 @@ try{
   await page.evaluate(installFixture,{trip,other,stay,fixtures,userId});
   await page.locator('[data-open="budgetView"]').click();
   await page.waitForFunction(()=>document.querySelector('#budgetTotals').textContent.includes('684'));
+  // Refresh the same trip without blanking tiles or enabling stale payment controls.
+  await page.evaluate(()=>{
+    budgetFixture.readGate=new Promise(resolve=>budgetFixture.releaseRead=resolve);
+    window.budgetReload=loadBudgetView();
+  });
+  assert.equal(await page.locator('#budgetTotals summary').count(),4);
+  assert.match(await page.locator('#budgetTotals').innerText(),/684/);
+  assert.equal(await page.locator('#budgetPayments').evaluate(node=>node.inert),true);
+  await page.evaluate(async()=>{
+    budgetFixture.releaseRead();budgetFixture.readGate=null;
+    await window.budgetReload;
+  });
+  assert.equal(await page.locator('#budgetPayments').evaluate(node=>node.inert),false);
+  assert.equal(await page.locator('#budgetTotals summary').count(),4);
+
   assert.equal(await page.locator('#budgetTotals summary').count(),4);
   assert.match(await page.locator('.budget-tile.peach strong').innerText(),/248/);
   await page.locator('.budget-tile.sky summary').click();

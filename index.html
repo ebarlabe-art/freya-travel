@@ -4448,7 +4448,7 @@ const tripDashboardCopy={
   stayEdit:["Editar allotjament","Editar","Edit","Modifier","Modifica"],
   stayDelete:["Eliminar allotjament","Eliminar","Delete","Supprimer","Elimina"],
   stayVoucher:["Veure reserva","Abrir bono","Open voucher","Ouvrir le bon","Apri voucher"],
-  addPending:["Afegir import pendent","Añadir importe pendiente","Add outstanding amount","Ajouter un montant à payer","Aggiungi importo da pagare"],
+  addPending:["Afegir un cost addicional (opcional)","Añadir un coste adicional (opcional)","Add an extra cost (optional)","Ajouter un coût supplémentaire (facultatif)","Aggiungi un costo extra (facoltativo)"],
   stayPaid:["Pagaments i venciment","Pagos y vencimiento","Payments and due date","Paiements et échéance","Pagamenti e scadenza"],
   stayPlanning:["En planificació","En planificación","Planning","En préparation","In pianificazione"],
   stayReserved:["Reservat","Reservado","Reserved","Réservé","Prenotato"],
@@ -8265,6 +8265,7 @@ async function saveTbCostForForm(form,prefix,evidenceDocumentId=null){
 }
 let budgetReadSequence=0;
 let budgetSettings=null;
+let budgetDisplaySnapshot=null;
 function setBudgetEditing(active,focus=false){
   $('budgetSettingsPanel').classList.toggle('hidden',!active);
   $('budgetEdit').setAttribute('aria-expanded',String(active));
@@ -8324,14 +8325,21 @@ async function loadBudgetView(){
   $('budgetTrip').textContent=trip.name;
   $('globalSearchFab').classList.add('hidden');
   const scheduleOpen=$('budgetPayments').querySelector('.budget-schedule')?.open;
-  const previous=budgetSettings;
+  const previous=budgetDisplaySnapshot;
+  const sameBudget=previous?.tripId===tripId&&previous.userId===userId&&previous.generation===generation;
   budgetSettings=null;
-  $('budgetPayments').replaceChildren();
   $('budgetPayments').onsubmit=null;
+  $('budgetPayments').inert=true;
   setBudgetEditing(false);
   $('budgetEdit').disabled=true;
-  $('budgetTotals').replaceChildren();$('budgetObjective').replaceChildren();$('budgetNotices').replaceChildren();
-  hide('budgetObjective');hide('budgetCategoriesPanel');
+  // Retain the last authorized snapshot until the replacement is ready; never retain it across trips or accounts.
+  if(!sameBudget){
+    budgetDisplaySnapshot=null;
+    $('budgetCategories').replaceChildren();
+    $('budgetPayments').replaceChildren();
+    $('budgetTotals').replaceChildren();$('budgetObjective').replaceChildren();$('budgetNotices').replaceChildren();
+    hide('budgetObjective');hide('budgetCategoriesPanel');
+  }
   msg('budgetMsg','');
   let copy;
   try{
@@ -8349,6 +8357,8 @@ async function loadBudgetView(){
     const ui=payments?await loadTravelBookModule('tb-budget-payments-ui.mjs'):null;
     if(!current())return false;
     if(ui){
+      if(!connectionUnavailable())await ui.refreshBudgetRates(budget);
+      if(!current())return false;
       Object.assign(copy,ui.paymentCopy(insightsLanguage),{addPending:dashboardText('addPending')});
       document.querySelector('#budgetSettingsForm [data-budget-text="currency"]').textContent=copy.main;
     }
@@ -8373,7 +8383,7 @@ async function loadBudgetView(){
       <section class="budget-total" aria-label="${esc(group.currency)}">
         ${group.tiles.map((tile,i)=>`<details class="budget-tile ${tile.tone}">
           <summary>${icon(tileIcons[i])}<small>${esc(tile.label)}</small><strong>${esc(tile.amount)}</strong>
-            ${tile.tone==='sky'?`<span>${esc(copy.confirmed)}: ${esc(tile.lines[0][1])}</span>`:''}</summary>
+            ${tile.tone==='sky'?`<span>${esc(tile.lines[0][0])}: ${esc(tile.lines[0][1])}</span>`:''}</summary>
           ${breakdown(tile.lines)}
         </details>`).join('')}
       </section>`).join('');
@@ -8397,11 +8407,9 @@ async function loadBudgetView(){
     $('budgetCategoriesPanel').classList.toggle('hidden',!view.categories.length);
     if($('genericBudgetModuleStatus'))$('genericBudgetModuleStatus').textContent=view.currencies.filter(row=>row.projected!=='—').map(row=>row.projected).join(' · ')||dashboardText('budgetCopy');
     msg('budgetMsg','');
+    $('budgetPayments').inert=false;
+    if(!ui)$('budgetPayments').replaceChildren();
     if(ui){
-      if(!connectionUnavailable()){
-        await ui.refreshBudgetRates(budget);
-        if(!current())return false;
-      }
       const alert=ui.renderBudgetPayments($('budgetPayments'),{
         budget,db,tripId,userId,copy,currencyCopy,schedule:view.schedule,scheduleOpen,language:insightsLanguage,today:budgetToday(),
         currencyOptions:currencies.innerHTML,suggestedCurrency:budgetSettings.suggestedCurrency,
@@ -8426,6 +8434,7 @@ async function loadBudgetView(){
       }
       if(alert)$('genericBudgetModuleStatus').textContent=alert;
     }
+    budgetDisplaySnapshot=budgetSettings;
     return true;
   }catch(error){
     if(current())msg('budgetMsg',copy?.loadError||dashboardText('budget'),true);
@@ -13022,6 +13031,7 @@ function clearTripScopedState(){
   buildCurrentData=null;closeBuildFlightSearch();
   flightTravelerRows=[];flightTravelerDocumentLinks=[];
   budgetSettings=null;
+  budgetDisplaySnapshot=null;
   $('budgetPayments').replaceChildren();
   $('budgetPayments').onsubmit=null;
   disposeTripDining();
