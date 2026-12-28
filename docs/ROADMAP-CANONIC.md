@@ -1,15 +1,23 @@
 # Vola Vola · Roadmap canònic
 
-- **Versió del document** · 1.9
-- **Data de tall** · 27 de desembre de 2026
+- **Versió del document** · 1.10
+- **Data de tall** · 28 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
-- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52188516209) · `f426ce5a6cd9c3c2aa0828c722aa0de1b3640428` · 27/12/2026
+- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52297447146) · `de34c51e558a7431a1792bbc962e30f3504bb233` · 28/12/2026
 - **Desplegament anterior de referència** · PWA v126, `main` `370cf7f`, 12/12/2026. [PR #325](https://github.com/ebarlabe-art/freya-travel/pull/325) · [Pages v126](https://github.com/ebarlabe-art/freya-travel/actions/runs/49010891831)
 - **Estat del document** · CANÒNIC
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
 
 ---
+
+## GC-02 · Identificació geogràfica dinàmica · 28/12/2026
+
+**Publicat.** [PR #387](https://github.com/ebarlabe-art/freya-travel/pull/387) · `54952a5` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52297447146) · `de34c51e558a7431a1792bbc962e30f3504bb233`. Supabase confirma que `cultural-guide` v10 està activa amb JWT habilitat. Els cinc fitxers publicats coincideixen amb els de la PR.
+
+**[CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52264217482).** Chromium i WebKit mòbil han passat. L’única fallada és la incidència coneguda de WebKit d’escriptori en obrir Riga des d’Inici.
+
+**Validació pendent amb proveïdors reals a l’iPhone.** Sense reimportar el PDF, comprovar per separat Alberta iela i Elizabetes iela, el parc de l’Esplanāde i el Museu Nacional d’Art. Verificar la lectura cultural quan falten coordenades i comprovar que les vinculacions manuals es conserven.
 
 ## GC-01.1 · Identificació automàtica de visites compostes · 27/12/2026
 
