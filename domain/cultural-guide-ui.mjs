@@ -16,6 +16,9 @@ export async function culturalFunctionResult(result){
 }
 export function createCulturalGuideController(api){
  const {dialog,root,db,narration}=api;let state=null,epoch=0,channel=null;
+ // Public readings have a separate service quota. Keep verified revisions in
+ // memory for the current trip load only, never in the saved guide collection.
+ const publicSources=new Map();let readingScope;
  const valid=s=>state===s&&api.current(s.scope),status=(text,error=false)=>{if(state){state.message=text;state.error=error}const node=root.querySelector('[data-guide-status]');if(node){node.textContent=text;node.setAttribute('role',error?'alert':'status')}};
  const toTop=()=>{const body=root.querySelector('[data-guide-body]');if(body)body.scrollTop=0};
  function stop(){narration.stop()}
@@ -145,8 +148,13 @@ export function createCulturalGuideController(api){
    landmarks,pending:queries.length>0,resolving:!!(queries.length&&api.resolvePoints&&!api.offline())};
   render();dialog.showModal();
   if(s.resolving){
+   const identity=JSON.stringify([scope.userId,scope.tripId,scope.generation]);
+   if(readingScope!==identity){publicSources.clear();readingScope=identity}
    const readings=[];
    const identify=async(point,context)=>{
+    const cacheKey=JSON.stringify([context.country_code,context.canonical_name,point.query]);
+    const cached=publicSources.get(cacheKey);
+    if(cached){readings.push(cached);return cached}
     const controller=new AbortController();s.requestAbort=controller;
     const timer=setTimeout(()=>controller.abort(),12000);
     try{
@@ -155,7 +163,7 @@ export function createCulturalGuideController(api){
      const result=await db.functions.invoke('cultural-guide',{body,signal:controller.signal});
      const reading=result.data?.reading;
      if(!valid(s)||result.error||reading?.query!==point.query||!Number.isSafeInteger(reading.revision))return null;
-     readings.push(reading);return reading;
+     publicSources.set(cacheKey,reading);readings.push(reading);return reading;
     }finally{clearTimeout(timer);if(s.requestAbort===controller)s.requestAbort=null}
    };
    try{await api.resolvePoints(source.item,()=>valid(s)&&!s.place,identify)}catch{/* Keep the manual editor and independent reading available. */}

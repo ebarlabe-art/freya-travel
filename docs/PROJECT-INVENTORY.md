@@ -1,5 +1,12 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## GC-02.2 · Pressupost de cerca de punts · En branca, pendent de revisió i publicació
+
+- Reproduït el bloqueig dels dos carrers després de 30 intents. La cua local per usuari, viatge i generació de càrrega no tenia renovació temporal. Cada petició nova comptava abans de la resposta, fins i tot si fallava o el servidor tenia memòria cau. Les reobertures amb la mateixa clau no sumaven, però la cerca manual sense context podia duplicar la consulta. L’escaneig desactivava el fre després de cada error.
+- Es manté el sostre de 30 amb renovació a mitjanit UTC dins la mateixa càrrega. Màxim de 18 intents automàtics per reservar els 12 punts d’una activitat completa. Reutilització contextual i deduplicació abans del límit. Pausa després d’errors i respecte del temps de reintent del proveïdor. Es mantenen les quotes independents del servidor.
+- La guia pot obtenir lectures sense geocodificació i reutilitza les revisions verificades durant la càrrega del viatge. Els trajectes interns continuen requerint dos extrems exactes.
+- 73 proves dirigides amb dades sintètiques, inclosos 35 registres, 30 consultes exhaurides, renovació, errors 429 i 503 i lectura cultural. Pendent CI i validació a l’iPhone després de publicació autoritzada. Reobrir l’activitat existent, cercar els dos carrers i confirmar els punts correctes sense reimportar.
+
 ## GC-02.1 · Carrers i patrimoni urbà · 28/12/2026
 
 **Publicat.** [PR #388](https://github.com/ebarlabe-art/freya-travel/pull/388) · `349d764` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52355195876) · `d47434846a5075b868d78880238c882f4607dbd5`. Supabase ha activat `cultural-guide` v11 amb JWT habilitat. Els cinc fitxers coincideixen amb els de la PR.

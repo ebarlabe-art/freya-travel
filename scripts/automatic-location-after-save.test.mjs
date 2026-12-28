@@ -49,3 +49,28 @@ test('manual identity, explicit removal and manual edits during delayed lookup a
   for(let i=0;i<5;i++)await h.run();
   assert.equal(attempts,1);assert.equal(h.context.queue.count,1);
  });
+
+test('GC-02.2 repeated scans after outage do not burn quota and retry the unchanged item after recovery',async()=>{
+ let now=0,calls=0;
+ const h=setup([row('retry')]);
+ h.context.queue=new api.ActivityPointQueue(async()=>{
+  if(++calls===1)throw Error('503');
+  return [place];
+ },{now:()=>now});
+ await h.run();await h.run();
+ assert.equal(calls,1);assert.equal(h.writes.length,0);
+ now+=60000;
+ await h.run();
+ assert.equal(calls,2);assert.equal(h.writes[0].points[0].place.provider_place_id,place.provider_place_id);
+});
+test('GC-02.2 itinerary rescans and both manual street searches share a single budget',async()=>{
+ const rows=Array.from({length:35},(_,i)=>({...row('r'+i),location_name:'Rue Exemple '+i}));
+ const h=setup(rows);
+ let calls=0;
+ h.context.queue=new api.ActivityPointQueue(async()=>{calls++;return []});
+ await h.run();await h.run();
+ assert.equal(calls,30-api.MAX_POINTS);
+ const city={canonical_name:'Riga',country_code:'LV'};
+ for(const street of ['Alberta iela','Elizabetes iela'])await h.context.queue.manual(street,city);
+ assert.equal(calls,30-api.MAX_POINTS+2);
+});

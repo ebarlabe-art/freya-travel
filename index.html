@@ -11196,7 +11196,15 @@ async function itineraryPointContext(){
   if(!itineraryPointScope||itineraryPointScope.scope!==scope)itineraryPointScope={scope,api,seen:new Set(),running:false,queue:new api.ActivityPointQueue(async(text,country)=>{
    if(connectionUnavailable()||scope!==itineraryAutoPlaceScope())throw Error('Cal connexió i una sessió vigent.');
    const {data,error}=await db.functions.invoke('place-resolution',{body:{action:'search',text,language:'ca',...(country?{country_code:country}:{})}});
-   if(error||(data?.error&&data.error!=='no_match'))throw Error(itineraryAutoPlaceFailure(error,data));
+   if(error||(data?.error&&data.error!=='no_match')){
+    const failure=Error(itineraryAutoPlaceFailure(error,data));
+    if(error?.context?.status===429||error?.status===429||data?.error==='rate_limited'){
+     failure.rateLimited=true;
+     const body=data||await error?.context?.clone?.().json().catch(()=>null);
+     failure.retryAfter=Number(body?.retry_after)||60;
+    }
+    throw failure;
+   }
    return itineraryAutoPlaceOptions(data);
   })};
   queueMicrotask(()=>{if(scope===itineraryAutoPlaceScope())renderGenericItinerary()});
@@ -11216,6 +11224,8 @@ async function proposeActivityPoints(){
  if(!trip||!session||isLondonTrip()||connectionUnavailable())return;
  const context=await itineraryPointContext();if(!context)return;
  if(context.running){context.rescan=true;return}
+ const day=context.queue.renew?.();
+ if(context.day!==day){context.day=day;context.seen.clear()}
  // Read persisted sources directly: no selected day, projection or date required.
  const rows=[...manualItineraryRows.map(row=>({...row,_placeSource:'manual'})),...activityRows.filter(row=>!isLocalTransportActivity(row)).map(row=>({...row,_placeSource:'activity'}))]
   .filter(row=>row.trip_id===trip.id&&row.status!=='cancelled'&&row.reservation_status!=='cancelled'&&row.latitude==null&&row.longitude==null&&
@@ -11224,7 +11234,7 @@ async function proposeActivityPoints(){
  context.running=true;context.rescan=false;let manual=false,activity=false;
  try{
   for(const row of rows){
-   if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable()||context.queue.count>=30)break;
+   if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable()||context.queue.automaticFull||context.queue.blocked)break;
    const destination=itineraryPointDestination(row);
    // Stable across our own writes, including a rejected snapshot that only bumps updated_at.
    const key=JSON.stringify([row._placeSource,row.id,context.api.pointInput(row),row.notes||'',destination?.canonical_name,destination?.country_code]);
@@ -11244,7 +11254,7 @@ async function proposeActivityPoints(){
      const identity={address,venue:context.api.activityPointVenue(row)};
      let resolved=context.api.chooseAutomaticPoint(point.query,options,destination,identity);
      const alternate=!address&&!resolved&&context.api.alternativeGeographicQuery(point.query);
-     if(alternate&&destination?.country_code&&context.queue.count<30){
+     if(alternate&&destination?.country_code&&!context.queue.automaticFull){
       options=await context.queue.find(alternate,destination);
       if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable())return;
       resolved=context.api.chooseAutomaticPoint(point.query,options,destination,identity);
@@ -11263,9 +11273,8 @@ async function proposeActivityPoints(){
     if(snapshot.points.every(p=>p.place))context.seen.delete(key);
     if(row._placeSource==='activity')activity=true;else manual=true;
    }catch(_){
-    // Keep the activity usable. One failed lookup/save must not abort other rows.
-    // The existing per-session request cap still applies; each version is tried once.
-    context.queue.blocked=false;
+    // Retry interrupted lookups on a future scan, never loop on a rejected save.
+    if(context.queue.blocked||context.queue.automaticFull){context.seen.delete(key);break}
    }
   }
  }finally{
@@ -11301,7 +11310,7 @@ async function openActivityPointEditor(button){
   const root=mountActivityPointEditor({host:button.closest('.generic-itinerary-card'),row,current,readRow,
    // A traveller-directed search must also find cross-border day trips.
    // No base-city/country constraint; every result still requires explicit selection and save.
-   search:query=>{context.queue.blocked=false;return context.queue.find(query,null)},
+   search:query=>context.queue.manual(query,itineraryPointDestination(row)),
    save:async(snapshot,baseline)=>{if(!current())throw Error('El viatge ha canviat.');
     let persisted;try{persisted=await saveActivityPoints(baseline,snapshot,scope)}catch(error){if(current()){if(row._placeSource==='activity')await loadActivities(true);else await loadManualItineraryItems(true)}throw error}
     if(scope!==itineraryAutoPlaceScope())return;if(row._placeSource==='activity')await loadActivities(true);else await loadManualItineraryItems(true);

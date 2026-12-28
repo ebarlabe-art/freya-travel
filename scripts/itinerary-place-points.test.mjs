@@ -58,7 +58,7 @@ test('snapshot retains approximate status, order and empty user choice; rejects 
 test('query cache, in-flight deduplication, 30-query cap and circuit breaker preserve quota',async()=>{
  let calls=0;const q=new ActivityPointQueue(async()=>{calls++;return [place('Piazza Maggiore')]});
  await Promise.all([q.find('Piazza Maggiore',context),q.find('Piazza Maggiore',context)]);assert.equal(calls,1);
- for(let i=0;i<29;i++)await q.find('Other '+i,context);await assert.rejects(q.find('Above limit',context),/30/);assert.equal(calls,30);
+ for(let i=0;i<29;i++)await q.manual('Other '+i,context);await assert.rejects(q.manual('Above limit',context),/30/);assert.equal(calls,30);
  let errors=0;const broken=new ActivityPointQueue(async()=>{errors++;throw Error('503')});await assert.rejects(broken.find('A',context));await assert.rejects(broken.find('B',context));assert.equal(errors,1);
 });
 test('routing reuses last/first exact ordered endpoints; approximate, pending and deleted endpoints never fall back to old location',async()=>{
@@ -439,19 +439,75 @@ test('GC-02 untranslated names use public aliases only through a matching geocod
 test('GC-02 the guide displays a sourced public reading without coordinates, a manual gate or a write',async()=>{
  const row={title:'Baker Street'},context={canonical_name:'London',country_code:'GB'};
  const root={replaceChildren(){},querySelector(){return {addEventListener(){}}},querySelectorAll(){return []}};
- const dialog={addEventListener(){},showModal(){this.open=true}};
+ const dialog={addEventListener(){},showModal(){this.open=true},close(){this.open=false}};
+ let requests=0;
  const queue=new ActivityPointQueue(async()=>[]);
  const guide=createCulturalGuideController({root,dialog,current:()=>true,scope:()=>({tripId:'fixture'}),offline:()=>false,
   source:()=>({item:{title:row.title,sourceType:'manual',sourceId:'item'},row}),destination:()=>context,
   narration:{stop(){}},verifyPlace(){},resolvePoints:(_,current,identify)=>resolveGuidePoints(row,context,queue,current,identify),
   db:{functions:{invoke:async(name,{body})=>{
-   assert.equal(name,'cultural-guide');
+   requests++;assert.equal(name,'cultural-guide');
    assert.equal(body.action,'identify');
    return {data:{reading:{query:'Baker Street',title:'Baker Street',excerpt:'A public reading in London.',revision:456,aliases:['Baker Street']}}};
   }}}});
  await guide.open('manual:item');
  assert.match(root.innerHTML,/A public reading in London/);
+ for(let i=0;i<29;i++)await queue.manual('Remote '+i,context);
+ assert.equal(queue.count,30);
+ await guide.open('manual:item');
+ assert.equal(requests,1);
+ assert.match(root.innerHTML,/A public reading in London/);
  assert.match(root.innerHTML,/oldid=456/);
  assert.doesNotMatch(root.innerHTML,/data-guide-verify|Tria el lloc/);
  assert.equal(row.location_points,undefined);
+});
+
+test('GC-02.2 automatic saturation preserves manual searches, full cap keeps readings and cached hits until UTC renewal',async()=>{
+ const city={canonical_name:'Riga',country_code:'LV'};
+ const row={title:'Barri modernista: Alberta iela i Elizabetes iela.'};
+ const names=['Alberta iela','Elizabetes iela'];
+ let now=Date.parse('2026-12-28T23:59:50Z'),calls=0;
+ const queue=new ActivityPointQueue(async text=>{
+  calls++;
+  const name=text.split(',')[0];
+  return names.includes(name)||name==='Other Street'?[place(name,'street',{city:'Rīga',country_code:'lv'})]:[];
+ },{now:()=>now});
+ await Promise.all([queue.find('Other Street',city),queue.manual('Other Street',city)]);
+ assert.equal(calls,1);
+ for(let i=1;i<18;i++)await queue.find('Museum '+i,city);
+ await assert.rejects(queue.find(names[0],city),/automàtica/);
+ assert.equal(calls,18);
+ for(let i=0;i<12;i++)await queue.manual('Remote '+i,city);
+ for(const name of names)await assert.rejects(queue.manual(name,city),/30.*00:00 UTC/);
+ assert.equal((await queue.manual('Other Street',city))[0].canonical_name,'Other Street');
+ const readings=[];
+ assert.equal(await resolveGuidePoints(row,city,queue,()=>true,async p=>{
+  readings.push(p.query);return {query:p.query,title:p.query,aliases:[p.query],excerpt:'Test'};
+ }),null);
+ assert.deepEqual(readings,names);
+ assert.equal(calls,30);
+ now+=10000;
+ for(const name of names)assert.equal((await queue.manual(name,city))[0].canonical_name,name);
+ const snapshot=await resolveGuidePoints(row,city,queue,()=>true);
+ assert.deepEqual(snapshot.points.map(p=>p.place.canonical_name),names);
+ assert.equal(calls,32);
+ assert.equal(queue.count,2);
+});
+test('GC-02.2 temporary provider throttle, empty result expiry and retry are distinct',async()=>{
+ let now=0,calls=0;
+ const q=new ActivityPointQueue(async()=>{
+  if(++calls===1)throw Object.assign(Error('429'),{rateLimited:true,retryAfter:90});
+  return calls===2?[]:[place('Via Roma','street')];
+ },{now:()=>now});
+ await assert.rejects(q.manual('Via Roma',context),/429/);
+ now=89000;
+ await assert.rejects(q.manual('Other',context),/pausa/);
+ assert.equal(calls,1);
+ now=90000;
+ assert.deepEqual(await q.manual('Via Roma',context),[]);
+ assert.deepEqual(await q.manual('via  roma',context),[]);
+ assert.equal(calls,2);
+ now+=300000;
+ assert.equal((await q.manual('Via Roma',context)).length,1);
+ assert.equal(calls,3);
 });
