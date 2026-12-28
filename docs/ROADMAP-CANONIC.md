@@ -1,9 +1,9 @@
 # Vola Vola · Roadmap canònic
 
-- **Versió del document** · 1.10
+- **Versió del document** · 1.11
 - **Data de tall** · 28 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
-- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52297447146) · `de34c51e558a7431a1792bbc962e30f3504bb233` · 28/12/2026
+- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52355195876) · `d47434846a5075b868d78880238c882f4607dbd5` · 28/12/2026
 - **Desplegament anterior de referència** · PWA v126, `main` `370cf7f`, 12/12/2026. [PR #325](https://github.com/ebarlabe-art/freya-travel/pull/325) · [Pages v126](https://github.com/ebarlabe-art/freya-travel/actions/runs/49010891831)
 - **Estat del document** · CANÒNIC
 
@@ -11,13 +11,23 @@
 
 ---
 
+## GC-02.1 · Carrers i patrimoni urbà · 28/12/2026
+
+**Publicat.** [PR #388](https://github.com/ebarlabe-art/freya-travel/pull/388) · `349d764` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52355195876) · `d47434846a5075b868d78880238c882f4607dbd5`. Supabase ha activat `cultural-guide` v11 amb JWT habilitat. Els cinc fitxers coincideixen amb els de la PR.
+
+El prefix «Barri modernista:» impedia extreure els dos carrers. El motor separa els noms i recupera consultes pendents sense reimportar. La guia pot explicar la història i l’arquitectura de vies, barris i conjunts urbans quan la font ho documenta. Si falten coordenades, contrasta nom, ciutat i país sense inventar punts al mapa.
+
+**Validació automatitzada.** 65 proves dirigides superades amb dades de prova. A la [CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52349345444) han passat Chromium i WebKit mòbil. L’única fallada ha estat el temps d’espera conegut de WebKit escriptori en obrir Riga i Tallinn des d’Inici.
+
+**Pendent a l’iPhone amb els proveïdors reals.** Obrir l’activitat existent, sense reimportar el PDF, i consultar per separat Alberta iela i Elizabetes iela. Verificar la lectura amb font quan faltin coordenades i la conservació de les vinculacions manuals.
+
 ## GC-02 · Identificació geogràfica dinàmica · 28/12/2026
 
 **Publicat.** [PR #387](https://github.com/ebarlabe-art/freya-travel/pull/387) · `54952a5` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52297447146) · `de34c51e558a7431a1792bbc962e30f3504bb233`. Supabase confirma que `cultural-guide` v10 està activa amb JWT habilitat. Els cinc fitxers publicats coincideixen amb els de la PR.
 
 **[CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52264217482).** Chromium i WebKit mòbil han passat. L’única fallada és la incidència coneguda de WebKit d’escriptori en obrir Riga des d’Inici.
 
-**Validació pendent amb proveïdors reals a l’iPhone.** Sense reimportar el PDF, comprovar per separat Alberta iela i Elizabetes iela, el parc de l’Esplanāde i el Museu Nacional d’Art. Verificar la lectura cultural quan falten coordenades i comprovar que les vinculacions manuals es conserven.
+**Validació real a l’iPhone.** Funcionen el parc de l’Esplanāde i el Museu Nacional d’Art de Letònia. Alberta iela i Elizabetes iela van fallar amb GC-02. El seguiment continua a GC-02.1.
 
 ## GC-01.1 · Identificació automàtica de visites compostes · 27/12/2026
 

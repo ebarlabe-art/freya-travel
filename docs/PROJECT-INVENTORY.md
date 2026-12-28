@@ -1,10 +1,14 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-## GC-02.1 · Carrers i patrimoni urbà · En branca, pendent de publicació
+## GC-02.1 · Carrers i patrimoni urbà · 28/12/2026
 
-- El prefix «Barri modernista:» impedia extreure els dos carrers. El motor separa els noms del títol i recupera consultes pendents sense reimportar. Es mantenen les vinculacions confirmades.
-- La guia consulta Wikimedia amb context urbà. Quan falten coordenades a la font, exigeix coincidència de nom, ciutat i país. La lectura independent conserva la font sense inventar punts al mapa.
-- 65 proves dirigides superades amb dades de prova. Pendent validar en viu els dos carrers a l’iPhone després de publicar frontend i cultural-guide amb autorització.
+**Publicat.** [PR #388](https://github.com/ebarlabe-art/freya-travel/pull/388) · `349d764` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52355195876) · `d47434846a5075b868d78880238c882f4607dbd5`. Supabase ha activat `cultural-guide` v11 amb JWT habilitat. Els cinc fitxers coincideixen amb els de la PR.
+
+El prefix «Barri modernista:» impedia extreure els dos carrers. El motor separa els noms i recupera consultes pendents sense reimportar. La guia pot explicar la història i l’arquitectura de vies, barris i conjunts urbans quan la font ho documenta. Si falten coordenades, contrasta nom, ciutat i país sense inventar punts al mapa.
+
+**Validació automatitzada.** 65 proves dirigides superades amb dades de prova. A la [CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52349345444) han passat Chromium i WebKit mòbil. L’única fallada ha estat el temps d’espera conegut de WebKit escriptori en obrir Riga i Tallinn des d’Inici.
+
+**Pendent a l’iPhone amb els proveïdors reals.** Obrir l’activitat existent, sense reimportar el PDF, i consultar per separat Alberta iela i Elizabetes iela. Verificar la lectura amb font quan faltin coordenades i la conservació de les vinculacions manuals.
 
 ## GC-02 · Identificació geogràfica dinàmica · 28/12/2026
 
@@ -12,7 +16,7 @@
 
 **[CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52264217482).** Chromium i WebKit mòbil han passat. L’única fallada és la incidència coneguda de WebKit d’escriptori en obrir Riga des d’Inici.
 
-**Validació pendent amb proveïdors reals a l’iPhone.** Sense reimportar el PDF, comprovar per separat Alberta iela i Elizabetes iela, el parc de l’Esplanāde i el Museu Nacional d’Art. Verificar la lectura cultural quan falten coordenades i comprovar que les vinculacions manuals es conserven.
+**Validació real a l’iPhone.** Funcionen el parc de l’Esplanāde i el Museu Nacional d’Art de Letònia. Alberta iela i Elizabetes iela van fallar amb GC-02. El seguiment continua a GC-02.1.
 
 GC-01 feia servir un catàleg per a alguns noms i lectures. Es conserva per compatibilitat sense afegir-hi cap lloc. Ara el motor separa també vies, parcs, museus i altres llocs amb descriptors inicials o finals. Reinterpreta punts automàtics pendents, preserva les tries manuals i contrasta noms amb la ciutat i el país. Quan falta el punt, l’acció de lectura `identify` de `cultural-guide` consulta Wikimedia. Una lectura amb font no implica una ubicació verificada ni crea una fitxa compartida. Només Geoapify pot aportar la vinculació. Si hi ha dubtes, es conserva la selecció manual.
 
