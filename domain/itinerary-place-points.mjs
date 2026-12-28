@@ -88,8 +88,10 @@ const visitPrefix=/^(?:(?:visita\s+)?(?:exterior|vista exterior|vista externa|es
 const venueType=/\b(?:casa|house|maison|mercat|mercado|market|marché|mercato|plaça|plaza|place|piazza|square|palau|palacio|palace|palais|palazzo|museu|museo|museum|musée|castell|castillo|castle|château|castello|catedral|cathedral|cathédrale|cattedrale)(?=\s|$)/iu;
 // Type cues describe places, not individual destinations. A cue can follow
 // the proper name, as in many Germanic, Baltic and Slavic street names.
-const featureType=/(?:^|\s)(?:street|avenue|boulevard|road|lane|strada|via|vicolo|viale|rue|calle|carrer|avinguda|iela|gatvė|ulica|straat|straße|ring|gasse|platz|laukums|park|parc|parco|parque|garden|jardí|jardín|jardin|giardino|quartier|barri|barrio|district|quartiere|neighbou?rhood|edifici|edificio|building|centre|center|immeuble|bridge|pont|puente|ponte|tower|torre|church|kerk|kirche|església|iglesia|église|chiesa|basilica|basílica|temple|monument|galeria|galerie|galleria|gallery|biblioteca|library|theatre|teatro|teatre|palazzo|abbey|mosque|station|estació|gare)(?=\s|$)|\p{L}{3,}(?:straße|strasse|straat|gasse|platz|park|brücke|kirche|museum|torget|gatan|katu)$/iu;
-const featureName=name=>venueType.test(name)||featureType.test(name);
+const featureType=/(?:^|\s)(?:ring|platz|laukums|park|parc|parco|parque|garden|jardí|jardín|jardin|giardino|edifici|edificio|building|centre|center|immeuble|bridge|pont|puente|ponte|tower|torre|church|kerk|kirche|església|iglesia|église|chiesa|basilica|basílica|temple|monument|galeria|galerie|galleria|gallery|biblioteca|library|theatre|teatro|teatre|palazzo|abbey|mosque|station|estació|gare)(?=\s|$)|\p{L}{3,}(?:platz|park|brücke|kirche|museum|torget)$/iu;
+const urbanType=/(?:^|\s)(?:street|avenue|boulevard|road|lane|strada|via|vicolo|viale|rue|calle|carrer|avinguda|avenida|iela|gatvė|ulica|straat|straße|gasse|passeig|paseo|promenade|lungomare|quartier|barri|barrio|district|quartiere|neighbou?rhood|conjunt arquitectònic|conjunto arquitectónico|architectural (?:ensemble|complex)|ensemble architectural|complesso architettonico)(?=\s|$)|\p{L}{3,}(?:straße|strasse|straat|gasse|gatan|katu)$/iu;
+export const urbanSubject=name=>urbanType.test(name)&&!/^(?:passeig|paseo|promenade)\s+(?:per|pel|pels|por|par|dans|à|a|al)\s/iu.test(name);
+const featureName=name=>venueType.test(name)||featureType.test(name)||urbanSubject(name);
 const observation=/\s*(?:\(|[,;·]\s*|\s+[–—-]\s+)(?:(?:tancat|tancada|cerrad[oa]|closed|fermée?|chius[oa]|obert[as]?|abiert[oa]|open|ouvert[e]?|apert[oa]|horari\w*|hours|orari\w*|horaires|entrada|tickets?|reserva|visita opcional|optional|opcional|facultatif|facoltativ[ao])(?=\s|[):.,]|$)|\d{1,2}[:h.]\d{2}).*$/iu;
 const cleanVisit=value=>value.trim().replace(observation,'').replace(/^\d{1,2}[:h.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:h.]\d{2})?\s*[-–—:]?\s*/u,'').replace(visitPrefix,'').trim();
 const civicSquare=new Set(['placa l ajuntament','placa ajuntament','plaza ayuntamiento','town hall square','city hall square','place l hotel ville','place mairie','piazza municipio','piazza comune','ratslaukums','rathausplatz','praca municipio']);
@@ -98,10 +100,13 @@ function visitNames(row){
  const title=String(row.title||'').trim().replace(/[.!;]+$/,'');
  if(!title||freeTimeTitle(title)||/^(?:tren|train|flight|vol|transfer|trasllat|bus|taxi)\b/i.test(title))return null;
  const explicit=String(row.location_name||row.venue_name||'').trim();
- const parts=title.split(/\s+(?:i|y|and|et|e|&)\s+|\s*;\s*/iu);
+ // A thematic heading is not a venue. Only strip it when each remaining
+ // part independently passes the venue checks below.
+ const subjects=title.replace(/^(?:barri|barrio|quartier|quartiere|district|neighbou?rhood|walk|passeig|paseo|promenade|passeggiata|ruta|route|tour|itinerari|itinerary|itinerario|itinéraire|architecture|arquitectura|architettura)\b[\p{L} ’'-]{0,55}:\s+/iu,'');
+ const parts=subjects.split(/\s+(?:i|y|and|et|e|&)\s+|\s*;\s*/iu);
  if(parts.length>MAX_POINTS)return null;
  const names=[];
- let changed=false,related=!explicit||samePointName(explicit,title);
+ let changed=subjects!==title,related=!explicit||samePointName(explicit,title);
  for(const part of parts){
   const clean=cleanVisit(part);
   const pair=clean.match(/^([^()]+?)\s*\(([\p{Lu}][\p{L}\p{M}’' -]{3,100})\)$/u);
@@ -204,9 +209,9 @@ export function autoPendingPoints(row){
   saved.every((p,i)=>p.id===legacy[i].id&&p.query===legacy[i].query))return original;
  // A legacy auto-extracted compound name may have stored both named places as one
  // pending point. Only expand the untouched point-0 when the whole name is exactly
- // the conjunction of independently extracted named places.
+ // the original title or the conjunction of independently extracted named places.
  if(saved.length===1&&saved[0].id==='point-0'&&saved[0].status==='pending'&&!saved[0].place&&original.length>=2&&
-    saved[0].query===original.map(p=>p.query).join(' i '))return original;
+    (saved[0].query===original.map(p=>p.query).join(' i ')||saved[0].query===row.title&&visitNames(row)))return original;
  return null;
 }
 // Geography supplies a formatted address and may give the building a venue
@@ -296,6 +301,9 @@ const geographicTerms={
  catedral:'cathedral',cathedrale:'cathedral',cattedrale:'cathedral',doms:'cathedral',doma:'cathedral',
  aeroport:'airport',aeropuerto:'airport',aeroporto:'airport',
  museu:'museum',museo:'museum',musee:'museum',nacional:'national',nazionale:'national',
+ iela:'street',carrer:'street',calle:'street',rue:'street',via:'street',straat:'street',
+ avinguda:'avenue',avenida:'avenue',viale:'avenue',passeig:'promenade',paseo:'promenade',
+ barri:'district',barrio:'district',quartier:'district',quartiere:'district',
  restaurante:'restaurant',ristorante:'restaurant',albergo:'hotel'
 };
 export function sameGeographicName(wanted,found,city){
