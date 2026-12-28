@@ -10881,14 +10881,14 @@ async function openCulturalGuide(key,fromHistory=false){
   await culturalGuideController.open(key);
  }catch(_){if(culturalScopeCurrent(scope))msg(visibleAppView()==='activitiesView'?'activityMsg':'genericItineraryMessage','No s’ha pogut obrir la guia cultural. Torna-ho a provar amb connexió.',true)}
 }
-async function resolveCulturalGuidePoints(item,current){
+async function resolveCulturalGuidePoints(item,current,identify){
  const row=itineraryPointRow(item);
  if(!row||!row.updated_at||connectionUnavailable()||!current())return;
  const context=await itineraryPointContext();
  const active=()=>current()&&context?.scope===itineraryAutoPlaceScope()&&
   itineraryPointRow(item)?.updated_at===row.updated_at&&!connectionUnavailable();
  if(!context||!active())return;
- const snapshot=await context.api.resolveGuidePoints(row,itineraryPointDestination(row),context.queue,active);
+ const snapshot=await context.api.resolveGuidePoints(row,itineraryPointDestination(row),context.queue,active,identify);
  if(!snapshot||!active())return;
  await saveActivityPoints(row,snapshot,context.scope);
  if(context.scope!==itineraryAutoPlaceScope())return;

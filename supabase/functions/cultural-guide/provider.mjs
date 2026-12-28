@@ -20,7 +20,9 @@ async function wiki(language,params,fetcher=fetch){
  return publicRequest(url,fetcher);
 }
 export async function searchCulturalArticles(place,language,fetcher=fetch){
- const result=await wiki(language,{list:'search',srsearch:'"'+place.canonical_name.replace(/["\\]/g,'')+'"',srlimit:'6',srprop:''},fetcher);
+ const term=place.canonical_name.replace(/["\\]/g,'');
+ const srsearch=place.contextCity?[term,place.contextCity].join(' '):'"'+term+'"';
+ const result=await wiki(language,{list:'search',srsearch,srlimit:'6',srprop:''},fetcher);
  return (result.query?.search||[]).filter(p=>Number.isSafeInteger(p.pageid)&&typeof p.title==='string').map(p=>({pageid:p.pageid,title:p.title}));
 }
 export async function readCulturalArticle(language,pageid,fetcher=fetch,countryCode=null){

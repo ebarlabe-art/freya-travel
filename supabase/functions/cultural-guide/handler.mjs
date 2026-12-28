@@ -15,6 +15,38 @@ function validationReason(error){
  return reasons.get(error?.message)||'other';
 }
 import {culturalPlaces,guidePlaceKey,guideProposal,sourceMatchesPlace,culturalName} from '../../../domain/cultural-guide.mjs';
+import {guidePointQueries,publicVisitName,sameGeographicName,alternativeGeographicQuery,normalizePointName} from '../../../domain/itinerary-place-points.mjs';
+// A verified public reading is not a map binding. Never fabricate coordinates
+// or a provider ID, and never send the stored title, notes or address wholesale.
+async function identifyReading(query,city,country,search,readArticle){
+ const normalized=alternativeGeographicQuery(query)||query;
+ const results=await search({canonical_name:normalized,contextCity:city},'en');
+ const candidates=await Promise.all(results.slice(0,3).map(async candidate=>{
+  try{return await readArticle('en',candidate.pageid,undefined,country)}
+  catch(e){if(e?.message==='source_unsuitable')return null;throw e}
+ }));
+ const contains=(s,v)=>!!normalizePointName(v)&&(' '+normalizePointName(s)+' ').includes(' '+normalizePointName(v)+' ');
+ const countries=['en','ca','es','fr','it'].map(lang=>new Intl.DisplayNames(lang,{type:'region'}).of(country));
+ const hits=candidates.filter(article=>{
+  if(!article||!article.names?.length||!article.extract)return false;
+  const lead=article.extract.slice(0,750);
+  if(!contains(lead,city)||!contains(lead,countries[0]))return false;
+  if(/^(park|parc|parque|parco)\s/i.test(query)&&!/\b(park|garden|green space)\b/i.test(lead))return false;
+  const key=normalizePointName(normalized);
+  if(key.length<4||/^(park|museum|square|street|market|palace|castle|church|cathedral|district)$/.test(key))return false;
+  return article.names.some(name=>{
+   const base=normalizePointName(name);
+   const forms=[base,...[city,...countries].map(v=>normalizePointName(v)).map(v=>
+    base.endsWith(' '+v)?base.slice(0,-v.length-1):base.startsWith(v+' ')?base.slice(v.length+1):base)];
+   return forms.some(value=>sameGeographicName(query,value,city)||sameGeographicName(normalized,value,city));
+  });
+ });
+ if(hits.length!==1)return null;
+ const article=hits[0];
+ return {query,title:article.title,latitude:article.latitude,longitude:article.longitude,pageid:article.pageid,revision:article.revision,excerpt:article.extract.slice(0,900),
+  aliases:[...new Set([article.title,...article.names])].filter(name=>name&&name.length<=120).slice(0,24)};
+}
+
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function createCulturalGuideHandler({authenticate,readItem,search,readArticle,generate,now=Date.now,diagnose=(_event)=>{}}){
  const counts=new Map(),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
@@ -26,12 +58,20 @@ export function createCulturalGuideHandler({authenticate,readItem,search,readArt
    const auth=request.headers.get('authorization'),user=await authenticate(auth);if(!user)return reply({error:'unauthorized'},401);
    const raw=await request.text();if(raw.length>2000)return reply({error:'invalid_request'},400);
    let data;try{data=JSON.parse(raw)}catch{return reply({error:'invalid_request'},400)}
-   if(!data||Object.keys(data).some(k=>!['action','trip_id','source_type','source_id','place_key','language','pageid'].includes(k))||!uuid.test(data.trip_id)||!uuid.test(data.source_id)||!['manual','activity'].includes(data.source_type)||!['search','propose','prepare'].includes(data.action)||!['ca','it','en','fr'].includes(data.language)||typeof data.place_key!=='string'||data.place_key.length>600||data.action==='propose'&&(!Number.isSafeInteger(data.pageid)||data.pageid<1))return reply({error:'invalid_request'},400);
+   if(!data||Object.keys(data).some(k=>!['action','trip_id','source_type','source_id','place_key','language','pageid'].includes(k)&&!(data.action==='identify'&&['city','country'].includes(k)))||!uuid.test(data.trip_id)||!uuid.test(data.source_id)||!['manual','activity'].includes(data.source_type)||!['search','propose','prepare','identify'].includes(data.action)||!['ca','it','en','fr'].includes(data.language)||typeof data.place_key!=='string'||data.place_key.length>600||data.action==='propose'&&(!Number.isSafeInteger(data.pageid)||data.pageid<1))return reply({error:'invalid_request'},400);
    // Read under the current caller's RLS; the client cannot supply a name, notes or documents.
    stage='read_visit';const row=await readItem(auth,data.trip_id,data.source_type,data.source_id);if(!row)return reply({error:'unavailable'},403);
-   const place=culturalPlaces(row).find(p=>guidePlaceKey(p)===data.place_key);if(!place)return reply({error:'place_changed'},409);
+   const place=culturalPlaces(row).find(p=>guidePlaceKey(p)===data.place_key);if(!place&&data.action!=='identify')return reply({error:'place_changed'},409);
    const day=new Date(now()).toISOString().slice(0,10),prior=counts.get(user),count=prior?.day===day?prior.count:0;
    if(count>=30)return reply({error:'rate_limited'},429);if(counts.size>500)for(const [k,v]of counts)if(v.day!==day)counts.delete(k);counts.set(user,{day,count:count+1});
+   if(data.action==='identify'){
+    const point=guidePointQueries(row).find(p=>p.id===data.place_key&&!p.place);
+    if(!point||!publicVisitName(row,point.query)||typeof data.city!=='string'||!/^[\p{L}\p{M} .’'-]{2,90}$/u.test(data.city)||
+     typeof data.country!=='string'||!/^[A-Z]{2}$/.test(data.country)||row.city&&normalizePointName(row.city)!==normalizePointName(data.city))
+     return reply({error:'invalid_request'},400);
+    stage='read_source';
+    return reply({reading:await identifyReading(point.query,data.city,data.country,search,readArticle)});
+   }
    stage='search';if(data.action==='search')return reply({candidates:(await search(place,data.language)).slice(0,6).map(p=>({pageid:p.pageid,title:p.title,language:data.language}))});
    let article;
    if(data.action==='prepare'){
