@@ -1,5 +1,11 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## GC-02.1 · Carrers i patrimoni urbà · En branca, pendent de publicació
+
+- El prefix «Barri modernista:» impedia extreure els dos carrers. El motor separa els noms del títol i recupera consultes pendents sense reimportar. Es mantenen les vinculacions confirmades.
+- La guia consulta Wikimedia amb context urbà. Quan falten coordenades a la font, exigeix coincidència de nom, ciutat i país. La lectura independent conserva la font sense inventar punts al mapa.
+- 65 proves dirigides superades amb dades de prova. Pendent validar en viu els dos carrers a l’iPhone després de publicar frontend i cultural-guide amb autorització.
+
 ## GC-02 · Identificació geogràfica dinàmica · 28/12/2026
 
 **Publicat.** [PR #387](https://github.com/ebarlabe-art/freya-travel/pull/387) · `54952a5` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52297447146) · `de34c51e558a7431a1792bbc962e30f3504bb233`. Supabase confirma que `cultural-guide` v10 està activa amb JWT habilitat. Els cinc fitxers publicats coincideixen amb els de la PR.

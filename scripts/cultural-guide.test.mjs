@@ -289,3 +289,33 @@ test('GC-02 independent reading checks city, country and identity without requir
  assert.equal((await handler(request({...args,place_key:'private note'}))).status,400);
  assert.equal(count,4);
 });
+
+test('GC-02.1 independent public readings for a themed walk without map points',async()=>{
+ const row={title:'Barri modernista: Alberta iela i Elizabetes iela.',time_zone:'Europe/Riga'};
+ const names=['Alberta iela','Elizabetes iela'];
+ const {handler,data}=setup({readItem:async()=>row,search:async p=>[{pageid:names.indexOf(p.canonical_name)+1}],
+  readArticle:async(_,id)=>({pageid:id,revision:10,title:names[id-1],names:[names[id-1]],
+   extract:names[id-1]+' in Riga, Latvia.\n'+'Details. '.repeat(120)+'\nHistory\nHistorical context.\nArchitecture\nBuilding styles.'})});
+ for(const [i,name] of names.entries()){
+  const {reading}=await (await handler(request({...data,action:'identify',place_key:'point-'+i,city:'Riga',country:'LV',language:'en'}))).json();
+  assert.equal(reading.title,name);
+  assert.match(reading.excerpt,/Historical context.*Building styles/);
+  assert.equal(reading.latitude,undefined);
+ }
+});
+
+test('GC-02.1 representative urban places accept contextual articles without coordinates',async()=>{
+ for(const [name,locality,country_code,country,kind] of [
+  ['Via Roma','Torino','IT','Italy','street'],['Avenida da Liberdade','Lisboa','PT','Portugal','street'],
+  ['Promenade des Anglais','Nice','FR','France','street'],['Kreuzberg','Berlin','DE','Germany','district'],
+  ['Bath architectural ensemble','Bath','GB','United Kingdom','building']]){
+  const place={...bolognaPlaces[0],canonical_name:name,locality,country_code,kind};
+  const article={...culturalArticle(place),language:'en',names:[name+', '+locality],latitude:null,longitude:null,extract:name+' in '+locality+', '+country+'. Synthetic text.'};
+  const {handler,data}=setup({readItem:async()=>cultureRow(place),search:async p=>p.contextCity===locality?[article]:[],readArticle:async()=>article,generate:async()=>proposedSections(article)});
+  const result=await (await handler(request({...data,place_key:guidePlaceKey(place),action:'prepare',language:'en'}))).json();
+  assert.equal(result.document?.place_key,guidePlaceKey(place),JSON.stringify(result));
+  assert.equal(sourceMatchesPlace(place,{...article,extract:'Elsewhere in '+country}),false);
+  assert.equal(sourceMatchesPlace(place,{...article,latitude:0,longitude:0}),false);
+  assert.equal(sourceMatchesPlace(place,{...article,names:['Other Street']}),false);
+ }
+});

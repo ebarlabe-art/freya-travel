@@ -14,10 +14,18 @@ function validationReason(error){
  ]);
  return reasons.get(error?.message)||'other';
 }
-import {culturalPlaces,guidePlaceKey,guideProposal,sourceMatchesPlace,culturalName} from '../../../domain/cultural-guide.mjs';
-import {guidePointQueries,publicVisitName,sameGeographicName,alternativeGeographicQuery,normalizePointName} from '../../../domain/itinerary-place-points.mjs';
+import {culturalPlaces,guidePlaceKey,guideProposal,sourceMatchesPlace,culturalName,urbanPlace} from '../../../domain/cultural-guide.mjs';
+import {urbanSubject,guidePointQueries,publicVisitName,sameGeographicName,alternativeGeographicQuery,normalizePointName} from '../../../domain/itinerary-place-points.mjs';
 // A verified public reading is not a map binding. Never fabricate coordinates
 // or a provider ID, and never send the stored title, notes or address wholesale.
+function readingExcerpt(query,text){
+ if(!urbanSubject(query)||text.length<=900)return text.slice(0,900);
+ // English plain-text Wikipedia extracts. Retain verbatim passages beyond the lead.
+ const sections=[...text.matchAll(/^(?:History|Architecture|Architectural history|Urban development)\s*\n([^\n]+)/gim)];
+ if(!sections.length)return text.slice(0,900);
+ return [text.split('\n')[0],...sections.slice(0,2).map(m=>m[1])]
+  .map(part=>part.length<=295?part:part.slice(0,294).replace(/\s+\S*$/,'')+'…').join(' … ');
+}
 async function identifyReading(query,city,country,search,readArticle){
  const normalized=alternativeGeographicQuery(query)||query;
  const results=await search({canonical_name:normalized,contextCity:city},'en');
@@ -43,7 +51,7 @@ async function identifyReading(query,city,country,search,readArticle){
  });
  if(hits.length!==1)return null;
  const article=hits[0];
- return {query,title:article.title,latitude:article.latitude,longitude:article.longitude,pageid:article.pageid,revision:article.revision,excerpt:article.extract.slice(0,900),
+ return {query,title:article.title,latitude:article.latitude,longitude:article.longitude,pageid:article.pageid,revision:article.revision,excerpt:readingExcerpt(query,article.extract),
   aliases:[...new Set([article.title,...article.names])].filter(name=>name&&name.length<=120).slice(0,24)};
 }
 
@@ -77,7 +85,7 @@ export function createCulturalGuideHandler({authenticate,readItem,search,readArt
    if(data.action==='prepare'){
     const languages=[...new Set([data.language,place.country_code==='IT'?'it':place.country_code==='FR'?'fr':null,'en'].filter(Boolean))];
     for(const language of languages){
-     stage='search';const candidates=await search(place,language);
+     stage='search';const candidates=await search(urbanPlace(place)?{...place,contextCity:place.locality}:place,language);
      const exact=candidates.filter(c=>culturalName(c.title)===culturalName(place.canonical_name));
      stage='read_source';const articles=await Promise.all((exact.length?exact:candidates).slice(0,6).map(async c=>{try{return await readArticle(language,c.pageid,undefined,place.country_code)}catch(e){if(e?.message==='source_unsuitable')return null;throw e}}));
      const matches=articles.filter(a=>sourceMatchesPlace(place,a));

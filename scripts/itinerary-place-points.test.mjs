@@ -385,6 +385,7 @@ test('GC-02 street suffixes and opening notes survive old pending snapshots and 
  const context={canonical_name:'Riga',country_code:'LV'};
  const items=[
   ['Alberta iela i Elizabetes iela.',['Alberta iela','Elizabetes iela'],null],
+  ['Barri modernista: Alberta iela i Elizabetes iela.',['Alberta iela','Elizabetes iela'],null],
   ['Parc de l’Esplanāde i exterior del Museu Nacional d’Art (tancat els dilluns).',['Parc de l’Esplanāde','Museu Nacional d’Art'],'Parc de l’Esplanāde']
  ];
  const queue=new ActivityPointQueue(async q=>{

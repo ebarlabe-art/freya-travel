@@ -1,4 +1,4 @@
-import {activityGeographicPoints,validPointPlace,normalizePointName} from './itinerary-place-points.mjs';
+import {activityGeographicPoints,validPointPlace,normalizePointName,urbanSubject,sameGeographicName} from './itinerary-place-points.mjs';
 export const GUIDE_SECTIONS={history:'Història',context:'Context',curiosities:'Curiositats',highlights:'Punts d’interès',practical:'Informació pràctica',suggestions:'Suggeriments de visita'};
 export function culturalName(value){return normalizePointName(value).replace(/^(?:basilica|palazzo|palau|church|chiesa) /,'').trim()}
 export function guidePlaceKey(p){if(!validPointPlace(p))throw Error('Cal una ubicació verificada.');return p.provider+':'+p.provider_place_id}
@@ -13,8 +13,26 @@ export function culturalPlaces(row){
   const key=guidePlaceKey(place);if(seen.has(key))return false;seen.add(key);return true;
  }).map(({place})=>Object.fromEntries(['provider','provider_place_id','canonical_name','latitude','longitude','country_code','locality','kind','coordinate_role','attribution'].map(k=>[k,place[k]??null])));
 }
+export function urbanPlace(place){
+ return ['street','district','quarter','suburb','neighbourhood','neighborhood','city_block'].includes(place.kind)||urbanSubject(place.canonical_name);
+}
+function locatedUrbanSource(place,source){
+ const city=normalizePointName(place.locality);
+ if(!city||!/^([A-Z]{2})$/.test(place.country_code)||!source.extract)return false;
+ const lead=' '+normalizePointName(source.extract.slice(0,750))+' ';
+ const country=new Intl.DisplayNames(source.language||'en',{type:'region'}).of(place.country_code);
+ if(!lead.includes(' '+city+' ')||!lead.includes(' '+normalizePointName(country)+' '))return false;
+ return source.names.some(name=>{
+  const n=normalizePointName(name);
+  const base=n.endsWith(' '+city)?n.slice(0,-city.length-1):n;
+  return base&&sameGeographicName(place.canonical_name,base,city);
+ });
+}
 export function sourceMatchesPlace(place,source){
- if(!validPointPlace(place)||!source||!Array.isArray(source.names)||!source.names.some(name=>culturalName(name)===culturalName(place.canonical_name)))return false;
+ if(!validPointPlace(place)||!Array.isArray(source?.names))return false;
+ const located=urbanPlace(place)&&locatedUrbanSource(place,source);
+ if(source.latitude==null&&source.longitude==null)return located;
+ if(!located&&!source.names.some(name=>culturalName(name)===culturalName(place.canonical_name)))return false;
  if(!Number.isFinite(source.latitude)||!Number.isFinite(source.longitude))return false;
  const north=(place.latitude-source.latitude)*111195,east=(place.longitude-source.longitude)*111195*Math.cos(place.latitude*Math.PI/180);
  return Math.hypot(north,east)<2000;
