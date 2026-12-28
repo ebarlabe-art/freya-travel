@@ -380,3 +380,77 @@ test('GC-01.1 descriptive titles in five languages retain both venues and protec
  assert.notEqual(extractActivityPoints({title:'Catedral de Lisboa (Central Market).'})[0]?.query,'Central Market');
  assert.deepEqual(extractActivityPoints({title:'Marché central (Central Market).'}).map(p=>p.query),['Central Market']);
 });
+
+test('GC-02 street suffixes and opening notes survive old pending snapshots and partial PDF fields',async()=>{
+ const context={canonical_name:'Riga',country_code:'LV'};
+ const items=[
+  ['Alberta iela i Elizabetes iela.',['Alberta iela','Elizabetes iela'],null],
+  ['Parc de l’Esplanāde i exterior del Museu Nacional d’Art (tancat els dilluns).',['Parc de l’Esplanāde','Museu Nacional d’Art'],'Parc de l’Esplanāde']
+ ];
+ const queue=new ActivityPointQueue(async q=>{
+  const name=q.split(',')[0];
+  assert.doesNotMatch(name,/dilluns|exterior/);
+  if(name==='Esplanāde')return [{...place('Esplanāde','street',{city:'Rīga',country_code:'lv'}),kind:'park'}];
+  if(name==='national art museum')return [place('National Museum of Art','amenity',{city:'Rīga',country_code:'lv'})];
+  return name.endsWith('iela')?[place(name,'street',{city:'Rīga',country_code:'lv'})]:[];
+ });
+ for(const [title,queries,location_name] of items){
+  const row={title,location_name,time_zone:'Europe/Riga'};
+  assert.deepEqual(extractActivityPoints(row).map(x=>x.query),queries);
+  row.location_points=pointSnapshot(row,[{id:'point-0',query:location_name||title}]);
+  const before=JSON.stringify(row);
+  const snapshot=await resolveGuidePoints(row,context,queue,()=>true);
+  assert.equal(JSON.stringify(row),before);
+  assert.equal(culturalPlaces({...row,location_points:snapshot}).length,2);
+  row.location_points=pointSnapshot(row,[{id:'point-0',query:'Custom'}]);
+  assert.equal(autoPendingPoints(row),null);
+ }
+});
+
+test('GC-02 uses context for previously unseen types and countries with no catalogue entry',async()=>{
+ for(const [title,city,country,kind] of [
+  ['Magnificent Mile District','Chicago','US','district'],['Baker Street','London','GB','street'],
+  ['Oude Kerk','Amsterdam','NL','building'],['Brooklyn Bridge','New York','US','amenity'],
+  ['Parque Güell','Barcelona','ES','park'],['Museum Ludwig','Köln','DE','building'],
+  ['Piazza Navona','Roma','IT','square'],['Quartier Latin','Paris','FR','suburb']
+ ]){
+  const context={canonical_name:city,country_code:country};
+  assert.equal(culturalLandmark(title,context),null);
+  const provider={...place(title,'street',{city,country_code:country.toLowerCase()}),kind,
+   coordinate_role:['building','amenity'].includes(kind)?'exact_location':'representative_point'};
+  const queue=new ActivityPointQueue(async(q,code)=>{assert.equal(code,country);return [{...provider,locality:'Other',provider_place_id:'unrelated'},provider]});
+  const snapshot=await resolveGuidePoints({title},context,queue,()=>true);
+  assert.equal(snapshot?.points[0].place.canonical_name,title,title);
+ }
+});
+
+test('GC-02 untranslated names use public aliases only through a matching geocoder result',async()=>{
+ const ctx={canonical_name:'Warszawa',country_code:'PL'};
+ const row={title:'Museu Nacional d’Art'};
+ const queue=new ActivityPointQueue(async q=>q.startsWith('National Gallery')?[place('Galeria Narodowa','building',{city:'Warszawa',country_code:'pl'})]:[]);
+ const identify=async p=>({query:p.query,title:'National Gallery',aliases:['Galeria Narodowa']});
+ const snap=await resolveGuidePoints(row,ctx,queue,()=>true,identify);
+ assert.equal(snap.points[0].place.canonical_name,'Galeria Narodowa');
+ assert.equal(await resolveGuidePoints(row,ctx,queue,()=>true,async p=>({...await identify(p),latitude:0,longitude:0})),null);
+ assert.equal(await resolveGuidePoints(row,ctx,new ActivityPointQueue(async()=>[]),()=>true,identify),null);
+});
+
+test('GC-02 the guide displays a sourced public reading without coordinates, a manual gate or a write',async()=>{
+ const row={title:'Baker Street'},context={canonical_name:'London',country_code:'GB'};
+ const root={replaceChildren(){},querySelector(){return {addEventListener(){}}},querySelectorAll(){return []}};
+ const dialog={addEventListener(){},showModal(){this.open=true}};
+ const queue=new ActivityPointQueue(async()=>[]);
+ const guide=createCulturalGuideController({root,dialog,current:()=>true,scope:()=>({tripId:'fixture'}),offline:()=>false,
+  source:()=>({item:{title:row.title,sourceType:'manual',sourceId:'item'},row}),destination:()=>context,
+  narration:{stop(){}},verifyPlace(){},resolvePoints:(_,current,identify)=>resolveGuidePoints(row,context,queue,current,identify),
+  db:{functions:{invoke:async(name,{body})=>{
+   assert.equal(name,'cultural-guide');
+   assert.equal(body.action,'identify');
+   return {data:{reading:{query:'Baker Street',title:'Baker Street',excerpt:'A public reading in London.',revision:456,aliases:['Baker Street']}}};
+  }}}});
+ await guide.open('manual:item');
+ assert.match(root.innerHTML,/A public reading in London/);
+ assert.match(root.innerHTML,/oldid=456/);
+ assert.doesNotMatch(root.innerHTML,/data-guide-verify|Tria el lloc/);
+ assert.equal(row.location_points,undefined);
+});

@@ -270,3 +270,22 @@ test('GC-01.1 translated article retains local names and distance verification',
  assert.equal(sourceMatchesPlace(place,article),true);
  assert.equal(sourceMatchesPlace({...place,latitude:49},article),false);
 });
+
+test('GC-02 independent reading checks city, country and identity without requiring coordinates or generating text',async()=>{
+ const row={title:'Baker Street',city:'London'};
+ const article={pageid:123,revision:42,title:'Baker Street',names:['Baker Street'],extract:'Baker Street is in London, United Kingdom.'};
+ let results=[article],count=0;
+ const {handler,data}=setup({readItem:async()=>row,search:async p=>{count++;assert.equal(p.contextCity,'London');return results},readArticle:async(_,id)=>results.find(a=>a.pageid===id),generate:()=>assert.fail()});
+ const args={...data,action:'identify',place_key:'point-0',city:'London',country:'GB',language:'en'};
+ const read=async()=>await (await handler(request(args))).json();
+ assert.equal((await read()).reading.excerpt,article.extract);
+ results=[article,{...article,pageid:124}];
+ assert.equal((await read()).reading,null);
+ results=[{...article,extract:'Baker Street in Manchester, United Kingdom.'}];
+ assert.equal((await read()).reading,null);
+ results=[{...article,names:['Baker Square']}];
+ assert.equal((await read()).reading,null);
+ assert.equal((await handler(request({...args,city:'Berlin'}))).status,400);
+ assert.equal((await handler(request({...args,place_key:'private note'}))).status,400);
+ assert.equal(count,4);
+});

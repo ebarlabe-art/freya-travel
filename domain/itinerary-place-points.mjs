@@ -86,21 +86,27 @@ function focusedActivityVenue(title){
 // separate visits. Never replace an unrelated explicit venue or address.
 const visitPrefix=/^(?:(?:visita\s+)?(?:exterior|vista exterior|vista externa|esterno|extérieur|vue extérieure|outside|exterior view)\s+(?:de (?:la |l['’])?|del |della |dell['’]|du |des |of (?:the )?|the )?|visita (?:a la |al |alla )|visit (?:to )?(?:the )?|visite (?:de la |du ))/iu;
 const venueType=/\b(?:casa|house|maison|mercat|mercado|market|marché|mercato|plaça|plaza|place|piazza|square|palau|palacio|palace|palais|palazzo|museu|museo|museum|musée|castell|castillo|castle|château|castello|catedral|cathedral|cathédrale|cattedrale)(?=\s|$)/iu;
+// Type cues describe places, not individual destinations. A cue can follow
+// the proper name, as in many Germanic, Baltic and Slavic street names.
+const featureType=/(?:^|\s)(?:street|avenue|boulevard|road|lane|strada|via|vicolo|viale|rue|calle|carrer|avinguda|iela|gatvė|ulica|straat|straße|ring|gasse|platz|laukums|park|parc|parco|parque|garden|jardí|jardín|jardin|giardino|quartier|barri|barrio|district|quartiere|neighbou?rhood|edifici|edificio|building|centre|center|immeuble|bridge|pont|puente|ponte|tower|torre|church|kerk|kirche|església|iglesia|église|chiesa|basilica|basílica|temple|monument|galeria|galerie|galleria|gallery|biblioteca|library|theatre|teatro|teatre|palazzo|abbey|mosque|station|estació|gare)(?=\s|$)|\p{L}{3,}(?:straße|strasse|straat|gasse|platz|park|brücke|kirche|museum|torget|gatan|katu)$/iu;
+const featureName=name=>venueType.test(name)||featureType.test(name);
+const observation=/\s*(?:\(|[,;·]\s*|\s+[–—-]\s+)(?:(?:tancat|tancada|cerrad[oa]|closed|fermée?|chius[oa]|obert[as]?|abiert[oa]|open|ouvert[e]?|apert[oa]|horari\w*|hours|orari\w*|horaires|entrada|tickets?|reserva|visita opcional|optional|opcional|facultatif|facoltativ[ao])(?=\s|[):.,]|$)|\d{1,2}[:h.]\d{2}).*$/iu;
+const cleanVisit=value=>value.trim().replace(observation,'').replace(/^\d{1,2}[:h.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:h.]\d{2})?\s*[-–—:]?\s*/u,'').replace(visitPrefix,'').trim();
 const civicSquare=new Set(['placa l ajuntament','placa ajuntament','plaza ayuntamiento','town hall square','city hall square','place l hotel ville','place mairie','piazza municipio','piazza comune','ratslaukums','rathausplatz','praca municipio']);
 const isCivicSquare=name=>civicSquare.has(normalizePointName(name));
 function visitNames(row){
  const title=String(row.title||'').trim().replace(/[.!;]+$/,'');
  if(!title||freeTimeTitle(title)||/^(?:tren|train|flight|vol|transfer|trasllat|bus|taxi)\b/i.test(title))return null;
  const explicit=String(row.location_name||row.venue_name||'').trim();
- const parts=title.split(/\s+(?:i|y|and|et|e)\s+/iu);
+ const parts=title.split(/\s+(?:i|y|and|et|e|&)\s+|\s*;\s*/iu);
  if(parts.length>MAX_POINTS)return null;
  const names=[];
  let changed=false,related=!explicit||samePointName(explicit,title);
  for(const part of parts){
-  const clean=part.replace(visitPrefix,'').trim();
+  const clean=cleanVisit(part);
   const pair=clean.match(/^([^()]+?)\s*\(([\p{Lu}][\p{L}\p{M}’' -]{3,100})\)$/u);
   const label=pair?pair[1]:clean;
-  if(!venueType.test(label)||label.length>200||/[,;:]/.test(label))return null;
+  if(!featureName(label)||label.length>200||/[,;:]/.test(label))return null;
   let name=label;
   if(pair){
    // A parenthesis can also contain an instruction, district or date.
@@ -111,7 +117,7 @@ function visitNames(row){
    if(!translated&&!sameGeographicName(label,alias,''))return null;
    name=alias;
   }
-  if([part,clean,label,name].some(n=>samePointName(explicit,n)))related=true;
+  if([part,clean,label,name].some(n=>samePointName(explicit,n)||samePointName(cleanVisit(explicit),n)))related=true;
   if(name!==part)changed=true;
   if(!names.some(n=>samePointName(n,name)))names.push(name);
  }
@@ -176,10 +182,10 @@ export function matchingPointCandidate(query,place,context={}){
 // Exact semantic identity matters: San Domenico and Santo Stefano are NOT San Petronio.
 // Normalize articles/accents but never erase the named person or monument.
 export const samePointName=(wanted,found)=>!!normalizePointName(wanted)&&normalizePointName(wanted)===normalizePointName(found);
-const nearSamePoint=(a,b)=>{
+const nearSamePoint=(a,b,metres=120)=>{
  const north=(a.latitude-b.latitude)*111195;
  const east=(a.longitude-b.longitude)*111195*Math.cos((a.latitude+b.latitude)*Math.PI/360);
- return Number.isFinite(north)&&Number.isFinite(east)&&Math.hypot(north,east)<=120;
+ return Number.isFinite(north)&&Number.isFinite(east)&&Math.hypot(north,east)<=metres;
 };
 export function autoPendingPoints(row){
  const saved=savedActivityPoints(row),original=extractActivityPoints(row);
@@ -192,6 +198,8 @@ export function autoPendingPoints(row){
  if(!saved?.length||!saved.some(p=>p.status==='pending'&&!p.place))return null;
  if(saved.length===original.length&&saved.every((p,i)=>p.id===original[i].id&&p.query===original[i].query))return saved;
  const legacy=extractLegacyActivityPoints(row);
+ if(saved.length===1&&saved[0].id==='point-0'&&!saved[0].place&&saved[0].status==='pending'&&
+    original.length>1&&visitNames(row)&&samePointName(saved[0].query,original[0].query))return original;
  if(saved.every(p=>p.status==='pending'&&!p.place)&&saved.length===legacy.length&&
   saved.every((p,i)=>p.id===legacy[i].id&&p.query===legacy[i].query))return original;
  // A legacy auto-extracted compound name may have stored both named places as one
@@ -274,6 +282,10 @@ function landmarkHit(entry,place){
   culturalLandmark(place.canonical_name,{country_code:'LV',canonical_name:entry.city})===entry;
 }
 const geographicTerms={
+ parc:'park',parco:'park',parque:'park',jardi:'garden',jardin:'garden',giardino:'garden',
+ barri:'district',barrio:'district',quartier:'district',quartiere:'district',neighborhood:'district',neighbourhood:'district',
+ pont:'bridge',ponte:'bridge',puente:'bridge',edifici:'building',edificio:'building',immeuble:'building',
+ arte:'art',arts:'art',
  casa:'house',maison:'house',
  esglesia:'church',iglesia:'church',eglise:'church',chiesa:'church',baznica:'church',
  palau:'palace',palacio:'palace',palais:'palace',palazzo:'palace',
@@ -290,7 +302,11 @@ export function sameGeographicName(wanted,found,city){
  if(samePointName(wanted,found)||isCivicSquare(wanted)&&isCivicSquare(found))return true;
  const locality=normalizePointName(city);
  const key=value=>{
-  const tokens=normalizePointName(value).split(' ').map(token=>
+  const normalized=normalizePointName(value);
+  // Lettered streets (D Street, L Street) must remain distinct.
+  const comparable=/\b(?:museum|museu|museo|musee|park|parc|parque|parco)\b/.test(normalized)?
+   normalized.replace(/\b(?:l|d|of|the|des|du)\b/g,' '):normalized;
+  const tokens=comparable.split(' ').map(token=>
    locality&&token===locality+'s'?locality:geographicTerms[token]||token).filter(Boolean);
   const name=tokens.filter(token=>!['hotel','restaurant'].includes(token));
   return (name.length>=2?name:tokens).sort().join(' ');
@@ -298,12 +314,25 @@ export function sameGeographicName(wanted,found,city){
  const needle=key(wanted);
  return needle.length>0&&needle===key(found);
 }
+const areaKinds={park:'park',parc:'park',parco:'park',parque:'park',barri:'district',barrio:'district',neighborhood:'district',quartier:'district',quartiere:'district',district:'district'};
+function areaQuery(query){
+ const [prefix,...words]=normalizePointName(query).split(' ');
+ if(!Object.hasOwn(areaKinds,prefix))return '';
+ const name=words.filter(w=>!['l','d','du','des','of','the'].includes(w)).join(' ');
+ return name.length>=4?name:'';
+}
+function areaMatch(query,p){
+ const name=areaQuery(query);
+ if(!name||!samePointName(name,p.canonical_name))return false;
+ return areaKinds[normalizePointName(query).split(' ')[0]]==='park'?['park','national_park','nature_reserve'].includes(p.kind):['district','suburb','quarter','neighbourhood','neighborhood'].includes(p.kind);
+}
 const genericLandmarks=new Set(['parliament','cathedral','airport','museum','castle','church','palace','market','tower']);
 export function alternativeGeographicQuery(query){
+ if(areaQuery(query))return query.replace(/^(?:\S+)\s+(?:(?:de|del|della|of|the|du|des|la|le)\s+|[dl]['’])*/iu,'').trim();
  if(isCivicSquare(query)&&!samePointName(query,'Town Hall Square'))return 'Town Hall Square';
  const parts=normalizePointName(query).split(' ');
  if(['placa','plaza','piazza','square','place'].includes(parts[0])&&parts.slice(1).join(' ').length>=5)return parts.slice(1).join(' ');
- const [type,...rest]=parts.map(token=>geographicTerms[token]||token);
+ const [type,...rest]=parts.filter(t=>!['l','d','of','the','du','des'].includes(t)).map(token=>geographicTerms[token]||token);
  if(parts[0]===type||!genericLandmarks.has(type)||!rest.length)return '';
  return [...rest,type].join(' ');
 }
@@ -358,7 +387,7 @@ export function chooseAutomaticPoint(query,options,context,{address=false,venue=
   (landmark?landmarkHit(landmark,p):
    googleMapsUrl(query)?p.coordinate_role==='exact_location'&&p.map_reference===query&&!!context?.country_code&&placeInContext(p,context):
    postal?matchesPostalAddress(postal,p,context,venue):
-   placeInContext(p,context)&&(!isCivicSquare(query)||['street','square'].includes(p.kind)||p.coordinate_role==='exact_location')&&(sameGeographicName(query,p.canonical_name,context.canonical_name)||
+   placeInContext(p,context)&&(!isCivicSquare(query)||['street','square'].includes(p.kind)||p.coordinate_role==='exact_location')&&(areaMatch(query,p)||sameGeographicName(query,p.canonical_name,context.canonical_name)||
     (['street','square'].includes(p.kind)&&/^(?:placa|plaza|piazza|square|place) /.test(normalizePointName(query))&&samePointName(normalizePointName(query).replace(/^[^ ]+ /,''),p.canonical_name)))));
  if(!candidates.length)return null;
  const unique=[...new Map(candidates.map(p=>[p.provider_place_id,p])).values()];
@@ -443,22 +472,49 @@ export function guidePointQueries(row){
  const points=row.location_points==null?extractActivityPoints(row):autoPendingPoints(row);
  return points||[];
 }
-export async function resolveGuidePoints(row,context,queue,current){
+export function publicVisitName(row,query){
+ // Only derived venue names, never free notes, booking details or addresses.
+ return !row.address&&!activityPointAddress(row,query)&&featureName(query)&&
+  /^[\p{L}\p{M} ’'·-]{4,100}$/u.test(query)&&
+  extractActivityPoints({title:row.title}).some(p=>samePointName(p.query,query));
+}
+export async function resolveGuidePoints(row,context,queue,current,identify){
  if(row.latitude!=null||row.longitude!=null||!context?.canonical_name)return null;
  const points=structuredClone(guidePointQueries(row));
- let changed=false;
+ let changed=false,lookups=0;
  for(const p of points){
   if(p.place||!current())continue;
   const address=activityPointAddress(row,p.query);
-  const options=await queue.find(p.query,context);
-  if(!current())return null;
   const identity={address,venue:activityPointVenue(row)};
-  let place=chooseAutomaticPoint(p.query,options,context,identity);
-  const alternate=!place&&!address&&!culturalLandmark(p.query,context)&&context.country_code&&alternativeGeographicQuery(p.query);
-  if(alternate&&queue.count<30){
-   const other=await queue.find(alternate,context);
+  const options=[];
+  let place=null;
+  try{
+   options.push(...await queue.find(p.query,context));
    if(!current())return null;
-   place=chooseAutomaticPoint(p.query,other,context,identity);
+   place=chooseAutomaticPoint(p.query,options,context,identity);
+   const alternate=!place&&!address&&!culturalLandmark(p.query,context)&&context.country_code&&alternativeGeographicQuery(p.query);
+   if(alternate&&queue.count<30){
+    options.push(...await queue.find(alternate,context));
+    if(!current())return null;
+    place=chooseAutomaticPoint(p.query,options,context,identity);
+   }
+  }catch{ /* The geocoder can be unavailable independently of public reading. */ }
+  if(!place&&current()&&identify&&context.country_code&&publicVisitName(row,p.query)&&lookups++<3){
+   try{
+    const article=await identify(p,context);
+    if(!current())return null;
+    if(article?.query===p.query&&article.aliases?.length){
+     if(!queue.blocked&&queue.count<30&&!samePointName(article.title,p.query))
+      options.push(...await queue.find(article.title,context));
+     if(!current())return null;
+     // An alias can disambiguate a translation, never a conflicting locality.
+     const matching=options.filter(hit=>article.aliases.some(alias=>samePointName(alias,hit.canonical_name))&&
+      (!Number.isFinite(article.latitude)||!Number.isFinite(article.longitude)||
+       nearSamePoint(hit,article,2000)));
+     const candidates=matching.map(hit=>chooseAutomaticPoint(hit.canonical_name,matching,context)).filter(Boolean);
+     if(candidates.length===matching.length&&new Set(candidates.map(x=>x.provider_place_id)).size===1)place=candidates[0];
+    }
+   }catch{ /* One unavailable source must not discard the other matches. */ }
   }
   if(place){p.place=place;changed=true}
  }

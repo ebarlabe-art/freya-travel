@@ -1473,3 +1473,9 @@ EST-01 validation — regenerated the Pages fallback entry. Entry parity and all
 
 
 **GC-01 · Guia cultural i geografia** — Reutilitza ActivityPointQueue i la persistència versionada de location_points. Consultes locals per a Turaida i Riga, coincidència exacta del proveïdor i lectura cultural independent del mapa. Proves amb pàgines de text i visites sintètiques. Sense canvis al servei de notificacions ni migracions. Pendent de validació física.
+
+## GC-02 · Identificació dinàmica · En branca
+
+`fix/gc-02-dynamic-places` parteix de `76208ad`. GC-01 feia servir un catàleg per a alguns noms i lectures. Es conserva per compatibilitat sense afegir-hi cap lloc. Ara el motor separa també vies, parcs, museus i altres llocs amb descriptors inicials o finals. Reinterpreta punts automàtics pendents, preserva les tries manuals i contrasta noms amb la ciutat i el país. Quan falta el punt, l’acció de lectura `identify` de `cultural-guide` consulta Wikimedia. Una lectura amb font no implica una ubicació verificada ni crea una fitxa compartida. Només Geoapify pot aportar la vinculació. Si hi ha dubtes, es conserva la selecció manual.
+
+63 proves dirigides superades, inclosos llocs fora del catàleg i els quatre casos validats anteriorment. En lectura, la memòria cau de Geoapify va mostrar zero candidats per al parc amb el prefix original. Respostes reals ja desades van permetre distingir Vicolo la Torre a Carema i Colico i reconèixer Quadrilatero i Doma laukums. No equival a una prova en directe. Pendent `node scripts/check-cultural-places-live.mjs` en un entorn autoritzat amb GEOAPIFY_API_KEY i accés a Wikimedia. En aquesta sessió faltava la clau i el proxy va rebutjar la consulta pública. Cal revisar la PR i validar en dispositiu després de l’autorització per publicar frontend i funció. Sense migracions ni canvis de dades reals.
