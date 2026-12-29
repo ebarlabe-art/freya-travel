@@ -1,12 +1,18 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-## GC-02.2 · Pressupost de cerca de punts · En branca, pendent de revisió i publicació
+## GC-02.2 · Recuperació de la cerca manual · 29/12/2026
 
-- Reproduït el bloqueig dels dos carrers després de 30 intents. La cua local per usuari, viatge i generació de càrrega no tenia renovació temporal. Cada petició nova comptava abans de la resposta, fins i tot si fallava o el servidor tenia memòria cau. Les reobertures amb la mateixa clau no sumaven, però la cerca manual sense context podia duplicar la consulta. L’escaneig desactivava el fre després de cada error.
-- Es manté el sostre de 30 amb renovació a mitjanit UTC dins la mateixa càrrega. Màxim de 18 intents automàtics per reservar els 12 punts d’una activitat completa. Reutilització contextual i deduplicació abans del límit. Pausa després d’errors i respecte del temps de reintent del proveïdor. Es mantenen les quotes independents del servidor.
-- La guia pot obtenir lectures sense geocodificació i reutilitza les revisions verificades durant la càrrega del viatge. Els trajectes interns continuen requerint dos extrems exactes.
-- 73 proves dirigides amb dades sintètiques, inclosos 35 registres, 30 consultes exhaurides, renovació, errors 429 i 503 i lectura cultural. Pendent CI i validació a l’iPhone després de publicació autoritzada. Reobrir l’activitat existent, cercar els dos carrers i confirmar els punts correctes sense reimportar.
-- [PR #389](https://github.com/ebarlabe-art/freya-travel/pull/389) · La primera CI de Chromium i WebKit s’aturava al mateix control de restauració de punts després d’una cerca fallida. La pausa ara permet consultar la memòria cau sense reactivar el proveïdor. Han passat els 8 controls de recuperació i el recorregut original de Chromium amb dades sintètiques. Pendent verificar la nova CI.
+**Frontend publicat.** [PR #389](https://github.com/ebarlabe-art/freya-travel/pull/389) · `b0aac8e` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52473556004) · `85596680599dd9a9fd2753591ea95238493b352e`. Sense desplegament de Supabase ni migracions.
+
+El límit local de 30 consultes per usuari, viatge i càrrega es renova a les 00:00 UTC. Les cerques automàtiques en poden consumir com a màxim 18. Les 12 restants queden disponibles per a cerques manuals. La pausa després d’un error permet reutilitzar la memòria cau. La guia pot recuperar lectures sense coordenades. Els trajectes interns requereixen extrems exactes. Es mantenen les quotes del servidor.
+
+Les 73 proves dirigides inicials i els 8 controls de recuperació posteriors, amb cobertura parcialment compartida, han passat.
+
+**[CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52468514676).** Chromium i WebKit mòbil han passat després de corregir la recuperació des de la memòria cau. L’única fallada és la coneguda de WebKit escriptori en obrir Riga des d’Inici.
+
+**Canvi de versió verificat amb dades sintètiques.** GC-02.1 bloquejava els dos carrers amb 30 consultes consumides. GC-02.2 ha llegit el mateix itinerari, ha limitat a 18 les 30 cerques automàtiques intentades i ha retornat candidats per a les dues cerques manuals amb un proveïdor simulat. Les dades desades han quedat idèntiques.
+
+**Pendent a l’iPhone.** Amb connexió, tornar a obrir la PWA actualitzada i cercar Alberta iela i Elizabetes iela dins de l’activitat existent. No cal esborrar dades ni reimportar el PDF.
 
 ## GC-02.1 · Carrers i patrimoni urbà · 28/12/2026
 
@@ -16,7 +22,7 @@ El prefix «Barri modernista:» impedia extreure els dos carrers. El motor separ
 
 **Validació automatitzada.** 65 proves dirigides superades amb dades de prova. A la [CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52349345444) han passat Chromium i WebKit mòbil. L’única fallada ha estat el temps d’espera conegut de WebKit escriptori en obrir Riga i Tallinn des d’Inici.
 
-**Pendent a l’iPhone amb els proveïdors reals.** Obrir l’activitat existent, sense reimportar el PDF, i consultar per separat Alberta iela i Elizabetes iela. Verificar la lectura amb font quan faltin coordenades i la conservació de les vinculacions manuals.
+**Validació real parcial a l’iPhone.** Els dos carrers s’extreuen per separat. El límit local bloquejava la cerca manual. Seguiment a GC-02.2.
 
 ## GC-02 · Identificació geogràfica dinàmica · 28/12/2026
 
