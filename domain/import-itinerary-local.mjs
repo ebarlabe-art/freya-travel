@@ -13,7 +13,11 @@ export function localProposal(pages,source){
 }
 
 export async function readLocalPdf(file,source){
-  if(!file?.size||file.size>10*1024*1024)throw Error('invalid_file_size');
+  return localProposal(await readPdfPages(file),source);
+}
+
+export async function readPdfPages(file,maxBytes=10*1024*1024){
+  if(!file?.size||file.size>maxBytes)throw Error('invalid_file_size');
   const pdf=await import('../vendor/pdfjs/pdf.min.mjs');
   pdf.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.min.mjs',import.meta.url).href;
   const task=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,
@@ -40,7 +44,7 @@ export async function readLocalPdf(file,source){
       pages.push({page,text});
       sheet.cleanup();
     }
-    return localProposal(pages,source);
+    return pages;
   }finally{
     clearTimeout(timer);
     await task.destroy();

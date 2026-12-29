@@ -59,7 +59,7 @@ async function extract(doc:any,bytes:Uint8Array,target:string,context:any={}){
       text:{format:{type:'json_schema',name:'reservation_import_v1',strict:true,schema:importResponseSchema(target,context)}}
     })
   });
-  if(!response.ok){const body=await response.text();console.error('OpenAI import error',response.status,body.slice(0,500));throw Error(response.status===429?'provider_rate_limited':'provider_error')}
+  if(!response.ok){console.error('OpenAI import error',response.status);throw Error(response.status===401?'provider_auth_failed':response.status===429?'provider_rate_limited':'provider_error')}
   const data=await response.json();
   if(data.status!=='completed'||!Array.isArray(data.output))throw Error('provider_invalid_response');
   const content=data.output.filter((x:any)=>x.type==='message').flatMap((x:any)=>x.content||[]);
@@ -84,7 +84,7 @@ Deno.serve(async req=>{
     return reply({proposal:modelResultToProposal(model,{target_type:input.target_type,transportTickets,source:{kind:'document',document_id:doc.id,file_name:doc.file_name,mime_type:doc.mime_type}})});
   }catch(error){
     const code=error instanceof Error?error.message:'provider_error';
-    const statuses:any={document_unavailable:404,trip_unavailable:404,invalid_file_size:413,unsupported_file_type:415,provider_rate_limited:429,provider_refusal:422,no_import_fields:422,import_not_configured:503,provider_error:503,provider_invalid_response:502};
+    const statuses:any={document_unavailable:404,trip_unavailable:404,invalid_file_size:413,unsupported_file_type:415,provider_rate_limited:429,provider_refusal:422,no_import_fields:422,import_not_configured:503,provider_error:503,provider_auth_failed:503,provider_invalid_response:502};
     return reply({error:code},statuses[code]||500);
   }
 });

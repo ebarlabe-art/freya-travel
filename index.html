@@ -3475,8 +3475,10 @@ body:has(#auth:not(.hidden)){background:var(--me-paper);color:var(--me-ink)}
         </div>
         <div id="reservationImportWarnings" class="import-reservation-warnings hidden"></div>
         <div id="reservationImportFields" class="import-reservation-fields"></div>
+        <label id="ticketClassLabel" class="hidden">Classe del bitllet (opcional)<input id="ticketClass" maxlength="60" placeholder="Comprova-la a l’original"></label>
         <p id="reservationImportApplyStatus" class="message hidden" role="status" aria-live="polite"></p>
         <div class="import-reservation-actions">
+          <button type="button" class="secondary hidden" id="ticketRetry">Torna a provar la lectura</button>
           <button id="reservationImportApply" type="button" class="hidden">Omple el formulari</button>
           <button id="reservationImportCancel" type="button" class="secondary">Tanca</button>
         </div>
@@ -15973,6 +15975,8 @@ function renderReservationImportSources(){
 function reservationApplyFeedback(message='',error=false){const node=$('reservationImportApplyStatus');node.textContent=message;node.classList.toggle('hidden',!message);node.classList.toggle('error',error)}
 function closeReservationImport(){reservationApplyFeedback();reservationImportState={target:null,document:null,proposal:null};$('reservationImportOverlay').classList.add('hidden');$('reservationImportFields').innerHTML='';$('reservationImportWarnings').innerHTML='';$('reservationImportWarnings').classList.add('hidden');$('reservationImportApply').classList.add('hidden');$('reservationImportSource').classList.remove('hidden');$('reservationImportFile').value=''}
 async function showReservationImport(target,status){
+  $('ticketClass').value='';
+  $('ticketClassLabel').classList.add('hidden');$('ticketRetry').classList.add('hidden');
   reservationApplyFeedback();
   $('reservationImportTitle').textContent='Importa '+(reservationImportTypeLabels[target]||'reserva').toLowerCase();
   $('reservationImportStatus').textContent=status||'Carregant els documents del viatge…';
@@ -16140,6 +16144,8 @@ async function applyReservationImport(){
       if(!await openLocalTransportForm('',root?.id||'')||!current())return;
       const map={title:'localTransportTitle',transport_origin_name:'localTransportOriginName',transport_origin_address:'localTransportOriginAddress',transport_origin_city:'localTransportOriginCity',transport_destination_name:'localTransportDestinationName',transport_destination_address:'localTransportDestinationAddress',transport_destination_city:'localTransportDestinationCity',booking_reference:'localTransportReference',provider:'localTransportProvider',transport_service_number:'localTransportServiceNumber',transport_seat:'localTransportSeat',transport_platform:'localTransportPlatform',contact_phone:'localTransportPhone',contact_email:'localTransportEmail',website_url:'localTransportWebsite',people_count:'localTransportPeople',transport_passengers:'localTransportPassengers'};
       for(const [name,id] of Object.entries(map))if(fields[name])$(id).value=v(name);
+      const travelClass=$('ticketClass').value.trim();
+      if(travelClass)$('localTransportNotes').value='Classe: '+travelClass;
       if(fields.transport_mode&&[...$('localTransportMode').options].some(o=>o.value===v('transport_mode')))$('localTransportMode').value=v('transport_mode');
       if(fields.start_at){const value=dateValue('start_at');$('localTransportStartAt').value=value;}
       if(fields.end_at){const value=dateValue('end_at');$('localTransportEndAt').value=value;}
@@ -16157,6 +16163,12 @@ async function applyReservationImport(){
         end_at:$('localTransportEndAt').value&&(endZone||root)?zonedLocalToIso($('localTransportEndAt').value,$('localTransportArrivalTimeZone').value):null,
       };
       for(const field of ['provider','transport_service_number','transport_origin_name','transport_origin_city','transport_destination_name','transport_destination_city'])draft[field]=$(map[field]).value;
+      const duplicate=api.existingPassengerTicket({...draft,transport_passengers:v('transport_passengers'),transport_seat:v('transport_seat')},rows);
+      if(duplicate){
+        await openLocalTransportForm(duplicate.id);
+        if(!current())return;
+        closeReservationImport();msg('localTransportMsg',transportCopy().duplicate);return;
+      }
       form.dataset.importDocumentId=document.id;
       const candidates=api.transportCandidates(draft,rows);
       form.dataset.journeyId=root&&candidates.some(({journey})=>journey.id===root.id)?root.id:'';
@@ -16167,7 +16179,7 @@ async function applyReservationImport(){
         setCurrencyValue('localTransportCostCurrency',iso);
       }
       localTransportDocumentOptions('',document.id);
-      $('localTransportStatus').value='reserved';syncPieceStatus('localTransportStatus');
+      $('localTransportStatus').value=importState.manual?'planning':'reserved';syncPieceStatus('localTransportStatus');
     }else if(target==='car_rental'){
       await openCarRentalForm();
       const map={provider:'carRentalProvider',booking_reference:'carRentalReference',pickup_location:'carRentalPickupLocation',pickup_city:'carRentalPickupCity',return_location:'carRentalReturnLocation',return_city:'carRentalReturnCity',vehicle_class:'carRentalVehicleClass',vehicle_model:'carRentalVehicleModel',license_plate:'carRentalLicensePlate',fuel_policy:'carRentalFuelPolicy',insurance:'carRentalInsurance',excess_amount:'carRentalExcessAmount',deposit_amount:'carRentalDepositAmount',phone:'carRentalPhone',email:'carRentalEmail',website_url:'carRentalWebsite'};
@@ -16181,26 +16193,69 @@ async function applyReservationImport(){
       const returnZone=await resolveImportedTimeZone(v('return_city')||v('return_location'));if(returnZone)$('carRentalReturnTimeZone').value=returnZone;
       renderCarRentalDocumentOptions(null);$('carRentalReservationDocument').value=document.id;$('carRentalStatus').value='reserved';syncPieceStatus('carRentalStatus');
     }
+    const manual=reservationImportState.manual;
     closeReservationImport();
     const messageId={flight:'flightMsg',accommodation:'accommodationMsg',activity:'activityMsg',local_transport:'localTransportMsg',car_rental:'carRentalMsg'}[target];
-    msg(messageId,dateOnlySkipped?'Reserva llegida. He omplert els camps segurs; alguna data sense hora ha quedat pendent de revisar. Revisa-ho i desa quan vulguis.':'Reserva llegida i formulari omplert. Revisa-ho i desa quan vulguis.');
+    msg(messageId,manual?'Completa el trajecte i revisa el document vinculat abans de desar.':dateOnlySkipped?'Reserva llegida. He omplert els camps segurs; alguna data sense hora ha quedat pendent de revisar. Revisa-ho i desa quan vulguis.':'Reserva llegida i formulari omplert. Revisa-ho i desa quan vulguis.');
   }catch(error){const message=error?.message||'No s’ha pogut omplir el formulari.';$('reservationImportStatus').textContent=message;reservationApplyFeedback(message,true)}
   finally{$('reservationImportApply').disabled=false}
 }
+$('ticketRetry').onclick=()=>processReservationImportDocument(reservationImportState.document);
 async function processReservationImportDocument(document){
-  const target=reservationImportState.target;if(!target||!trip||!session||!document)return;
-  reservationImportState.document=document;$('reservationImportSource').classList.add('hidden');$('reservationImportStatus').textContent='Llegint la reserva…';
+  const state=reservationImportState,target=state.target;if(!target||!trip||!session||!document)return;
+  const tripId=trip.id,generation=tripLoadGeneration,userId=session.user.id;
+  const current=()=>reservationImportState===state&&state.document===document&&itineraryRequestIsCurrent(tripId,generation,userId);
+  state.document=document;state.proposal=null;state.manual=false;
+  const ticket=target==='local_transport';
+  let functionErrorCode=null;
+  for(const id of ['reservationImportSource','reservationImportApply','ticketRetry','reservationImportWarnings','ticketClassLabel'])$(id).classList.add('hidden');
+  $('reservationImportFields').innerHTML='';$('reservationImportStatus').textContent='Llegint la reserva…';
+  let local=null;
+  const review=proposal=>{
+    state.proposal=proposal;renderReservationImportProposal(proposal);
+    if(ticket)$('ticketClassLabel').classList.remove('hidden');
+  };
+  if(ticket&&document.mime_type==='application/pdf'){
+    try{
+      const file=state.file||(await db.storage.from(DOC_BUCKET).download(document.file_path,{}, {signal:AbortSignal.timeout(20000)})).data;
+      const reader=await loadTravelBookModule('import-itinerary-local.mjs');
+      const tickets=await loadTravelBookModule('transport-ticket.mjs');
+      const pages=await reader.readPdfPages(file,15*1024*1024);
+      const result=tickets.transportTicketProposal(pages,{kind:'document',document_id:document.id,file_name:document.file_name,mime_type:document.mime_type});
+      if(!current())return;
+      if(result){
+        local=(await loadImportProposalApi()).normalizeImportProposal(result.proposal);
+        if(!current())return;
+        if(result.travelClass&&!$('ticketClass').value)$('ticketClass').value=result.travelClass;
+        if(result.complete){review(local);return}
+      }
+    }catch{ /* A scanned or unsupported PDF still has the original visual reader. */ }
+  }
+  if(!current())return;
   try{
-    const {data,error}=await db.functions.invoke('import-reservation',{body:{trip_id:trip.id,document_id:document.id,target_type:target,...(target==='local_transport'?{transport_ticket_fields:true}:{})}});
-    let functionErrorCode=data?.error||null;
+    const {data,error}=await db.functions.invoke('import-reservation',{body:{trip_id:trip.id,document_id:document.id,target_type:target,...(target==='local_transport'?{transport_ticket_fields:true}:{})},...(target==='local_transport'?{signal:AbortSignal.timeout(105000)}:{})});
+    functionErrorCode=data?.error||null;
     if(error&&!functionErrorCode&&error.context&&typeof error.context.json==='function'){
       try{const body=await error.context.clone().json();functionErrorCode=body?.error||null}catch(_){}
     }
-    if(error||functionErrorCode)throw new Error(({unsupported_file_type:'Format no compatible.',document_unavailable:'No s’ha pogut llegir el document privat.',trip_unavailable:'No s’ha pogut validar el viatge.',invalid_file_size:'El document no té una mida compatible.',provider_rate_limited:'Freya està rebent moltes peticions. Torna-ho a provar en uns minuts.',provider_refusal:'No he pogut interpretar aquest document.',no_import_fields:'He llegit el document, però no hi he trobat dades prou clares.',invalid_model_output:'La lectura ha retornat dades amb un format inesperat.',provider_invalid_response:'La lectura intel·ligent ha retornat una resposta no vàlida.',provider_error:'El servei de lectura intel·ligent no ha pogut processar el document.',import_not_configured:'La lectura intel·ligent encara no està configurada.'})[functionErrorCode]||error?.message||'No s’ha pogut interpretar la reserva.');
+    if(error||functionErrorCode)throw new Error(({unsupported_file_type:'Format no compatible.',document_unavailable:'No s’ha pogut llegir el document privat.',trip_unavailable:'No s’ha pogut validar el viatge.',invalid_file_size:'El document no té una mida compatible.',provider_rate_limited:'Freya està rebent moltes peticions. Torna-ho a provar en uns minuts.',provider_refusal:'No he pogut interpretar aquest document.',no_import_fields:'He llegit el document, però no hi he trobat dades prou clares.',invalid_model_output:'La lectura ha retornat dades amb un format inesperat.',provider_invalid_response:'La lectura intel·ligent ha retornat una resposta no vàlida.',provider_auth_failed:'El servei de lectura necessita renovar la credencial. No cal tornar a pujar el document.',provider_error:'El servei de lectura intel·ligent no ha pogut processar el document.',import_not_configured:'La lectura intel·ligent encara no està configurada.'})[functionErrorCode]||error?.message||'No s’ha pogut interpretar la reserva.');
     const api=await loadImportProposalApi(),proposal=api.normalizeImportProposal(data.proposal);
     if(proposal.target_type!==target||proposal.source.document_id!==document.id)throw new Error('La proposta retornada no correspon a aquesta reserva.');
-    reservationImportState.proposal=proposal;renderReservationImportProposal(proposal);
-  }catch(error){$('reservationImportStatus').textContent=error?.message||'No s’ha pogut importar la reserva.';$('reservationImportSource').classList.remove('hidden')}
+    if(current())review(proposal);
+  }catch(error){
+    if(!current())return;
+    if(!ticket||['document_unavailable','trip_unavailable','unauthorized'].includes(functionErrorCode)){
+      $('reservationImportStatus').textContent=error?.message||'No s’ha pogut importar la reserva.';$('reservationImportSource').classList.remove('hidden');return;
+    }
+    state.manual=true;
+    review(local||{target_type:target,fields:{}});
+    const reason=error?.name==='TimeoutError'||error?.name==='AbortError'?'La lectura ha superat el temps límit.':
+      ['provider_auth_failed','provider_rate_limited','import_not_configured','no_import_fields','provider_refusal','invalid_file_size','unsupported_file_type'].includes(functionErrorCode)?error.message:'La lectura intel·ligent no està disponible o no ha pogut interpretar el bitllet.';
+    $('reservationImportStatus').textContent=reason+
+      (local?' Revisa els camps recuperats.':' No s’han pogut extreure camps fiables.')+' L’original es conserva. Pots completar el trajecte manualment o reintentar la lectura.';
+    $('reservationImportApply').textContent='Completa manualment';
+    $('ticketRetry').classList.remove('hidden');
+  }
 }
 async function processReservationImportFile(file){
   const target=reservationImportState.target;if(!target||!trip||!session)return;
@@ -16208,7 +16263,10 @@ async function processReservationImportFile(file){
   if(file.size>15*1024*1024){showReservationImport(target,'El fitxer supera el límit de 15 MB.');return}
   $('reservationImportStatus').textContent='Pujant el document al viatge…';$('reservationImportSource').classList.add('hidden');
   try{
+    const state=reservationImportState;
     const document=await uploadTripDocument(file,file.name.replace(/\.[^.]+$/,'')||'Reserva',reservationImportCategories[target]||'Altres');
+    if(state!==reservationImportState)return;
+    if(target==='local_transport')state.file=file;
     await processReservationImportDocument(document);
   }catch(error){$('reservationImportStatus').textContent=error?.message||'No s’ha pogut importar la reserva.';$('reservationImportSource').classList.remove('hidden')}
 }
