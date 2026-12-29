@@ -1,15 +1,27 @@
 # Vola Vola · Roadmap canònic
 
-- **Versió del document** · 1.13
+- **Versió del document** · 1.14
 - **Data de tall** · 29 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
-- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52489457971) · `d0150513a4678f08c0d23e6e51c8ab2b9c84820f` · 29/12/2026
+- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52503513474) · `2328377a3fedd323b6e1f28f1140ac6ce7fb52da` · 29/12/2026
 - **Desplegament anterior de referència** · PWA v126, `main` `370cf7f`, 12/12/2026. [PR #325](https://github.com/ebarlabe-art/freya-travel/pull/325) · [Pages v126](https://github.com/ebarlabe-art/freya-travel/actions/runs/49010891831)
 - **Estat del document** · CANÒNIC
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
 
 ---
+
+## GC-02.3 · Fonts multilingües i ubicacions pendents · 29/12/2026
+
+**Publicat.** [PR #391](https://github.com/ebarlabe-art/freya-travel/pull/391) · `d872426` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52503513474) · `2328377a3fedd323b6e1f28f1140ac6ce7fb52da`. Supabase confirma que `cultural-guide` v13 està activa amb JWT habilitat. Els cinc fitxers coincideixen amb la PR.
+
+La guia pot mostrar una lectura amb font verificable sense coordenades. Cerca noms locals, diferencia l’esdeveniment del recinte acreditat i registra la referència dels errors de fonts abans de generar la proposta.
+
+**Validació automatitzada.** 74 proves dirigides amb dades de prova. [CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52498562717) superada en Chromium i WebKit mòbil. Excepció acceptada de WebKit escriptori en obrir Riga des d’Inici.
+
+**OpenAI.** Els registres consultats contenen errors 401 sense atribució confirmada a la clau nova. Les lectures públiques i les fitxes desades poden funcionar sense OpenAI. Cal acreditar una generació nova amb èxit.
+
+**Pendent a l’iPhone.** Comprovar la Porta de Viru, el Mercat de Nadal i el carrer Pikk de Tallinn, les fonts reals i la ubicació quan sigui verificable. La consulta directa a Wikimedia durant el desenvolupament va quedar bloquejada pel proxy.
 
 ## IMP-04 · Importació de bitllets de transport · 29/12/2026
 
@@ -19,7 +31,7 @@ La importació prioritza la lectura local dels PDF de transport amb text suficie
 
 **Validació.** [CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52479680030) superada a Chromium i WebKit mòbil. Excepció acceptada de WebKit escriptori en obrir Riga des d’Inici. Amb el PDF real i persistència simulada, Chromium mòbil va recuperar 16 camps, un trajecte i el cost previst. La classe gràfica es va completar manualment.
 
-**Pendent de validació real.** A l’iPhone, obrir Transport, importar el PDF ja desat a Documents i revisar passatgers, seients, classe i cost previst. La lectura visual en viu queda pendent de la renovació segura de la credencial d’OpenAI. En aquesta publicació no s’han modificat secrets ni dades reals.
+**Pendent de validació real.** A l’iPhone, obrir Transport, importar el PDF ja desat a Documents i revisar passatgers, seients, classe i cost previst. La lectura visual en viu queda pendent de verificar amb la credencial renovada d’OpenAI. En aquesta publicació no s’han modificat secrets ni dades reals.
 
 ## GC-02.2 · Recuperació de la cerca manual · 29/12/2026
 

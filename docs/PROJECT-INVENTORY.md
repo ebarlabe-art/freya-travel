@@ -2,10 +2,15 @@
 
 ## GC-02.3 · Fonts multilingües i ubicacions pendents · 29/12/2026
 
-**En revisió, sense desplegar.** Consultes per tipus de lloc i llengua local, lectura amb revisió verificable sense coordenades i enllaç separat al recinte acreditat d’un esdeveniment. Es manté el contracte de les fitxes desades. Els errors de font sense coincidència registraran la referència abans de la generació.
+**Publicat.** [PR #391](https://github.com/ebarlabe-art/freya-travel/pull/391) · `d872426` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52503513474) · `2328377a3fedd323b6e1f28f1140ac6ce7fb52da`. Supabase confirma que `cultural-guide` v13 està activa amb JWT habilitat. Els cinc fitxers coincideixen amb la PR.
 
-- Producció a les 10.01.54 UTC, únic HTTP 422 compatible amb l’error de fonts. La versió publicada no registra l’identificador d’aquesta sortida. No permet verificar la credencial d’OpenAI.
-- 74 proves dirigides superades amb dades de prova. Pendents les consultes directes a Wikimedia (HTTP 403 del proxy), la verificació de la vinculació amb Geoapify i la validació a l’iPhone.
+La guia pot mostrar una lectura amb font verificable sense coordenades. Cerca noms locals, diferencia l’esdeveniment del recinte acreditat i registra la referència dels errors de fonts abans de generar la proposta.
+
+**Validació automatitzada.** 74 proves dirigides amb dades de prova. [CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52498562717) superada en Chromium i WebKit mòbil. Excepció acceptada de WebKit escriptori en obrir Riga des d’Inici.
+
+**OpenAI.** Els registres consultats contenen errors 401 sense atribució confirmada a la clau nova. Les lectures públiques i les fitxes desades poden funcionar sense OpenAI. Cal acreditar una generació nova amb èxit.
+
+**Pendent a l’iPhone.** Comprovar la Porta de Viru, el Mercat de Nadal i el carrer Pikk de Tallinn, les fonts reals i la ubicació quan sigui verificable. La consulta directa a Wikimedia durant el desenvolupament va quedar bloquejada pel proxy.
 
 ## IMP-04 · Importació de bitllets de transport · 29/12/2026
 
