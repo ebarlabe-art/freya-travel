@@ -6,6 +6,7 @@
 - Es manté el sostre de 30 amb renovació a mitjanit UTC dins la mateixa càrrega. Màxim de 18 intents automàtics per reservar els 12 punts d’una activitat completa. Reutilització contextual i deduplicació abans del límit. Pausa després d’errors i respecte del temps de reintent del proveïdor. Es mantenen les quotes independents del servidor.
 - La guia pot obtenir lectures sense geocodificació i reutilitza les revisions verificades durant la càrrega del viatge. Els trajectes interns continuen requerint dos extrems exactes.
 - 73 proves dirigides amb dades sintètiques, inclosos 35 registres, 30 consultes exhaurides, renovació, errors 429 i 503 i lectura cultural. Pendent CI i validació a l’iPhone després de publicació autoritzada. Reobrir l’activitat existent, cercar els dos carrers i confirmar els punts correctes sense reimportar.
+- [PR #389](https://github.com/ebarlabe-art/freya-travel/pull/389) · La primera CI de Chromium i WebKit s’aturava al mateix control de restauració de punts després d’una cerca fallida. La pausa ara permet consultar la memòria cau sense reactivar el proveïdor. Han passat els 8 controls de recuperació i el recorregut original de Chromium amb dades sintètiques. Pendent verificar la nova CI.
 
 ## GC-02.1 · Carrers i patrimoni urbà · 28/12/2026
 

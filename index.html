@@ -11233,12 +11233,13 @@ async function proposeActivityPoints(){
    (row.location_points===null||context.api.autoPendingPoints(row)));
  context.running=true;context.rescan=false;let manual=false,activity=false;
  try{
-  for(const row of rows){
-   if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable()||context.queue.automaticFull||context.queue.blocked)break;
+  activities: for(const row of rows){
+   if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable())break;
    const destination=itineraryPointDestination(row);
    // Stable across our own writes, including a rejected snapshot that only bumps updated_at.
    const key=JSON.stringify([row._placeSource,row.id,context.api.pointInput(row),row.notes||'',destination?.canonical_name,destination?.country_code]);
    if(context.seen.has(key))continue;
+   let lookingUp=true;
    try{
     const points=structuredClone(row.location_points===null?context.api.extractActivityPoints(row):context.api.autoPendingPoints(row));
     if(!points?.length)continue;
@@ -11249,19 +11250,24 @@ async function proposeActivityPoints(){
     for(const point of points){
      if(point.place)continue;
      const address=context.api.activityPointAddress(row,point.query);
-     let options=await context.queue.find(point.query,destination);
+     // A pause protects provider calls, not cached results for unrelated rows.
+     const lookup=query=>context.queue.find(query,destination,{cachedOnly:context.queue.blocked||context.queue.automaticFull});
+     let options=await lookup(point.query);
+     if(options===null){context.seen.delete(key);continue activities}
      if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable())return;
      const identity={address,venue:context.api.activityPointVenue(row)};
      let resolved=context.api.chooseAutomaticPoint(point.query,options,destination,identity);
      const alternate=!address&&!resolved&&context.api.alternativeGeographicQuery(point.query);
-     if(alternate&&destination?.country_code&&!context.queue.automaticFull){
-      options=await context.queue.find(alternate,destination);
+     if(alternate&&destination?.country_code){
+      options=await lookup(alternate);
+      if(options===null){context.seen.delete(key);continue activities}
       if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable())return;
       resolved=context.api.chooseAutomaticPoint(point.query,options,destination,identity);
      }
      if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable())return;
      if(resolved){point.place=resolved;changed=true}
     }
+    lookingUp=false;
     if(!changed)continue;
     // A manual edit while the provider was responding always wins, including removal.
     const latest=(row._placeSource==='activity'?activityRows:manualItineraryRows).find(value=>value.id===row.id);
@@ -11274,7 +11280,7 @@ async function proposeActivityPoints(){
     if(row._placeSource==='activity')activity=true;else manual=true;
    }catch(_){
     // Retry interrupted lookups on a future scan, never loop on a rejected save.
-    if(context.queue.blocked||context.queue.automaticFull){context.seen.delete(key);break}
+    if(lookingUp&&(context.queue.blocked||context.queue.automaticFull))context.seen.delete(key);
    }
   }
  }finally{

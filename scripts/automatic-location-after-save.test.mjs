@@ -74,3 +74,21 @@ test('GC-02.2 itinerary rescans and both manual street searches share a single b
  for(const street of ['Alberta iela','Elizabetes iela'])await h.context.queue.manual(street,city);
  assert.equal(calls,30-api.MAX_POINTS+2);
 });
+test('GC-02.2 a manual failure pauses requests but still restores cached points after an uncached row',async()=>{
+ const rows=[{...row('miss'),location_name:'Unknown Museum'},row('cached')];
+ const h=setup(rows);
+ let calls=0;
+ const queue=h.context.queue=new api.ActivityPointQueue(async text=>{
+  calls++;
+  if(text==='Service failure')throw Error('503');
+  return [place];
+ });
+ await queue.find(place.canonical_name,{canonical_name:place.locality,country_code:'FR'});
+ await assert.rejects(queue.manual('Service failure'),/503/);
+ await h.run();
+ assert.equal(rows[0].location_points,null);
+ assert.equal(rows[1].location_points.points[0].place.provider_place_id,place.provider_place_id);
+ assert.equal(h.writes.length,1);
+ assert.equal(queue.blocked,true);
+ assert.equal(calls,2);
+});
