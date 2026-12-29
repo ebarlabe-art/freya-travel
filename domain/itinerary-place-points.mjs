@@ -455,23 +455,68 @@ export function activityNavigationUrl(row,context){
  const text=query+(city&&!postalAddress(query)?.locality&&!(' '+normalizePointName(query)+' ').includes(' '+normalizePointName(city)+' ')?', '+city:'');
  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(text);
 }
+const POINT_LIMIT=30,DAY_MS=86400000;
 export class ActivityPointQueue{
- constructor(search,{timeoutMs=20000}={}){this.search=search;this.timeoutMs=timeoutMs;this.cache=new Map();this.count=0;this.blocked=false}
- async find(query,context){
+ constructor(search,{timeoutMs=20000,now=Date.now}={}){
+  this.search=search;this.timeoutMs=timeoutMs;this.now=now;this.cache=new Map();
+  this.failures=new Map();this.pauseUntil=0;this.rateUntil=0;this.renew();
+ }
+ renew(){
+  const day=Math.floor(this.now()/DAY_MS);
+  if(day!==this.day){this.day=day;this.count=0;this.automatic=0}
+  return day;
+ }
+ get blocked(){return this.now()<this.pauseUntil}
+ // Reserve enough for one full ordered activity. All misses share the same ceiling.
+ get automaticFull(){this.renew();return this.automatic>=POINT_LIMIT-MAX_POINTS||this.count>=POINT_LIMIT}
+ async manual(query,context){
+  // Only reuse a contextual hit when it passes the same geographic checks.
+  // Otherwise the human picker must still allow cross-border excursions.
+  if(context?.canonical_name){
+   const options=await this.find(query,context,{cachedOnly:true});
+   if(options&&chooseAutomaticPoint(query,options,context))return options;
+  }
+  return this.find(query,null,{manual:true});
+ }
+ async find(query,context,{manual=false,cachedOnly=false}={}){
   const landmark=culturalLandmark(query,context);
   if(landmark){query=landmark.name;context={...context,canonical_name:landmark.city,country_code:'LV'}}
   const city=context?.canonical_name;
   if(googleMapsUrl(query)&&!context?.country_code)return [];
   const text=query+(city&&!googleMapsUrl(query)&&!postalAddress(query)?.locality&&!(' '+normalizePointName(query)+' ').includes(' '+normalizePointName(city)+' ')?', '+city:'');
-  const key=JSON.stringify([googleMapsUrl(text)?text:text.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase(),context?.country_code]);
-  if(this.cache.has(key))return this.cache.get(key);
-  if(this.blocked)throw Error('La cerca està aturada perquè el servei no respon. Torna-ho a provar més tard.');
-  if(this.count>=30)throw Error('Límit preventiu de 30 consultes assolit.');
-  this.count++;
+  const normalized=value=>googleMapsUrl(value)?value:value.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+  const key=JSON.stringify([normalized(text),context?.country_code]);
+  const now=this.now(),entry=this.cache.get(key);
+  if(entry&&entry.until>now)return entry.promise;
+  if(!manual&&!cachedOnly&&city){
+   // A previous global picker search may already identify this exact destination.
+   const global=this.cache.get(JSON.stringify([normalized(query),null]));
+   if(global?.options&&global.until>now&&chooseAutomaticPoint(query,global.options,context))return global.options;
+  }
+  this.cache.delete(key);
+  if(cachedOnly)return null;
+  this.renew();
+  if(this.count>=POINT_LIMIT)throw Error('Límit de 30 consultes assolit. Torna a prémer «Cerca aquest punt» després de les 00:00 UTC. El punt continua pendent.');
+  if(!manual&&this.automaticFull)throw Error('Cerca automàtica en pausa. Pots cercar el punt manualment.');
+  if(now<this.rateUntil||now<this.failures.get(key)||!manual&&this.blocked)throw Error('Cerca temporalment en pausa. Torna-ho a provar més tard.');
+  this.count++;if(!manual)this.automatic++;
   let timer;
   const promise=Promise.race([Promise.resolve().then(()=>this.search(text,context?.country_code)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('El servei de llocs no respon. Torna-ho a provar més tard.')),this.timeoutMs)})]).then(options=>options.filter(validPointPlace)).finally(()=>clearTimeout(timer));
-  this.cache.set(key,promise);
-  try{return await promise}catch(e){this.blocked=true;this.cache.delete(key);throw e}
+  const pending={promise,until:Infinity};
+  this.cache.set(key,pending);
+  try{
+   const options=await promise;
+   this.failures.delete(key);pending.options=options;
+   pending.until=this.now()+(options.length?DAY_MS:300000);
+   return options;
+  }catch(e){
+   this.cache.delete(key);
+   const until=this.now()+(e.retryAfter||60)*1000;
+   this.failures.set(key,until);
+   this.pauseUntil=Math.max(this.pauseUntil,until);
+   if(e.rateLimited)this.rateUntil=Math.max(this.rateUntil,until);
+   throw e;
+  }
  }
 }
 
@@ -501,7 +546,7 @@ export async function resolveGuidePoints(row,context,queue,current,identify){
    if(!current())return null;
    place=chooseAutomaticPoint(p.query,options,context,identity);
    const alternate=!place&&!address&&!culturalLandmark(p.query,context)&&context.country_code&&alternativeGeographicQuery(p.query);
-   if(alternate&&queue.count<30){
+   if(alternate){
     options.push(...await queue.find(alternate,context));
     if(!current())return null;
     place=chooseAutomaticPoint(p.query,options,context,identity);
@@ -512,7 +557,7 @@ export async function resolveGuidePoints(row,context,queue,current,identify){
     const article=await identify(p,context);
     if(!current())return null;
     if(article?.query===p.query&&article.aliases?.length){
-     if(!queue.blocked&&queue.count<30&&!samePointName(article.title,p.query))
+     if(!samePointName(article.title,p.query))
       options.push(...await queue.find(article.title,context));
      if(!current())return null;
      // An alias can disambiguate a translation, never a conflicting locality.

@@ -125,7 +125,7 @@ export function mountActivityPointEditor({host,row,search,save,readRow=()=>row,c
    const state=stateFor(point),box=el('fieldset'),legend=el('legend');
    const toggle=el('button');toggle.type='button';toggle.className='point-toggle';toggle.dataset.pointToggle='';toggle.setAttribute('aria-label','Edita el punt '+(i+1));toggle.setAttribute('aria-expanded',String(selectedId===point.id));toggle.disabled=saving;
    const title=el('strong'),badge=el('small');
-   const updateSummary=()=>{title.textContent=(i+1)+'. '+(point.place?.canonical_name||point.query||'Punt nou');badge.textContent=state.loading?'Cercant…':state.error?'Cerca no disponible':state.empty?'Sense coincidències':state.candidates.length?'Tria una coincidència':point.place?(isSaved(point)?(point.status==='approximate'?'Zona aproximada desada':'Ubicació localitzada i desada'):(point.status==='approximate'?'Zona aproximada seleccionada':'Ubicació seleccionada')):'Pendent de verificar'};
+   const updateSummary=()=>{title.textContent=(i+1)+'. '+(point.place?.canonical_name||point.query||'Punt nou');badge.textContent=state.loading?'Cercant…':state.error?'Cerca no disponible temporalment':state.empty?'Sense coincidències':state.candidates.length?'Tria una coincidència':point.place?(isSaved(point)?(point.status==='approximate'?'Zona aproximada desada':'Ubicació localitzada i desada'):(point.status==='approximate'?'Zona aproximada seleccionada':'Ubicació seleccionada')):'Pendent de verificar'};
    updateSummary();toggle.append(title,badge);legend.append(toggle);box.append(legend);
    toggle.onclick=()=>{if(!active()||saving)return;selectedId=selectedId===point.id?null:point.id;render()};
    const body=el('div');body.dataset.pointBody='';body.hidden=selectedId!==point.id;box.append(body);
