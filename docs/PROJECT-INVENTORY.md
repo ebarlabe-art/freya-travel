@@ -1,11 +1,16 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
-## IMP-04 · Importació de bitllets de transport · En branca, pendent de publicació
+## IMP-04 · Importació de bitllets de transport · 29/12/2026
 
-- Dos intents registrats amb HTTP 401 del proveïdor per credencial caducada. La funció import-reservation responia amb un 503 genèric. La branca diferencia l’error d’autenticació i evita registrar el cos de la resposta.
+**Publicat.** [PR #390](https://github.com/ebarlabe-art/freya-travel/pull/390) · `d6128a7` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52489457971) · `d0150513a4678f08c0d23e6e51c8ab2b9c84820f`. Supabase confirma que `import-reservation` v8 està activa amb JWT habilitat. Els dos fitxers desplegats coincideixen amb els de la PR.
+
+- Dos intents registrats amb HTTP 401 del proveïdor per credencial caducada. La funció import-reservation responia amb un 503 genèric. La versió publicada diferencia l’error d’autenticació i evita registrar el cos de la resposta.
 - PDF.js recupera localment les dades de bitllets textuals amb camps etiquetats. Es revisa un trajecte amb els passatgers i seients en el mateix ordre. Només se sumen preus individuals coherents, sense crear pagaments. Els originals amb QR continuen a Documents. Els PDF sense text suficient i les imatges mantenen el lector visual existent, amb reintent i alternativa manual.
 - 26 controls dirigits i dues comprovacions en Chromium mòbil. Amb el PDF real de dues pàgines i persistència simulada, la revisió ha recuperat 16 camps, una sola entrada de planning i el cost previst. La classe gràfica s’ha completat manualment. Reproducció local del 401 dels registres amb els bytes originals i comprovació del transport de PDF rasteritzat i PNG. Cap document, QR ni identificador real al repositori.
-- Pendent CI i autorització per publicar el frontend i import-reservation. Cal renovar la credencial del proveïdor a Supabase pel canal segur i validar la lectura visual en viu. No cal tornar a pujar el document desat.
+- [CI de la PR #390](https://github.com/ebarlabe-art/freya-travel/actions/runs/52479680030) · `d6128a7`. Chromium i WebKit mòbil superats. Única fallada coneguda de WebKit escriptori en obrir Riga des d’Inici (línia 228). El control C2.4 també ha passat.
+- Set funcions actives comparteixen `OPENAI_API_KEY` a Supabase. import-reservation (bitllets textuals compatibles primer en local a IMP-04), import-itinerary (alternativa local per PDF amb text), cultural-guide (fonts i fitxes desades), trip-insights (memòria cau), itinerary-day-context (edició manual), proposal-engine (propostes prèvies) i trip-journal-transcribe (transcripció i millora de redacció, amb edició manual).
+
+**Pendent de validació real.** A l’iPhone, obrir Transport, importar el PDF ja desat a Documents i revisar passatgers, seients, classe i cost previst. La lectura visual en viu queda pendent de la renovació segura de la credencial d’OpenAI. En aquesta publicació no s’han modificat secrets ni dades reals.
 
 ## GC-02.2 · Recuperació de la cerca manual · 29/12/2026
 

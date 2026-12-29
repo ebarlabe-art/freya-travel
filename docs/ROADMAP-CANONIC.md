@@ -1,15 +1,25 @@
 # Vola Vola · Roadmap canònic
 
-- **Versió del document** · 1.12
+- **Versió del document** · 1.13
 - **Data de tall** · 29 de desembre de 2026
 - **Versió de referència** · PWA v109, `main` `c8f247f`. [PR #298](https://github.com/ebarlabe-art/freya-travel/pull/298) · [Desplegament confirmat a GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/47565723950)
-- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52473556004) · `85596680599dd9a9fd2753591ea95238493b352e` · 29/12/2026
+- **Publicació funcional verificada** · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52489457971) · `d0150513a4678f08c0d23e6e51c8ab2b9c84820f` · 29/12/2026
 - **Desplegament anterior de referència** · PWA v126, `main` `370cf7f`, 12/12/2026. [PR #325](https://github.com/ebarlabe-art/freya-travel/pull/325) · [Pages v126](https://github.com/ebarlabe-art/freya-travel/actions/runs/49010891831)
 - **Estat del document** · CANÒNIC
 
 > Aquest document substitueix els roadmaps anteriors com a guia operativa del projecte. Els documents i roadmaps previs es conserven com a historial de decisions. Qualsevol nova idea s'ha d'ubicar dins d'aquest roadmap o incorporar-se mitjançant una revisió numerada.
 
 ---
+
+## IMP-04 · Importació de bitllets de transport · 29/12/2026
+
+**Publicat.** [PR #390](https://github.com/ebarlabe-art/freya-travel/pull/390) · `d6128a7` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52489457971) · `d0150513a4678f08c0d23e6e51c8ab2b9c84820f`. Supabase confirma que `import-reservation` v8 està activa amb JWT habilitat. Els dos fitxers desplegats coincideixen amb els de la PR.
+
+La importació prioritza la lectura local dels PDF de transport amb text suficient. Agrupa passatgers del mateix trajecte, conserva els originals i els QR, i proposa només costos documentats sense registrar pagaments. Si falla la lectura visual, es pot reintentar o completar el formulari manualment.
+
+**Validació.** [CI](https://github.com/ebarlabe-art/freya-travel/actions/runs/52479680030) superada a Chromium i WebKit mòbil. Excepció acceptada de WebKit escriptori en obrir Riga des d’Inici. Amb el PDF real i persistència simulada, Chromium mòbil va recuperar 16 camps, un trajecte i el cost previst. La classe gràfica es va completar manualment.
+
+**Pendent de validació real.** A l’iPhone, obrir Transport, importar el PDF ja desat a Documents i revisar passatgers, seients, classe i cost previst. La lectura visual en viu queda pendent de la renovació segura de la credencial d’OpenAI. En aquesta publicació no s’han modificat secrets ni dades reals.
 
 ## GC-02.2 · Recuperació de la cerca manual · 29/12/2026
 
