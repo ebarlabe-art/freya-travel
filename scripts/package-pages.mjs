@@ -34,7 +34,7 @@ const runtimeDomain=[
   'trip-brief.mjs',
   'import-proposal.mjs',
   'import-itinerary-proposal.mjs',
-  'import-itinerary-local.mjs','import-itinerary-text-extractor.mjs',
+  'import-itinerary-local.mjs','transport-ticket.mjs','import-itinerary-text-extractor.mjs',
   'import-itinerary-review.mjs',
   'import-itinerary-write.mjs',
   'itinerary-conflict-review.mjs','import-itinerary-flash.mjs',

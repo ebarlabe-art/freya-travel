@@ -81,3 +81,12 @@ export function transportJourneyCopy(language){
  const strings=messages[language]||messages.ca;
  return Object.fromEntries(labels.map((label,index)=>[label,strings[index]]));
 }
+
+// A second upload has a new document ID. A journey alone does not identify a ticket.
+export function existingPassengerTicket(draft,rows){
+ const passengers=key(draft.transport_passengers),seats=key(draft.transport_seat);
+ if(!passengers||!seats)return null;
+ const matches=rows.filter(row=>transportMatch(draft,row)==='exact'&&
+  key(row.transport_passengers)===passengers&&key(row.transport_seat)===seats);
+ return matches.length===1?matches[0]:null;
+}

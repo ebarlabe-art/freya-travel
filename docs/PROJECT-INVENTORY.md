@@ -1,5 +1,12 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## IMP-04 · Importació de bitllets de transport · En branca, pendent de publicació
+
+- Dos intents registrats amb HTTP 401 del proveïdor per credencial caducada. La funció import-reservation responia amb un 503 genèric. La branca diferencia l’error d’autenticació i evita registrar el cos de la resposta.
+- PDF.js recupera localment les dades de bitllets textuals amb camps etiquetats. Es revisa un trajecte amb els passatgers i seients en el mateix ordre. Només se sumen preus individuals coherents, sense crear pagaments. Els originals amb QR continuen a Documents. Els PDF sense text suficient i les imatges mantenen el lector visual existent, amb reintent i alternativa manual.
+- 26 controls dirigits i dues comprovacions en Chromium mòbil. Amb el PDF real de dues pàgines i persistència simulada, la revisió ha recuperat 16 camps, una sola entrada de planning i el cost previst. La classe gràfica s’ha completat manualment. Reproducció local del 401 dels registres amb els bytes originals i comprovació del transport de PDF rasteritzat i PNG. Cap document, QR ni identificador real al repositori.
+- Pendent CI i autorització per publicar el frontend i import-reservation. Cal renovar la credencial del proveïdor a Supabase pel canal segur i validar la lectura visual en viu. No cal tornar a pujar el document desat.
+
 ## GC-02.2 · Recuperació de la cerca manual · 29/12/2026
 
 **Frontend publicat.** [PR #389](https://github.com/ebarlabe-art/freya-travel/pull/389) · `b0aac8e` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52473556004) · `85596680599dd9a9fd2753591ea95238493b352e`. Sense desplegament de Supabase ni migracions.
