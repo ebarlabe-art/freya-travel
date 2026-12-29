@@ -1,4 +1,4 @@
-import {culturalLandmark,guidePointQueries} from './itinerary-place-points.mjs';
+import {culturalLandmark,guidePointQueries,pointMapUrl} from './itinerary-place-points.mjs';
 import {GUIDE_SECTIONS,culturalPlaces,guidePlaceKey,emptyCulturalGuide,validateCulturalGuide,culturalNarration} from './cultural-guide.mjs';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const errors={identity_mismatch:'La font no correspon exactament a aquest lloc. No s’ha creat cap fitxa.',place_changed:'La ubicació ha canviat. Torna a obrir la visita.',not_configured:'La generació encara no està configurada. Pots escriure la fitxa manualment.',rate_limited:'S’ha assolit el límit de consultes. Torna-ho a provar més tard.',source_unavailable:'La font no està disponible. No inventarem informació.',unauthorized:'Cal validar la sessió per consultar fonts.',unavailable:'No es pot accedir a aquesta visita.'};
@@ -81,13 +81,16 @@ export function createCulturalGuideController(api){
    if(!placeCurrent(s)||s.placeKey!==placeKey||token!==s.requestSequence)return;
    const data=await culturalFunctionResult(result);
    if(!placeCurrent(s)||s.placeKey!==placeKey||token!==s.requestSequence)return;
-   if(action==='search'||data?.confirmation_required){
+   if(data?.reading&&Number.isSafeInteger(data.reading.revision)&&data.reading.query===s.place.canonical_name){
+    s.nativeReading={placeKey,reading:data.reading};
+    status('Lectura en la llengua de la font. Pots editar la fitxa en català.');
+   }else if(action==='search'||data?.confirmation_required){
     s.candidates=Array.isArray(data?.candidates)?data.candidates.filter(c=>Number.isSafeInteger(c.pageid)&&typeof c.title==='string'&&['ca','it','en','fr'].includes(c.language)).slice(0,6):[];
     s.sourcesOpen=true;status(s.candidates.length?'Confirma quina font correspon exactament al lloc abans de preparar la guia.':'No hem trobat una font en aquesta llengua. Prova una altra llengua o escriu la fitxa manualment.');
    }else{
     const document=validateCulturalGuide(data.document,s.placeKey);
     if(!Object.values(document.sections).some(v=>v.text.trim()))throw Error(sourceErrors.invalid_response);
-    s.document=document;s.dirty=true;s.editing=false;s.reviewed=false;s.sourcesOpen=false;s.candidates=[];draft(s);
+    s.nativeReading=null;s.document=document;s.dirty=true;s.editing=false;s.reviewed=false;s.sourcesOpen=false;s.candidates=[];draft(s);
     status('Proposta no desada. Revisa el lloc, el text i les fonts abans de desar-la al viatge.');
    }
    toTop();
@@ -96,7 +99,14 @@ export function createCulturalGuideController(api){
  }
  function publicReadings(s){
   if(s.editing)return '';
-  return (s.readings||[]).map(r=>'<article class="guided-box"><h3>'+esc(r.title)+'</h3><p>'+esc(r.excerpt)+'</p><a rel="noopener noreferrer" target="_blank" href="https://en.wikipedia.org/w/index.php?oldid='+r.revision+'">Wikipedia · CC BY-SA ↗</a></article>').join('');
+  const readings=[...(s.readings||[])];
+  if(s.nativeReading&&s.nativeReading.placeKey===s.placeKey)readings.push(s.nativeReading.reading);
+  return readings.map(r=>{
+   const lang=/^[a-z]{2}$/.test(r.language)?r.language:'en';
+   const map=pointMapUrl(r.venuePlace);
+   const venue=map?'<p><a target="_blank" rel="noopener noreferrer" href="'+esc(map)+'">Veure el recinte al mapa · '+esc(r.venuePlace.canonical_name)+'</a></p>':'';
+   return '<article class="guided-box"><h3>'+esc(r.title)+'</h3><p lang="'+lang+'">'+esc(r.excerpt)+'</p>'+venue+'<a rel="noopener noreferrer" target="_blank" href="https://'+lang+'.wikipedia.org/w/index.php?oldid='+r.revision+'">Wikipedia · CC BY-SA ↗</a></article>';
+  }).join('');
  }
  function landmarkSummary(s){
   if(!s.landmarks?.length||s.editing||s.row||s.dirty)return '';

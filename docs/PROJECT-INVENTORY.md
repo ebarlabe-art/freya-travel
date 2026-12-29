@@ -1,5 +1,12 @@
 # FREYA TRAVEL — INVENTARI I CONTINUÏTAT DEL PROJECTE
 
+## GC-02.3 · Fonts multilingües i ubicacions pendents · 29/12/2026
+
+**En revisió, sense desplegar.** Consultes per tipus de lloc i llengua local, lectura amb revisió verificable sense coordenades i enllaç separat al recinte acreditat d’un esdeveniment. Es manté el contracte de les fitxes desades. Els errors de font sense coincidència registraran la referència abans de la generació.
+
+- Producció a les 10.01.54 UTC, únic HTTP 422 compatible amb l’error de fonts. La versió publicada no registra l’identificador d’aquesta sortida. No permet verificar la credencial d’OpenAI.
+- 74 proves dirigides superades amb dades de prova. Pendents les consultes directes a Wikimedia (HTTP 403 del proxy), la verificació de la vinculació amb Geoapify i la validació a l’iPhone.
+
 ## IMP-04 · Importació de bitllets de transport · 29/12/2026
 
 **Publicat.** [PR #390](https://github.com/ebarlabe-art/freya-travel/pull/390) · `d6128a7` · [GitHub Pages](https://github.com/ebarlabe-art/freya-travel/actions/runs/52489457971) · `d0150513a4678f08c0d23e6e51c8ab2b9c84820f`. Supabase confirma que `import-reservation` v8 està activa amb JWT habilitat. Els dos fitxers desplegats coincideixen amb els de la PR.
