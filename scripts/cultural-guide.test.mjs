@@ -319,3 +319,43 @@ test('GC-02.1 representative urban places accept contextual articles without coo
   assert.equal(sourceMatchesPlace(place,{...article,names:['Other Street']}),false);
  }
 });
+
+test('GC-02.3 source failures are traceable before generation and local articles need no pin',async()=>{
+ const place={...bolognaPlaces[0],locality:'Tallinn',country_code:'EE',canonical_name:'Porta de Viru'};
+ const events=[],terms=[];
+ let found=false;
+ const {handler,data}=setup({diagnose:e=>events.push(e),readItem:async()=>cultureRow(place),
+  search:async(p,l)=>{terms.push(p.canonical_name.toLowerCase());return found&&l==='et'?[{pageid:1}]:[]},
+  readArticle:async()=>({language:'et',pageid:1,revision:10,title:'Viru värav',names:['Viru värav'],extract:'Viru värav Tallinnas.',countryCode:'EE',localities:['Tallinn']}),
+  generate:()=>assert.fail()});
+ const run=()=>handler(request({...data,action:'prepare',language:'ca',place_key:guidePlaceKey(place)}));
+ const failure=await run();assert.equal(failure.status,422);
+ assert.equal(events[0].request_id,(await failure.json()).request_id);
+ found=true;
+ const result=await (await run()).json();
+ assert.ok(terms.includes('viru gate'),terms.join(','));
+ assert.equal(result.reading?.language,'et',JSON.stringify(result));
+});
+test('GC-02.3 pending imported walk and event use different sources and only explicit venues',async()=>{
+ for(const [title,name,venue] of [['Passejada pel carrer Pikk','Pikk Street'],['Mercat de Nadal de Tallinn','Tallinn Christmas Market','Town Hall Square']]){
+  const row={title,location_name:title,time_zone:'Europe/Tallinn'};
+  row.location_points=pointSnapshot(row,[{id:'point-0',query:title}]);
+  const {handler,data}=setup({readItem:async()=>row,search:async p=>p.canonical_name.toLowerCase()===name.toLowerCase()?[{pageid:1}]:[],
+   readArticle:async()=>({pageid:1,revision:10,title:name,names:[name],extract:name+' in Tallinn, Estonia.'+(venue?' It is held annually in Town Hall Square.':'')}),
+   generate:()=>assert.fail()});
+  const result=await (await handler(request({...data,action:'identify',place_key:'point-0',city:'Tallinn',country:'EE',language:'en'}))).json();
+  assert.equal(result.reading?.title,name,JSON.stringify(result));
+  assert.equal(result.reading.venue,venue);
+ }
+});
+test('GC-02.3 Wikidata locality and country distinguish gates without coordinates',async()=>{
+ const claim=id=>[{mainsnak:{datavalue:{value:{id}}}}];
+ const responses=[{query:{pages:[{pageid:1,title:'Toledo Gate',extract:'Historic gateway.',pageprops:{wikibase_item:'Q1'},revisions:[{revid:2}]}]}},
+  {entities:{Q1:{claims:{P17:claim('Q2'),P131:claim('Q3')}}}},
+  {entities:{Q2:{claims:{P297:[{mainsnak:{datavalue:{value:'ES'}}}]}},Q3:{labels:{es:{value:'Madrid'}}}}}];
+ const article=await readCulturalArticle('en',1,async()=>Response.json(responses.shift()),'ES');
+ const place={...bolognaPlaces[0],locality:'Madrid',country_code:'ES',canonical_name:'Puerta de Toledo'};
+ assert.equal(sourceMatchesPlace(place,article),true);
+ assert.equal(sourceMatchesPlace({...place,locality:'Valencia'},article),false);
+ assert.equal(sourceMatchesPlace({...place,country_code:'PT'},article),false);
+});

@@ -14,8 +14,8 @@ function validationReason(error){
  ]);
  return reasons.get(error?.message)||'other';
 }
-import {culturalPlaces,guidePlaceKey,guideProposal,sourceMatchesPlace,culturalName,urbanPlace} from '../../../domain/cultural-guide.mjs';
-import {urbanSubject,guidePointQueries,publicVisitName,sameGeographicName,alternativeGeographicQuery,normalizePointName} from '../../../domain/itinerary-place-points.mjs';
+import {culturalPlaces,guidePlaceKey,guideProposal,sourceMatchesPlace,culturalName,urbanPlace,contextualSource} from '../../../domain/cultural-guide.mjs';
+import {localFeatureQuery,urbanSubject,guidePointQueries,publicVisitName,alternativeGeographicQuery,normalizePointName} from '../../../domain/itinerary-place-points.mjs';
 // A verified public reading is not a map binding. Never fabricate coordinates
 // or a provider ID, and never send the stored title, notes or address wholesale.
 function readingExcerpt(query,text){
@@ -26,33 +26,44 @@ function readingExcerpt(query,text){
  return [text.split('\n')[0],...sections.slice(0,2).map(m=>m[1])]
   .map(part=>part.length<=295?part:part.slice(0,294).replace(/\s+\S*$/,'')+'…').join(' … ');
 }
+function nativeLanguage(country){
+ if(!/^[A-Z]{2}$/.test(country))return null;
+ const language=new Intl.Locale('und-'+country).maximize().language;
+ return ['ca','it','fr','es','et','lv','de','pt','nl','pl'].includes(language)?language:null;
+}
+function sourceQuery(place,language){
+ const name=place.canonical_name;
+ const translated=language==='en'?alternativeGeographicQuery(name):
+  language===nativeLanguage(place.country_code)?localFeatureQuery(name,place.country_code):'';
+ return translated||urbanPlace(place)?{...place,canonical_name:translated||name,contextCity:place.locality}:place;
+}
+function publicReading(query,article,language){
+ const venue=article.venue||article.extract.slice(0,750).match(/\b(?:held(?: annually)?|takes place|located) (?:in|on|at) (?:the )?([\p{Lu}][\p{L}’' -]{1,60} (?:Square|Plaza|Park))\b/u)?.[1];
+ return {query,language,title:article.title,latitude:article.latitude,longitude:article.longitude,pageid:article.pageid,revision:article.revision,
+  excerpt:readingExcerpt(query,article.extract),...(venue&&/\b(?:market|festival|fair|mercat|mercado|mercato|marché)\s/iu.test(query+' ')?{venue}:{}),
+  aliases:[...new Set([article.title,...article.names])].filter(name=>name&&name.length<=120).slice(0,24)};
+}
 async function identifyReading(query,city,country,search,readArticle){
  const normalized=alternativeGeographicQuery(query)||query;
- const results=await search({canonical_name:normalized,contextCity:city},'en');
- const candidates=await Promise.all(results.slice(0,3).map(async candidate=>{
-  try{return await readArticle('en',candidate.pageid,undefined,country)}
-  catch(e){if(e?.message==='source_unsuitable')return null;throw e}
- }));
- const contains=(s,v)=>!!normalizePointName(v)&&(' '+normalizePointName(s)+' ').includes(' '+normalizePointName(v)+' ');
- const countries=['en','ca','es','fr','it'].map(lang=>new Intl.DisplayNames(lang,{type:'region'}).of(country));
- const hits=candidates.filter(article=>{
-  if(!article||!article.names?.length||!article.extract)return false;
-  const lead=article.extract.slice(0,750);
-  if(!contains(lead,city)||!contains(lead,countries[0]))return false;
-  if(/^(park|parc|parque|parco)\s/i.test(query)&&!/\b(park|garden|green space)\b/i.test(lead))return false;
-  const key=normalizePointName(normalized);
-  if(key.length<4||/^(park|museum|square|street|market|palace|castle|church|cathedral|district)$/.test(key))return false;
-  return article.names.some(name=>{
-   const base=normalizePointName(name);
-   const forms=[base,...[city,...countries].map(v=>normalizePointName(v)).map(v=>
-    base.endsWith(' '+v)?base.slice(0,-v.length-1):base.startsWith(v+' ')?base.slice(v.length+1):base)];
-   return forms.some(value=>sameGeographicName(query,value,city)||sameGeographicName(normalized,value,city));
+ const key=normalizePointName(normalized);
+ if(key.length<4||/^(park|museum|square|street|market|palace|castle|church|cathedral|district|gate)$/.test(key))return null;
+ const place={canonical_name:query,locality:city,country_code:country};
+ for(const language of ['en',nativeLanguage(country)].filter(Boolean)){
+  const term=sourceQuery(place,language).canonical_name;
+  const results=await search({canonical_name:term,contextCity:city},language);
+  const candidates=await Promise.all(results.slice(0,3).map(async candidate=>{
+   try{return await readArticle(language,candidate.pageid,undefined,country)}
+   catch(e){if(e?.message==='source_unsuitable')return null;throw e}
+  }));
+  const hits=candidates.filter(article=>{
+   if(!article||!article.names?.length||!article.extract)return false;
+   if(language==='en'&&/^(park|parc|parque|parco)\s/i.test(query)&&!/\b(park|garden|green space)\b/i.test(article.extract.slice(0,750)))return false;
+   return contextualSource(place,article)||contextualSource({...place,canonical_name:normalized},article);
   });
- });
- if(hits.length!==1)return null;
- const article=hits[0];
- return {query,title:article.title,latitude:article.latitude,longitude:article.longitude,pageid:article.pageid,revision:article.revision,excerpt:readingExcerpt(query,article.extract),
-  aliases:[...new Set([article.title,...article.names])].filter(name=>name&&name.length<=120).slice(0,24)};
+  if(hits.length>1)return null;
+  if(hits.length===1)return publicReading(query,hits[0],language);
+ }
+ return null;
 }
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,19 +91,27 @@ export function createCulturalGuideHandler({authenticate,readItem,search,readArt
     stage='read_source';
     return reply({reading:await identifyReading(point.query,data.city,data.country,search,readArticle)});
    }
-   stage='search';if(data.action==='search')return reply({candidates:(await search(place,data.language)).slice(0,6).map(p=>({pageid:p.pageid,title:p.title,language:data.language}))});
+   stage='search';if(data.action==='search')return reply({candidates:(await search(sourceQuery(place,data.language),data.language)).slice(0,6).map(p=>({pageid:p.pageid,title:p.title,language:data.language}))});
    let article;
    if(data.action==='prepare'){
-    const languages=[...new Set([data.language,place.country_code==='IT'?'it':place.country_code==='FR'?'fr':null,'en'].filter(Boolean))];
+    const languages=[...new Set([data.language,place.country_code==='IT'?'it':place.country_code==='FR'?'fr':null,'en',nativeLanguage(place.country_code)].filter(Boolean))];
     for(const language of languages){
-     stage='search';const candidates=await search(urbanPlace(place)?{...place,contextCity:place.locality}:place,language);
+     stage='search';const candidates=await search(sourceQuery(place,language),language);
      const exact=candidates.filter(c=>culturalName(c.title)===culturalName(place.canonical_name));
      stage='read_source';const articles=await Promise.all((exact.length?exact:candidates).slice(0,6).map(async c=>{try{return await readArticle(language,c.pageid,undefined,place.country_code)}catch(e){if(e?.message==='source_unsuitable')return null;throw e}}));
      const matches=articles.filter(a=>sourceMatchesPlace(place,a));
+     if(matches.length>1&&!['en','ca','it','fr'].includes(language))continue;
      if(matches.length>1)return reply({candidates:matches.map(a=>({pageid:a.pageid,title:a.title,language:a.language})),confirmation_required:true});
-     if(matches.length===1){article=matches[0];break}
+     if(matches.length===1){
+      // The persisted guide contract accepts a limited set of Wikipedia editions.
+      if(!['en','ca','it','fr'].includes(language))return reply({reading:publicReading(place.canonical_name,matches[0],language)});
+      article=matches[0];break;
+     }
     }
-    if(!article)return reply({error:'source_not_found',stage,request_id:requestId},422);
+    if(!article){
+     diagnose({event:'cultural_guide_failure',request_id:requestId,stage,code:'source_not_found'});
+     return reply({error:'source_not_found',stage,request_id:requestId},422);
+    }
    }else{stage='read_source';article=await readArticle(data.language,data.pageid,undefined,place.country_code)}
    if(!sourceMatchesPlace(place,article))return reply({error:'identity_mismatch'},422);
    stage='generate';

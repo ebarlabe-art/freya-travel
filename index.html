@@ -957,6 +957,9 @@
     .itinerary-import-evidence{font-size:.8rem;line-height:1.5;color:var(--muted);border-top:1px solid var(--line);margin-top:10px;padding-top:10px;overflow-wrap:anywhere}
     #itineraryImportPanel .import-reservation-actions{flex-wrap:wrap}
 
+#culturalGuideRoot .guide-actions :is([data-guide-edit],[data-guide-reload]){background:#c5e6df;color:#073f49;border:1px solid #90c8be;font-weight:700}
+#culturalGuideRoot .guide-actions :is([data-guide-edit],[data-guide-reload]):focus-visible{outline:3px solid #006c70;outline-offset:2px}
+#culturalGuideRoot .guide-actions :is([data-guide-edit],[data-guide-reload]):disabled{background:#edf4f1;color:#526b6b;border-color:#c6dcd7;opacity:1}
 .cultural-guide-dialog{width:min(740px,calc(100% - 20px));height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid #c6dcd7;border-radius:22px;color:#123f46;overflow:hidden}.cultural-guide-dialog::backdrop{background:rgba(15,53,60,.55)}.cultural-guide-dialog h2{margin:8px 0}.cultural-guide-dialog textarea{width:100%;min-height:120px;font:inherit;line-height:1.5;padding:12px;border:1px solid #98beb7;border-radius:12px}.cultural-guide-dialog label{display:block;margin:12px 0}.cultural-guide-dialog label input[type=checkbox]{width:auto}.cultural-guide-dialog button,.cultural-guide-dialog select{min-height:44px}.cultural-guide-dialog .guide-actions{background:#fff;padding:10px 0}.cultural-guide-section{border-top:1px solid #d7e6e1;padding:12px 0}.cultural-guide-section p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.cultural-guide-section small{display:block;color:#436563}.cultural-guide-sources{overflow-wrap:anywhere}.cultural-guide-sources blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid #73aaa2;white-space:pre-wrap}.cultural-guide-status{padding:10px;background:#e0f1ec;border-radius:12px}.cultural-guide-top{background:white;padding:0;display:flex;justify-content:space-between;align-items:start;gap:12px}
 #culturalGuideRoot{height:100%;display:flex;flex-direction:column;min-height:0}.cultural-guide-header{flex:none;padding:16px 18px 8px;border-bottom:1px solid #d7e6e1;background:#fff}.cultural-guide-header h2{font-size:1.25rem}.cultural-guide-header p{margin:6px 0}.cultural-guide-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 18px max(20px,env(safe-area-inset-bottom))}.cultural-guide-status{font-size:.9rem;overflow-wrap:anywhere}.cultural-guide-status[role=alert]{background:#fff0ed;border-left:4px solid #ad3020}.cultural-guide-top button{flex:none}.cultural-guide-dialog textarea{font-size:16px}.cultural-guide-dialog .guide-actions{display:flex;flex-wrap:wrap;gap:8px}
 
@@ -11259,7 +11262,7 @@ async function proposeActivityPoints(){
      if(context.scope!==itineraryAutoPlaceScope()||connectionUnavailable())return;
      const identity={address,venue:context.api.activityPointVenue(row)};
      let resolved=context.api.chooseAutomaticPoint(point.query,options,destination,identity);
-     const alternate=!address&&!resolved&&context.api.alternativeGeographicQuery(point.query);
+     const alternate=!address&&!resolved&&(context.api.localFeatureQuery(point.query,destination?.country_code)||context.api.alternativeGeographicQuery(point.query));
      if(alternate&&destination?.country_code){
       options=await lookup(alternate);
       if(options===null){context.seen.delete(key);continue activities}

@@ -16,23 +16,30 @@ export function culturalPlaces(row){
 export function urbanPlace(place){
  return ['street','district','quarter','suburb','neighbourhood','neighborhood','city_block'].includes(place.kind)||urbanSubject(place.canonical_name);
 }
-function locatedUrbanSource(place,source){
+// A name alone never establishes the city. Require independent locality and
+// country evidence from the article or structured Wikimedia statements.
+export function contextualSource(place,source){
  const city=normalizePointName(place.locality);
- if(!city||!/^([A-Z]{2})$/.test(place.country_code)||!source.extract)return false;
+ if(!city||!/^[A-Z]{2}$/.test(place.country_code)||!source?.extract||!source.names?.length)return false;
  const lead=' '+normalizePointName(source.extract.slice(0,750))+' ';
  const country=new Intl.DisplayNames(source.language||'en',{type:'region'}).of(place.country_code);
- if(!lead.includes(' '+city+' ')||!lead.includes(' '+normalizePointName(country)+' '))return false;
+ if(source.countryCode&&source.countryCode!==place.country_code)return false;
+ if(!source.countryCode&&!lead.includes(' '+normalizePointName(country)+' '))return false;
+ if(!lead.includes(' '+city+' ')&&!source.localities?.some(n=>normalizePointName(n)===city)&&
+    !normalizePointName(source.title).endsWith(' '+city))return false;
  return source.names.some(name=>{
   const n=normalizePointName(name);
+  if(!n)return false;
   const base=n.endsWith(' '+city)?n.slice(0,-city.length-1):n;
-  return base&&sameGeographicName(place.canonical_name,base,city);
+  return sameGeographicName(place.canonical_name,n,city)||sameGeographicName(place.canonical_name,base,city);
  });
 }
 export function sourceMatchesPlace(place,source){
  if(!validPointPlace(place)||!Array.isArray(source?.names))return false;
- const located=urbanPlace(place)&&locatedUrbanSource(place,source);
+ if(source.countryCode&&source.countryCode!==place.country_code)return false;
+ const located=contextualSource(place,source);
  if(source.latitude==null&&source.longitude==null)return located;
- if(!located&&!source.names.some(name=>culturalName(name)===culturalName(place.canonical_name)))return false;
+ if(!located&&!source.names.some(name=>culturalName(name)===culturalName(place.canonical_name)||sameGeographicName(name,place.canonical_name,place.locality)))return false;
  if(!Number.isFinite(source.latitude)||!Number.isFinite(source.longitude))return false;
  const north=(place.latitude-source.latitude)*111195,east=(place.longitude-source.longitude)*111195*Math.cos(place.latitude*Math.PI/180);
  return Math.hypot(north,east)<2000;
